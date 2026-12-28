@@ -1,7 +1,7 @@
 import { boDau, CAU, congNgay, dauThang, dinhDangNgay, dinhDangTien, cuoiThang, QtChuyenQuy, QtHuy, QtQuy, QtSuaQuy } from '@garapro/core';
 import { and, asc, between, desc, eq, isNull, lt, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { chuyenQuy, nhomThuChi, phieuThuChi, quy, soQuy } from '../db/bang.ts';
+import { chuyenQuy, phieuThuChi, quy, soQuy } from '../db/bang.ts';
 import type { Db } from '../db/mo.ts';
 import { khongCo } from '../khung/loi.ts';
 import { viec, xem } from '../khung/viec.ts';
@@ -99,6 +99,9 @@ viec({
   },
 });
 
+/** Bỏ các dòng đã được thay bằng dòng khác khi sửa nhóm, lý do của phiếu. */
+const CHUA_SUA = sql.raw('NOT EXISTS (SELECT 1 FROM so_quy d WHERE d.dao_cua = so_quy.id AND d.do_sua = 1)');
+
 /** Nhật ký dòng tiền: mỗi phiếu thu chi hoặc lần chuyển quỹ là một dòng. */
 xem({
   duong: '/quy/dong-tien',
@@ -108,18 +111,19 @@ xem({
     const [tu, den] = [dauThang(thang), cuoiThang(thang)];
     const cua = quyId ? eq(soQuy.quyId, quyId) : undefined;
     const dauKy = db.select({ s: sql<number>`coalesce(sum(${soQuy.soTien}), 0)` }).from(soQuy).where(and(cua, lt(soQuy.ngay, tu))).get()?.s ?? 0;
+    // Một phiếu chia nhiều khoản có nhiều dòng trong sổ, ở đây gộp lại thành một dòng cho mỗi phiếu.
     const dong = db
       .select({
-        id: soQuy.id, ngay: soQuy.ngay, luc: soQuy.luc, quy: quy.ten, loaiQuy: quy.loai, soTien: soQuy.soTien, dienGiai: soQuy.dienGiai, ctLoai: soQuy.ctLoai, ctId: soQuy.ctId, ctSo: soQuy.ctSo,
-        phieu: phieuThuChi.so, nhom: nhomThuChi.ten, mucBaoCao: soQuy.mucBaoCao,
-        daHuy: sql<number>`EXISTS (SELECT 1 FROM so_quy d WHERE d.dao_cua = ${soQuy.id})`,
+        id: sql<number>`min(${soQuy.id})`, ngay: soQuy.ngay, luc: sql<number>`min(${soQuy.luc})`, quy: quy.ten, loaiQuy: quy.loai, soTien: sql<number>`sum(${soQuy.soTien})`, dienGiai: sql<string>`coalesce(${phieuThuChi.dienGiai}, ${soQuy.dienGiai})`,
+        ctLoai: soQuy.ctLoai, ctId: soQuy.ctId, ctSo: soQuy.ctSo, phieu: phieuThuChi.so, phieuId: soQuy.phieuId,
+        daHuy: sql<number>`max(EXISTS (SELECT 1 FROM so_quy d WHERE d.dao_cua = ${soQuy.id}))`,
       })
       .from(soQuy)
       .innerJoin(quy, eq(quy.id, soQuy.quyId))
       .leftJoin(phieuThuChi, eq(phieuThuChi.id, soQuy.phieuId))
-      .leftJoin(nhomThuChi, eq(nhomThuChi.id, soQuy.nhomId))
-      .where(and(cua, isNull(soQuy.daoCua), between(soQuy.ngay, tu, den)))
-      .orderBy(desc(soQuy.ngay), desc(soQuy.id))
+      .where(and(cua, isNull(soQuy.daoCua), between(soQuy.ngay, tu, den), CHUA_SUA))
+      .groupBy(sql`coalesce(${soQuy.phieuId}, -${soQuy.id})`)
+      .orderBy(desc(soQuy.ngay), sql`min(${soQuy.id}) DESC`)
       .all()
       .map((d) => ({ ...d, daHuy: Boolean(d.daHuy) }));
     return { dauKy, dong };

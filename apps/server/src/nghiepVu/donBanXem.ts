@@ -1,5 +1,5 @@
 import { cong, giaSauGiam, KIEM_KHI_GIAO, QtIdHoi, tienDongBan, tongNhieuBan } from '@garapro/core';
-import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { baoGia, baoHanh, congNo, donBan, giaoXe, hangLoi, hoanCoc, khach, khoanNo, matHang, nguoiDung, nhaCungCap, nhanVien, nhatKy, phanCong, phieuThuChi, quy, traHang, traHangDong, xe } from '../db/bang.ts';
 import type { Db } from '../db/mo.ts';
@@ -66,8 +66,9 @@ xem({
       .where(sql`(${phieuThuChi.nguonLoai} = 'don_ban' AND ${phieuThuChi.nguonId} = ${id}) OR (${phieuThuChi.nguonLoai} = 'tra_hang' AND ${phieuThuChi.nguonId} IN (SELECT id FROM tra_hang WHERE don_ban_id = ${id})) OR ${phieuThuChi.id} IN (SELECT ct_id FROM cong_no WHERE ct_loai = 'phieu' AND khoan_id IN (SELECT id FROM khoan_no WHERE goc_loai = 'don_ban' AND goc_id = ${id} AND so = 'phai_thu'))`)
       .orderBy(asc(phieuThuChi.id))
       .all()
-      .map(({ p, ...q }) => ({ ...p, ...q }));
-    const truCoc = db.select({ soTien: congNo.soTien, dienGiai: congNo.dienGiai, luc: congNo.luc, ten: khach.ten }).from(congNo).innerJoin(khoanNo, eq(khoanNo.id, congNo.khoanId)).leftJoin(khach, eq(khach.id, khoanNo.khachId)).where(and(eq(khoanNo.gocLoai, 'don_ban'), eq(khoanNo.gocId, id), eq(khoanNo.so, 'phai_thu'), eq(congNo.loai, 'tru_coc'))).all().map((x) => ({ ...x, soTien: -x.soTien }));
+      // Một phiếu thu nợ có thể trả cho nhiều đơn, ở đơn này chỉ tính phần chia vào đơn.
+      .map(({ p, ...q }) => ({ ...p, ...q, tongPhieu: p.soTien, soTien: p.nguonLoai === 'phieu' ? Math.abs(cong(db.select({ s: congNo.soTien }).from(congNo).innerJoin(khoanNo, eq(khoanNo.id, congNo.khoanId)).where(and(eq(congNo.ctLoai, 'phieu'), eq(congNo.ctId, p.nguonId), isNull(congNo.daoCua), inArray(congNo.loai, ['thu', 'hoan_tien']), eq(khoanNo.gocLoai, 'don_ban'), eq(khoanNo.gocId, id), eq(khoanNo.so, 'phai_thu'))).all(), (x) => x.s)) : p.soTien }));
+    const truCoc = db.select({ soTien: congNo.soTien, dienGiai: congNo.dienGiai, luc: congNo.luc, ten: khach.ten }).from(congNo).innerJoin(khoanNo, eq(khoanNo.id, congNo.khoanId)).leftJoin(khach, eq(khach.id, khoanNo.khachId)).where(and(eq(khoanNo.gocLoai, 'don_ban'), eq(khoanNo.gocId, id), eq(khoanNo.so, 'phai_thu'), eq(congNo.loai, 'tru_coc'), isNull(congNo.daoCua), sql`NOT EXISTS (SELECT 1 FROM cong_no d WHERE d.dao_cua = ${congNo.id})`)).all().map((x) => ({ ...x, soTien: -x.soTien }));
     const giao = db.select().from(giaoXe).where(eq(giaoXe.donBanId, id)).get();
     const b = d.baoGiaId ? layBaoGia(db, d.baoGiaId) : undefined;
     const khachIds = khoan.flatMap((k) => (k.khachId ? [k.khachId] : []));
@@ -81,6 +82,8 @@ xem({
       dong,
       khoan: khoan.map((k) => ({ ...k, noCu: k.khachId ? noQuaHan(db, k.khachId, nc.homNay) : null })),
       phieu,
+      /** Tiền mọi người trả đã trả cho đơn, đã trừ các lần hoàn. */
+      daTra: cong(khoan, (k) => k.phaiTra - k.con),
       truCoc,
       coc: cocCuaKhach(db, khachIds).filter((c) => c.baoGiaId === null || c.baoGiaId === d.baoGiaId),
       phiThe: quyTac(db).phiThe,

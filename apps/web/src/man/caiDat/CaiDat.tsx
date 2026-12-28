@@ -1,14 +1,14 @@
 import { dinhDangLuc, QtGuiThu, QtQuyTac, QtSuaTaiKhoan, QtTaiKhoan, type QuyTac, TEN_VAI_TRO, thangCua, type ThongTinGara, type VaiTro } from '@garapro/core';
 import { PlusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { App, Button, Card, DatePicker, Flex, Input, Select, Switch, Tabs, Tag, Typography } from 'antd';
-import dayjs from 'dayjs';
+import { App, Button, Card, Flex, Input, Select, Switch, Tabs, Tag, Typography } from 'antd';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { hoi, lay } from '../../chung/api.ts';
 import { KhungLoi, O, useBieuMau } from '../../chung/bieuMau.tsx';
 import { Bang, HaiCot, Luoi, Vung } from '../../chung/hienThi.tsx';
 import { HopForm } from '../../chung/hopForm.tsx';
+import { OThang } from '../../chung/oNgay.tsx';
 import { usePhien } from '../../chung/phien.tsx';
 import { Trang } from '../../khung/Trang.tsx';
 import { BangGiaCong, GoiMauDs } from './GiaCong.tsx';
@@ -216,7 +216,7 @@ function NhatKy() {
         <Flex gap={12} wrap>
           <Input.Search allowClear placeholder="Tìm mã phiếu, biển số" style={{ width: 260 }} onSearch={(v) => { datTim(v); datTrang(1); }} />
           <Select allowClear placeholder="Mọi người" style={{ width: 180 }} value={nguoiId} onChange={(v) => { datNguoiId(v); datTrang(1); }} options={(nguoi ?? []).map((n) => ({ value: n.id, label: n.ten }))} />
-          <DatePicker picker="month" allowClear={false} format="[Tháng] MM/YYYY" value={dayjs(`${thang}-01`)} onChange={(d) => { if (d) datThang(d.format('YYYY-MM')); datTrang(1); }} />
+          <OThang allowClear={false} giaTri={thang} doi={(v) => { if (v) datThang(v); datTrang(1); }} />
         </Flex>
         <Bang loading={isFetching} dataSource={data?.dong ?? []} pagination={{ current: trang, pageSize: 50, total: data?.tong ?? 0, onChange: datTrang, showSizeChanger: false, hideOnSinglePage: true }} columns={[
           { title: 'Lúc', render: (_, d) => <span style={{ whiteSpace: 'nowrap' }}>{dinhDangLuc(d.luc)}</span> },

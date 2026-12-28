@@ -1,13 +1,13 @@
 import { dinhDangNgay, dinhDangNgayNgan, dinhDangTien, khopTim, thangCua } from '@garapro/core';
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Button, Card, DatePicker, Flex, Input, Tabs, Typography } from 'antd';
-import dayjs from 'dayjs';
+import { Button, Card, Flex, Input, Tabs, Typography } from 'antd';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { lay } from '../../chung/api.ts';
 import { useDanhMuc } from '../../chung/danhMuc.ts';
 import { Bang, cotTien, Luoi, MAU, The } from '../../chung/hienThi.tsx';
+import { OThang } from '../../chung/oNgay.tsx';
 import { usePhien } from '../../chung/phien.tsx';
 import { useXoa } from '../../chung/xoa.tsx';
 import { Trang } from '../../khung/Trang.tsx';
@@ -63,7 +63,7 @@ export function MuaHang() {
         <Tabs activeKey={muc} onChange={(k) => { datMuc(k); datSo(MOI_LAN); }} items={([['tat-ca', 'Tất cả'], ['cho', 'Chờ giao'], ['da-nhap', 'Đã nhập kho'], ['no', 'Còn nợ']] as const).map(([key, ten]) => ({ key, label: `${ten} (${theo[key]?.length ?? 0})` }))} />
         <Flex gap={12} wrap style={{ marginBottom: 16 }}>
           <Input allowClear prefix={<SearchOutlined />} placeholder="Tìm mã phiếu, nhà cung cấp, hàng, số hóa đơn" aria-label="Tìm phiếu mua" value={tim} onChange={(e) => datTim(e.target.value)} style={{ maxWidth: 360 }} />
-          <DatePicker picker="month" aria-label="Tháng" allowClear={false} format="[Tháng] M/YYYY" value={dayjs(`${thang}-01`)} onChange={(d) => { if (d) datThang(d.format('YYYY-MM')); datSo(MOI_LAN); }} />
+          <OThang viet="[Tháng] M/YYYY" allowClear={false} giaTri={thang} doi={(v) => { if (v) datThang(v); datSo(MOI_LAN); }} />
         </Flex>
         <Bang<PhieuTom>
           loading={!data}

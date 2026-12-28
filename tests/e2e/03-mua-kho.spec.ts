@@ -477,3 +477,21 @@ test('chọn hàng cần mua, quét mã vạch, in phiếu nhập, thêm nhân v
   await bam(page, 'Lưu nhân viên');
   await expect(page.getByRole('row').filter({ hasText: 'Nguyễn Văn Cường' })).toContainText('11.000.000 đ');
 });
+
+test('đang gõ ngày mà máy chủ vừa kiểm tra xong thì ngày vừa gõ vẫn còn', async ({ page }) => {
+  await page.goto('/mua-hang/tao');
+  await chon(page, 'Nhà cung cấp', 'Phụ Tùng Hùng Phát');
+  await chon(page, 'Dòng 1, mã hàng', 'PT-01');
+  await dienNgay(page, 'Hạn trả', '30/01/2027');
+  const kiemTra = () => page.waitForResponse((r) => r.request().headers()['x-kiem-tra'] === '1');
+  const xong = kiemTra();
+  await o(page, 'Số hóa đơn').fill('0000512');
+  await page.getByRole('textbox', { name: 'Ngày đặt', exact: true }).fill('29/12/2026');
+  await xong;
+  await expect(page.getByRole('textbox', { name: 'Ngày đặt', exact: true })).toHaveValue('29/12/2026');
+  // Chờ form vẽ lại theo câu trả lời vừa nhận rồi mới bấm Enter.
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await page.getByRole('textbox', { name: 'Ngày đặt', exact: true }).press('Enter');
+  await page.getByRole('heading', { name: 'Tạo phiếu mua MH-001' }).click();
+  await expect(page.getByRole('textbox', { name: 'Ngày đặt', exact: true })).toHaveValue('29/12/2026');
+});

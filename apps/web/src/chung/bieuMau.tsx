@@ -1,12 +1,12 @@
 import { CloseCircleFilled } from '@ant-design/icons';
 import { dinhDangPhanTram, dinhDangSo, dinhDangSoLuong, docSoLuong, docTien, khopTim, loiTheoO } from '@garapro/core';
-import { DatePicker, Flex, Input, Select, type SelectProps, Typography } from 'antd';
-import dayjs from 'dayjs';
+import { Flex, Input, Select, type SelectProps, Typography } from 'antd';
 import { type CSSProperties, type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { z } from 'zod';
-import { LoiApi, thu } from './api.ts';
+import { choTaiXong, conDangTai, LoiApi, thu } from './api.ts';
 import { useGui } from './gui.tsx';
 import { Cau, MAU } from './hienThi.tsx';
+import { ONgay } from './oNgay.tsx';
 
 const { Text } = Typography;
 
@@ -77,6 +77,7 @@ export function useBieuMau<S extends z.ZodType, KQ extends object = Record<strin
   const [daCham, datCham] = useState<ReadonlySet<string>>(new Set());
   const [daBam, datBam] = useState(false);
   const [dangGui, datDangGui] = useState(false);
+  const [lanTaiXong, datLanTaiXong] = useState(0);
   const [loiMay, datLoiMay] = useState<Record<string, string>>({});
   const [cbMay, datCbMay] = useState<Record<string, string>>({});
   const [xem, datXem] = useState<unknown>(null);
@@ -107,6 +108,35 @@ export function useBieuMau<S extends z.ZodType, KQ extends object = Record<strin
     datCbMay(bo);
   }, []);
 
+  const guiNgay = async () => {
+    datBam(true);
+    const kq = schema.safeParse(gt);
+    if (!kq.success || Object.keys(loiO).length) {
+      datDangGui(false);
+      return void setTimeout(() => nhayDen(ma, xepTheoForm(Object.keys(loiO), nhan)[0] ?? ''));
+    }
+    datDangGui(true);
+    try {
+      // Cùng một form bấm hai lần thì cùng một khóa, máy chủ chỉ ghi một lần.
+      khoa.current ??= Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+      const than = tl.doi ? tl.doi(gt) : gt;
+      const tra = duong ? await guiLen<object>(duong, than, { khoa: khoa.current }) : ((await tl.khiGui?.(kq.data)) ?? {});
+      if (tra !== undefined) {
+        khoa.current = undefined;
+        datDaDoi(false);
+        tl.xong?.(tra as KQ, kq.data);
+      }
+    } catch (e) {
+      khoa.current = undefined;
+      if (!(e instanceof LoiApi)) throw e;
+      const l = e.nd.loi ?? { '': e.message };
+      datLoiMay(l);
+      setTimeout(() => nhayDen(ma, xepTheoForm(Object.keys(l), nhan)[0] ?? ''));
+    } finally {
+      datDangGui(false);
+    }
+  };
+
   const f: BieuMau<T> = {
     ma,
     gt,
@@ -133,31 +163,19 @@ export function useBieuMau<S extends z.ZodType, KQ extends object = Record<strin
     cham: (o) => khiNhaChuot(() => datCham((cu) => (cu.has(o) ? cu : new Set(cu).add(o)))),
     gui: async () => {
       if (dangGui) return;
-      datBam(true);
-      const kq = schema.safeParse(gt);
-      if (!kq.success || Object.keys(loiO).length) return void setTimeout(() => nhayDen(ma, xepTheoForm(Object.keys(loiO), nhan)[0] ?? ''));
+      if (!conDangTai()) return guiNgay();
+      // Ảnh còn đang tải thì chờ. Tải hỏng thì dừng, để người dùng tự quyết định lưu không ảnh.
       datDangGui(true);
-      try {
-        // Cùng một form bấm hai lần thì cùng một khóa, máy chủ chỉ ghi một lần.
-        khoa.current ??= Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
-        const than = tl.doi ? tl.doi(gt) : gt;
-        const tra = duong ? await guiLen<object>(duong, than, { khoa: khoa.current }) : ((await tl.khiGui?.(kq.data)) ?? {});
-        if (tra !== undefined) {
-          khoa.current = undefined;
-          datDaDoi(false);
-          tl.xong?.(tra as KQ, kq.data);
-        }
-      } catch (e) {
-        khoa.current = undefined;
-        if (!(e instanceof LoiApi)) throw e;
-        const l = e.nd.loi ?? { '': e.message };
-        datLoiMay(l);
-        setTimeout(() => nhayDen(ma, xepTheoForm(Object.keys(l), nhan)[0] ?? ''));
-      } finally {
-        datDangGui(false);
-      }
+      if (await choTaiXong()) datLanTaiXong((x) => x + 1);
+      else datDangGui(false);
     },
   };
+  const guiMoiNhat = useRef(guiNgay);
+  useEffect(() => void (guiMoiNhat.current = guiNgay));
+  // Gửi ở lần vẽ sau khi ảnh đã vào form, để phiếu có đủ ảnh vừa tải.
+  useEffect(() => {
+    if (lanTaiXong) void guiMoiNhat.current();
+  }, [lanTaiXong]);
 
   // Kiểm tra thử với máy chủ khi các ô đã đúng dạng.
   const hopLe = Object.keys(loiO).length === 0;
@@ -323,13 +341,8 @@ export function O(p: OProps) {
         showSearch={{ filterOption: (tim: string, d: BatKy) => khopTim(String(d?.tim ?? d?.label ?? ''), tim) }}
         onChange={(v) => { doi(v ?? null); roi(); }} onBlur={roi} {...p.chon} />
     );
-  else if (kieu === 'ngay' || kieu === 'ngayGio') {
-    const dangLuu = kieu === 'ngay' ? 'YYYY-MM-DD' : 'YYYY-MM-DDTHH:mm';
-    oNhap = (
-      <DatePicker {...chung} style={day} status={status} placeholder={cho ?? 'Chưa nhập'} value={gt ? dayjs(gt) : null} format={kieu === 'ngay' ? 'DD/MM/YYYY' : 'DD/MM/YYYY, HH:mm'} showTime={kieu === 'ngayGio' ? { format: 'HH:mm' } : false}
-        needConfirm={false} onChange={(d) => { doi(d ? d.format(dangLuu) : null); roi(); }} onBlur={roi} />
-    );
-  } else if (kieu === 'dai') oNhap = <Input.TextArea {...chung} rows={2} status={status} value={gt ?? ''} placeholder={cho} onChange={(e) => doi(e.target.value)} onBlur={roi} />;
+  else if (kieu === 'ngay' || kieu === 'ngayGio') oNhap = <ONgay {...chung} style={day} status={status} placeholder={cho ?? 'Chưa nhập'} giaTri={gt} gio={kieu === 'ngayGio'} doi={(v) => { doi(v); roi(); }} onBlur={roi} />;
+  else if (kieu === 'dai') oNhap = <Input.TextArea {...chung} rows={2} status={status} value={gt ?? ''} placeholder={cho} onChange={(e) => doi(e.target.value)} onBlur={roi} />;
   else if (kieu === 'matKhau') oNhap = <Input.Password {...chung} status={status} value={gt ?? ''} autoComplete={p.tuDien ?? 'new-password'} onChange={(e) => doi(e.target.value)} onBlur={roi} />;
   else if (kieu === 'chu') oNhap = <Input {...chung} status={status} value={gt ?? ''} placeholder={cho} suffix={p.hauTo} autoComplete={p.tuDien ?? 'off'} autoFocus={p.tuDong} onChange={(e) => doi(e.target.value)} onBlur={roi} />;
   else oNhap = <OSo {...chung} kieu={kieu} status={status} giaTri={gt} doi={doi} placeholder={cho} suffix={p.hauTo ?? (kieu === 'tien' ? 'đ' : kieu === 'pt' ? '%' : undefined)} onBlur={roi} canPhai={p.anNhan} />;

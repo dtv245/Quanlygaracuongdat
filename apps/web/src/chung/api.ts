@@ -36,6 +36,16 @@ export type Tep = { id: number; ten: string; kieu: string };
 export const taiLen = (tep: File) =>
   goi<Tep>('/tep', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-Ten-Tep': encodeURIComponent(tep.name) }, body: tep });
 
+/** Các lần tải file chưa xong. Bấm Lưu lúc này thì form phải chờ, nếu không phiếu lưu xong mà mất ảnh. */
+const dangTai = new Set<Promise<boolean>>();
+export const conDangTai = () => dangTai.size > 0;
+/** Chờ mọi file tải xong. Trả false khi có file tải hỏng. */
+export const choTaiXong = async (): Promise<boolean> => (await Promise.all(dangTai)).every(Boolean);
+export function ghiDangTai(viec: Promise<boolean>): void {
+  dangTai.add(viec);
+  void viec.finally(() => dangTai.delete(viec));
+}
+
 /** Khóa cho mỗi lần bấm lưu. Không dùng randomUUID vì trình duyệt chỉ cho dùng khi có HTTPS. */
 export function khoaMoi(): string {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');

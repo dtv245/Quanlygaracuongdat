@@ -22,3 +22,8 @@ import './donBan.ts';
 import './traHang.ts';
 import './donBanXem.ts';
 import './inKhach.ts';
+import './thuChi.ts';
+import './thuChiXem.ts';
+import './dinhKy.ts';
+import './thuNo.ts';
+import './congNoKhach.ts';

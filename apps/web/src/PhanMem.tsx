@@ -18,10 +18,11 @@ import { SuaBan } from './man/baoGia/SuaBan.tsx';
 import { CaiDat } from './man/caiDat/CaiDat.tsx';
 import { ChuaLam } from './man/ChuaLam.tsx';
 import { CongNo } from './man/congNo/CongNo.tsx';
+import { KhachNo } from './man/congNo/KhachNo.tsx';
 import { CaiDatLanDau, DangNhap } from './man/dangNhap/DangNhap.tsx';
 import { HoSoXe } from './man/khachXe/HoSoXe.tsx';
 import { KhachXe } from './man/khachXe/KhachXe.tsx';
-import { InBaoGia, InBienNhan, InGiaoXe, InPhieuThuChi } from './man/in/InKhach.tsx';
+import { InBaoGia, InBienNhan, InDoiChieuKhach, InGiaoXe, InPhieuThuChi, InSoThuChi } from './man/in/InKhach.tsx';
 import { InDoiChieuNcc, InPhieuDem, InPhieuNhap, InPhieuXuat, InTheKho } from './man/in/InKho.tsx';
 import { Kho } from './man/kho/Kho.tsx';
 import { DotKiemKe, KiemKe } from './man/kho/KiemKe.tsx';
@@ -40,6 +41,9 @@ import { PhanCong } from './man/nhanVien/PhanCong.tsx';
 import { NhomThu, QuyTien } from './man/quy/QuyTien.tsx';
 import { NhanXe } from './man/tiepNhan/NhanXe.tsx';
 import { TiepNhan } from './man/tiepNhan/TiepNhan.tsx';
+import { DinhKy } from './man/thuChi/DinhKy.tsx';
+import { LapPhieuChi } from './man/thuChi/LapPhieuChi.tsx';
+import { SoThuChi } from './man/thuChi/SoThuChi.tsx';
 import { TongQuan } from './man/TongQuan.tsx';
 
 const MAN: RouteObject[] = [
@@ -71,7 +75,11 @@ const MAN: RouteObject[] = [
   { path: '/kho/kiem-ke/:id', element: <DotKiemKe /> },
   { path: '/quy-tien', element: <QuyTien /> },
   { path: '/quy-tien/nhom', element: <NhomThu /> },
+  { path: '/quy-tien/thu-chi', element: <SoThuChi /> },
+  { path: '/quy-tien/phieu-chi', element: <LapPhieuChi /> },
+  { path: '/quy-tien/dinh-ky', element: <DinhKy /> },
   { path: '/cong-no', element: <CongNo /> },
+  { path: '/cong-no/khach/:id', element: <KhachNo /> },
   { path: '/khach-xe', element: <KhachXe /> },
   { path: '/khach-xe/xe/:id', element: <HoSoXe /> },
   { path: '/nha-cung-cap', element: <NhaCungCap /> },
@@ -91,6 +99,8 @@ const IN: RouteObject[] = [
   { path: '/in/the-kho/:id', element: <InTheKho /> },
   { path: '/in/phieu-dem/:id', element: <InPhieuDem /> },
   { path: '/in/doi-chieu/:id', element: <InDoiChieuNcc /> },
+  { path: '/in/doi-chieu-khach/:id', element: <InDoiChieuKhach /> },
+  { path: '/in/so-thu-chi/:id', element: <InSoThuChi /> },
 ];
 const daCo = new Set(MAN.map((m) => m.path?.split('/:')[0]));
 const duong = createBrowserRouter([

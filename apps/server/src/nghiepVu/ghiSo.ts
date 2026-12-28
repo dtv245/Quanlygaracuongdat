@@ -1,4 +1,4 @@
-import { dinhDangNgayNgan, dinhDangSoLuong, dinhDangTien, type Kho, type LoaiKho, type LoaiNo, thanhTien } from '@garapro/core';
+import { cong, dinhDangNgayNgan, dinhDangSoLuong, dinhDangTien, type Kho, type LoaiKho, type LoaiNo, thanhTien } from '@garapro/core';
 import { and, desc, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
 import { congNo, khoanNo, matHang, nhomThuChi, phieuThuChi, quy, soQuy, theKho } from '../db/bang.ts';
 import type { Db } from '../db/mo.ts';
@@ -21,6 +21,10 @@ export type DongQuy = {
   doiTuong?: string | null | undefined;
   dienGiai?: string | undefined;
   maGiaoDich?: string | null | undefined;
+  /** Một phiếu trả cho nhiều khoản: mỗi khoản một dòng sổ, cộng lại phải bằng soTien. */
+  chia?: { nhom: number; soTien: number; dienGiai: string }[] | undefined;
+  /** Khoản chi riêng cho một xe thì vào giá vốn của xe đó, không vào chi phí vận hành. */
+  vaoXe?: boolean | undefined;
   /** Ô nhập để báo lỗi khi quỹ không đủ tiền. */
   o?: string | undefined;
   loiThieu?: ThieuFn | undefined;
@@ -106,6 +110,15 @@ function capNhatGiaVon(db: Db, matHangId: number): void {
   db.update(matHang).set({ giaVon: cuoi ? cuoi.gia : sql`${matHang.giaVonDau}` }).where(eq(matHang.id, matHangId)).run();
 }
 
+type Nhom = typeof nhomThuChi.$inferSelect;
+function layNhom(db: Db, nhom: string | number, chieu: 'thu' | 'chi'): Nhom {
+  const n = db.select().from(nhomThuChi).where(typeof nhom === 'number' ? eq(nhomThuChi.id, nhom) : eq(nhomThuChi.ma, nhom)).get();
+  if (!n) throw khongCo('nhóm thu chi này');
+  if (n.chieu !== chieu) throw new Error(`Nhóm ${n.ten} không dùng cho phiếu ${chieu}`);
+  return n;
+}
+const mucCua = (n: Nhom | null, vaoXe?: boolean) => (vaoXe && n?.mucBaoCao === 'chi_phi' ? 'gia_von' : (n?.mucBaoCao ?? 'khong'));
+
 /**
  * Hàm ghi sổ duy nhất. Nhận một chứng từ, ghi quỹ, kho và công nợ, tự lập phiếu thu, phiếu chi cho mỗi quỹ.
  * Gọi bên trong giao dịch của việc đang làm, nên một dòng lỗi thì cả chứng từ trả lại.
@@ -115,7 +128,8 @@ export function ghiSo(nc: NguCanh, p: PhieuGhi): { ct: ChungTu; phieu: { id: num
   const dsQuy = p.quy ?? [];
   const dsKho = p.kho ?? [];
   const dsNo = p.no ?? [];
-  if (!p.ct && dsQuy.length !== 1) throw new Error('Không có chứng từ thì phải có đúng một dòng quỹ');
+  // Không có chứng từ riêng thì phiếu thu, phiếu chi ghi đầu tiên là chứng từ gốc của các dòng còn lại.
+  if (!p.ct && !dsQuy[0]?.nhom && !dsQuy[0]?.chia) throw new Error('Không có chứng từ thì dòng đầu phải là một phiếu thu hoặc phiếu chi');
   for (const d of [...dsQuy, ...dsNo]) if (!Number.isSafeInteger(d.soTien) || d.soTien === 0) throw new Error('Số tiền ghi sổ phải là số nguyên khác 0');
   for (const d of dsKho) if (!Number.isSafeInteger(d.soLuong) || d.soLuong === 0) throw new Error('Số lượng ghi sổ phải là số nguyên khác 0');
   kiemNgay(nc, p.ngay, p.oNgay);
@@ -129,21 +143,20 @@ export function ghiSo(nc: NguCanh, p: PhieuGhi): { ct: ChungTu; phieu: { id: num
 
   const phieu: { id: number; so: string }[] = [];
   for (const d of dsQuy) {
-    const q = db.select().from(quy).where(eq(quy.id, d.quyId)).get();
-    if (!q) throw khongCo('quỹ này');
+    if (!db.select().from(quy).where(eq(quy.id, d.quyId)).get()) throw khongCo('quỹ này');
     const dienGiai = d.dienGiai ?? p.dienGiai;
-    let nhom: typeof nhomThuChi.$inferSelect | undefined;
+    const khoan = d.chia ?? [{ nhom: d.nhom, soTien: d.soTien, dienGiai }];
+    if (!khoan.length || khoan.some((k) => !Number.isSafeInteger(k.soTien) || k.soTien === 0) || cong(khoan, (k) => k.soTien) !== d.soTien) throw new Error('Các khoản của phiếu phải cộng lại đúng bằng số tiền');
+    const chieu = d.soTien > 0 ? 'thu' : 'chi';
+    const dong = khoan.map((k) => ({ ...k, nhom: k.nhom === null ? null : layNhom(db, k.nhom, chieu) }));
+    const dau = dong[0]?.nhom;
     let phieuId: number | null = null;
-    if (d.nhom !== null) {
-      nhom = db.select().from(nhomThuChi).where(typeof d.nhom === 'number' ? eq(nhomThuChi.id, d.nhom) : eq(nhomThuChi.ma, d.nhom)).get();
-      if (!nhom) throw khongCo('nhóm thu chi này');
-      const chieu = d.soTien > 0 ? 'thu' : 'chi';
-      if (nhom.chieu !== chieu) throw new Error(`Nhóm ${nhom.ten} không dùng cho phiếu ${chieu}`);
+    if (dau) {
       const so = capSo(db, chieu === 'thu' ? 'PT' : 'PC');
       const moi = db
         .insert(phieuThuChi)
         .values({
-          so, chieu, ngay: p.ngay, luc: nc.luc, nguoiId: nc.nguoi.id, quyId: d.quyId, soTien: Math.abs(d.soTien), nhomId: nhom.id,
+          so, chieu, ngay: p.ngay, luc: nc.luc, nguoiId: nc.nguoi.id, quyId: d.quyId, soTien: Math.abs(d.soTien), nhomId: dau.id,
           doiTuong: d.doiTuong ?? null, dienGiai, maGiaoDich: d.maGiaoDich ?? null, nguonLoai: ct?.loai ?? 'phieu', nguonId: ct?.id ?? 0, nguonSo: ct?.so ?? so,
         })
         .returning({ id: phieuThuChi.id })
@@ -155,7 +168,7 @@ export function ghiSo(nc: NguCanh, p: PhieuGhi): { ct: ChungTu; phieu: { id: num
         db.update(phieuThuChi).set({ nguonId: moi.id }).where(eq(phieuThuChi.id, moi.id)).run();
       }
     }
-    db.insert(soQuy).values({ ...chung(), dienGiai, quyId: d.quyId, soTien: d.soTien, phieuId, nhomId: nhom?.id ?? null, mucBaoCao: nhom?.mucBaoCao ?? 'khong' }).run();
+    for (const k of dong) db.insert(soQuy).values({ ...chung(), dienGiai: k.dienGiai, quyId: d.quyId, soTien: k.soTien, phieuId, nhomId: k.nhom?.id ?? null, mucBaoCao: mucCua(k.nhom, d.vaoXe) }).run();
   }
 
   for (const d of dsKho) {
@@ -188,7 +201,10 @@ export type TuyChonHuy = {
   loiKho?: ThieuFn;
   loiQuy?: ThieuFn;
   loiNo?: ThieuFn;
+  /** Chỉ hủy phần thu tiền của đơn bán. Hàng đã xuất và doanh thu giữ nguyên. */
+  chiPhanThu?: boolean;
 };
+const LOAI_THU_TIEN: LoaiNo[] = ['thu', 'tru_coc', 'nhan_coc'];
 
 /**
  * Hàm hủy duy nhất. Ghi dòng ngược vào ba sổ, cùng ngày nghiệp vụ với dòng cũ, để quỹ, kho và công nợ trở lại như trước.
@@ -197,8 +213,8 @@ export type TuyChonHuy = {
 export function huySo(nc: NguCanh, ct: ChungTu, tc: TuyChonHuy): { soDong: number } {
   const { db } = nc;
   const quyCu = db.select().from(soQuy).where(conHieuLuc(soQuy, 'so_quy', ct)).all();
-  const khoCu = db.select().from(theKho).where(conHieuLuc(theKho, 'the_kho', ct)).all();
-  const noCu = db.select().from(congNo).where(conHieuLuc(congNo, 'cong_no', ct)).all();
+  const khoCu = tc.chiPhanThu ? [] : db.select().from(theKho).where(conHieuLuc(theKho, 'the_kho', ct)).all();
+  const noCu = db.select().from(congNo).where(and(conHieuLuc(congNo, 'cong_no', ct), tc.chiPhanThu ? inArray(congNo.loai, LOAI_THU_TIEN) : undefined)).all();
   const moi = [...quyCu, ...khoCu, ...noCu];
   if (!moi.length) throw new LoiNghiepVu('DA_HUY', `${ct.so} đã hủy rồi`);
 
@@ -220,6 +236,29 @@ export function huySo(nc: NguCanh, ct: ChungTu, tc: TuyChonHuy): { soDong: numbe
   const phieu = [...new Set(quyCu.map((d) => d.phieuId).filter((x) => x !== null))];
   if (phieu.length) db.update(phieuThuChi).set({ trangThai: 'da_huy', huyLuc: nc.luc, huyNguoi: nc.nguoi.ten, huyLyDo: tc.lyDo }).where(inArray(phieuThuChi.id, phieu)).run();
   return { soDong: moi.length };
+}
+
+/** Các dòng sổ quỹ của một phiếu, đã bỏ dòng cũ thay bằng dòng sửa. Phiếu đã hủy vẫn đọc được. */
+export const dongCuaPhieu = (db: Db, phieuId: number) =>
+  db.select().from(soQuy).where(and(eq(soQuy.phieuId, phieuId), isNull(soQuy.daoCua), sql.raw('NOT EXISTS (SELECT 1 FROM so_quy d WHERE d.dao_cua = so_quy.id AND d.do_sua = 1)'))).orderBy(soQuy.id).all();
+
+/**
+ * Sửa nhóm, nội dung của phiếu đã ghi. Sổ quỹ không sửa được nên ghi dòng ngược rồi ghi dòng mới,
+ * cùng ngày, cùng quỹ, cùng số tiền: số dư quỹ không đổi, chỉ báo cáo theo nhóm đổi.
+ */
+export function suaDongPhieu(nc: NguCanh, p: { id: number; ngay: string; chieu: 'thu' | 'chi' }, dong: { id: number; nhomId: number; dienGiai: string }[]): void {
+  const { db } = nc;
+  if (daChot(db, p.ngay)) throw new LoiNghiepVu('DA_CHOT', 'Ngày này đã chốt sổ.');
+  const cu = new Map(dongCuaPhieu(db, p.id).map((d) => [d.id, d]));
+  for (const m of dong) {
+    const d = cu.get(m.id);
+    if (!d) throw khongCo('khoản này của phiếu');
+    if (d.nhomId === m.nhomId && d.dienGiai === m.dienGiai) continue;
+    const { id, ...goc } = d;
+    const moi = { ...goc, luc: nc.luc, nguoiId: nc.nguoi.id };
+    db.insert(soQuy).values({ ...moi, soTien: -d.soTien, daoCua: id, doSua: true, dienGiai: `Sửa nội dung: ${d.dienGiai}` }).run();
+    db.insert(soQuy).values({ ...moi, nhomId: m.nhomId, dienGiai: m.dienGiai, mucBaoCao: d.nhomId === m.nhomId ? d.mucBaoCao : mucCua(layNhom(db, m.nhomId, p.chieu), d.mucBaoCao === 'gia_von') }).run();
+  }
 }
 
 export type KhoanMoi = Omit<typeof khoanNo.$inferInsert, 'id' | 'luc'>;

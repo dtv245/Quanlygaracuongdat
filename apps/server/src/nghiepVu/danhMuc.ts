@@ -3,7 +3,7 @@ import {
 } from '@garapro/core';
 import { and, asc, desc, eq, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { congNo, congTho, dongXe, donViQuyDoi, giaBan, goiMau, goiMauDong, khach, khoanNo, matHang, nhaCungCap, nhanVien, nhomThuChi, phieuThuChi, quy, soQuy, tenHangNcc, theKho, xe } from '../db/bang.ts';
+import { congNo, congTho, dongXe, donViQuyDoi, giaBan, goiMau, goiMauDong, khach, khoanNo, matHang, nhaCungCap, nhanVien, nhomThuChi, quy, soQuy, tenHangNcc, theKho, xe } from '../db/bang.ts';
 import type { Db } from '../db/mo.ts';
 import { khongCo, LoiNghiepVu } from '../khung/loi.ts';
 import { KHONG_CO_DL, viec, xem } from '../khung/viec.ts';
@@ -345,11 +345,12 @@ xem({
   quyen: 'ca_hai',
   hoi: z.object({ thang: z.string().regex(/^\d{4}-\d{2}$/) }),
   lam: ({ db }, { thang }) => {
+    // Cộng theo từng khoản trong sổ quỹ, vì một phiếu có thể chia cho nhiều nhóm. Phiếu đã hủy không cộng.
     const p = db
-      .select({ nhomId: phieuThuChi.nhomId, so: sql<number>`count(*)`, tien: sql<number>`sum(${phieuThuChi.soTien})` })
-      .from(phieuThuChi)
-      .where(and(eq(phieuThuChi.trangThai, 'da_ghi'), sql`substr(${phieuThuChi.ngay}, 1, 7) = ${thang}`))
-      .groupBy(phieuThuChi.nhomId)
+      .select({ nhomId: soQuy.nhomId, so: sql<number>`count(DISTINCT ${soQuy.phieuId})`, tien: sql<number>`sum(abs(${soQuy.soTien}))` })
+      .from(soQuy)
+      .where(and(sql`${soQuy.nhomId} IS NOT NULL`, sql`substr(${soQuy.ngay}, 1, 7) = ${thang}`, sql`${soQuy.daoCua} IS NULL`, sql`NOT EXISTS (SELECT 1 FROM so_quy d WHERE d.dao_cua = ${soQuy.id})`))
+      .groupBy(soQuy.nhomId)
       .all();
     const m = new Map(p.map((d) => [d.nhomId, d]));
     return db.select().from(nhomThuChi).orderBy(asc(nhomThuChi.chieu), desc(nhomThuChi.mucBaoCao), asc(nhomThuChi.id)).all().map((n) => ({ ...n, coSan: n.ma !== null && NHOM_CO_SAN.includes(n.ma), soPhieu: m.get(n.id)?.so ?? 0, soTien: m.get(n.id)?.tien ?? 0 }));
