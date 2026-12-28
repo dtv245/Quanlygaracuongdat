@@ -1,14 +1,14 @@
 import { cong, dinhDangLuc, dinhDangTien, MUC_NHOM, thangCua } from '@garapro/core';
 import { PlusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Button, Card, DatePicker, Dropdown, Empty, Flex, Select, Tag, Typography } from 'antd';
-import dayjs from 'dayjs';
+import { Button, Card, Dropdown, Empty, Flex, Select, Tag, Typography } from 'antd';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { hoi, lay } from '../../chung/api.ts';
 import { chonQuy, type NhomThuChi, type Quy, useDanhMuc } from '../../chung/danhMuc.ts';
 import { useGui } from '../../chung/gui.tsx';
 import { Bang, cotTien, Luoi, MAU, The, Vung } from '../../chung/hienThi.tsx';
+import { OThang } from '../../chung/oNgay.tsx';
 import { usePhien } from '../../chung/phien.tsx';
 import { Trang } from '../../khung/Trang.tsx';
 import { DUONG_CHI, lucPhieu } from '../thuChi/chung.tsx';
@@ -19,7 +19,7 @@ type DongTien = { id: number; ngay: string; luc: number; quy: string; loaiQuy: Q
 export const TheQuy = ({ ten, loai }: { ten: string; loai: Quy['loai'] }) => <Tag color={loai === 'tien_mat' ? 'green' : 'blue'} style={{ margin: 0 }}>{ten}</Tag>;
 
 export function ChonThang({ thang, doi }: { thang: string; doi: (t: string) => void }) {
-  return <DatePicker picker="month" allowClear={false} aria-label="Chọn tháng" value={dayjs(`${thang}-01`)} format={(d) => `Tháng ${d.format('MM/YYYY')}`} onChange={(d) => d && doi(d.format('YYYY-MM'))} style={{ width: 160 }} />;
+  return <OThang aria-label="Chọn tháng" allowClear={false} giaTri={thang} doi={(v) => v && doi(v)} style={{ width: 160 }} />;
 }
 
 export function QuyTien() {

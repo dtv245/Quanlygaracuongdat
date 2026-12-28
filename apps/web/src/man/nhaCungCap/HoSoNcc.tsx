@@ -1,12 +1,12 @@
 import { CACH_TRA_NCC, cong, dauThang, dinhDangDienThoai, dinhDangNgay, dinhDangSoLuong, dinhDangTien } from '@garapro/core';
 import { useQuery } from '@tanstack/react-query';
-import { Button, Card, DatePicker, Flex, Modal, Result, Table, Tabs, Tag, Typography } from 'antd';
-import dayjs from 'dayjs';
+import { Button, Card, Flex, Modal, Result, Table, Tabs, Tag, Typography } from 'antd';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { lay } from '../../chung/api.ts';
 import { type Ncc, useDanhMuc } from '../../chung/danhMuc.ts';
 import { Bang, cotTien, Dong, HaiCot, Luoi, MAU, The, Vung } from '../../chung/hienThi.tsx';
+import { OKhoangNgay } from '../../chung/oNgay.tsx';
 import { usePhien } from '../../chung/phien.tsx';
 import { Trang } from '../../khung/Trang.tsx';
 import { type PhieuTom, TheGiao, TheTra } from '../muaHang/chung.tsx';
@@ -132,7 +132,7 @@ function HopDoiChieu({ id, homNay, dong }: { id: number; homNay: string; dong: (
       footer={<Flex gap={8} justify="flex-end"><Button onClick={dong}>Hủy</Button><Button type="primary" href={`/in/doi-chieu/${id}?tu=${tu}&den=${den}`} target="_blank" onClick={dong}>Mở bản in</Button></Flex>}>
       <Flex vertical gap={8}>
         <label htmlFor="ky-doi-chieu">Khoảng ngày cần đối chiếu</label>
-        <DatePicker.RangePicker id="ky-doi-chieu" format="DD/MM/YYYY" allowClear={false} value={[dayjs(tu), dayjs(den)]} onChange={(k) => { if (k?.[0] && k[1]) { datTu(k[0].format('YYYY-MM-DD')); datDen(k[1].format('YYYY-MM-DD')); } }} />
+        <OKhoangNgay id="ky-doi-chieu" ky={{ tu, den }} doi={(k) => { datTu(k.tu); datDen(k.den); }} />
       </Flex>
     </Modal>
   );

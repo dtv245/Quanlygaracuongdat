@@ -1,8 +1,7 @@
 import { dinhDangNgay, dinhDangSoLuong, dinhDangTien, khopTim, LOAI_KHACH, QtHangLoi, thangCua, thuongDau, TRANG_THAI_DON, type TrangThaiDon, XU_LY_HANG_LOI, type XuLyHangLoi } from '@garapro/core';
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, App, Button, Card, DatePicker, Flex, Input, Select, Tabs, Typography } from 'antd';
-import dayjs from 'dayjs';
+import { Alert, App, Button, Card, Flex, Input, Select, Tabs, Typography } from 'antd';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { lay } from '../../chung/api.ts';
@@ -11,6 +10,7 @@ import { O, useBieuMau } from '../../chung/bieuMau.tsx';
 import { chonQuySoDu, type DanhMuc, tuBang, useDanhMuc } from '../../chung/danhMuc.ts';
 import { Bang, BienSo, cotTien, Dong, MAU } from '../../chung/hienThi.tsx';
 import { HopForm } from '../../chung/hopForm.tsx';
+import { OThang } from '../../chung/oNgay.tsx';
 import { usePhien } from '../../chung/phien.tsx';
 import { Trang } from '../../khung/Trang.tsx';
 import { TheDon } from '../baoGia/chung.tsx';
@@ -61,7 +61,7 @@ export function BanHang() {
             <Flex gap={12} wrap style={{ marginBottom: 16 }}>
               <Input allowClear prefix={<SearchOutlined />} placeholder="Tìm biển số, khách, mã phiếu" aria-label="Tìm đơn bán" value={tim} onChange={(e) => datTim(e.target.value)} style={{ maxWidth: 320 }} />
               <Select aria-label="Loại khách" value={loai} onChange={datLoai} style={{ width: 170 }} options={[{ value: 'moi', label: 'Mọi loại khách' }, ...tuBang(LOAI_KHACH)]} />
-              <DatePicker picker="month" aria-label="Tháng" allowClear={false} format="[Tháng] M/YYYY" value={dayjs(`${thang}-01`)} onChange={(d) => { if (d) datThang(d.format('YYYY-MM')); datSo(MOI_LAN); }} />
+              <OThang viet="[Tháng] M/YYYY" allowClear={false} giaTri={thang} doi={(v) => { if (v) datThang(v); datSo(MOI_LAN); }} />
             </Flex>
             <Bang<DonDs> loading={!data} dataSource={loc.slice(0, so)} rowClassName={(d) => (d.trangThai === 'da_huy' ? 'da-huy' : '')} locale={{ emptyText: tim ? 'Không tìm thấy' : 'Chưa có đơn bán nào' }}
               columns={[

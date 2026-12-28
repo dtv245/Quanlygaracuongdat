@@ -1,7 +1,6 @@
 import { boDau, CAU_THU, congNgay, dinhDangNgay, dinhDangTien, kyDauTien, LAP_LAI, ngayCuaKy, QtDinhKy } from '@garapro/core';
 import { PlusOutlined } from '@ant-design/icons';
-import { Alert, App, Button, Card, DatePicker, Flex, Typography } from 'antd';
-import dayjs from 'dayjs';
+import { Alert, App, Button, Card, Flex, Typography } from 'antd';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { O, useBieuMau } from '../../chung/bieuMau.tsx';
@@ -9,6 +8,7 @@ import { chonQuy, type DanhMuc, tuBang, useDanhMuc } from '../../chung/danhMuc.t
 import { useGui } from '../../chung/gui.tsx';
 import { Bang, Dong, KhoiKq, Luoi, MAU } from '../../chung/hienThi.tsx';
 import { HopForm } from '../../chung/hopForm.tsx';
+import { OThang } from '../../chung/oNgay.tsx';
 import { usePhien } from '../../chung/phien.tsx';
 import { useXoa } from '../../chung/xoa.tsx';
 import { Trang } from '../../khung/Trang.tsx';
@@ -115,7 +115,7 @@ function FormDinhKy({ dm, ds, cu, dong }: { dm: DanhMuc; ds: DinhKyDs[]; cu?: Di
         <O f={f} o="nhacTruoc" nhan="Nhắc trước" batBuoc kieu="so" hauTo="ngày" />
         {lapLai && lapLai !== 'thang' && (
           <O f={f} o="kyDau" nhan="Tháng trả gần nhất" goiY="Để trống thì tính từ kỳ gần nhất"
-            con={(p) => <DatePicker picker="month" id={p.id} format="MM/YYYY" style={{ width: '100%' }} value={p.value ? dayjs(`${p.value}-01`) : null} onChange={(d) => p.onChange(d ? d.format('YYYY-MM') : null)} />} />
+            con={(p) => <OThang id={p.id} viet="MM/YYYY" style={{ width: '100%' }} giaTri={p.value} doi={p.onChange} />} />
         )}
         <O f={f} o="quyId" nhan="Trả từ quỹ" batBuoc kieu="chon" luaChon={chonQuy(dm.quy)} />
         <O f={f} o="nguoiNhan" nhan="Người nhận" />

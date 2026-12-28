@@ -1,13 +1,13 @@
 import { dinhDangDienThoai, dinhDangNgay, dinhDangNgayNgan, dinhDangTien, khopTim, LOAI_KHACH, ngayCua, thangCua, tinHoiBaoGia, type TrangThaiBg } from '@garapro/core';
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Button, Card, DatePicker, Flex, Input, Select, Tabs, Typography } from 'antd';
-import dayjs from 'dayjs';
+import { Button, Card, Flex, Input, Select, Tabs, Typography } from 'antd';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { lay } from '../../chung/api.ts';
 import { CacBanNhap } from '../../chung/banNhap.tsx';
 import { Bang, BienSo, MAU } from '../../chung/hienThi.tsx';
+import { OThang } from '../../chung/oNgay.tsx';
 import { usePhien } from '../../chung/phien.tsx';
 import { Trang } from '../../khung/Trang.tsx';
 import { TheNhac } from '../tiepNhan/chung.tsx';
@@ -59,7 +59,7 @@ export function BaoGia() {
         <Flex gap={12} wrap style={{ marginBottom: 16 }}>
           <Input allowClear prefix={<SearchOutlined />} placeholder="Tìm biển số, khách, mã phiếu" aria-label="Tìm báo giá" value={tim} onChange={(e) => datTim(e.target.value)} style={{ maxWidth: 320 }} />
           <Select aria-label="Loại khách" value={loai} onChange={datLoai} style={{ width: 170 }} options={[{ value: 'moi', label: 'Mọi loại khách' }, ...Object.entries(LOAI_KHACH).map(([value, label]) => ({ value, label }))]} />
-          <DatePicker picker="month" aria-label="Tháng" allowClear={false} format="[Tháng] M/YYYY" value={dayjs(`${thang}-01`)} onChange={(d) => { if (d) datThang(d.format('YYYY-MM')); datSo(MOI_LAN); }} />
+          <OThang viet="[Tháng] M/YYYY" allowClear={false} giaTri={thang} doi={(v) => { if (v) datThang(v); datSo(MOI_LAN); }} />
         </Flex>
         <Bang<BaoGiaTom> loading={!data} dataSource={loc.slice(0, so)} locale={{ emptyText: tim ? 'Không tìm thấy' : 'Chưa có báo giá nào' }}
           columns={[

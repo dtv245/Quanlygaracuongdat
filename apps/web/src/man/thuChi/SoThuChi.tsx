@@ -1,12 +1,12 @@
 import { cuoiThang, dauThang, dinhDangNgay, dinhDangNgayNgan, dinhDangTien, khopTim, thangCua } from '@garapro/core';
 import { SearchOutlined } from '@ant-design/icons';
-import { Button, Card, DatePicker, Dropdown, Flex, Input, Select, Tabs, Tag, Typography } from 'antd';
-import dayjs from 'dayjs';
+import { Button, Card, Dropdown, Flex, Input, Select, Tabs, Tag, Typography } from 'antd';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { hoi } from '../../chung/api.ts';
 import { chonQuy, useDanhMuc } from '../../chung/danhMuc.ts';
 import { Bang, Luoi, MAU, The } from '../../chung/hienThi.tsx';
+import { OKhoangNgay } from '../../chung/oNgay.tsx';
 import { usePhien } from '../../chung/phien.tsx';
 import { Trang } from '../../khung/Trang.tsx';
 import { FormChuyen } from '../quy/form.tsx';
@@ -70,7 +70,7 @@ export function SoThuChi() {
           <Input allowClear prefix={<SearchOutlined />} placeholder="Tìm số phiếu, nội dung" aria-label="Tìm phiếu" value={tim} onChange={(e) => datTim(e.target.value)} style={{ width: 230 }} />
           <Select allowClear placeholder="Mọi quỹ" aria-label="Lọc quỹ" options={chonQuy(dm.quy)} value={quyId ?? undefined} onChange={(v) => datQuyId(v ?? null)} style={{ width: 160 }} />
           <Select allowClear showSearch={{ optionFilterProp: 'label' }} placeholder="Mọi nhóm" aria-label="Lọc nhóm" options={dm.nhom.map((n) => ({ value: n.ten, label: n.ten }))} value={nhom ?? undefined} onChange={(v) => datNhom(v ?? null)} style={{ width: 190 }} />
-          <DatePicker.RangePicker aria-label="Khoảng ngày" allowClear={false} format="DD/MM/YYYY" value={[dayjs(ky.tu), dayjs(ky.den)]} onChange={(v) => v?.[0] && v[1] && datKy({ tu: v[0].format('YYYY-MM-DD'), den: v[1].format('YYYY-MM-DD') })} />
+          <OKhoangNgay nhan="Khoảng ngày" ky={ky} doi={datKy} />
           {dangLoc && <Button type="link" onClick={() => { datKy(thangNay); datQuyId(null); datNhom(null); datTim(''); datLoc('tat_ca'); }}>Xóa bộ lọc</Button>}
         </Flex>
         <Bang<PhieuTom> loading={!data} dataSource={ds.slice(0, hien)} rowClassName={(p) => (p.trangThai === 'da_huy' ? 'da-huy' : '')} locale={{ emptyText: dangLoc ? 'Không có phiếu nào khớp bộ lọc' : 'Tháng này chưa có phiếu nào' }}
