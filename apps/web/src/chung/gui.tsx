@@ -27,6 +27,7 @@ export function GuiProvider({ children }: { children: ReactNode }) {
   const [ht, datHt] = useState<HoiThoai | null>(null);
   const kho = useQueryClient();
   const { modal, notification } = App.useApp();
+  const dsDuyetCu = useRef<string[]>([]);
 
   const gui = useCallback<Gui>(
     async (duong, dl, tc = {}) => {
@@ -73,7 +74,6 @@ export function GuiProvider({ children }: { children: ReactNode }) {
     },
     [kho, modal, notification],
   );
-  const dsDuyetCu = useRef<string[]>([]);
 
   return (
     <NguCanhGui.Provider value={gui}>

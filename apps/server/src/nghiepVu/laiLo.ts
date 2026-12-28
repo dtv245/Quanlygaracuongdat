@@ -1,0 +1,20 @@
+import { congPhatSinh, type LaiLo, type LoaiKho, type LoaiNo, type MucNhom, tinhLaiLo } from '@garapro/core';
+import { and, between, eq, type SQL, sql } from 'drizzle-orm';
+import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
+import { congNo, soQuy, theKho } from '../db/bang.ts';
+import type { Db } from '../db/mo.ts';
+
+type Loc = (b: { ngay: SQLiteColumn; baoGiaId: SQLiteColumn; xeId: SQLiteColumn; ctLoai: SQLiteColumn; ctId: SQLiteColumn }) => SQL | undefined;
+
+/** Lãi lỗ cộng thẳng từ ba sổ gốc. Lương tính từ bảng công nên truyền vào riêng. */
+export function laiLoTheo(db: Db, loc: Loc, luong = 0): LaiLo {
+  const q = db.select({ mucBaoCao: soQuy.mucBaoCao, soTien: sql<number>`sum(${soQuy.soTien})` }).from(soQuy).where(loc(soQuy)).groupBy(soQuy.mucBaoCao).all();
+  const k = db.select({ loai: theKho.loai, giaTri: sql<number>`sum(${theKho.giaTri})` }).from(theKho).where(loc(theKho)).groupBy(theKho.loai).all();
+  const n = db.select({ loai: congNo.loai, soTien: sql<number>`sum(${congNo.soTien})` }).from(congNo).where(loc(congNo)).groupBy(congNo.loai).all();
+  return tinhLaiLo(congPhatSinh({ quy: q as { mucBaoCao: MucNhom; soTien: number }[], kho: k as { loai: LoaiKho; giaTri: number }[], no: n as { loai: LoaiNo; soTien: number }[] }, luong));
+}
+
+export const laiLoKy = (db: Db, tu: string, den: string, luong = 0): LaiLo => laiLoTheo(db, (b) => between(b.ngay, tu, den), luong);
+
+/** Lãi của một xe trong một lần sửa. Chưa trừ lương thợ, tiền nhà, điện nước. */
+export const laiMotXe = (db: Db, baoGiaId: number): LaiLo => laiLoTheo(db, (b) => and(eq(b.baoGiaId, baoGiaId)));
