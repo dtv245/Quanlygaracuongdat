@@ -1,0 +1,26 @@
+import { QUY_TAC_MAC_DINH, type QuyTac, type ThongTinGara } from '@garapro/core';
+import { eq } from 'drizzle-orm';
+import { caiDat } from '../db/bang.ts';
+import type { Db } from '../db/mo.ts';
+
+/** Các mục cài đặt và kiểu của từng mục. */
+export type MucCaiDat = {
+  gara: ThongTinGara;
+  quy_tac: QuyTac;
+  gui_thu: { gmail: string; matKhauUngDung: string };
+};
+
+const MAC_DINH: Partial<MucCaiDat> = { quy_tac: QUY_TAC_MAC_DINH };
+
+export function docCaiDat<K extends keyof MucCaiDat>(db: Db, khoa: K): MucCaiDat[K] | null {
+  const d = db.select().from(caiDat).where(eq(caiDat.khoa, khoa)).get();
+  const mac = MAC_DINH[khoa] ?? null;
+  if (!d) return mac;
+  return mac && typeof mac === 'object' ? ({ ...mac, ...(d.giaTri as object) } as MucCaiDat[K]) : (d.giaTri as MucCaiDat[K]);
+}
+
+export const quyTac = (db: Db): QuyTac => docCaiDat(db, 'quy_tac') as QuyTac;
+
+export function ghiCaiDat<K extends keyof MucCaiDat>(db: Db, khoa: K, giaTri: MucCaiDat[K], luc: number): void {
+  db.insert(caiDat).values({ khoa, giaTri, luc }).onConflictDoUpdate({ target: caiDat.khoa, set: { giaTri, luc } }).run();
+}

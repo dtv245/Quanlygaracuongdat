@@ -1,17 +1,19 @@
 import { BellOutlined, CloudDownloadOutlined, CloudUploadOutlined, FileExcelOutlined, MenuOutlined, RobotOutlined, ToolOutlined } from '@ant-design/icons';
 import { dinhDangNgayDay } from '@garapro/core';
-import { useQuery } from '@tanstack/react-query';
-import { Avatar, Badge, Button, Drawer, Flex, Input, Layout, Menu, Typography } from 'antd';
+import { Badge, Button, Drawer, Flex, Input, Layout, Menu, Typography } from 'antd';
 import { useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
-import { lay } from '../api.ts';
+import { usePhien } from '../chung/phien.tsx';
+import { useChoDuyet } from '../man/ChoDuyet.tsx';
 import { MENU, mucDangMo } from './menu.tsx';
+import { NguoiDangDung } from './NguoiDangDung.tsx';
 
 const { Text } = Typography;
 
 function ThanhBen({ khiChon }: { khiChon?: () => void }) {
   const { pathname } = useLocation();
   const di = useNavigate();
+  const { gara } = usePhien();
   const muc = mucDangMo(pathname);
   const laNhanVien = MENU.some((m) => m.key === 'nhan-vien' && m.children?.some((c) => c.key === muc));
   return (
@@ -21,8 +23,8 @@ function ThanhBen({ khiChon }: { khiChon?: () => void }) {
           <ToolOutlined />
         </div>
         <Flex vertical>
-          <Text strong style={{ lineHeight: '20px' }}>Gara Cường Đạt</Text>
-          <Text type="secondary" style={{ fontSize: 12, lineHeight: '16px' }}>Ân Thi, Hưng Yên</Text>
+          <Text strong style={{ lineHeight: '20px' }}>{gara?.ten ?? 'Gara Cường Đạt'}</Text>
+          <Text type="secondary" style={{ fontSize: 12, lineHeight: '16px' }}>{gara ? gara.diaChi.split(',').slice(-2).join(',').trim() : 'Ân Thi, Hưng Yên'}</Text>
         </Flex>
       </Flex>
       <nav aria-label="Menu chính" style={{ flex: 1 }}>
@@ -51,7 +53,9 @@ function ThanhBen({ khiChon }: { khiChon?: () => void }) {
 
 export function Khung() {
   const [moMenu, datMoMenu] = useState(false);
-  const { data } = useQuery({ queryKey: ['he-thong'], queryFn: () => lay<{ homNay: string }>('/he-thong') });
+  const { homNay, laChu } = usePhien();
+  const di = useNavigate();
+  const { data: cho } = useChoDuyet();
   return (
     <Layout style={{ minHeight: '100vh' }}>
       <Layout.Sider width={232} theme="light" className="thanh-ben chi-may-tinh"><ThanhBen /></Layout.Sider>
@@ -65,13 +69,10 @@ export function Khung() {
               <Button className="chi-dien-thoai" type="text" icon={<MenuOutlined />} aria-label="Mở menu" onClick={() => datMoMenu(true)} />
               <Input prefix={<RobotOutlined style={{ color: '#1d39c4' }} />} aria-label="Tìm kiếm" placeholder="Hỏi trợ lý AI, hoặc tìm biển số, khách, mã phiếu" style={{ maxWidth: 440 }} />
             </Flex>
-            <Flex gap={20} align="center">
-              <Text type="secondary" className="chi-may-tinh">{data ? dinhDangNgayDay(data.homNay) : ''}</Text>
-              <Badge count={0} size="small"><BellOutlined style={{ fontSize: 18 }} aria-label="Thông báo" /></Badge>
-              <Flex gap={8} align="center">
-                <Avatar size={32} style={{ background: '#1677ff', flex: 'none' }}>C</Avatar>
-                <Text className="chi-may-tinh">Chủ gara</Text>
-              </Flex>
+            <Flex gap={12} align="center">
+              <Text type="secondary" className="chi-may-tinh">{dinhDangNgayDay(homNay)}</Text>
+              <Badge count={laChu ? cho?.length : 0} size="small"><Button type="text" shape="circle" icon={<BellOutlined style={{ fontSize: 18 }} />} aria-label="Thông báo" onClick={() => void di('/')} /></Badge>
+              <NguoiDangDung />
             </Flex>
           </Flex>
         </Layout.Header>
