@@ -1,0 +1,20 @@
+body {
+  margin: 0;
+  background: #f5f5f5;
+  font-family: Inter, sans-serif;
+  font-size: 14px;
+  line-height: 1.5714;
+  color: rgba(0, 0, 0, 0.88);
+}
+a { color: #0958d9; }
+.thanh-ben { position: sticky; top: 0; height: 100vh; overflow-y: auto; border-right: 1px solid #f0f0f0; }
+.dau-trang { background: #fff !important; padding: 0 24px !important; height: 64px; line-height: normal !important; border-bottom: 1px solid #f0f0f0; }
+.noi-dung { padding: 24px; min-width: 0; }
+@media (max-width: 991px) {
+  .dau-trang { padding: 0 12px !important; }
+  .noi-dung { padding: 12px; }
+  .chi-may-tinh { display: none !important; }
+}
+@media (min-width: 992px) {
+  .chi-dien-thoai { display: none !important; }
+}
