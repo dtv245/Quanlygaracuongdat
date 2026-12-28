@@ -96,3 +96,9 @@ export async function dienNgay(page: Page, nhan: string, ngay: string) {
   await o.fill(ngay);
   await o.press('Enter');
 }
+
+/** Mở nút Việc khác ở đầu màn Kho rồi chọn một việc. */
+export async function viecKhac(page: Page, ten: string) {
+  await page.getByRole('button', { name: 'Việc khác', exact: true }).click();
+  await page.getByRole('menuitem', { name: ten, exact: true }).click();
+}

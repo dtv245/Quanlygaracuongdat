@@ -18,7 +18,9 @@ viec({
     const cot = { ...dl, ngay: nc.homNay, nguoiId: nc.nguoi.id, nguoi: nc.nguoi.ten, luc: nc.luc };
     const co = id ? nc.db.update(banNhap).set(cot).where(eq(banNhap.id, id)).returning().get() : undefined;
     const d = co ?? nc.db.insert(banNhap).values(cot).returning().get();
-    nc.ghi('Lưu nháp', { loai: 'ban_nhap', id: d.id, truocSau: dl.ten });
+    // Màn nhập nhanh tự lưu mỗi 10 giây, nên chỉ ghi nhật ký lần đầu.
+    if (co) nc.daGhi++;
+    else nc.ghi('Lưu nháp', { loai: 'ban_nhap', id: d.id, truocSau: dl.ten });
     return { id: d.id };
   },
 });

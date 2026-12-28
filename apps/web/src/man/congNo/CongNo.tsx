@@ -3,6 +3,7 @@ import { SearchOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { App, Button, Card, Flex, Input, Typography } from 'antd';
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { lay } from '../../chung/api.ts';
 import { O, useBieuMau } from '../../chung/bieuMau.tsx';
 import { chonKhach, chonNcc, chonXe, type DanhMuc, useDanhMuc } from '../../chung/danhMuc.ts';
@@ -12,6 +13,7 @@ import { usePhien } from '../../chung/phien.tsx';
 import { Trang } from '../../khung/Trang.tsx';
 import { FormKhach } from '../khachXe/form.tsx';
 import { FormNcc } from '../nhaCungCap/NhaCungCap.tsx';
+import { FormTraNcc } from '../muaHang/form.tsx';
 import { HopHuy } from '../quy/form.tsx';
 
 export type Khoan = {
@@ -38,6 +40,7 @@ export function CongNo() {
   const [tim, datTim] = useState('');
   const [nhap, datNhap] = useState(false);
   const [huy, datHuy] = useState<Khoan | null>(null);
+  const [traCho, datTraCho] = useState<Khoan | null>(null);
   const cua = (so: Khoan['so']) => (data ?? []).filter((k) => k.so === so);
   const [thu, tra] = [cua('phai_thu'), cua('phai_tra')];
   const loc = (ds: Khoan[]) => ds.filter((k) => khopTim(`${k.ten} ${k.bienSo ?? ''} ${k.gocSo} ${k.dienGiai}`, tim)).toReversed();
@@ -48,11 +51,11 @@ export function CongNo() {
       locale={{ emptyText: tim ? 'Không tìm thấy' : 'Không có khoản nợ nào' }}
       columns={[
         { title: 'Ngày', render: (_, k) => dinhDangNgayNgan(k.ngay) },
-        { title: cotAi === 'Đối tượng' ? 'Mã đơn' : 'Mã phiếu', dataIndex: 'gocSo' },
-        { title: cotAi, render: (_, k) => <Flex vertical gap={2}><Flex gap={8} align="center">{k.bienSo && <BienSo so={k.bienSo} />}<span>{k.ten}</span></Flex><Typography.Text type="secondary" style={{ fontSize: 13 }}>{k.dienGiai}</Typography.Text></Flex> },
+        { title: cotAi === 'Đối tượng' ? 'Mã đơn' : 'Mã phiếu', render: (_, k) => (k.gocLoai === 'phieu_mua' ? <Link to={`/mua-hang/${k.gocId}`}>{k.gocSo}</Link> : k.gocSo) },
+        { title: cotAi, render: (_, k) => <Flex vertical gap={2}><Flex gap={8} align="center">{k.bienSo && <BienSo so={k.bienSo} />}{k.nccId ? <Link to={`/nha-cung-cap/${k.nccId}`}>{k.ten}</Link> : <span>{k.ten}</span>}</Flex><Typography.Text type="secondary" style={{ fontSize: 13 }}>{k.dienGiai}</Typography.Text></Flex> },
         { title: 'Hạn trả', render: (_, k) => <HanTra han={k.hanTra} homNay={homNay} /> },
         { ...cotTien<Khoan>('Số tiền', (k) => k.con), render: (_, k) => <b style={{ whiteSpace: 'nowrap' }}>{dinhDangTien(k.con)}</b> },
-        { title: '', align: 'right', render: (_, k) => k.gocLoai === 'no_dau' && <Button size="small" onClick={() => datHuy(k)}>Hủy</Button> },
+        { title: '', align: 'right', render: (_, k) => <Flex gap={8} justify="flex-end">{k.gocLoai === 'no_dau' && <Button size="small" onClick={() => datHuy(k)}>Hủy</Button>}{k.so === 'phai_tra' && <Button size="small" onClick={() => datTraCho(k)}>Trả</Button>}</Flex> },
       ]}
     />
   );
@@ -66,6 +69,7 @@ export function CongNo() {
       <Vung ten="Khách và bảo hiểm nợ gara">{bang(thu, 'Đối tượng')}</Vung>
       <Vung ten="Gara nợ nhà cung cấp">{bang(tra, 'Nhà cung cấp')}</Vung>
       {dm && nhap && <FormNoDau dm={dm} dong={() => datNhap(false)} />}
+      {dm && traCho?.nccId && <FormTraNcc dm={dm} ncc={{ id: traCho.nccId, ten: traCho.ten }} no={tra.filter((k) => k.nccId === traCho.nccId).toSorted((a, b) => (a.hanTra ?? '9').localeCompare(b.hanTra ?? '9') || a.id - b.id).map((k) => ({ khoanId: k.id, gocSo: k.gocSo, hanTra: k.hanTra, con: k.con }))} dong={() => datTraCho(null)} />}
       {huy && (
         <HopHuy duong="/cong-no/huy-no-dau" id={huy.id} ten={`Hủy khoản nợ cũ của ${huy.ten}?`} nut="Hủy khoản nợ" dong={() => datHuy(null)}>
           {huy.so === 'phai_thu' ? 'Khách nợ gara' : 'Gara nợ nhà cung cấp'} giảm {dinhDangTien(huy.con)}. Quỹ và doanh thu không đổi.

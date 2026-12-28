@@ -45,7 +45,8 @@ export function duongCongKhai(app: FastifyInstance, ht: HeThong): void {
     const gara = docCaiDat(db, 'gara');
     const chung = { phienBan: PHIEN_BAN, homNay: ngayCua(ht.dongHo()), gara: gara && { ten: gara.ten, diaChi: gara.diaChi }, chuaCaiDat: chuaCoAi(), nguoi: null };
     try {
-      return { ...chung, nguoi: nguoiTuYeuCau(ht, req).nguoi };
+      // Điện thoại, logo, khổ giấy cần cho các mẫu in, chỉ trả cho người đã đăng nhập.
+      return { ...chung, nguoi: nguoiTuYeuCau(ht, req).nguoi, gara };
     } catch {
       return chung;
     }

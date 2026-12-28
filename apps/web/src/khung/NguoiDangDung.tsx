@@ -37,7 +37,7 @@ export function NguoiDangDung() {
       }}>
         <Button type="text" style={{ height: 40, padding: '0 8px' }} aria-label={`Tài khoản ${ten}`}>
           <Flex gap={8} align="center">
-            <Avatar size={32} style={{ background: '#1677ff', flex: 'none' }}>{nguoi.ten.split(' ').pop()?.[0]}</Avatar>
+            <Avatar size={32} style={{ background: '#1677ff', flex: 'none' }}>{(nguoi.vaiTro === 'chu_gara' ? nguoi.ten[0] : nguoi.ten.split(' ').pop()?.[0])?.toUpperCase()}</Avatar>
             <Typography.Text className="chi-may-tinh">{ten}</Typography.Text>
           </Flex>
         </Button>

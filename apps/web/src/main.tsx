@@ -23,7 +23,8 @@ const kho = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWi
 createRoot(document.getElementById('goc') as HTMLElement).render(
   <StrictMode>
     <ConfigProvider locale={vi} button={{ autoInsertSpace: false }} theme={{ token: { fontFamily: 'Inter, sans-serif' }, components: { Menu: { itemHeight: 34 } } }}>
-      <App notification={{ placement: 'topRight', duration: 5 }}>
+      {/* Góc trên bên phải, dưới hàng nút của màn, để không che nút vừa hiện ra. */}
+      <App notification={{ placement: 'topRight', duration: 5, top: 176 }}>
         <QueryClientProvider client={kho}><GuiProvider><PhanMem /></GuiProvider></QueryClientProvider>
       </App>
     </ConfigProvider>

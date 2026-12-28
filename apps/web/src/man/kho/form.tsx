@@ -15,7 +15,7 @@ export function maTiepTheo(dm: DanhMuc, kho: MatHang['kho']): string {
   return `${dau}-${String(lon + 1).padStart(2, '0')}`;
 }
 
-export function FormMatHang({ dm, cu, dau = {}, dong, xong }: { dm: DanhMuc; cu?: MatHang; dau?: Dau; dong: () => void; xong?: (kq: { id: number }) => void }) {
+export function FormMatHang({ dm, cu, dau = {}, dong, xong }: { dm: DanhMuc; cu?: MatHang; dau?: Dau; dong: () => void; xong?: (kq: { id: number }, dl: { dvt: string; giaVon: number }) => void }) {
   const { notification } = App.useApp();
   const heSo = dm.quyTac.heSoGiaBan;
   const f = useBieuMau<typeof QtMatHang, { id: number }>({
@@ -35,7 +35,7 @@ export function FormMatHang({ dm, cu, dau = {}, dong, xong }: { dm: DanhMuc; cu?
     },
     xong: (kq, dl) => {
       notification.success({ title: `Đã lưu ${dl.ma}, ${dl.ten}` });
-      xong?.(kq);
+      xong?.(kq, dl);
       dong();
     },
   });

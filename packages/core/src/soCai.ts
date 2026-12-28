@@ -40,13 +40,15 @@ export const LOAI_NO = {
   van_chuyen: ['chi_phi', 1],
   tra: ['khong', 1],
   tra_hang_ncc: ['khong', 1],
+  tra_truoc: ['khong', 1],
+  dung_tra_truoc: ['khong', 1],
   ung: ['khong', 1],
   tru_luong: ['khong', 1],
 } as const satisfies Record<string, readonly [MucBaoCao, 1 | -1]>;
 export type LoaiNo = keyof typeof LOAI_NO;
 
-/** phai_thu: khách nợ gara. phai_tra: gara nợ nhà cung cấp. coc: tiền khách đặt trước. ung_luong: thợ đã ứng, chưa trừ vào lương. */
-export const SO_NO = { phai_thu: 'Phải thu', phai_tra: 'Phải trả', coc: 'Tiền cọc', ung_luong: 'Ứng lương' } as const;
+/** phai_thu: khách nợ gara. phai_tra: gara nợ nhà cung cấp. tra_truoc: tiền gara để lại chỗ nhà cung cấp. coc: tiền khách đặt trước. ung_luong: thợ đã ứng, chưa trừ vào lương. */
+export const SO_NO = { phai_thu: 'Phải thu', phai_tra: 'Phải trả', tra_truoc: 'Tiền trả trước', coc: 'Tiền cọc', ung_luong: 'Ứng lương' } as const;
 export type SoNo = keyof typeof SO_NO;
 
 export type PhatSinh = { doanhThu: number; giaVon: number; chiPhi: number; thuKhac: number; haoHut: number; luong: number };
