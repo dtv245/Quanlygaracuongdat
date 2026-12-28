@@ -9,8 +9,10 @@
     "react/react-in-jsx-scope": "off",
     "import/no-unassigned-import": "off",
     "no-shadow": "off",
+    "unicorn/consistent-function-scoping": "off",
     "no-empty-pattern": ["error", { "allowObjectPatternsAsParameters": true }],
     "react/style-prop-object": "off",
+    "react/no-unstable-nested-components": ["warn", { "allowAsProps": true }],
     "typescript/no-explicit-any": "error"
   },
   "ignorePatterns": ["docs/**", "dist/**", "**/dist/**", ".tools/**", "node_modules/**"]

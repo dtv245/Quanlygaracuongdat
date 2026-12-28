@@ -1,4 +1,6 @@
-import { chup, expect, test } from './nen.ts';
+import { chup, expect, taoTaiKhoan, test } from './nen.ts';
+
+test.beforeEach(({ page }) => taoTaiKhoan(page));
 
 const MENU = ['Tổng quan', 'Tiếp nhận xe', 'Báo giá', 'Bán hàng, xuất kho', 'Mua hàng', 'Hóa đơn mua vào', 'Kho', 'Quỹ tiền', 'Công nợ', 'Khách và xe', 'Nhà cung cấp', 'Nhân viên', 'Báo cáo', 'Cài đặt'];
 

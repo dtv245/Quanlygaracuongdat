@@ -1,0 +1,331 @@
+import { CloseCircleFilled } from '@ant-design/icons';
+import { dinhDangPhanTram, dinhDangSo, dinhDangSoLuong, docSoLuong, docTien, khopTim, loiTheoO } from '@garapro/core';
+import { DatePicker, Flex, Input, Select, type SelectProps, Typography } from 'antd';
+import dayjs from 'dayjs';
+import { type CSSProperties, type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import type { z } from 'zod';
+import { LoiApi, thu } from './api.ts';
+import { useGui } from './gui.tsx';
+import { Cau, MAU } from './hienThi.tsx';
+
+const { Text } = Typography;
+
+// oxlint-disable-next-line typescript/no-explicit-any -- ô nhập nhận mọi kiểu giá trị, quy tắc Zod kiểm tra kiểu thật
+type BatKy = any;
+
+function layO(gt: unknown, o: string): unknown {
+  return o.split('.').reduce<unknown>((v, k) => (v as Record<string, unknown> | undefined)?.[k], gt);
+}
+
+function ganO<T>(gt: T, o: string, v: unknown): T {
+  const [dau = '', ...con] = o.split('.');
+  const moi = (Array.isArray(gt) ? [...gt] : { ...gt }) as Record<string, unknown>;
+  moi[dau] = con.length ? ganO(moi[dau], con.join('.'), v) : v;
+  return moi as T;
+}
+
+export type BieuMau<T = BatKy> = {
+  ma: string;
+  gt: T;
+  dat: (doi: Partial<T>) => void;
+  datO: (o: string, v: unknown) => void;
+  datLai: (gt: T) => void;
+  cham: (o: string) => void;
+  /** Lỗi đang hiện: chỉ của ô đã rời khỏi, hoặc mọi ô sau khi bấm Lưu. */
+  loi: Record<string, string>;
+  canhBao: Record<string, string>;
+  /** Mọi lỗi, kể cả ô chưa chạm tới. */
+  moiLoi: Record<string, string>;
+  daBam: boolean;
+  dangGui: boolean;
+  gui: () => Promise<void>;
+  xem: BatKy;
+  nhan: Map<string, string>;
+  daDoi: boolean;
+};
+
+type ThietLap<S extends z.ZodType, KQ> = {
+  schema: S;
+  dau: z.input<S>;
+  /** Đường gửi lên máy chủ. Để trống thì tự xử lý ở khiGui. */
+  duong?: string;
+  khiGui?: (dl: z.output<S>) => Promise<unknown>;
+  xong?: (kq: KQ, dl: z.output<S>) => void;
+  /** Hỏi máy chủ kiểm tra thử mỗi khi sửa xong một ô. */
+  hoiMayChu?: boolean;
+  kiemThem?: (gt: z.input<S>) => Record<string, string | undefined | false>;
+  canhBaoThem?: (gt: z.input<S>) => Record<string, string | undefined | false>;
+  /** Đổi giá trị trước khi gửi. */
+  doi?: (dl: z.input<S>) => unknown;
+};
+
+const boTrong = (d: Record<string, string | undefined | false>) => Object.fromEntries(Object.entries(d).filter((x): x is [string, string] => Boolean(x[1])));
+
+export function useBieuMau<S extends z.ZodType, KQ extends object = Record<string, never>>(tl: ThietLap<S, KQ>): BieuMau<z.input<S>> {
+  type T = z.input<S>;
+  const [gt, datGt] = useState<T>(tl.dau);
+  const [daCham, datCham] = useState<ReadonlySet<string>>(new Set());
+  const [daBam, datBam] = useState(false);
+  const [dangGui, datDangGui] = useState(false);
+  const [loiMay, datLoiMay] = useState<Record<string, string>>({});
+  const [cbMay, datCbMay] = useState<Record<string, string>>({});
+  const [xem, datXem] = useState<unknown>(null);
+  const [daDoi, datDaDoi] = useState(false);
+  const ma = useId();
+  const [nhan] = useState(() => new Map<string, string>());
+  const khoa = useRef<string | undefined>(undefined);
+  const guiLen = useGui();
+  const { schema, kiemThem, canhBaoThem, duong, hoiMayChu } = tl;
+
+  const loiO = useMemo(() => {
+    const kq = schema.safeParse(gt);
+    return { ...(kiemThem ? boTrong(kiemThem(gt)) : {}), ...(kq.success ? {} : loiTheoO(kq.error)) };
+  }, [schema, gt, kiemThem]);
+  const moiLoi = useMemo(() => ({ ...loiMay, ...loiO }), [loiMay, loiO]);
+  const loi = useMemo(() => (daBam ? moiLoi : Object.fromEntries(Object.entries(moiLoi).filter(([o]) => daCham.has(o)))), [moiLoi, daBam, daCham]);
+  const canhBao = useMemo(() => ({ ...cbMay, ...(canhBaoThem ? boTrong(canhBaoThem(gt)) : {}) }), [cbMay, canhBaoThem, gt]);
+
+  const sua = useCallback((moi: (cu: T) => T, cacO: string[]) => {
+    datGt(moi);
+    datDaDoi(true);
+    // Sửa ô nào thì lỗi máy chủ báo ở ô đó mất ngay.
+    const bo = (cu: Record<string, string>) => {
+      const con = Object.entries(cu).filter(([k]) => k !== '' && !cacO.some((o) => k === o || k.startsWith(`${o}.`)));
+      return con.length === Object.keys(cu).length ? cu : Object.fromEntries(con);
+    };
+    datLoiMay(bo);
+    datCbMay(bo);
+  }, []);
+
+  const f: BieuMau<T> = {
+    ma,
+    gt,
+    loi,
+    canhBao,
+    moiLoi,
+    daBam,
+    dangGui,
+    xem,
+    nhan,
+    daDoi,
+    dat: (doi) => sua((cu) => ({ ...(cu as object), ...doi }) as T, Object.keys(doi)),
+    datO: (o, v) => sua((cu) => ganO(cu, o, v), [o]),
+    datLai: (moi) => {
+      datGt(moi);
+      datCham(new Set());
+      datBam(false);
+      datLoiMay({});
+      datCbMay({});
+      datDaDoi(false);
+      khoa.current = undefined;
+    },
+    cham: (o) => datCham((cu) => (cu.has(o) ? cu : new Set(cu).add(o))),
+    gui: async () => {
+      if (dangGui) return;
+      datBam(true);
+      const kq = schema.safeParse(gt);
+      if (!kq.success || Object.keys(loiO).length) return void setTimeout(() => nhayDen(ma, Object.keys(loiO)[0] ?? ''));
+      datDangGui(true);
+      try {
+        // Cùng một form bấm hai lần thì cùng một khóa, máy chủ chỉ ghi một lần.
+        khoa.current ??= Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+        const than = tl.doi ? tl.doi(gt) : gt;
+        const tra = duong ? await guiLen<object>(duong, than, { khoa: khoa.current }) : ((await tl.khiGui?.(kq.data)) ?? {});
+        if (tra !== undefined) {
+          khoa.current = undefined;
+          datDaDoi(false);
+          tl.xong?.(tra as KQ, kq.data);
+        }
+      } catch (e) {
+        khoa.current = undefined;
+        if (!(e instanceof LoiApi)) throw e;
+        const l = e.nd.loi ?? { '': e.message };
+        datLoiMay(l);
+        setTimeout(() => nhayDen(ma, Object.keys(l)[0] ?? ''));
+      } finally {
+        datDangGui(false);
+      }
+    },
+  };
+
+  // Kiểm tra thử với máy chủ khi các ô đã đúng dạng.
+  const hopLe = Object.keys(loiO).length === 0;
+  const than = hoiMayChu ? JSON.stringify(tl.doi ? tl.doi(gt) : gt) : '';
+  useEffect(() => {
+    if (!hoiMayChu || !duong || !daDoi) return;
+    let bo = false;
+    const hen = setTimeout(async () => {
+      if (!hopLe) return datXem(null);
+      try {
+        const r = await thu(duong, JSON.parse(than));
+        if (bo) return;
+        datLoiMay(r.loi);
+        datCbMay(Object.fromEntries(r.canhBao.filter((c) => c.o).map((c) => [c.o as string, c.ngan ?? c.noiDung])));
+        datXem(r.xem);
+      } catch {
+        /* Mất mạng thì bấm Lưu sẽ báo. */
+      }
+    }, 350);
+    return () => {
+      bo = true;
+      clearTimeout(hen);
+    };
+  }, [than, hopLe, hoiMayChu, duong, daDoi]);
+
+  return f;
+}
+
+const idO = (ma: string, o: string) => `${ma}-${o}`;
+
+export function nhayDen(ma: string, o: string): void {
+  const el = document.getElementById(idO(ma, o));
+  el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  el?.focus();
+}
+
+/** Khung đỏ đầu form, gom mọi lỗi, bấm để nhảy đến ô sai. */
+export function KhungLoi({ f, lam = 'lưu' }: { f: BieuMau; lam?: string }) {
+  if (!f.daBam && !f.loi['']) return null;
+  const ds = Object.entries(f.loi);
+  if (!ds.length) return null;
+  const chung = f.loi[''];
+  const oSai = ds.filter(([o]) => o !== '');
+  return (
+    <div role="alert" style={{ background: '#fff2f0', border: '1px solid #ffccc7', borderRadius: 8, padding: '10px 14px' }}>
+      <Flex gap={8}>
+        <CloseCircleFilled style={{ color: MAU.do, marginTop: 4, alignSelf: 'flex-start' }} />
+        <div>
+          <Text strong>{oSai.length ? `Chưa ${lam} được, còn ${oSai.length} chỗ cần sửa` : `Chưa ${lam} được`}</Text>
+          {chung && <div>{chung}</div>}
+          <Flex gap="2px 14px" wrap>
+            {oSai.map(([o, tb]) => (
+              <a key={o} href={`#${idO(f.ma, o)}`} title={tb} onClick={(e) => { e.preventDefault(); nhayDen(f.ma, o); }}>{f.nhan.get(o) ?? tb}</a>
+            ))}
+          </Flex>
+        </div>
+      </Flex>
+    </div>
+  );
+}
+
+// ---------- Ô số: gõ tới đâu thêm dấu chấm tới đó
+type ONhapSo = { giaTri: number | null | undefined; doi: (v: number | null) => void; kieu: 'tien' | 'sl' | 'pt' | 'so' };
+const DOC_VIET = {
+  tien: { doc: docTien, viet: dinhDangSo },
+  so: { doc: docTien, viet: (n: number) => String(n) },
+  sl: { doc: docSoLuong, viet: dinhDangSoLuong },
+  pt: { doc: (s: string) => { const n = docSoLuong(s); return n === null ? null : Math.round(n / 10); }, viet: dinhDangPhanTram },
+};
+
+export function useChuSo({ giaTri, doi, kieu }: ONhapSo) {
+  const { doc, viet } = DOC_VIET[kieu];
+  const [chu, datChu] = useState(giaTri == null ? '' : viet(giaTri));
+  const cuoi = useRef(giaTri ?? null);
+  useEffect(() => {
+    if ((giaTri ?? null) !== cuoi.current) {
+      cuoi.current = giaTri ?? null;
+      datChu(giaTri == null ? '' : viet(giaTri));
+    }
+  }, [giaTri, viet]);
+  return {
+    value: chu,
+    inputMode: (kieu === 'sl' || kieu === 'pt' ? 'decimal' : 'numeric') as 'decimal' | 'numeric',
+    onChange: (e: { target: { value: string } }) => {
+      let s = e.target.value;
+      if (kieu === 'tien') {
+        const am = s.trim().startsWith('-') ? '-' : '';
+        const so = s.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 15);
+        s = so ? am + dinhDangSo(Number(so)) : am;
+      } else s = s.replace(kieu === 'so' ? /[^\d-]/g : /[^\d.,-]/g, '');
+      datChu(s);
+      const v = s === '' ? null : doc(s);
+      cuoi.current = v;
+      doi(v);
+    },
+  };
+}
+
+export type LuaChon = { value: string | number; label: ReactNode; tim?: string; disabled?: boolean };
+
+type OProps = {
+  f: BieuMau;
+  o: string;
+  nhan: string;
+  batBuoc?: boolean;
+  kieu?: 'chu' | 'dai' | 'matKhau' | 'tien' | 'sl' | 'pt' | 'so' | 'chon' | 'chonNhieu' | 'ngay' | 'ngayGio';
+  luaChon?: LuaChon[];
+  /** Chữ xám dưới ô. */
+  goiY?: ReactNode;
+  /** Chữ xanh dưới ô, hiện khi không có lỗi và cảnh báo. */
+  tot?: ReactNode;
+  canhBao?: ReactNode;
+  hauTo?: ReactNode;
+  cho?: string;
+  khoa?: boolean;
+  rong?: number;
+  /** Giấu nhãn khi ô nằm trong bảng. */
+  anNhan?: boolean;
+  phai?: ReactNode;
+  khiDoi?: (v: BatKy) => void;
+  chon?: Partial<SelectProps>;
+  tuDien?: string;
+  tuDong?: boolean;
+  /** Thay ô nhập mặc định. */
+  con?: (p: { id: string; value: BatKy; onChange: (v: unknown) => void; onBlur: () => void; status: '' | 'error' | 'warning' }) => ReactNode;
+};
+
+/** Một ô nhập có nhãn, dấu bắt buộc, và câu báo ngay bên dưới. */
+export function O(p: OProps) {
+  const { f, o, nhan, kieu = 'chu', cho, khoa } = p;
+  f.nhan.set(o, nhan);
+  const loi = f.loi[o];
+  const cb = p.canhBao || f.canhBao[o];
+  const status = loi ? 'error' : cb ? 'warning' : '';
+  const id = idO(f.ma, o);
+  const gt = layO(f.gt, o) as BatKy;
+  const doi = (v: unknown) => {
+    f.datO(o, v);
+    p.khiDoi?.(v);
+  };
+  const roi = () => f.cham(o);
+  const chung = { id, disabled: khoa, 'aria-label': p.anNhan ? nhan : undefined, 'aria-invalid': loi ? true : undefined, 'aria-describedby': loi || cb ? `${id}-cau` : undefined } as const;
+  const day: CSSProperties = { width: '100%' };
+
+  let oNhap: ReactNode;
+  if (p.con) oNhap = p.con({ id, value: gt, onChange: doi, onBlur: roi, status });
+  else if (kieu === 'chon' || kieu === 'chonNhieu')
+    oNhap = (
+      <Select<BatKy, BatKy> {...chung} style={day} status={status} value={gt ?? undefined} placeholder={cho ?? 'Chọn'} options={p.luaChon as BatKy} mode={kieu === 'chonNhieu' ? 'multiple' : undefined}
+        showSearch={{ filterOption: (tim: string, d: BatKy) => khopTim(String(d?.tim ?? d?.label ?? ''), tim) }}
+        onChange={(v) => { doi(v ?? null); roi(); }} onBlur={roi} {...p.chon} />
+    );
+  else if (kieu === 'ngay' || kieu === 'ngayGio') {
+    const dangLuu = kieu === 'ngay' ? 'YYYY-MM-DD' : 'YYYY-MM-DDTHH:mm';
+    oNhap = (
+      <DatePicker {...chung} style={day} status={status} placeholder={cho ?? 'Chưa nhập'} value={gt ? dayjs(gt) : null} format={kieu === 'ngay' ? 'DD/MM/YYYY' : 'DD/MM/YYYY, HH:mm'} showTime={kieu === 'ngayGio' ? { format: 'HH:mm' } : false}
+        needConfirm={false} onChange={(d) => { doi(d ? d.format(dangLuu) : null); roi(); }} onBlur={roi} />
+    );
+  } else if (kieu === 'dai') oNhap = <Input.TextArea {...chung} rows={2} status={status} value={gt ?? ''} placeholder={cho} onChange={(e) => doi(e.target.value)} onBlur={roi} />;
+  else if (kieu === 'matKhau') oNhap = <Input.Password {...chung} status={status} value={gt ?? ''} autoComplete={p.tuDien ?? 'new-password'} onChange={(e) => doi(e.target.value)} onBlur={roi} />;
+  else if (kieu === 'chu') oNhap = <Input {...chung} status={status} value={gt ?? ''} placeholder={cho} suffix={p.hauTo} autoComplete={p.tuDien ?? 'off'} autoFocus={p.tuDong} onChange={(e) => doi(e.target.value)} onBlur={roi} />;
+  else oNhap = <OSo {...chung} kieu={kieu} status={status} giaTri={gt} doi={doi} placeholder={cho} suffix={p.hauTo ?? (kieu === 'tien' ? 'đ' : kieu === 'pt' ? '%' : undefined)} onBlur={roi} canPhai={p.anNhan} />;
+
+  return (
+    <div style={{ gridColumn: p.rong ? `span ${p.rong}` : undefined, minWidth: 0 }}>
+      {!p.anNhan && (
+        <Flex gap={6} align="center" style={{ height: 22, marginBottom: 6 }}>
+          <label htmlFor={id}>{nhan}</label>
+          {p.batBuoc && <span aria-hidden style={{ color: MAU.do }}>*</span>}
+          {p.phai && <span style={{ marginLeft: 'auto' }}>{p.phai}</span>}
+        </Flex>
+      )}
+      {oNhap}
+      {loi ? <Cau id={`${id}-cau`}>{loi}</Cau> : cb ? <Cau k="canhBao" id={`${id}-cau`}>{cb}</Cau> : p.tot ? <Cau k="tot">{p.tot}</Cau> : p.goiY ? <Text type="secondary" style={{ fontSize: 13, display: 'block', marginTop: 4 }}>{p.goiY}</Text> : null}
+    </div>
+  );
+}
+
+function OSo({ giaTri, doi, kieu, canPhai, ...p }: ONhapSo & { canPhai?: boolean; id: string; disabled?: boolean; status: '' | 'error' | 'warning'; placeholder?: string; suffix?: ReactNode; onBlur: () => void }) {
+  const so = useChuSo({ giaTri, doi, kieu });
+  return <Input {...p} {...so} autoComplete="off" styles={canPhai ? { input: { textAlign: 'right' } } : undefined} />;
+}

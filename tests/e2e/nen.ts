@@ -1,12 +1,12 @@
 import { type ChildProcess, spawn } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test as goc, type Page } from '@playwright/test';
 
 export { expect } from '@playwright/test';
 
-export type MayChu = { diaChi: string; thuMuc: string; datGio(ngay: string, gio: string): void };
+export type MayChu = { diaChi: string; thuMuc: string; datGio(ngay: string, gio: string): void; thuCuoi(): { den: string; noiDung: string } };
 
 const GOC = new URL('../..', import.meta.url);
 
@@ -18,7 +18,11 @@ export const test = goc.extend<{ mayChu: MayChu }>({
     const datGio = (ngay: string, gio: string) => writeFileSync(tepGio, `${ngay}T${gio}:00+07:00`);
     datGio('2026-12-31', '17:15');
     const { tienTrinh, diaChi } = await batMayChu(thuMuc, tepGio);
-    await dung({ diaChi, thuMuc, datGio });
+    const thuCuoi = () => {
+      const hop = join(thuMuc, 'thu');
+      return JSON.parse(readFileSync(join(hop, readdirSync(hop).toSorted().at(-1) as string), 'utf8'));
+    };
+    await dung({ diaChi, thuMuc, datGio, thuCuoi });
     await tatMayChu(tienTrinh);
     rmSync(thuMuc, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   },
@@ -28,7 +32,7 @@ export const test = goc.extend<{ mayChu: MayChu }>({
 function batMayChu(thuMuc: string, tepGio: string): Promise<{ tienTrinh: ChildProcess; diaChi: string }> {
   const tienTrinh = spawn(process.execPath, ['apps/server/src/main.ts'], {
     cwd: GOC,
-    env: { ...process.env, NODE_ENV: 'test', GARAPRO_DU_LIEU: thuMuc, GARAPRO_CONG: '0', GARAPRO_TEP_GIO: tepGio },
+    env: { ...process.env, NODE_ENV: 'test', GARAPRO_DU_LIEU: thuMuc, GARAPRO_CONG: '0', GARAPRO_TEP_GIO: tepGio, GARAPRO_THU_GIA: join(thuMuc, 'thu') },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   return new Promise((xong, loi) => {
@@ -54,4 +58,25 @@ async function tatMayChu(tienTrinh: ChildProcess) {
 /** Chụp ảnh màn hình cho pull request. Chỉ chụp khi có biến CHUP_ANH, để CI không ghi file vào kho mã. */
 export async function chup(page: Page, ten: string) {
   if (process.env.CHUP_ANH) await page.screenshot({ path: `docs/anh/${ten}.png`, fullPage: true, animations: 'disabled' });
+}
+
+export const MAT_KHAU = { chu: 'mat-khau-chu', keToan: 'mat-khau-ke-toan' };
+
+/** Tạo sẵn hai tài khoản và thông tin gara qua API, để mỗi kịch bản vào thẳng việc của mình. */
+export async function taoTaiKhoan(page: Page) {
+  const r = page.request;
+  await r.post('/api/cai-dat-lan-dau', { data: { ten: 'Chủ gara', tenDangNhap: 'chugara', gmail: 'chu@example.com', matKhau: MAT_KHAU.chu, nhapLai: MAT_KHAU.chu } });
+  await lamApi(page, '/nguoi-dung/tao', { ten: 'Nguyễn Thị Hoa', vaiTro: 'ke_toan', tenDangNhap: 'hoakt', gmail: 'hoa.ke.toan@example.com', matKhau: MAT_KHAU.keToan, nhapLai: MAT_KHAU.keToan });
+  await lamApi(page, '/cai-dat/gara', { ten: 'Gara Cường Đạt', diaChi: 'Thôn Thổ Hoàng, Xã Ân Thi, Hưng Yên', dienThoai: '0900000888', khoGiay: 'A5' });
+}
+
+export async function lamApi(page: Page, duong: string, dl: unknown) {
+  const r = await page.request.post(`/api${duong}`, { data: { dl } });
+  if (!r.ok()) throw new Error(`${duong}: ${r.status()} ${await r.text()}`);
+  return r.json();
+}
+
+export async function vaiTro(page: Page, vai: 'chu' | 'keToan') {
+  const r = await page.request.post('/api/dang-nhap', { data: { tenDangNhap: vai === 'chu' ? 'chugara' : 'hoakt', matKhau: MAT_KHAU[vai] } });
+  if (!r.ok()) throw new Error(await r.text());
 }

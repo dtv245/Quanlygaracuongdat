@@ -1,0 +1,86 @@
+import { randomBytes, randomUUID } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { VaiTro } from '@garapro/core';
+import { type HeThong, taoApp } from '../../apps/server/src/app.ts';
+import { nhatKy } from '../../apps/server/src/db/bang.ts';
+import { moDuLieu } from '../../apps/server/src/db/mo.ts';
+import type { Thu } from '../../apps/server/src/khung/thu.ts';
+
+export const MAT_KHAU: Record<VaiTro, string> = { chu_gara: 'mat-khau-chu', ke_toan: 'mat-khau-ke-toan' };
+export type Tra = { ma: number; nd: any }; // oxlint-disable-line typescript/no-explicit-any -- nội dung JSON tùy đường gọi
+
+type TuyChon = { xacNhan?: Record<string, string | true>; duyet?: { matKhau?: string; cho?: boolean }; khoa?: string; kiemTra?: boolean };
+
+/** Máy chủ thật với file dữ liệu tạm, đồng hồ và hộp thư giả. */
+export async function taoThu(dau = '2026-12-31T17:15:00+07:00') {
+  const thuMuc = mkdtempSync(join(tmpdir(), 'garapro-'));
+  const khoa = randomBytes(32);
+  const duLieu = moDuLieu(join(thuMuc, 'garapro.db'), khoa);
+  let luc = Date.parse(dau);
+  const thu: Thu[] = [];
+  const ht: HeThong = {
+    cauHinh: { thuMuc, tepDuLieu: join(thuMuc, 'garapro.db'), tepKhoa: join(thuMuc, 'khoa.bin'), cong: 0, diaChi: '127.0.0.1', thuMucWeb: join(thuMuc, 'khong-co') },
+    duLieu,
+    khoa,
+    dongHo: () => luc,
+    guiThu: async (t) => void thu.push(t),
+  };
+  const app = await taoApp(ht);
+  const cookie: Partial<Record<VaiTro, string>> = {};
+
+  const tho = async (phuongThuc: 'GET' | 'POST', duong: string, body?: unknown, ck?: string, dau: Record<string, string> = {}): Promise<Tra & { cookie?: string }> => {
+    const r = await app.inject({
+      method: phuongThuc,
+      url: `/api${duong}`,
+      headers: { ...(ck ? { cookie: ck } : {}), ...dau },
+      ...(body === undefined ? {} : { payload: body as object }),
+    });
+    const dat = r.headers['set-cookie'];
+    return { ma: r.statusCode, nd: r.json(), ...(dat ? { cookie: String(dat).split(';')[0] as string } : {}) };
+  };
+
+  const t = {
+    app,
+    ht,
+    db: duLieu.db,
+    sqlite: duLieu.sqlite,
+    thu,
+    thuMuc,
+    tho,
+    cookie,
+    datGio: (ngay: string, gio = '09:00') => void (luc = Date.parse(`${ngay}T${gio}:00+07:00`)),
+    troi: (ms: number) => void (luc += ms),
+    /** Gọi một việc ghi, trả cả mã HTTP để kiểm cả lúc bị từ chối. */
+    goi: (vai: VaiTro, duong: string, dl: unknown = {}, tc: TuyChon = {}): Promise<Tra> =>
+      tho('POST', duong, { dl, xacNhan: tc.xacNhan ?? {}, duyet: tc.duyet }, cookie[vai], {
+        'x-khoa-yeu-cau': tc.khoa ?? randomUUID(),
+        ...(tc.kiemTra ? { 'x-kiem-tra': '1' } : {}),
+      }),
+    /** Gọi một việc phải thành công. */
+    lam: async (vai: VaiTro, duong: string, dl: unknown = {}, tc: TuyChon = {}) => {
+      const r = await t.goi(vai, duong, dl, tc);
+      if (r.ma !== 200) throw new Error(`${duong} → ${r.ma} ${JSON.stringify(r.nd)}`);
+      return r.nd;
+    },
+    xem: async (vai: VaiTro, duong: string) => {
+      const r = await tho('GET', duong, undefined, cookie[vai]);
+      if (r.ma !== 200) throw new Error(`${duong} → ${r.ma} ${JSON.stringify(r.nd)}`);
+      return r.nd;
+    },
+    nhatKy: () => duLieu.db.select().from(nhatKy).all(),
+    dong: async () => {
+      await app.close();
+      duLieu.sqlite.close();
+      rmSync(thuMuc, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    },
+  };
+
+  const r1 = await tho('POST', '/cai-dat-lan-dau', { ten: 'Chủ gara', tenDangNhap: 'chugara', gmail: 'chu@example.com', matKhau: MAT_KHAU.chu_gara, nhapLai: MAT_KHAU.chu_gara });
+  cookie.chu_gara = r1.cookie as string;
+  await t.lam('chu_gara', '/nguoi-dung/tao', { ten: 'Nguyễn Thị Hoa', vaiTro: 'ke_toan', tenDangNhap: 'hoakt', gmail: 'hoa.ke.toan@example.com', matKhau: MAT_KHAU.ke_toan, nhapLai: MAT_KHAU.ke_toan });
+  cookie.ke_toan = (await tho('POST', '/dang-nhap', { tenDangNhap: 'hoakt', matKhau: MAT_KHAU.ke_toan })).cookie as string;
+  return t;
+}
+export type MayThu = Awaited<ReturnType<typeof taoThu>>;

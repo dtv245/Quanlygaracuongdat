@@ -1,31 +1,61 @@
 import { existsSync } from 'node:fs';
+import cookie from '@fastify/cookie';
 import fastifyStatic from '@fastify/static';
-import { ngayCua } from '@garapro/core';
 import Fastify, { type FastifyInstance } from 'fastify';
 import type { CauHinh, DongHo } from './cauHinh.ts';
 import type { DuLieu } from './db/mo.ts';
+import { duongCongKhai } from './duong/congKhai.ts';
+import type { HopThu } from './khung/thu.ts';
+import { dangKyDuong, traLoi } from './khung/viec.ts';
+import './nghiepVu/tatCa.ts';
+import { docTep, luuTep, TEP_TOI_DA } from './nghiepVu/tep.ts';
+import { nguoiTuYeuCau } from './nghiepVu/phien.ts';
 
-export type HeThong = { cauHinh: CauHinh; duLieu: DuLieu; dongHo: DongHo };
+export type HeThong = { cauHinh: CauHinh; duLieu: DuLieu; khoa: Buffer; dongHo: DongHo; guiThu: HopThu };
 
-export const PHIEN_BAN = '0.1.0';
+const CSP = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'self'";
 
 export async function taoApp(ht: HeThong): Promise<FastifyInstance> {
-  const app = Fastify({ logger: false, bodyLimit: 1024 * 1024 });
+  const app = Fastify({ logger: false, bodyLimit: 2 * 1024 * 1024 });
+  await app.register(cookie);
+  app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer', bodyLimit: TEP_TOI_DA + 1024 }, (_req, nd, xong) => xong(null, nd));
 
-  app.addHook('onSend', async (_req, tra) => {
+  app.addHook('onSend', async (req, tra) => {
     tra.header('X-Content-Type-Options', 'nosniff');
     tra.header('Referrer-Policy', 'same-origin');
     tra.header('X-Frame-Options', 'SAMEORIGIN');
+    tra.header('Content-Security-Policy', CSP);
+    if (req.url.startsWith('/api/') && !tra.hasHeader('Cache-Control')) tra.header('Cache-Control', 'no-store');
+  });
+  // Trang web khác không gửi lệnh vào phần mềm được.
+  app.addHook('onRequest', async (req, tra) => {
+    const goc = req.headers.origin;
+    if (req.method !== 'GET' && goc && new URL(goc).host !== req.headers.host) return tra.code(403).send({ ma: 'SAI_NGUON', thongBao: 'Yêu cầu đến từ trang khác nên bị chặn' });
+  });
+  app.setErrorHandler((e, _req, tra) => traLoi(tra, e));
+
+  duongCongKhai(app, ht);
+  dangKyDuong(app, ht);
+
+  app.post('/api/tep', async (req) => {
+    const { nguoi } = nguoiTuYeuCau(ht, req);
+    return luuTep(ht, nguoi, decodeURIComponent(String(req.headers['x-ten-tep'] ?? 'tep')), req.body as Buffer);
+  });
+  app.get<{ Params: { id: string } }>('/api/tep/:id', async (req, tra) => {
+    nguoiTuYeuCau(ht, req);
+    const t = docTep(ht, Number(req.params.id));
+    return tra
+      .type(t.kieu === 'application/xml' ? 'text/plain; charset=utf-8' : t.kieu)
+      .header('Cache-Control', 'private, max-age=86400')
+      .header('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(t.ten)}`)
+      .send(t.nd);
   });
 
-  app.get('/api/he-thong', async () => ({ phienBan: PHIEN_BAN, homNay: ngayCua(ht.dongHo()) }));
-
-  if (existsSync(ht.cauHinh.thuMucWeb)) {
-    await app.register(fastifyStatic, { root: ht.cauHinh.thuMucWeb, index: 'index.html' });
-  }
+  const coWeb = existsSync(ht.cauHinh.thuMucWeb);
+  if (coWeb) await app.register(fastifyStatic, { root: ht.cauHinh.thuMucWeb, index: 'index.html' });
   app.setNotFoundHandler((req, tra) => {
-    if (req.method === 'GET' && !req.url.startsWith('/api/') && existsSync(ht.cauHinh.thuMucWeb)) return tra.sendFile('index.html');
-    return tra.code(404).send({ thongBao: 'Không có trang này' });
+    if (coWeb && req.method === 'GET' && !req.url.startsWith('/api/')) return tra.sendFile('index.html');
+    return tra.code(404).send({ ma: 'KHONG_CO', thongBao: 'Không có trang này' });
   });
 
   return app;
