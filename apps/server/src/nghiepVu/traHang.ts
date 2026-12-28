@@ -80,7 +80,8 @@ viec({
     if (dl.cachXuLy === 'doi') {
       for (const x of day) {
         const b = db.select().from(baoHanh).where(eq(baoHanh.donBanDongId, x.d.id)).get();
-        if (b && b.denNgay >= nc.homNay) continue;
+        // Bảo hành tính từ lúc giao xe, chưa giao thì hạn chưa bắt đầu nên vẫn còn.
+        if (b ? b.denNgay >= nc.homNay : x.d.baoHanhThang > 0) continue;
         const cau = b ? `Hết bảo hành từ ngày ${dinhDangNgay(b.denNgay)}` : 'Món này không có bảo hành';
         nc.canhBao({ ma: `HET_BAO_HANH_${x.d.id}`, o: x.o, tieuDe: cau, ngan: `${cau}. Vẫn đổi được.`, noiDung: `${x.d.ten}: ${thuongDau(cau)}. Vẫn đổi cái mới mà không thu tiền?`, nutTiep: 'Vẫn đổi cái mới', nutLui: 'Quay lại' });
       }

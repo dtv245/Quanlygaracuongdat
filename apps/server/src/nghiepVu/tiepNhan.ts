@@ -67,7 +67,7 @@ viec({
     nc.dungNeuLoi();
     if (!don || !d) throw khongCo('đơn gốc này');
     const bh = db.select().from(baoHanh).where(eq(baoHanh.donBanDongId, d.id)).get();
-    if (dl.aiChiu !== 'khach' && (!bh || bh.denNgay < nc.homNay)) {
+    if (dl.aiChiu !== 'khach' && (bh ? bh.denNgay < nc.homNay : !d.baoHanhThang)) {
       const cau = bh ? `Hết bảo hành từ ngày ${dinhDangNgay(bh.denNgay)}` : 'Món này không có bảo hành';
       nc.canhBao({ ma: 'HET_BAO_HANH', o: 'donBanDongId', tieuDe: cau, ngan: `${cau}. Vẫn nhận được, khách trả tiền.`, noiDung: `${d.ten}: ${cau.toLowerCase()}. Vẫn nhận xe và làm lại mà không thu tiền khách?`, nutTiep: 'Vẫn không thu tiền', nutLui: 'Chọn lại' });
     }

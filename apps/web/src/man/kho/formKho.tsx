@@ -9,11 +9,12 @@ import { lay } from '../../chung/api.ts';
 import { BangNhap } from '../../chung/bangNhap.tsx';
 import { O, useBieuMau } from '../../chung/bieuMau.tsx';
 import { OChonHang } from '../../chung/chonHang.tsx';
-import { chonHang, chonNhanVien, chonXe, CHON_KHO, type DanhMuc, type MatHang, tuBang } from '../../chung/danhMuc.ts';
+import { chonHang, chonNhanVien, CHON_KHO, type DanhMuc, type MatHang, tuBang } from '../../chung/danhMuc.ts';
 import { Dong, KhoiKq, Luoi } from '../../chung/hienThi.tsx';
 import { HopForm } from '../../chung/hopForm.tsx';
 import { usePhien } from '../../chung/phien.tsx';
 import { FormNhanVien } from '../nhanVien/form.tsx';
+import { useXeOXuong } from '../tiepNhan/chung.tsx';
 
 const sl = dinhDangSoLuong;
 const dvt = (m: { dvt: string }) => m.dvt.toLowerCase();
@@ -29,9 +30,11 @@ function useThemNguoi(dm: DanhMuc, chon: (id: number) => void) {
 
 type DongXuat = { matHangId: number | null; soLuong: number | null };
 
+/** Vật tư chỉ xuất cho xe đang ở xưởng, hoặc dùng chung. */
 export function FormXuatKho({ dm, hang, dong }: { dm: DanhMuc; hang?: MatHang | undefined; dong: () => void }) {
   const { homNay } = usePhien();
   const { notification } = App.useApp();
+  const { data: oXuong } = useXeOXuong();
   const f = useBieuMau<typeof QtXuatKho, { id: number; so: string; giaVon: number }>({
     schema: QtXuatKho,
     dau: { nguoiNhanId: null as never, dungCho: null as never, ngay: homNay, ghiChu: '', dong: [{ matHangId: hang?.id ?? null, soLuong: hang ? 1000 : null }] as never },
@@ -64,7 +67,7 @@ export function FormXuatKho({ dm, hang, dong }: { dm: DanhMuc; hang?: MatHang | 
     <HopForm f={f} ten="Xuất kho nội bộ" nut="Xuất kho" lam="xuất" dong={dong} rong={980}>
       <Luoi cot={3}>
         <O f={f} o="nguoiNhanId" nhan="Người nhận" batBuoc kieu="chon" luaChon={chonNhanVien(dm.nhanVien)} phai={nutThem} />
-        <O f={f} o="dungCho" nhan="Dùng cho xe" batBuoc kieu="chon" luaChon={[{ value: 'chung', label: 'Dùng chung' }, ...chonXe(dm.xe).map((c) => ({ ...c, value: `xe:${c.value}` }))]} />
+        <O f={f} o="dungCho" nhan="Dùng cho xe" batBuoc kieu="chon" luaChon={[{ value: 'chung', label: 'Dùng chung' }, ...(oXuong ?? []).map((c) => ({ value: `xe:${c.xeId}`, label: `${c.bienSo}, ${c.dongXe}` }))]} goiY={oXuong && !oXuong.length && 'Chưa có xe nào ở xưởng'} />
         <O f={f} o="ngay" nhan="Ngày xuất" batBuoc kieu="ngay" />
       </Luoi>
       <BangNhap f={f} dongMoi={() => ({ matHangId: null, soLuong: null })} nutThem="Thêm món"

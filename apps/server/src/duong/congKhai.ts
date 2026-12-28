@@ -43,7 +43,8 @@ export function duongCongKhai(app: FastifyInstance, ht: HeThong): void {
 
   app.get('/api/he-thong', async (req) => {
     const gara = docCaiDat(db, 'gara');
-    const chung = { phienBan: PHIEN_BAN, homNay: ngayCua(ht.dongHo()), gara: gara && { ten: gara.ten, diaChi: gara.diaChi }, chuaCaiDat: chuaCoAi(), nguoi: null };
+    const luc = ht.dongHo();
+    const chung = { phienBan: PHIEN_BAN, luc, homNay: ngayCua(luc), gara: gara && { ten: gara.ten, diaChi: gara.diaChi }, chuaCaiDat: chuaCoAi(), nguoi: null };
     try {
       // Điện thoại, logo, khổ giấy cần cho các mẫu in, chỉ trả cho người đã đăng nhập.
       return { ...chung, nguoi: nguoiTuYeuCau(ht, req).nguoi, gara };

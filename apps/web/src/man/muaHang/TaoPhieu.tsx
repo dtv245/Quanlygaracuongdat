@@ -13,10 +13,11 @@ import { chonDvtMua, chonNcc, chonNhanVien, type DanhMuc, heSoMua, type MatHang,
 import { useGui } from '../../chung/gui.tsx';
 import { Cau, Dong, HaiCot, Luoi, MAU, Vung } from '../../chung/hienThi.tsx';
 import { usePhien } from '../../chung/phien.tsx';
-import { RoiTrang } from '../../chung/roiTrang.tsx';
+import { DA_LUU, RoiTrang } from '../../chung/roiTrang.tsx';
 import { TaiTep } from '../../chung/TaiTep.tsx';
 import { Trang } from '../../khung/Trang.tsx';
 import { FormMatHang } from '../kho/form.tsx';
+import { type ChiTietBg, useBaoGia } from '../baoGia/chung.tsx';
 import { FormNcc } from '../nhaCungCap/NhaCungCap.tsx';
 import { type ChiTietMua, chonCachTra, type NccNo, useNcc, usePhieuMua } from './chung.tsx';
 import { HopCanMua, HopQuetMa, type MonCan } from './hopHang.tsx';
@@ -50,6 +51,14 @@ export const canhBaoGia = (dm: DanhMuc, dong: DongMuaForm[]): Record<string, str
   }));
 export const tienDong = (d: DongMuaForm | undefined): number => (d && d.soLuong !== null && d.donGia !== null && d.soLuong > 0 && d.donGia >= 0 && (d.giam ?? 0) >= 0 && (d.giam ?? 0) <= 10_000 ? thanhTien(d.soLuong, d.donGia, d.giam ?? 0) : 0);
 
+type ChoHang = { baoGiaId: number; matHangId: number; so: string; bienSo: string };
+/** Món báo giá đang thiếu thành dòng hàng. Đã chọn nhà cung cấp thì chỉ lấy món mua ở đó. */
+const dongThieu = (dm: DanhMuc, d: ChiTietBg, nccId: number | null): DongMuaForm[] =>
+  d.hangThieu.filter((h) => !nccId || !h.ncc || h.ncc.nccId === nccId).flatMap((h) => {
+    const m = dm.matHang.find((x) => x.id === h.matHangId);
+    return m ? [dongCua(m, { soLuong: h.thieu, baoGiaId: d.id })] : [];
+  });
+
 export function TaoPhieu() {
   const { id } = useParams();
   const [q] = useSearchParams();
@@ -58,14 +67,16 @@ export function TaoPhieu() {
   const { data: phieu, error } = usePhieuMua(id);
   const maNhap = q.get('nhap');
   const { data: nhap } = useQuery({ queryKey: ['nhap', 'phieu_mua'], queryFn: () => lay<Nhap[]>('/nhap?loai=phieu_mua'), enabled: Boolean(maNhap) });
+  const { data: bg } = useBaoGia(q.get('bao-gia'));
   const { data: soTiep } = useQuery({ queryKey: ['so-tiep'], queryFn: () => lay<Record<string, string>>('/so-tiep') });
   if (error) return <Result status="404" title={error.message} extra={<Link to="/mua-hang"><Button type="primary">Về danh sách phiếu mua</Button></Link>} />;
-  if (!dm || !ncc || (id && !phieu) || (maNhap && !nhap)) return null;
+  if (!dm || !ncc || (id && !phieu) || (maNhap && !nhap) || (q.get('bao-gia') && !bg)) return null;
   const n = nhap?.find((x) => x.id === Number(maNhap));
-  return <Form key={`${id ?? ''}-${n?.id ?? ''}`} dm={dm} dsNcc={ncc} cu={phieu} nhap={n} soTiep={soTiep?.MH} nccId={Number(q.get('ncc')) || null} hang={dm.matHang.find((m) => m.id === Number(q.get('hang')))} />;
+  const nccId = Number(q.get('ncc')) || (bg?.hangThieu.find((h) => h.ncc)?.ncc?.nccId ?? null);
+  return <Form key={`${id ?? ''}-${n?.id ?? ''}`} dm={dm} dsNcc={ncc} cu={phieu} nhap={n} soTiep={soTiep?.MH} nccId={nccId} san={bg && dongThieu(dm, bg, Number(q.get('ncc')) || null)} hang={dm.matHang.find((m) => m.id === Number(q.get('hang')))} />;
 }
 
-function Form({ dm, dsNcc, cu, nhap, soTiep, nccId, hang }: { dm: DanhMuc; dsNcc: NccNo[]; cu?: ChiTietMua | undefined; nhap?: Nhap | undefined; soTiep?: string | undefined; nccId: number | null; hang?: MatHang | undefined }) {
+function Form({ dm, dsNcc, cu, nhap, soTiep, nccId, san, hang }: { dm: DanhMuc; dsNcc: NccNo[]; cu?: ChiTietMua | undefined; nhap?: Nhap | undefined; soTiep?: string | undefined; nccId: number | null; san?: DongMuaForm[] | undefined; hang?: MatHang | undefined }) {
   const { homNay, nguoi } = usePhien();
   const di = useNavigate();
   const gui = useGui();
@@ -82,7 +93,7 @@ function Form({ dm, dsNcc, cu, nhap, soTiep, nccId, hang }: { dm: DanhMuc; dsNcc
     dau: {
       nccId: p?.nccId ?? (dauNcc as never), ngayDat: p?.ngayDat ?? homNay, henGiao: p?.henGiao ?? homNay, nguoiDatId: p ? p.nguoiDatId : (dm.nhanVien.find((n) => n.ten === nguoi.ten && n.hoatDong)?.id ?? null),
       kyHieu: p?.kyHieu ?? '', soHoaDon: p?.soHoaDon ?? '', ngayHoaDon: p?.ngayHoaDon ?? null, cachTra: p ? (p.quyId ?? (p.cachTra as 'ghi_no')) : 'ghi_no', hanTra: p ? p.hanTra : dauNcc ? han(dauNcc, homNay) : null, vanChuyen: p?.vanChuyen ?? 0, ghiChu: p?.ghiChu ?? '',
-      dong: (cu?.dong.map((d) => ({ matHangId: d.matHangId, dvt: d.dvt, soLuong: d.soLuong, donGia: d.donGia, giam: d.giam, baoGiaId: d.baoGiaId })) ?? [hang ? dongCua(hang) : DONG_TRONG]) as never,
+      dong: (cu?.dong.map((d) => ({ matHangId: d.matHangId, dvt: d.dvt, soLuong: d.soLuong, donGia: d.donGia, giam: d.giam, baoGiaId: d.baoGiaId })) ?? (san?.length ? san : [hang ? dongCua(hang) : DONG_TRONG])) as never,
       ...(nhap?.duLieu.form as object | undefined),
       id: p?.id ?? null, nhapId: nhap?.id ?? null, tepIds: [],
     },
@@ -94,17 +105,23 @@ function Form({ dm, dsNcc, cu, nhap, soTiep, nccId, hang }: { dm: DanhMuc; dsNcc
     xong: (kq) => {
       notification.success({ title: `Đã lưu phiếu mua ${kq.so}`, description: `Tổng ${dinhDangTien(kq.tong)}. Kho và quỹ chưa đổi, bấm Nhận hàng khi hàng về.` });
       datXong(true);
-      setTimeout(() => void di(`/mua-hang/${kq.id}`, { replace: true }));
+      void di(`/mua-hang/${kq.id}`, { replace: true, state: DA_LUU });
     },
   });
+  const { data: choHang } = useQuery({ queryKey: ['mua-hang', 'cho-hang'], queryFn: () => lay<ChoHang[]>('/mua-hang/cho-hang') });
   const dong = f.gt.dong as DongMuaForm[];
+  const dsMuaCho = (i: number) => {
+    const cho = (choHang ?? []).filter((c) => c.matHangId === dong[i]?.matHangId).map((c) => ({ value: c.baoGiaId, label: `${c.so}, ${c.bienSo}` }));
+    const goc = cu?.dong.find((d) => d.matHangId === dong[i]?.matHangId)?.muaCho;
+    return goc && !cho.some((c) => c.value === goc.id) ? [...cho, { value: goc.id, label: `${goc.so}, ${goc.bienSo}` }] : cho;
+  };
   const n = dsNcc.find((x) => x.id === f.gt.nccId);
   const hangCua = (i: number) => dm.matHang.find((m) => m.id === dong[i]?.matHangId);
   const dongSai = dong.map((_, i) => i).filter((i) => Object.keys(f.loi).some((o) => o.startsWith(`dong.${i}.`)));
   const t = tongPhieuMua(dong.filter((d) => tienDong(d) > 0 || d.donGia === 0).map((d) => ({ soLuong: Math.max(0, d.soLuong ?? 0), donGia: d.donGia ?? 0, giam: d.giam ?? 0 })), Math.max(0, f.gt.vanChuyen ?? 0));
   const soMon = dong.filter((d) => d.matHangId).length;
   const datHang = (i: number, m: MatHang | undefined) => {
-    if (m) f.datO(`dong.${i}`, { ...dong[i], matHangId: m.id, dvt: m.dvt, soLuong: dong[i]?.soLuong ?? 1000, donGia: m.tungCo ? m.giaVon : null });
+    if (m) f.datO(`dong.${i}`, { ...dong[i], baoGiaId: null, matHangId: m.id, dvt: m.dvt, soLuong: dong[i]?.soLuong ?? 1000, donGia: m.tungCo ? m.giaVon : null });
   };
   const them = (ds: DongMuaForm[]) => f.dat({ dong: [...dong.filter((d) => d.matHangId || d.soLuong || d.donGia), ...ds] as never });
   const themCanMua = (ds: MonCan[]) => them(ds.filter((m) => !dong.some((d) => d.matHangId === m.matHangId)).map((m) => ({ ...DONG_TRONG, matHangId: m.matHangId, dvt: m.dvtMua, soLuong: m.soLuongMua, donGia: m.donGia })));
@@ -126,7 +143,7 @@ function Form({ dm, dsNcc, cu, nhap, soTiep, nccId, hang }: { dm: DanhMuc; dsNcc
       nut={
         <>
           <Button onClick={() => void di(p ? `/mua-hang/${p.id}` : '/mua-hang')}>Hủy</Button>
-          {!p && <Button onClick={() => void luuNhap().then((kq) => { if (kq) { datXong(true); setTimeout(() => void di('/mua-hang')); } })}>Lưu nháp</Button>}
+          {!p && <Button onClick={() => void luuNhap().then((kq) => { if (kq) { datXong(true); void di('/mua-hang', { state: DA_LUU }); } })}>Lưu nháp</Button>}
           <Button type="primary" loading={f.dangGui} onClick={() => void f.gui()}>Lưu phiếu mua</Button>
         </>
       }>
@@ -165,6 +182,7 @@ function Form({ dm, dsNcc, cu, nhap, soTiep, nccId, hang }: { dm: DanhMuc; dsNcc
             { ten: 'Đơn giá nhập', rong: 140, phai: true, o: (i) => <O {...o('donGia', i, 'đơn giá')} kieu="tien" hauTo="" /> },
             { ten: 'Giảm', rong: 80, phai: true, o: (i) => <O {...o('giam', i, 'giảm giá')} kieu="pt" /> },
             { ten: 'Thành tiền', rong: 110, phai: true, o: (i) => <b>{dinhDangSo(tienDong(dong[i]))}</b> },
+            ...(choHang?.length || dong.some((d) => d.baoGiaId) ? [{ ten: 'Mua cho', rong: 190, o: (i: number) => <O {...o('baoGiaId', i, 'mua cho')} kieu="chon" luaChon={dsMuaCho(i)} cho="Để kho" chon={{ allowClear: true }} khiDoi={(v) => v === undefined && f.datO(`dong.${i}.baoGiaId`, null)} /> }] : []),
           ]} />
       </Vung>
       <HaiCot rong={340}

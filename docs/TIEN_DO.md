@@ -7,8 +7,8 @@ Mở lại phiên thì đọc file này trước, rồi làm tiếp giai đoạn
 | 0. Khung dự án | Đã gộp | [#1](https://github.com/dtv245/Quanlygaracuongdat/pull/1) |
 | 1. Đăng nhập, quyền, cài đặt | Đã gộp | [#2](https://github.com/dtv245/Quanlygaracuongdat/pull/2) |
 | 2. Lõi ghi sổ, danh mục, số đầu kỳ | Đã gộp | [#3](https://github.com/dtv245/Quanlygaracuongdat/pull/3) |
-| 3. Mua hàng và kho | Đang chờ CI | [#4](https://github.com/dtv245/Quanlygaracuongdat/pull/4) |
-| 4. Nhận xe, báo giá, bán hàng, thu tiền | Chưa làm | |
+| 3. Mua hàng và kho | Đã gộp | [#4](https://github.com/dtv245/Quanlygaracuongdat/pull/4) |
+| 4. Nhận xe, báo giá, bán hàng, thu tiền | Đang chờ CI | [#5](https://github.com/dtv245/Quanlygaracuongdat/pull/5) |
 | 5. Thu chi và công nợ | Chưa làm | |
 | 6. Nhân viên và lương | Chưa làm | |
 | 7. Tổng quan, báo cáo, chốt sổ | Chưa làm | |
@@ -88,8 +88,7 @@ Các giai đoạn sau làm theo:
 
 Để lại cho giai đoạn sau:
 
-- Cột Mua cho (giữ hàng cho một báo giá) trên phiếu mua: làm ở giai đoạn 4, khi đã có báo giá. Bảng `phieu_mua_dong` đã có sẵn cột `bao_gia_id`.
-- Ô Dùng cho xe khi xuất kho đang liệt kê mọi xe. Giai đoạn 4 lọc xe đang ở xưởng và ghi thêm số báo giá.
+- Cột Mua cho trên phiếu mua, và ô Dùng cho xe chỉ liệt kê xe đang ở xưởng: đã làm ở giai đoạn 4.
 - Câu "Hải đang nghỉ phép ngày 31/12" ở ô Người nhận: làm ở giai đoạn 6, khi đã có bảng công.
 - Màn Hóa đơn mua vào mới có nhập tay và danh sách. Chụp ảnh, đọc XML, AI đọc hóa đơn, các khối AI ở thẻ kho và kiểm kê làm ở giai đoạn 8.
 
@@ -97,3 +96,49 @@ Các giai đoạn sau làm theo:
 
 - Bản in nằm ở `apps/web/src/man/in/`, dùng khung `BanIn`, mở ở đường dẫn `/in/...` trong cửa sổ riêng.
 - Màn nhập dài dùng `RoiTrang` để hỏi trước khi rời trang. Lấy hàng khỏi kho thì gọi `lieuKho` để tính cả hàng đang giữ cho xe khác.
+
+## Giai đoạn 4
+
+| Xong khi | Kiểm thử |
+| --- | --- |
+| Chạy trọn xe 89C-112.99 từ nhận xe đến giao xe, lãi 2.510.000 đ | `tests/e2e/04-ban-hang.spec.ts`: trọn xe 89C-112.99. `tests/may-chu/ban-hang.test.ts`, nhóm Trọn vẹn xe 89C-112.99 |
+| BG-001 ra 1.539.000 đ | `04-ban-hang.spec.ts`: BG-001. `ban-hang.test.ts`: BG-001: 870.000 và 750.000, chiết khấu 5% |
+| Bấm Xác nhận hai lần chỉ ra một phiếu thu | `ban-hang.test.ts`: bấm Xác nhận hai lần chỉ có một phiếu thu. `04-ban-hang.spec.ts`, kịch bản trọn xe, bấm đúp nút |
+| Bản in cho khách không có giá vốn | `ban-hang.test.ts`, nhóm Bản in cho khách. `04-ban-hang.spec.ts`, cuối kịch bản trọn xe, đọc chữ trên cả bốn bản in |
+| Hủy đơn thì kho, quỹ, công nợ trở lại như trước | `ban-hang.test.ts`, nhóm Hủy đơn. `04-ban-hang.spec.ts`: bán lẻ 2 hộp bả |
+
+Đối chiếu từng form của trang 3 với màn đã làm. Ảnh nằm ở `docs/anh/giai-doan-4/`.
+
+| Form trang 3 | Màn đã làm | Ảnh | Khác bản vẽ |
+| --- | --- | --- | --- |
+| 1. Lập báo giá, nhập đủ | Báo giá, Lập báo giá | `lap-bao-gia.png` | Khối AI đọc ảnh làm ở giai đoạn 8. Thêm ô Nhắc bảo dưỡng khi xe đi đến, vì form 15 cần số này |
+| 2. Lập báo giá, còn lỗi | Cùng màn | `bao-gia-loi.png` | Không |
+| 3. Chọn phụ tùng từ kho | Nút Thêm phụ tùng | `chon-phu-tung.png` | Không |
+| 4. Thêm công thợ | Nút Thêm công thợ | `them-cong-tho.png` | Chưa có câu thợ nghỉ phép và Rảnh từ 12:00, làm ở giai đoạn 6 khi có bảng công |
+| 5. Chia tiền bảo hiểm và khách | Chữ Sửa cách chia | `chia-tien-bao-hiem.png` | Phần bảo hiểm trả tự tính, không gõ được, nên không xảy ra lỗi hai phần không khớp |
+| 6. Gửi báo giá cho khách | Nút Lưu và gửi khách | `gui-bao-gia.png` | Lời nhắn soạn theo mẫu có sẵn, giai đoạn 8 thêm AI. PDF lưu từ hộp thoại in rồi tự thả vào Zalo |
+| 7. Sửa báo giá đã gửi, tạo bản 2 | Nút Sửa thành bản mới | `ban-moi-loi.png`, `ban-moi.png` | Sửa ở bảng hạng mục, bảng so sánh nằm ngay dưới. Sửa được cả chiết khấu |
+| 8. Khách đồng ý | Nút Khách đồng ý | `khach-dong-y-loi.png`, `khach-dong-y.png` | Không |
+| 9. Nhận tiền đặt cọc | Nút Nhận cọc | `nhan-coc-loi.png`, `nhan-coc.png` | Không |
+| 10. Báo phát sinh | Nút Báo phát sinh | `phat-sinh-loi.png`, `phat-sinh.png` | Không |
+| 11. Tạo đơn bán, còn lỗi | Bán hàng, Tạo từ báo giá | `tao-don-loi.png`, `tao-don.png` | Ngày đã chốt sổ báo "Ngày 30/12 đã chốt sổ" |
+| 12. Thu tiền đơn hàng | Nút Thu tiền | `thu-tien-loi.png`, `thu-tien.png` | Bấm lần hai không hiện câu báo, chỉ trả lại đúng phiếu của lần đầu |
+| 13. Từng cách trả tiền | Cùng popup | `thu-tien.png` | Khách chuyển thiếu thì nhập đúng số tiền về, phần còn lại thêm dòng Ghi nợ |
+| 14. Hoàn tiền cho khách | Nút Hoàn cọc, nút Trả hàng | `hoan-coc-loi.png`, `hoan-coc.png` | Chủ gara duyệt ở popup riêng sau khi bấm Hoàn tiền, xem `chu-gara-duyet.png` |
+| 15. Giao xe cho khách | Nút Giao xe | `giao-xe-loi.png`, `giao-xe.png` | Thêm danh sách kiểm tra trước khi giao của màn 7 |
+| 16. Mẫu in | In phiếu, In phiếu thu, In phiếu giao xe, biên nhận xe | `in-bao-gia.png`, `in-phieu-thu.png`, `in-giao-xe.png`, `in-bien-nhan.png` | Thêm cột Bảo hành khi có việc bảo hành |
+| 17. Quy tắc từng ô | `packages/core/src/quyTac/banHang.ts` | `bao-gia-loi.png` | Không |
+| 18. Nút nào hiện ở trạng thái nào | Màn chi tiết báo giá và đơn bán | `bao-gia-chi-tiet.png`, `don-ban-chi-tiet.png` | Không |
+
+Để lại cho giai đoạn sau:
+
+- Nút Thu nợ, Nhắc nợ ở đơn còn nợ mở màn Công nợ. Form thu nợ, nhắc nợ làm ở giai đoạn 5.
+- Câu thợ nghỉ phép, Rảnh từ mấy giờ: giai đoạn 6.
+- AI đọc ảnh hư hỏng, AI soạn tin: giai đoạn 8. Các thẻ AI hiện có tính bằng quy tắc, không gọi AI.
+
+Các giai đoạn sau làm theo:
+
+- Lấy giờ trên giao diện bằng `bayGio()` trong `apps/web/src/chung/phien.tsx`, không dùng `Date.now()`, vì kiểm thử có đồng hồ riêng và giờ máy khách có thể sai.
+- Lưu xong rồi chuyển màn thì gọi `di(..., { state: DA_LUU })`, không thì `RoiTrang` hỏi lại.
+- Lưu nháp dùng `useLuuNhap` và `CacBanNhap` trong `apps/web/src/chung/banNhap.tsx`.
+- Lãi của một xe lấy từ `laiMotXe`, `laiCuaXe` trong `apps/server/src/nghiepVu/laiLo.ts`.

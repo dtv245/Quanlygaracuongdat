@@ -104,6 +104,7 @@ viec({
     const nguoiTra = hs && chia ? [{ khachId: b.khachId, soTien: chia.khach }, { khachId: hs.congTyId, soTien: chia.baoHiem }].filter((n) => n.soTien > 0) : [{ khachId: b.khachId, soTien: t.tong }];
     const { don, bienSo } = ghiDon(nc, { ngay: dl.ngay, baoGiaId: b.id, khachId: b.khachId, xeId: b.xeId, loaiKhach: b.loaiKhach, congTyBhId: hs?.congTyId ?? null, tienHang: t.tienHang, chietKhau: duyet[0]?.chietKhau ?? 0, tong: t.tong, ghiChu: dl.ghiChu }, dong, nguoiTra);
     boGiu(nc, b.id);
+    if (dl.nhapId) xoaNhap(nc, dl.nhapId);
     nc.ghi('Lưu đơn bán', { loai: 'don_ban', id: don.id, truocSau: `${don.so} từ ${b.so}, xe ${bienSo}, tổng ${tien(t.tong)}. ${xuatGi(dong)}` });
     return { id: don.id, so: don.so, tong: t.tong };
   },

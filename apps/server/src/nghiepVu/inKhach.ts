@@ -102,10 +102,12 @@ xem({
     const g = db.select().from(giaoXe).where(eq(giaoXe.donBanId, donBanId)).get();
     if (!g) throw khongCo('phiếu giao xe này');
     const bh = db.select().from(baoHanh).where(eq(baoHanh.donBanId, donBanId)).all();
+    // Khách đã từ chối phần phát sinh thì vẫn ghi lại là gara có báo.
+    const daBao = d.baoGiaId ? cacBan(db, d.baoGiaId).filter((b) => b.loai === 'phat_sinh' && b.trangThai === 'tu_choi').flatMap((b) => dongCuaBan(db, b.id).map((x) => x.ten)) : [];
     return {
       so: d.so, trangThai: d.trangThai, giaoLuc: g.giaoLuc, nguoiNhan: g.nguoiNhan, dienThoaiNhan: g.dienThoaiNhan, soKm: g.soKm, phuTungCu: g.phuTungCu, kiemTra: g.kiemTra, ...xeVaChu(nc, d.xeId, d.khachId), tong: d.tong,
       dong: dongCuaDon(db, donBanId).map((x) => ({ ten: x.ten, dvt: x.dvt, soLuong: x.soLuong, denNgay: bh.find((y) => y.donBanDongId === x.id)?.denNgay ?? null })),
-      nguoiLap: tenNguoi(db, g.nguoiId), soLan: soLanIn(db, 'giao_xe', g.id), giaoXeId: g.id,
+      daBao, nguoiLap: tenNguoi(db, g.nguoiId), soLan: soLanIn(db, 'giao_xe', g.id), giaoXeId: g.id,
     };
   },
 });

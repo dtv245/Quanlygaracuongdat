@@ -274,6 +274,7 @@ export const cachThu = z.union([z.number().int().positive(), z.enum(['the', 'ghi
 export type CachThu = z.output<typeof cachThu>;
 
 export const QtDonTuBaoGia = z.object({
+  nhapId: maTuyChon,
   baoGiaId: ma('Chọn báo giá'),
   ngay: ngay(),
   dong: z.array(z.object({ id: ma('Chọn hạng mục'), soLuong: z.number({ error: 'Nhập số lượng' }).int('Nhập số lượng').min(0, 'Không nhập số âm').max(1e10, 'Số lượng quá lớn') })).default([]),
@@ -331,7 +332,9 @@ export const LY_DO_HUY_DON = ['Khách đổi ý', 'Ghi nhầm hàng, giá', 'Ghi
 
 // ---------- Trả hàng
 export const TINH_TRANG_HANG_TRA = { dung_duoc: 'Còn dùng được, nhập lại kho', loi: 'Lỗi, trả nhà cung cấp', hong: 'Hỏng, bỏ đi' } as const;
+export type TinhTrangHangTra = keyof typeof TINH_TRANG_HANG_TRA;
 export const CACH_TRA_HANG = { doi: 'Đổi cái mới, không thu tiền', tru_no: 'Trừ vào nợ', hoan_tien: 'Hoàn tiền' } as const;
+export type CachTraHang = keyof typeof CACH_TRA_HANG;
 export const LY_DO_TRA_HANG = ['Hàng lỗi, trong hạn bảo hành', 'Khách không cần nữa', 'Giao sai hàng', 'Khác'];
 export const QtTraHang = z
   .object({
@@ -358,6 +361,7 @@ export const QtTraHang = z
   }, KIEM_LUON);
 
 export const XU_LY_HANG_LOI = { doi: 'Đã đổi cái mới', tru_no: 'Trừ vào nợ', nhan_tien: 'Nhận lại tiền', bo: 'Nhà cung cấp không nhận, bỏ đi' } as const;
+export type XuLyHangLoi = keyof typeof XU_LY_HANG_LOI;
 export const QtHangLoi = z
   .object({ id: ma('Chọn món lỗi'), cach: z.enum(['doi', 'tru_no', 'nhan_tien', 'bo'], { error: 'Chọn cách xử lý' }), khoanId: maTuyChon, quyId: maTuyChon })
   .superRefine((d, nc) => {
@@ -367,6 +371,7 @@ export const QtHangLoi = z
 
 // ---------- Giao xe
 export const PHU_TUNG_CU = { tra_khach: 'Đã trả khách', khach_bo: 'Khách bỏ lại', bao_hiem_thu: 'Bảo hiểm thu hồi' } as const;
+export type PhuTungCu = keyof typeof PHU_TUNG_CU;
 export const QtGiaoXe = z.object({
   donBanId: ma('Chọn đơn bán'),
   nguoiNhan: chu('Nhập tên người nhận', 2, 80),

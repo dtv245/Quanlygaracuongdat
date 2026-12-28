@@ -11,6 +11,7 @@ import { quyTac } from './caiDat.ts';
 import { cocCuaKhach } from './coc.ts';
 import { doiLaiKhiHuy, dongCuaDon } from './donBan.ts';
 import { type DonBan, khoanCuaDon, layDon, noQuaHan, trangThaiDon } from './donBanChung.ts';
+import { laiCuaXe } from './laiLo.ts';
 import { daTraCuaDon } from './traHang.ts';
 import { tepCua } from './tep.ts';
 
@@ -92,6 +93,7 @@ xem({
       giao: giao ? { ...giao, tep: tepCua(nc, 'giao_xe', giao.id) } : null,
       kiemGiao: KIEM_KHI_GIAO,
       baoHanh: db.select().from(baoHanh).where(eq(baoHanh.donBanId, id)).orderBy(asc(baoHanh.id)).all(),
+      lai: d.baoGiaId && d.trangThai !== 'da_huy' ? laiCuaXe(db, d.baoGiaId) : null,
       doiLai: doiLaiKhiHuy(db, d),
       nhatKy: db.select().from(nhatKy).where(and(eq(nhatKy.loai, 'don_ban'), eq(nhatKy.doiTuongId, id))).orderBy(desc(nhatKy.id)).all(),
     };
@@ -141,6 +143,9 @@ const nccTungMua = (db: Db, matHangId: number) =>
   (db.$client.prepare(`SELECT p.ncc_id nccId, c.ten, n.don_gia donGia, h.ngay, cast(julianday(h.ngay) - julianday(p.ngay_dat) AS INTEGER) soNgay, max(h.ngay || printf('%012d', h.id)) k
     FROM nhan_hang_dong n JOIN nhan_hang h ON h.id = n.nhan_hang_id JOIN phieu_mua_dong d ON d.id = n.phieu_mua_dong_id JOIN phieu_mua p ON p.id = d.phieu_mua_id JOIN nha_cung_cap c ON c.id = p.ncc_id
     WHERE d.mat_hang_id = ? AND p.trang_thai <> 'da_huy' AND n.vao_kho > 0 GROUP BY p.ncc_id ORDER BY k DESC LIMIT 5`).all(matHangId) as { nccId: number; ten: string; donGia: number; ngay: string; soNgay: number }[]).map(({ nccId, ten, donGia, ngay, soNgay }) => ({ nccId, ten, donGia, ngay, soNgay: Math.max(0, soNgay) }));
+
+/** Nợ của một khách, để hỏi lại trước khi bán thêm. */
+xem({ duong: '/khach/no', quyen: 'ca_hai', hoi: QtIdHoi, lam: ({ db, homNay }, { id }) => ({ khachId: id, ...noQuaHan(db, id, homNay) }) });
 
 /** Tiền đã nhận của khách còn hoàn được: các phiếu cọc còn tiền. */
 xem({

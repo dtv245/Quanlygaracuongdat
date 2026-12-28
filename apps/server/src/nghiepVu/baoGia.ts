@@ -266,7 +266,7 @@ viec({
     const tong = tongDaDuyet(db, b.id);
     nc.ghi(ban.loai === 'chinh' ? 'Khách đồng ý báo giá' : 'Khách đồng ý phát sinh', {
       loai: 'bao_gia', id: b.id,
-      truocSau: `${tenBan(b, ban)}: ${dongY.length} trên ${dong.length} hạng mục, tổng duyệt ${tien(tong)}. ${dl.nguoi} xác nhận bằng ${CACH_XAC_NHAN[dl.cach].toLowerCase()} lúc ${dinhDangNgayGio(dl.luc)}`,
+      truocSau: `${tenBan(b, ban)}: ${dongY.length} trên ${dong.length} hạng mục, tổng duyệt ${tien(tong)}. ${dl.nguoi} xác nhận bằng ${thuongDau(CACH_XAC_NHAN[dl.cach])} lúc ${dinhDangNgayGio(dl.luc)}`,
     });
     const coc = dl.coc && dl.coc.soTien > 0 ? nhanCoc(nc, { baoGiaId: b.id, soTien: dl.coc.soTien, quyId: dl.coc.quyId as number, maGiaoDich: dl.coc.maGiaoDich, ngay: nc.homNay, khiBo: dl.coc.khiBo as KhiBo }, tong, 'coc.') : null;
     return { id: b.id, tong, thieu: thieuHang(db, b.id), coc };

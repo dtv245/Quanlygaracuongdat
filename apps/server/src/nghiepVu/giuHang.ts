@@ -38,6 +38,9 @@ export const thieuHang = (db: Db, baoGiaId: number): { matHangId: number; can: n
     })
     .filter((x) => x.thieu > 0);
 
+/** Báo giá có đang cần món này không, kể cả khi kho đã đủ cho xe đó. */
+export const dangCanMon = (db: Db, baoGiaId: number, matHangId: number): boolean => Boolean(db.select().from(giuHang).where(and(eq(giuHang.baoGiaId, baoGiaId), eq(giuHang.matHangId, matHangId))).get());
+
 export const conDungDuoc = (db: Db, matHangId: number, baoGiaId = 0): number => Math.max(0, tonKho(db, matHangId) - dangGiu(db, matHangId, baoGiaId));
 
 /**
