@@ -72,7 +72,8 @@ function Form({ dm, nhap, soTiep, bien: bienDau }: { dm: DanhMuc; nhap?: BanNhap
   const luuNhap = useLuuNhap({ f, loai: 'tiep_nhan', xong, ten: `Nhận xe ${f.gt.bienSo || 'chưa có biển số'}`, duLieu: { form: { ...f.gt, anh: undefined, anhHong: undefined }, anh, hong } });
   const datGoc = (g: GocChup, t: Tep | undefined) => {
     datAnh((a) => ({ ...a, [g]: t }));
-    f.dat({ anh: { ...f.gt.anh, [g]: t?.id ?? null } });
+    // Ghi đúng ô của góc này. Hai ảnh tải xong cùng lúc mà ghi cả nhóm thì ảnh sau làm mất ảnh trước.
+    f.datO(`anh.${g}`, t?.id ?? null);
   };
   const vuaThay = monVuaThay(tra, f.gt.yeuCau ?? '', homNay);
   const kiem = f.gt.kiemTra ?? [];

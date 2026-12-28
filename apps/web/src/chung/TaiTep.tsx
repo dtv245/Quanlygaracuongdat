@@ -1,6 +1,6 @@
 import { CameraOutlined, DeleteOutlined, FileOutlined, FilePdfOutlined } from '@ant-design/icons';
 import { App, Button, Flex, Image, Typography } from 'antd';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LoiApi, taiLen, type Tep } from './api.ts';
 
 type Props = { id?: string; ds: Tep[]; doi: (ds: Tep[]) => void; nhieu?: boolean; nhan?: string; nhanFile?: string; chupAnh?: boolean; khoa?: boolean };
@@ -12,6 +12,9 @@ export function TaiTep({ id, ds, doi, nhieu = true, nhan = 'Thêm ảnh', nhanFi
   const o = useRef<HTMLInputElement>(null);
   const [dangTai, datDangTai] = useState(false);
   const { message } = App.useApp();
+  // Ảnh tải xong sau vài giây, lúc đó danh sách có thể đã khác lúc bấm chọn.
+  const moiNhat = useRef({ ds, doi });
+  useEffect(() => void (moiNhat.current = { ds, doi }));
   const them = async (files: FileList | null) => {
     if (!files?.length) return;
     datDangTai(true);
@@ -23,7 +26,7 @@ export function TaiTep({ id, ds, doi, nhieu = true, nhan = 'Thêm ảnh', nhanFi
     } finally {
       datDangTai(false);
       if (o.current) o.current.value = '';
-      if (moi.length) doi(nhieu ? [...ds, ...moi] : moi.slice(-1));
+      if (moi.length) moiNhat.current.doi(nhieu ? [...moiNhat.current.ds, ...moi] : moi.slice(-1));
     }
   };
   return (

@@ -87,8 +87,11 @@ test('trọn xe 89C-112.99: nhận xe, báo giá, khách duyệt, mua đèn, là
   await dienGio(page, 'Hẹn trả xe', '31/12/2026, 17:00');
   await o(page, 'Yêu cầu của khách').fill('Gò, sơn tai xe trước bên lái. Thay cản trước và đèn sương mù trái');
   await o(page, 'Đồ khách để lại').fill('Dây sạc điện thoại');
+  // Chụp liền bốn góc, mạng chậm nên bốn ảnh tải xong gần cùng lúc: không ảnh nào được mất.
+  await page.route('**/api/tep', async (r) => { await new Promise((xong) => setTimeout(xong, 800)); await r.continue(); });
   for (const [k, t] of [ANH.truoc, ANH.sau, ANH.trai, ANH.phai].entries()) await themAnh(page, 'Ảnh xe lúc nhận', k, t);
   await expect(page.getByText('Ảnh xe lúc nhận, 4 trên 4')).toBeVisible();
+  await page.unroute('**/api/tep');
   await themAnh(page, 'Ảnh chỗ hỏng', 0, ANH.hong);
   await page.getByRole('checkbox', { name: 'Vết xước, móp có sẵn đã ghi' }).check();
   await expect(page.getByAltText('tai-xe-truoc.png')).toBeVisible();
