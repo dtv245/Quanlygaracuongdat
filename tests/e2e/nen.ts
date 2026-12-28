@@ -3,7 +3,7 @@ import { type ChildProcess, spawn } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test as goc, type Page } from '@playwright/test';
+import { expect, test as goc, type Page } from '@playwright/test';
 
 export { expect } from '@playwright/test';
 
@@ -88,6 +88,8 @@ export async function chon(page: Page, nhan: string, muc: string) {
   await o.click();
   // Danh sách của ô vừa chọn trước đó có thể đang khép lại, nên tìm đúng danh sách của ô này.
   const ds = page.locator('.ant-select-dropdown').filter({ has: page.locator(`[id="${await o.getAttribute('aria-controls')}"]`) });
+  // Chờ danh sách trượt ra xong. Bấm lúc nó còn chạy thì Playwright tự cuộn trang để thử lại, danh sách trôi theo và cú bấm trượt.
+  await expect(ds).not.toHaveClass(/ant-slide-/);
   await ds.locator('.ant-select-item-option').filter({ hasText: muc }).first().click();
 }
 
