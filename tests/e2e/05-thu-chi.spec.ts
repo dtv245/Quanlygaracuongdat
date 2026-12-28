@@ -394,3 +394,36 @@ test('khoản định kỳ: đến ngày thì nhắc và điền sẵn phiếu c
   await expect(page.getByRole('row').filter({ hasText: 'Tiền thuê xưởng' })).toContainText('05/02/2027');
   await expect(page.getByText('Khoản sắp đến hạn')).toHaveCount(0);
 });
+
+test('bấm Lưu khi ảnh còn đang tải thì chờ tải xong rồi mới lưu, không mất ảnh, tải hỏng thì chưa lưu', async ({ page }) => {
+  await vaiTro(page, 'keToan');
+  let hong = false;
+  await page.route('**/api/tep', async (r) => {
+    await new Promise((x) => setTimeout(x, 1500));
+    await (hong ? r.fulfill({ status: 500, contentType: 'application/json', body: '{"ma":"LOI","thongBao":"Chưa tải được file"}' }) : r.continue());
+  });
+  const phieu = async (soTien: string, lyDo: string) => {
+    await page.goto('/quy-tien/phieu-chi');
+    await o(page, 'Số tiền').fill(soTien);
+    await chon(page, 'Trả từ quỹ', 'Tiền mặt');
+    await chon(page, 'Nhóm chi', 'Ăn uống');
+    await o(page, 'Người nhận').fill('Quán cơm Hương');
+    await o(page, 'Lý do').fill(lyDo);
+    await page.locator('input[type=file]').setInputFiles(anhMau('hoadon-com.png', [230, 220, 200]));
+    await bam(page, 'Lưu phiếu chi');
+  };
+  const so = async () => (await xem(page, '/thu-chi?tu=2026-12-01&den=2026-12-31')).ds;
+  await phieu('120000', 'Tiền cơm thợ buổi trưa');
+  await expect(page.getByText('Đã lưu phiếu chi PC-001, 120.000 đ')).toBeVisible();
+  const ds = await so();
+  expect((await xem(page, `/thu-chi/chi-tiet?id=${ds[0].id}`)).tep).toHaveLength(1);
+
+  hong = true;
+  await phieu('90000', 'Tiền cơm thợ buổi tối');
+  await expect(page.locator('.ant-message').getByText('Chưa tải được file')).toBeVisible();
+  await expect(o(page, 'Lý do')).toHaveValue('Tiền cơm thợ buổi tối');
+  expect(await so()).toHaveLength(1);
+  // Ảnh hỏng thì vẫn lưu được phiếu không ảnh, nhưng phải do người dùng bấm lại.
+  await bam(page, 'Lưu phiếu chi');
+  await expect(page.getByText('Đã lưu phiếu chi PC-002, 90.000 đ')).toBeVisible();
+});

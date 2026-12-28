@@ -1,7 +1,7 @@
 import { CameraOutlined, DeleteOutlined, FileOutlined, FilePdfOutlined } from '@ant-design/icons';
 import { App, Button, Flex, Image, Typography } from 'antd';
 import { useEffect, useRef, useState } from 'react';
-import { LoiApi, taiLen, type Tep } from './api.ts';
+import { ghiDangTai, LoiApi, taiLen, type Tep } from './api.ts';
 
 type Props = { id?: string; ds: Tep[]; doi: (ds: Tep[]) => void; nhieu?: boolean; nhan?: string; nhanFile?: string; chupAnh?: boolean; khoa?: boolean };
 
@@ -15,19 +15,21 @@ export function TaiTep({ id, ds, doi, nhieu = true, nhan = 'Thêm ảnh', nhanFi
   // Ảnh tải xong sau vài giây, lúc đó danh sách có thể đã khác lúc bấm chọn.
   const moiNhat = useRef({ ds, doi });
   useEffect(() => void (moiNhat.current = { ds, doi }));
-  const them = async (files: FileList | null) => {
-    if (!files?.length) return;
+  const them = async (files: FileList): Promise<boolean> => {
     datDangTai(true);
     const moi: Tep[] = [];
+    let duoc = true;
     try {
       for (const t of files) moi.push(await taiLen(t));
     } catch (e) {
+      duoc = false;
       void message.error(e instanceof LoiApi ? e.message : 'Chưa tải được file');
     } finally {
       datDangTai(false);
       if (o.current) o.current.value = '';
       if (moi.length) moiNhat.current.doi(nhieu ? [...moiNhat.current.ds, ...moi] : moi.slice(-1));
     }
+    return duoc;
   };
   return (
     <Flex gap={8} wrap align="center">
@@ -38,7 +40,7 @@ export function TaiTep({ id, ds, doi, nhieu = true, nhan = 'Thêm ảnh', nhanFi
         </Flex>
       ))}
       {!khoa && <Button id={id} icon={<CameraOutlined aria-hidden />} loading={dangTai} onClick={() => o.current?.click()}>{nhan}</Button>}
-      <input ref={o} type="file" hidden multiple={nhieu} accept={nhanFile} aria-label={nhan} capture={chupAnh ? 'environment' : undefined} onChange={(e) => void them(e.target.files)} />
+      <input ref={o} type="file" hidden multiple={nhieu} accept={nhanFile} aria-label={nhan} capture={chupAnh ? 'environment' : undefined} onChange={(e) => { if (e.target.files?.length) ghiDangTai(them(e.target.files)); }} />
     </Flex>
   );
 }
