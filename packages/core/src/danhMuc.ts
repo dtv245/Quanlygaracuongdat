@@ -1,3 +1,6 @@
+import { boDau } from './chu.ts';
+import { docSoLuong, docTien } from './tien.ts';
+
 export const TEN_KHO = { phu_tung: 'Kho Phụ Tùng', son_go: 'Kho Sơn Gò' } as const;
 export type Kho = keyof typeof TEN_KHO;
 
@@ -35,3 +38,26 @@ export function chuanBienSo(s: string): string | null {
 export const thuongDau = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 
 export const NHOM_CO_SAN = ['tra_ncc', 'luong', 'hoan_tien', 'khach_tra', 'thu_no', 'dat_coc', 'ncc_hoan'];
+
+export const COT_TON_DAU = ['Mã hàng', 'Tên hàng', 'Kho', 'Đơn vị tính', 'Số lượng', 'Giá vốn'];
+export type DongTonDau = { ma: string; ten: string; kho: Kho | null; dvt: string | null; soLuong: number | null; giaVon: number | null };
+
+/** Đọc các dòng chép từ Excel, đúng thứ tự cột của file mẫu. Dòng tiêu đề và dòng trống thì bỏ qua. */
+export function docDanTonDau(chuDan: string): DongTonDau[] {
+  return chuDan
+    .split(/\r?\n/)
+    .map((d) => d.split('\t').map((o) => o.trim()))
+    .filter((o) => o.some(Boolean) && boDau(o[0] ?? '') !== 'ma hang')
+    .map(([ma = '', ten = '', kho = '', dvt = '', sl = '', gia = '']) => {
+      const k = boDau(kho);
+      return {
+        ma: ma.toUpperCase(),
+        ten,
+        kho: k.includes('son') ? 'son_go' : k.includes('phu') ? 'phu_tung' : null,
+        dvt: Object.keys(DON_VI).find((d) => boDau(d) === boDau(dvt)) ?? (dvt || null),
+        soLuong: docSoLuong(sl),
+        // Excel tiếng Anh ngăn hàng nghìn bằng dấu phẩy.
+        giaVon: docTien(/^\d{1,3}(,\d{3})+$/.test(gia) ? gia.replaceAll(',', '') : gia),
+      };
+    });
+}

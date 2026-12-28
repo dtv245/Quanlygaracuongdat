@@ -1,4 +1,4 @@
-import { dinhDangNgayNgan } from '@garapro/core';
+import { CAU, dinhDangNgayNgan } from '@garapro/core';
 import { eq } from 'drizzle-orm';
 import { soNgay } from '../db/bang.ts';
 import type { Db } from '../db/mo.ts';
@@ -8,6 +8,6 @@ export const daChot = (db: Db, ngay: string) => db.select().from(soNgay).where(e
 
 /** Ngày nghiệp vụ không được sau hôm nay và không thuộc ngày đã chốt. Báo lỗi ở ô ngày. */
 export function kiemNgay(nc: NguCanh, ngay: string, o = 'ngay'): void {
-  if (ngay > nc.homNay) nc.loi(o, 'Ngày này chưa tới');
+  if (ngay > nc.homNay) nc.loi(o, CAU.chuaToi);
   else if (daChot(nc.db, ngay)) nc.loi(o, `Ngày ${dinhDangNgayNgan(ngay)} đã chốt sổ`);
 }

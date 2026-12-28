@@ -1,4 +1,4 @@
-import { boDau, congNgay, dauThang, dinhDangNgay, dinhDangTien, cuoiThang, QtChuyenQuy, QtHuy, QtQuy, QtSuaQuy } from '@garapro/core';
+import { boDau, CAU, congNgay, dauThang, dinhDangNgay, dinhDangTien, cuoiThang, QtChuyenQuy, QtHuy, QtQuy, QtSuaQuy } from '@garapro/core';
 import { and, asc, between, desc, eq, isNull, lt, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { chuyenQuy, nhomThuChi, phieuThuChi, quy, soQuy } from '../db/bang.ts';
@@ -20,7 +20,7 @@ viec({
   schema: QtQuy,
   lam: (nc, { soDuDau, tuNgay, ...dl }) => {
     const { db } = nc;
-    if (trungTen(db, dl.ten)) nc.loi('ten', `Tên này đã có. Ví dụ: ${dl.ten} 2`);
+    if (trungTen(db, dl.ten)) nc.loi('ten', CAU.trungQuy(dl.ten));
     kiemNgay(nc, tuNgay, 'tuNgay');
     nc.dungNeuLoi();
     const laNganHang = dl.loai === 'ngan_hang';
@@ -40,7 +40,7 @@ viec({
   lam: (nc, { id, loai: _loai, ...dl }) => {
     const cu = layQuy(nc.db, id);
     if (!cu) throw khongCo('quỹ này');
-    if (trungTen(nc.db, dl.ten, id)) nc.loi('ten', `Tên này đã có. Ví dụ: ${dl.ten} 2`);
+    if (trungTen(nc.db, dl.ten, id)) nc.loi('ten', CAU.trungQuy(dl.ten));
     const du = soDuQuy(nc.db, id);
     if (cu.hoatDong && !dl.hoatDong && du !== 0) nc.loi('hoatDong', `${cu.ten} còn ${dinhDangTien(du)}. Chuyển hết sang quỹ khác rồi mới ngừng dùng.`);
     nc.dungNeuLoi();

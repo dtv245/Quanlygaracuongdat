@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { boDau } from '../chu.ts';
-import { choSoLe, chuanBienSo } from '../danhMuc.ts';
-import { HE_SO_SL } from '../tien.ts';
+import { choSoLe, chuanBienSo, thuongDau } from '../danhMuc.ts';
+import { dinhDangTien, HE_SO_SL } from '../tien.ts';
 import { chu, chuTuyChon, dienThoai, email, KIEM_LUON, ma, maSoThue, maTuyChon, ngay, tien, tienDuong } from './chung.ts';
 
 export const CAU = {
@@ -9,6 +9,22 @@ export const CAU = {
   namSx: (homNay: string) => `Từ 1980 đến ${Number(homNay.slice(0, 4)) + 1}`,
   bienSo: 'Thiếu số. Ví dụ đúng: 89C-112.99',
   maHang: 'Mã gồm 2 chữ, gạch ngang, số. Ví dụ: PT-12',
+  chuaToi: 'Ngày này chưa tới',
+  trungSoDt: (ten: string) => `Số này đang là của ${ten}. Mở hồ sơ đã có.`,
+  trungBien: (ten: string) => `Biển này đang thuộc ${ten}. Mở hồ sơ hoặc đổi chủ xe.`,
+  trungMst: (ten: string) => `Mã này đang là của ${ten}`,
+  trungMa: (m: { ma: string; ten: string }) => `${m.ma} đang là ${thuongDau(m.ten)}`,
+  ganGiong: (m: { ma: string; ten: string }) => `Gần giống ${m.ma}, ${m.ten}`,
+  banLo: 'Thấp hơn giá vốn, bán sẽ lỗ',
+  trungViec: (gia: number) => `Đã có việc này, giá ${dinhDangTien(gia)}`,
+  trungGoi: 'Đã có gói này',
+  trungNhom: 'Đã có nhóm này',
+  trungQuy: (ten: string) => `Tên này đã có. Ví dụ: ${ten} 2`,
+  thieuTien: (ten: string, con: number, can: number) => `${ten} còn ${dinhDangTien(con)}, thiếu ${dinhDangTien(can - con)}`,
+  khacChuCu: 'Phải khác chủ cũ',
+  khacDvt: 'Phải khác đơn vị trong kho',
+  giaMot: (mot: number, dvt: string, cu: number) => `Tính ra ${dinhDangTien(mot)} một ${dvt.toLowerCase()}, lần trước ${dinhDangTien(cu)}`,
+  khongCoMa: (ma: string, gan?: string) => `Không có mã ${ma}.${gan ? ` Có phải ${gan}?` : ''}`,
 };
 
 const emailTuyChon = z.string().trim().nullish().transform((v) => v || null).pipe(z.union([z.null(), email], { error: 'Thiếu dấu @. Ví dụ: ten@gmail.com' }));
@@ -191,7 +207,7 @@ export const QtGoiMau = z.object({
         })
         .superRefine((d, nc) => {
           if (d.loai === 'hang_hoa' && !d.matHangId) nc.addIssue({ code: 'custom', path: ['matHangId'], message: 'Chọn mã hàng' });
-          if (d.loai === 'dich_vu' && !d.congThoId && (d.ten ?? '').length < 5) nc.addIssue({ code: 'custom', path: ['ten'], message: 'Ghi rõ hơn, ít nhất 5 chữ cái' });
+          if (d.loai === 'dich_vu' && !d.congThoId && (d.ten ?? '').length < 5) nc.addIssue({ code: 'custom', path: ['congThoId'], message: 'Nhập tên công việc' });
         }, KIEM_LUON),
     )
     .min(1, 'Thêm ít nhất 1 dòng'),

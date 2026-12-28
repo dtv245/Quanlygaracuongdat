@@ -1,7 +1,9 @@
+import { COT_TON_DAU, ganGiong } from '@garapro/core';
+import Excel from 'exceljs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { congNo, khach, matHang, nhatKy, soQuy } from '../../apps/server/src/db/bang.ts';
+import { KIEU_EXCEL } from '../../apps/server/src/khung/excel.ts';
 import { soDuQuy, tonKho } from '../../apps/server/src/nghiepVu/ghiSo.ts';
-import { ganGiong } from '../../apps/server/src/nghiepVu/danhMuc.ts';
 import { laiLoKy } from '../../apps/server/src/nghiepVu/laiLo.ts';
 import { type MayThu, taoThu } from './thu.ts';
 
@@ -49,7 +51,7 @@ describe('Nhà cung cấp', () => {
     const { id } = await t.lam(KT, '/ncc/luu', PPG);
     await t.lam(KT, '/cong-no/no-dau', { ben: 'ncc', nccId: id, soTien: 6_140_000, ngay: '2026-12-01', hanTra: '2027-01-02' });
     const r = await t.goi(KT, '/ncc/xoa', { id });
-    expect(r.nd).toMatchObject({ tieuDe: 'Chưa xóa được NPP Sơn PPG Chính Hãng', thongBao: 'Gara còn nợ nhà cung cấp này 6.140.000 đ, 1 phiếu. Nếu không dùng nữa, hãy chọn Ngừng dùng. Lịch sử vẫn được giữ.' });
+    expect(r.nd).toMatchObject({ tieuDe: 'Chưa xóa được NPP Sơn PPG Chính Hãng', thongBao: 'Gara còn nợ nhà cung cấp này 6.140.000 đ, 1 phiếu. Nếu không mua nữa, hãy chọn Ngừng dùng. Lịch sử vẫn được giữ.' });
     const { id: moi } = await t.lam(KT, '/ncc/luu', { ...PPG, maSoThue: null, ten: 'Nhập nhầm' });
     await t.lam(KT, '/ncc/xoa', { id: moi });
     expect((await t.xem(KT, '/ncc')).map((n: { id: number }) => n.id)).toEqual([id]);
@@ -314,4 +316,13 @@ it('mọi việc của danh mục đều vào nhật ký với tên người là
     ['Nguyễn Thị Hoa', 'Thêm khách và xe', 'A. Dũng, 89C-112.99, Toyota Vios'],
     ['Nguyễn Thị Hoa', 'Thêm quỹ', 'Tiền mặt, số dư ban đầu 27.850.000 đ từ 31/12/2026'],
   ]);
+});
+
+it('tải được file mẫu tồn kho, đúng thứ tự cột để dán lại', async () => {
+  const r = await t.app.inject({ url: '/api/kho/mau-ton-dau', headers: { cookie: t.cookie.ke_toan as string } });
+  expect([r.statusCode, r.headers['content-type']]).toEqual([200, KIEU_EXCEL]);
+  const so = new Excel.Workbook();
+  await so.xlsx.load(r.rawPayload as never);
+  expect(so.worksheets[0]?.getRow(1).values).toEqual([undefined, ...COT_TON_DAU]);
+  expect((await t.app.inject({ url: '/api/kho/mau-ton-dau' })).statusCode).toBe(401);
 });

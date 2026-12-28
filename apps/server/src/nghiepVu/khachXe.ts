@@ -30,16 +30,14 @@ function nhoDongXe(nc: NguCanh, ten: string) {
 
 function kiemXe(nc: NguCanh, dl: { bienSo: string; namSx: number | null }, tru = 0) {
   const trung = nc.db.select({ id: xe.id, chu: khach.ten }).from(xe).innerJoin(khach, eq(khach.id, xe.khachId)).where(and(eq(xe.bienSo, dl.bienSo), ne(xe.id, tru))).get();
-  if (trung) nc.loi('bienSo', `Biển này đang thuộc ${trung.chu}. Mở hồ sơ hoặc đổi chủ xe.`);
+  if (trung) nc.loi('bienSo', CAU.trungBien(trung.chu));
   if (dl.namSx !== null && (dl.namSx < 1980 || dl.namSx > Number(nc.homNay.slice(0, 4)) + 1)) nc.loi('namSx', CAU.namSx(nc.homNay));
-  return trung?.id ?? null;
 }
 
 function kiemKhach(nc: NguCanh, dl: { dienThoai: string; loai: string; congTyBhId: number | null }, tru = 0) {
   const trung = theoSo(nc.db, dl.dienThoai, tru);
-  if (trung) nc.loi('dienThoai', `Số này đang là của ${trung.ten}. Mở hồ sơ đã có.`);
+  if (trung) nc.loi('dienThoai', CAU.trungSoDt(trung.ten));
   if (dl.loai === 'bao_hiem' && nc.db.select().from(khach).where(eq(khach.id, dl.congTyBhId ?? 0)).get()?.loai !== 'cong_ty_bh') nc.loi('congTyBhId', 'Khách bảo hiểm thì phải chọn công ty');
-  return trung ? { id: trung.id, ten: trung.ten } : null;
 }
 
 const TEN_COT = {
@@ -55,9 +53,8 @@ viec({
     const { db } = nc;
     const coSan = dl.khachId ? layKhach(db, dl.khachId) : undefined;
     if (dl.khachId && !coSan) throw khongCo('khách này');
-    const khachTrung = kiemKhach(nc, dl, coSan?.id);
-    const xeTrung = kiemXe(nc, dl);
-    if (nc.kiemTra && Object.keys(nc.loiO).length) return { khachTrung, xeTrung };
+    kiemKhach(nc, dl, coSan?.id);
+    kiemXe(nc, dl);
     nc.dungNeuLoi();
     const cotKhach = { ten: dl.ten, dienThoai: dl.dienThoai, loai: dl.loai, congTyBhId: dl.loai === 'bao_hiem' ? dl.congTyBhId : null, diaChi: dl.diaChi, maSoThue: dl.maSoThue };
     const k = coSan ? db.update(khach).set(cotKhach).where(eq(khach.id, coSan.id)).returning().get() : db.insert(khach).values({ ...cotKhach, taoLuc: nc.luc }).returning().get();
@@ -144,9 +141,9 @@ viec({
     const cu = layKhach(db, x.khachId);
     const moi = layKhach(db, dl.khachId);
     if (!cu || !moi) throw khongCo('khách này');
-    if (moi.id === cu.id) nc.loi('khachId', 'Phải khác chủ cũ');
+    if (moi.id === cu.id) nc.loi('khachId', CAU.khacChuCu);
     if (moi.loai === 'cong_ty_bh') nc.loi('khachId', 'Chọn khách, hoặc thêm khách mới');
-    if (dl.tuNgay > nc.homNay) nc.loi('tuNgay', 'Ngày này chưa tới');
+    if (dl.tuNgay > nc.homNay) nc.loi('tuNgay', CAU.chuaToi);
     const doi = db.select().from(chuXe).where(and(eq(chuXe.xeId, x.id), isNull(chuXe.denNgay))).orderBy(desc(chuXe.id)).get();
     if (doi && dl.tuNgay < doi.tuNgay) nc.loi('tuNgay', `${cu.ten} là chủ xe từ ${dinhDangNgay(doi.tuNgay)}`);
     nc.dungNeuLoi();

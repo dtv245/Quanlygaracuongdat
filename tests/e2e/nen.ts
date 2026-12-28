@@ -80,3 +80,19 @@ export async function vaiTro(page: Page, vai: 'chu' | 'keToan') {
   const r = await page.request.post('/api/dang-nhap', { data: { tenDangNhap: vai === 'chu' ? 'chugara' : 'hoakt', matKhau: MAT_KHAU[vai] } });
   if (!r.ok()) throw new Error(await r.text());
 }
+
+/** Chọn một mục trong ô chọn của form, tìm ô theo nhãn. */
+export async function chon(page: Page, nhan: string, muc: string) {
+  const o = page.getByRole('combobox', { name: nhan, exact: true });
+  await o.click();
+  // Danh sách của ô vừa chọn trước đó có thể đang khép lại, nên tìm đúng danh sách của ô này.
+  const ds = page.locator('.ant-select-dropdown').filter({ has: page.locator(`[id="${await o.getAttribute('aria-controls')}"]`) });
+  await ds.locator('.ant-select-item-option').filter({ hasText: muc }).first().click();
+}
+
+/** Gõ ngày kiểu 31/12/2026 vào ô ngày. */
+export async function dienNgay(page: Page, nhan: string, ngay: string) {
+  const o = page.getByRole('textbox', { name: nhan, exact: true });
+  await o.fill(ngay);
+  await o.press('Enter');
+}

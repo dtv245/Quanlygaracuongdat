@@ -36,6 +36,6 @@ export function troToi(db: Db, dich: string): KhoaNgoai[] {
 export const dangDung = (db: Db, bang: string, id: number, tru: string[] = []): boolean =>
   troToi(db, bang).some((k) => !tru.includes(k.bang) && db.$client.prepare(`SELECT 1 FROM "${k.bang}" WHERE "${k.cot}" = ? LIMIT 1`).get(id) !== undefined);
 
-export function chanXoa(ten: string, lyDo = ''): never {
-  throw new LoiNghiepVu('CHUA_XOA_DUOC', `${lyDo}Nếu không dùng nữa, hãy chọn Ngừng dùng. Lịch sử vẫn được giữ.`, { tieuDe: `Chưa xóa được ${ten}` });
+export function chanXoa(ten: string, vi: string, neu = 'Nếu không dùng nữa'): never {
+  throw new LoiNghiepVu('CHUA_XOA_DUOC', `${vi} ${neu}, hãy chọn Ngừng dùng. Lịch sử vẫn được giữ.`, { tieuDe: `Chưa xóa được ${ten}` });
 }

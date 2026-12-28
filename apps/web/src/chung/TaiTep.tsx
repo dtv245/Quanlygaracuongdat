@@ -31,10 +31,10 @@ export function TaiTep({ id, ds, doi, nhieu = true, nhan = 'Thêm ảnh', nhanFi
       {ds.map((t) => (
         <Flex key={t.id} vertical align="center" gap={2} style={{ width: 88 }}>
           <XemTep tep={t} />
-          {!khoa && <Button type="text" size="small" icon={<DeleteOutlined />} aria-label={`Bỏ ${t.ten}`} onClick={() => doi(ds.filter((x) => x.id !== t.id))} />}
+          {!khoa && <Button type="text" size="small" icon={<DeleteOutlined aria-hidden />} aria-label={`Bỏ ${t.ten}`} onClick={() => doi(ds.filter((x) => x.id !== t.id))} />}
         </Flex>
       ))}
-      {!khoa && <Button id={id} icon={<CameraOutlined />} loading={dangTai} onClick={() => o.current?.click()}>{nhan}</Button>}
+      {!khoa && <Button id={id} icon={<CameraOutlined aria-hidden />} loading={dangTai} onClick={() => o.current?.click()}>{nhan}</Button>}
       <input ref={o} type="file" hidden multiple={nhieu} accept={nhanFile} aria-label={nhan} capture={chupAnh ? 'environment' : undefined} onChange={(e) => void them(e.target.files)} />
     </Flex>
   );

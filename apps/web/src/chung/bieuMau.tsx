@@ -59,6 +59,14 @@ type ThietLap<S extends z.ZodType, KQ> = {
   doi?: (dl: z.input<S>) => unknown;
 };
 
+let dangNhanChuot = false;
+for (const [ten, v] of [['pointerdown', true], ['pointerup', false], ['pointercancel', false]] as const) window.addEventListener(ten, () => (dangNhanChuot = v), true);
+/** Rời ô vì bấm sang nút khác thì chờ nhả chuột mới hiện lỗi. Hiện ngay thì nút bị đẩy xuống và mất cú bấm. */
+function khiNhaChuot(lam: () => void) {
+  if (dangNhanChuot) window.addEventListener('pointerup', () => setTimeout(lam), { once: true });
+  else lam();
+}
+
 const boTrong = (d: Record<string, string | undefined | false>) => Object.fromEntries(Object.entries(d).filter((x): x is [string, string] => Boolean(x[1])));
 
 export function useBieuMau<S extends z.ZodType, KQ extends object = Record<string, never>>(tl: ThietLap<S, KQ>): BieuMau<z.input<S>> {
@@ -119,12 +127,12 @@ export function useBieuMau<S extends z.ZodType, KQ extends object = Record<strin
       datDaDoi(false);
       khoa.current = undefined;
     },
-    cham: (o) => datCham((cu) => (cu.has(o) ? cu : new Set(cu).add(o))),
+    cham: (o) => khiNhaChuot(() => datCham((cu) => (cu.has(o) ? cu : new Set(cu).add(o)))),
     gui: async () => {
       if (dangGui) return;
       datBam(true);
       const kq = schema.safeParse(gt);
-      if (!kq.success || Object.keys(loiO).length) return void setTimeout(() => nhayDen(ma, Object.keys(loiO)[0] ?? ''));
+      if (!kq.success || Object.keys(loiO).length) return void setTimeout(() => nhayDen(ma, xepTheoForm(Object.keys(loiO), nhan)[0] ?? ''));
       datDangGui(true);
       try {
         // Cùng một form bấm hai lần thì cùng một khóa, máy chủ chỉ ghi một lần.
@@ -141,7 +149,7 @@ export function useBieuMau<S extends z.ZodType, KQ extends object = Record<strin
         if (!(e instanceof LoiApi)) throw e;
         const l = e.nd.loi ?? { '': e.message };
         datLoiMay(l);
-        setTimeout(() => nhayDen(ma, Object.keys(l)[0] ?? ''));
+        setTimeout(() => nhayDen(ma, xepTheoForm(Object.keys(l), nhan)[0] ?? ''));
       } finally {
         datDangGui(false);
       }
@@ -175,6 +183,12 @@ export function useBieuMau<S extends z.ZodType, KQ extends object = Record<strin
   return f;
 }
 
+/** Các ô sai xếp theo thứ tự trên form. */
+function xepTheoForm(cacO: string[], nhan: Map<string, string>): string[] {
+  const viTri = new Map([...nhan.keys()].map((o, i) => [o, i]));
+  return cacO.toSorted((a, b) => (viTri.get(a) ?? 1e6) - (viTri.get(b) ?? 1e6));
+}
+
 const idO = (ma: string, o: string) => `${ma}-${o}`;
 
 export function nhayDen(ma: string, o: string): void {
@@ -189,9 +203,9 @@ export function KhungLoi({ f, lam = 'lưu' }: { f: BieuMau; lam?: string }) {
   const ds = Object.entries(f.loi);
   if (!ds.length) return null;
   const chung = f.loi[''];
-  const oSai = ds.filter(([o]) => o !== '');
+  const oSai = xepTheoForm(Object.keys(f.loi).filter(Boolean), f.nhan).map((o) => [o, f.loi[o] as string] as const);
   return (
-    <div role="alert" style={{ background: '#fff2f0', border: '1px solid #ffccc7', borderRadius: 8, padding: '10px 14px' }}>
+    <div role="alert" className="khung-loi" style={{ background: '#fff2f0', border: '1px solid #ffccc7', borderRadius: 8, padding: '10px 14px' }}>
       <Flex gap={8}>
         <CloseCircleFilled style={{ color: MAU.do, marginTop: 4, alignSelf: 'flex-start' }} />
         <div>
@@ -270,6 +284,8 @@ type OProps = {
   chon?: Partial<SelectProps>;
   tuDien?: string;
   tuDong?: boolean;
+  /** Viết lại cho đúng dạng khi rời ô, ví dụ biển số. */
+  chuan?: (s: string) => string;
   /** Thay ô nhập mặc định. */
   con?: (p: { id: string; value: BatKy; onChange: (v: unknown) => void; onBlur: () => void; status: '' | 'error' | 'warning' }) => ReactNode;
 };
@@ -277,6 +293,8 @@ type OProps = {
 /** Một ô nhập có nhãn, dấu bắt buộc, và câu báo ngay bên dưới. */
 export function O(p: OProps) {
   const { f, o, nhan, kieu = 'chu', cho, khoa } = p;
+  // Ghi lại theo thứ tự vẽ, để khung lỗi liệt kê từ trên xuống dưới.
+  f.nhan.delete(o);
   f.nhan.set(o, nhan);
   const loi = f.loi[o];
   const cb = p.canhBao || f.canhBao[o];
@@ -287,7 +305,10 @@ export function O(p: OProps) {
     f.datO(o, v);
     p.khiDoi?.(v);
   };
-  const roi = () => f.cham(o);
+  const roi = () => {
+    f.cham(o);
+    if (p.chuan && typeof gt === 'string' && p.chuan(gt) !== gt) doi(p.chuan(gt));
+  };
   const chung = { id, disabled: khoa, 'aria-label': p.anNhan ? nhan : undefined, 'aria-invalid': loi ? true : undefined, 'aria-describedby': loi || cb ? `${id}-cau` : undefined } as const;
   const day: CSSProperties = { width: '100%' };
 

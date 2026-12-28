@@ -41,10 +41,10 @@ function ThanhBen({ khiChon }: { khiChon?: () => void }) {
         />
       </nav>
       <Flex vertical gap={8} style={{ padding: 12, borderTop: '1px solid #f0f0f0' }}>
-        <Button icon={<FileExcelOutlined />} block>Xuất Excel</Button>
+        <Button icon={<FileExcelOutlined aria-hidden />} block>Xuất Excel</Button>
         <Flex gap={8}>
-          <Button size="small" icon={<CloudDownloadOutlined />} style={{ flex: 1 }}>Sao lưu</Button>
-          <Button size="small" icon={<CloudUploadOutlined />} style={{ flex: 1 }}>Khôi phục</Button>
+          <Button size="small" icon={<CloudDownloadOutlined aria-hidden />} style={{ flex: 1 }}>Sao lưu</Button>
+          <Button size="small" icon={<CloudUploadOutlined aria-hidden />} style={{ flex: 1 }}>Khôi phục</Button>
         </Flex>
       </Flex>
     </Flex>
@@ -66,7 +66,7 @@ export function Khung() {
         <Layout.Header className="dau-trang">
           <Flex align="center" justify="space-between" gap={12} style={{ height: 64 }}>
             <Flex gap={8} align="center" style={{ flex: 1, minWidth: 0 }}>
-              <Button className="chi-dien-thoai" type="text" icon={<MenuOutlined />} aria-label="Mở menu" onClick={() => datMoMenu(true)} />
+              <Button className="chi-dien-thoai" type="text" icon={<MenuOutlined aria-hidden />} aria-label="Mở menu" onClick={() => datMoMenu(true)} />
               <Input prefix={<RobotOutlined style={{ color: '#1d39c4' }} />} aria-label="Tìm kiếm" placeholder="Hỏi trợ lý AI, hoặc tìm biển số, khách, mã phiếu" style={{ maxWidth: 440 }} />
             </Flex>
             <Flex gap={12} align="center">

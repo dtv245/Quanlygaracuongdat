@@ -1,8 +1,9 @@
-import { cong, dinhDangNgay, dinhDangTien, giaBanGoiY, QtHuy, QtNoDau, QtTonDau, thanhTien, thuongDau } from '@garapro/core';
+import { CAU, cong, COT_TON_DAU, dinhDangNgay, dinhDangTien, giaBanGoiY, QtHuy, QtNoDau, QtTonDau, thanhTien } from '@garapro/core';
 import { eq } from 'drizzle-orm';
 import { khach, khoanNo, matHang, nhaCungCap, xe } from '../db/bang.ts';
 import { khongCo } from '../khung/loi.ts';
-import { viec } from '../khung/viec.ts';
+import { taoExcel } from '../khung/excel.ts';
+import { KHONG_CO_DL, taiVe, viec } from '../khung/viec.ts';
 import { quyTac } from './caiDat.ts';
 import { dangDung } from './chung.ts';
 import { ghiSo, huySo, moKhoan } from './ghiSo.ts';
@@ -20,7 +21,7 @@ viec({
     const coSan = new Map(db.select().from(matHang).all().map((m) => [m.ma, m]));
     dong.forEach((d, i) => {
       const cu = coSan.get(d.ma);
-      if (cu && dangDung(db, 'mat_hang', cu.id, ['ten_hang_ncc', 'goi_mau_dong', 'don_vi_quy_doi'])) nc.loi(`dong.${i}.ma`, `${cu.ma} đang là ${thuongDau(cu.ten)}`);
+      if (cu && dangDung(db, 'mat_hang', cu.id, ['ten_hang_ncc', 'goi_mau_dong', 'don_vi_quy_doi'])) nc.loi(`dong.${i}.ma`, CAU.trungMa(cu));
       if (d.giaVon === 0) nc.canhBao({ ma: `VON_0_${d.ma}`, tieuDe: 'Giá vốn bằng 0', noiDung: `${d.ma}, ${d.ten} có giá vốn 0 đ. Khi bán món này, lãi sẽ bị tính cao hơn thực tế.`, ngan: 'Bằng 0 thì lãi sẽ bị tính cao', o: `dong.${i}.giaVon`, nutTiep: 'Vẫn ghi', nutLui: 'Sửa giá vốn' });
     });
     nc.dungNeuLoi();
@@ -40,6 +41,20 @@ viec({
     nc.ghi('Nhập tồn kho ban đầu', { truocSau: `${hang.length} mặt hàng, ${dinhDangTien(giaTri)}` });
     return { soMatHang: hang.length, giaTri };
   },
+});
+
+taiVe({
+  duong: '/kho/mau-ton-dau',
+  quyen: 'ca_hai',
+  hoi: KHONG_CO_DL,
+  lam: () =>
+    taoExcel('Mau ton kho ban dau.xlsx', [
+      {
+        ten: 'Tồn kho ban đầu',
+        cot: COT_TON_DAU.map((ten, i) => ({ ten, rong: [12, 36, 16, 10, 12, 14][i] ?? 14 })),
+        dong: [['PT-02', 'Bugi Denso Iridium', 'Phụ tùng', 'Cái', 10, 150000], ['SN-04', 'Dầu bóng 2K', 'Sơn gò', 'Lít', 2, 340000]],
+      },
+    ]),
 });
 
 /** Nợ có từ trước khi dùng phần mềm. Không tính vào doanh thu hay chi phí. */

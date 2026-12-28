@@ -1,5 +1,5 @@
 import {
-  boDau, cong, dinhDangSoLuong, dinhDangTien, MUC_NHOM, NHOM_CO_SAN, NHOM_CONG, QtCongTho, QtGoiMau, QtId, QtIdHoi, QtMatHang, QtNcc, QtNhom, QtQuyDoi, TEN_KHO, thanhTien, thangCua, thuongDau,
+  boDau, CAU, cong, dinhDangSoLuong, dinhDangTien, ganGiong, MUC_NHOM, NHOM_CO_SAN, NHOM_CONG, QtCongTho, QtGoiMau, QtId, QtIdHoi, QtMatHang, QtNcc, QtNhom, QtQuyDoi, TEN_KHO, thanhTien, thangCua,
 } from '@garapro/core';
 import { and, asc, desc, eq, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -89,7 +89,7 @@ viec({
   lam: (nc, { id, ...dl }) => {
     if (dl.maSoThue) {
       const trung = nc.db.select().from(nhaCungCap).where(and(eq(nhaCungCap.maSoThue, dl.maSoThue), ne(nhaCungCap.id, id ?? 0))).get();
-      if (trung) nc.loi('maSoThue', `Mã này đang là của ${trung.ten}`);
+      if (trung) nc.loi('maSoThue', CAU.trungMst(trung.ten));
     }
     nc.dungNeuLoi();
     if (!id) {
@@ -115,8 +115,8 @@ viec({
     const cu = nc.db.select().from(nhaCungCap).where(eq(nhaCungCap.id, id)).get();
     if (!cu) throw khongCo('nhà cung cấp này');
     const no = noNcc(nc.db).filter((k) => k.nccId === id && k.con > 0);
-    if (no.length) chanXoa(cu.ten, `Gara còn nợ nhà cung cấp này ${tien(cong(no, (k) => k.con))}, ${no.length} phiếu. `);
-    if (dangDung(nc.db, 'nha_cung_cap', id)) chanXoa(cu.ten);
+    if (no.length) chanXoa(cu.ten, `Gara còn nợ nhà cung cấp này ${tien(cong(no, (k) => k.con))}, ${no.length} phiếu.`, 'Nếu không mua nữa');
+    if (dangDung(nc.db, 'nha_cung_cap', id)) chanXoa(cu.ten, 'Nhà cung cấp này đã có phiếu.', 'Nếu không mua nữa');
     nc.db.delete(nhaCungCap).where(eq(nhaCungCap.id, id)).run();
     nc.ghi('Xóa nhà cung cấp', { loai: 'nha_cung_cap', id, truocSau: cu.ten });
   },
@@ -162,15 +162,6 @@ xem({
 });
 
 // ---------- Mặt hàng
-const chuCuaTen = (s: string) => new Set(boDau(s).split(/[^a-z0-9]+/).filter(Boolean));
-/** Hai tên gần giống: gần như cùng các chữ, hoặc tên này nằm trọn trong tên kia. */
-export function ganGiong(a: string, b: string): boolean {
-  const [x, y] = [chuCuaTen(a), chuCuaTen(b)];
-  const chung = [...x].filter((c) => y.has(c)).length;
-  if (chung < 2) return x.size === y.size && chung === x.size;
-  return chung === Math.min(x.size, y.size) || chung / (x.size + y.size - chung) >= 0.8;
-}
-
 viec({
   duong: '/mat-hang/luu',
   ten: 'Lưu mặt hàng',
@@ -180,12 +171,12 @@ viec({
     const { db } = nc;
     const moi = db.select().from(matHang).all();
     const trung = moi.find((m) => m.ma === dl.ma && m.id !== id);
-    if (trung) nc.loi('ma', `${trung.ma} đang là ${thuongDau(trung.ten)}`);
+    if (trung) nc.loi('ma', CAU.trungMa(trung));
     const giong = trung ? undefined : moi.find((m) => m.id !== id && m.hoatDong && ganGiong(m.ten, dl.ten));
     const cu = id ? moi.find((m) => m.id === id) : undefined;
     if (id && !cu) throw khongCo('mặt hàng này');
-    if (giong && giong.ten !== cu?.ten && cu?.ten !== dl.ten) nc.canhBao({ ma: 'GAN_GIONG', tieuDe: 'Có hàng gần giống', noiDung: `Kho đang có ${giong.ma}, ${giong.ten}. Kiểm tra lại để khỏi tạo hai mã cho một món.`, ngan: `Gần giống ${giong.ma}, ${giong.ten}`, o: 'ten', nutTiep: 'Vẫn lưu', nutLui: 'Sửa lại' });
-    if (dl.giaBan < dl.giaVon && dl.giaBan !== cu?.giaBan) nc.canhBao({ ma: 'BAN_LO', tieuDe: 'Giá bán thấp hơn giá vốn', noiDung: `${dl.ten || dl.ma}: bán ${tien(dl.giaBan)}, vốn ${tien(dl.giaVon)}, lỗ ${tien(dl.giaVon - dl.giaBan)} mỗi ${dl.dvt.toLowerCase()}.`, ngan: 'Thấp hơn giá vốn, bán sẽ lỗ', o: 'giaBan', nutTiep: 'Vẫn lưu giá này', nutLui: 'Sửa giá' });
+    if (giong && giong.ten !== cu?.ten && cu?.ten !== dl.ten) nc.canhBao({ ma: 'GAN_GIONG', tieuDe: 'Có hàng gần giống', noiDung: `Kho đang có ${giong.ma}, ${giong.ten}. Kiểm tra lại để khỏi tạo hai mã cho một món.`, ngan: CAU.ganGiong(giong), o: 'ten', nutTiep: 'Vẫn lưu', nutLui: 'Sửa lại' });
+    if (dl.giaBan < dl.giaVon && dl.giaBan !== cu?.giaBan) nc.canhBao({ ma: 'BAN_LO', tieuDe: 'Giá bán thấp hơn giá vốn', noiDung: `${dl.ten || dl.ma}: bán ${tien(dl.giaBan)}, vốn ${tien(dl.giaVon)}, lỗ ${tien(dl.giaVon - dl.giaBan)} mỗi ${dl.dvt.toLowerCase()}.`, ngan: CAU.banLo, o: 'giaBan', nutTiep: 'Vẫn lưu giá này', nutLui: 'Sửa giá' });
     if (cu && dangDung(db, 'mat_hang', cu.id, ['ten_hang_ncc', 'goi_mau_dong'])) {
       if (dl.dvt !== cu.dvt) nc.loi('dvt', 'Đã có phiếu thì không đổi được');
       if (dl.kho !== cu.kho) nc.loi('kho', 'Đã có phiếu thì không đổi được. Dùng Chuyển kho.');
@@ -212,7 +203,7 @@ viec({
   lam: (nc, { id }) => {
     const cu = nc.db.select().from(matHang).where(eq(matHang.id, id)).get();
     if (!cu) throw khongCo('mặt hàng này');
-    if (dangDung(nc.db, 'mat_hang', id)) chanXoa(`${cu.ma}, ${cu.ten}`, 'Mặt hàng này đã có trong phiếu. ');
+    if (dangDung(nc.db, 'mat_hang', id)) chanXoa(`${cu.ma}, ${cu.ten}`, 'Mặt hàng này đã có trong phiếu.');
     nc.db.delete(matHang).where(eq(matHang.id, id)).run();
     nc.ghi('Xóa mặt hàng', { loai: 'mat_hang', id, truocSau: `${cu.ma}, ${cu.ten}` });
   },
@@ -226,12 +217,12 @@ viec({
   lam: (nc, dl) => {
     const m = nc.db.select().from(matHang).where(eq(matHang.id, dl.matHangId)).get();
     if (!m) throw khongCo('mặt hàng này');
-    if (dl.dvtMua.toLowerCase() === m.dvt.toLowerCase()) nc.loi('dvtMua', 'Phải khác đơn vị trong kho');
+    if (dl.dvtMua.toLowerCase() === m.dvt.toLowerCase()) nc.loi('dvtMua', CAU.khacDvt);
     // Giá một đơn vị kho = giá một can ÷ số lít trong can.
     const mot = Math.round((dl.giaMua * 1000) / dl.heSo);
     const nguong = quyTac(nc.db).lechGiaNhap;
     if (m.giaVon > 0 && Math.abs(mot - m.giaVon) * 10_000 > m.giaVon * nguong) {
-      const cau = `Tính ra ${tien(mot)} một ${m.dvt.toLowerCase()}, lần trước ${tien(m.giaVon)}`;
+      const cau = CAU.giaMot(mot, m.dvt, m.giaVon);
       nc.canhBao({ ma: 'LECH_GIA', tieuDe: 'Giá mua khác nhiều so với lần trước', noiDung: `${cau}. Kiểm tra lại số ${m.dvt.toLowerCase()} trong một ${dl.dvtMua.toLowerCase()} và giá mua.`, ngan: cau, o: 'giaMua', nutTiep: 'Giá đúng, lưu tiếp', nutLui: 'Sửa giá' });
     }
     nc.dungNeuLoi();
@@ -252,7 +243,7 @@ viec({
   lam: (nc, { id, ...dl }) => {
     const { db } = nc;
     const trung = db.select().from(congTho).all().find((c) => c.id !== id && boDau(c.ten) === boDau(dl.ten));
-    if (trung) nc.loi('ten', `Đã có việc này, giá ${tien(trung.donGia)}`);
+    if (trung) nc.loi('ten', CAU.trungViec(trung.donGia));
     nc.dungNeuLoi();
     if (!id) {
       const c = db.insert(congTho).values(dl).returning().get();
@@ -276,7 +267,7 @@ viec({
   lam: (nc, { id, dong, ...dl }) => {
     const { db } = nc;
     const trung = db.select().from(goiMau).all().find((g) => g.id !== id && boDau(g.ten) === boDau(dl.ten));
-    if (trung) nc.loi('ten', 'Đã có gói này');
+    if (trung) nc.loi('ten', CAU.trungGoi);
     const day = dong.map((d, i) => {
       const goc = d.loai === 'hang_hoa' ? db.select().from(matHang).where(eq(matHang.id, d.matHangId as number)).get() : d.congThoId ? db.select().from(congTho).where(eq(congTho.id, d.congThoId)).get() : undefined;
       if (!goc && (d.loai === 'hang_hoa' || d.congThoId)) nc.loi(`dong.${i}.${d.loai === 'hang_hoa' ? 'matHangId' : 'congThoId'}`, 'Không còn mục này, chọn lại');
@@ -304,7 +295,7 @@ for (const [duong, bang, ten, loai] of [['/cong-tho/xoa', congTho, 'việc này'
     lam: (nc, { id }) => {
       const cu = nc.db.select().from(bang).where(eq(bang.id, id)).get();
       if (!cu) throw khongCo(ten);
-      if (dangDung(nc.db, loai, id, loai === 'goi_mau' ? ['goi_mau_dong'] : [])) chanXoa(cu.ten);
+      if (dangDung(nc.db, loai, id, loai === 'goi_mau' ? ['goi_mau_dong'] : [])) chanXoa(cu.ten, 'Đã có phiếu hoặc gói dùng mục này.');
       if (loai === 'goi_mau') nc.db.delete(goiMauDong).where(eq(goiMauDong.goiId, id)).run();
       nc.db.delete(bang).where(eq(bang.id, id)).run();
       nc.ghi(`Xóa ${ten.replace(' này', '')}`, { loai, id, truocSau: cu.ten });
@@ -321,7 +312,7 @@ viec({
   lam: (nc, { id, ...dl }) => {
     const { db } = nc;
     const trung = db.select().from(nhomThuChi).all().find((n) => n.id !== id && boDau(n.ten) === boDau(dl.ten));
-    if (trung) nc.loi('ten', 'Đã có nhóm này');
+    if (trung) nc.loi('ten', CAU.trungNhom);
     const cu = id ? db.select().from(nhomThuChi).where(eq(nhomThuChi.id, id)).get() : undefined;
     if (id && !cu) throw khongCo('nhóm này');
     if (cu?.ma && NHOM_CO_SAN.includes(cu.ma)) throw new LoiNghiepVu('CO_SAN', 'Nhóm này có sẵn, phần mềm tự dùng nên không sửa được');

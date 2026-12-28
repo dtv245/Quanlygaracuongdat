@@ -6,7 +6,8 @@ import { Cau } from './hienThi.tsx';
 
 const { Text } = Typography;
 
-type TuyChon = { khoa?: string };
+/** khiLoi: tự hiện popup riêng cho lỗi đó thì trả true. */
+type TuyChon = { khoa?: string; khiLoi?: (e: LoiApi) => boolean };
 export type ChoDuyet = { choDuyet?: number };
 type Gui = <T extends object>(duong: string, dl: unknown, tc?: TuyChon) => Promise<(T & ChoDuyet) | undefined>;
 
@@ -67,6 +68,7 @@ export function GuiProvider({ children }: { children: ReactNode }) {
             await kho.invalidateQueries({ queryKey: ['he-thong'] });
             return undefined;
           }
+          if (tc.khiLoi?.(e)) return undefined;
           modal.error({ title: typeof e.nd.tieuDe === 'string' ? e.nd.tieuDe : 'Chưa lưu được', content: e.message, okText: 'Đóng' });
           return undefined;
         }
