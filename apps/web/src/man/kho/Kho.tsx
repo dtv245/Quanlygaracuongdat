@@ -1,14 +1,16 @@
 import { cong, dinhDangSoLuong, dinhDangTien, khopTim, TEN_KHO } from '@garapro/core';
-import { DeleteOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
-import { Button, Card, Flex, Input, Tabs, Tag, Typography } from 'antd';
+import { DeleteOutlined, DownOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
+import { Button, Card, Dropdown, Flex, Input, Tabs, Tag, Typography } from 'antd';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { type MatHang, useDanhMuc } from '../../chung/danhMuc.ts';
 import { useGui } from '../../chung/gui.tsx';
 import { Bang, cotTien, Luoi, MAU, The } from '../../chung/hienThi.tsx';
 import { useXoa } from '../../chung/xoa.tsx';
 import { Trang } from '../../khung/Trang.tsx';
 import { FormMatHang, FormQuyDoi } from './form.tsx';
+import { FormChuyenKho, FormGiaBan, FormXuatKho } from './formKho.tsx';
+import { HopTheKho } from './TheKho.tsx';
 
 export const TheKhoTen = ({ kho }: { kho: MatHang['kho'] }) => <Tag color={kho === 'son_go' ? 'purple' : 'blue'} style={{ margin: 0 }}>{TEN_KHO[kho]}</Tag>;
 const cotSl = (title: string, lay: (m: MatHang) => number, dam?: boolean) => ({ title, align: 'right' as const, key: title, render: (_: unknown, m: MatHang) => (dam ? <b>{dinhDangSoLuong(lay(m))}</b> : dinhDangSoLuong(lay(m))) });
@@ -19,6 +21,9 @@ export function Kho() {
   const [tim, datTim] = useState('');
   const [sua, datSua] = useState<MatHang | 'moi' | null>(null);
   const [quyDoi, datQuyDoi] = useState<MatHang | true | null>(null);
+  const [mo, datMo] = useState<'xuat' | 'chuyen' | 'gia' | null>(null);
+  const [q, datQ] = useSearchParams();
+  const the = Number(q.get('the')) || null;
   const [xoa, popup] = useXoa();
   const gui = useGui();
   const di = useNavigate();
@@ -29,7 +34,24 @@ export function Kho() {
   const ds = (theo[muc] ?? []).filter((m) => khopTim(`${m.ma} ${m.ten} ${m.viTri ?? ''}`, tim));
   const doiDung = (m: MatHang, hoatDong: boolean) => gui('/mat-hang/luu', { ...m, hoatDong });
   return (
-    <Trang ten="Kho" nut={<><Button onClick={() => void di('/kho/ton-dau')}>Nhập tồn ban đầu</Button><Button onClick={() => datQuyDoi(true)}>Đơn vị mua và đơn vị xuất</Button><Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={() => datSua('moi')}>Thêm mặt hàng</Button></>}>
+    <Trang ten="Kho" nut={
+      <>
+        <Dropdown trigger={['click']} menu={{
+          items: [{ key: 'mat-hang', label: 'Thêm mặt hàng' }, { key: 'gia', label: 'Sửa giá bán' }, { key: 'chuyen', label: 'Chuyển kho' }, { key: 'quy-doi', label: 'Đơn vị mua và đơn vị xuất' }, { type: 'divider' }, { key: 'phieu-xuat', label: 'Xem phiếu xuất kho' }, { key: 'ton-dau', label: 'Nhập tồn ban đầu' }],
+          onClick: ({ key }) => {
+            if (key === 'mat-hang') datSua('moi');
+            else if (key === 'quy-doi') datQuyDoi(true);
+            else if (key === 'gia' || key === 'chuyen') datMo(key);
+            else void di(`/kho/${key}`);
+          },
+        }}>
+          <Button icon={<DownOutlined aria-hidden />} iconPlacement="end">Việc khác</Button>
+        </Dropdown>
+        <Button onClick={() => void di('/kho/kiem-ke')}>Kiểm kê</Button>
+        <Button onClick={() => datMo('xuat')}>Xuất kho nội bộ</Button>
+        <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={() => void di('/mua-hang/tao')}>Phiếu nhập kho</Button>
+      </>
+    }>
       <Luoi cot={3}>
         <The ten="Kho phụ tùng" so={dinhDangTien(giaTri('phu_tung'))} phu={`${cua('phu_tung').length} mặt hàng`} />
         <The ten="Kho sơn gò" so={dinhDangTien(giaTri('son_go'))} phu={`${cua('son_go').length} mặt hàng`} />
@@ -41,7 +63,7 @@ export function Kho() {
         <Bang<MatHang>
           loading={!dm}
           dataSource={ds}
-          locale={{ emptyText: tim ? 'Không tìm thấy' : 'Chưa có mặt hàng nào' }}
+          locale={{ emptyText: tim ? 'Không tìm thấy' : hang.length ? 'Không có món nào' : <Flex vertical gap={12} align="center" style={{ padding: 24 }}><span>Chưa có mặt hàng nào</span><Button onClick={() => void di('/kho/ton-dau')}>Nhập tồn ban đầu</Button></Flex> }}
           columns={[
             { title: 'Mã hàng', dataIndex: 'ma' },
             { title: 'Tên hàng', render: (_, m) => <Flex vertical><b>{m.ten}</b>{m.viTri && <Typography.Text type="secondary" style={{ fontSize: 13 }}>{m.viTri}</Typography.Text>}</Flex> },
@@ -59,6 +81,7 @@ export function Kho() {
                 <Flex gap={8} justify="flex-end" align="center">
                   {!m.hoatDong && <Tag>Ngừng dùng</Tag>}
                   {!m.hoatDong && <Button size="small" onClick={() => void doiDung(m, true)}>Dùng lại</Button>}
+                  <Button size="small" onClick={() => datQ({ the: String(m.id) })}>Thẻ kho</Button>
                   <Button size="small" onClick={() => datSua(m)}>Sửa</Button>
                   <Button size="small" type="text" icon={<DeleteOutlined aria-hidden />} aria-label={`Xóa ${m.ma}`} onClick={() => xoa({ duong: '/mat-hang/xoa', id: m.id, ten: `${m.ma}, ${m.ten}`, nut: 'Xóa mặt hàng', ngungDung: m.hoatDong ? () => doiDung(m, false) : undefined })} />
                 </Flex>
@@ -69,6 +92,10 @@ export function Kho() {
       </Card>
       {dm && sua && <FormMatHang dm={dm} cu={sua === 'moi' ? undefined : sua} dong={() => datSua(null)} />}
       {dm && quyDoi && <FormQuyDoi dm={dm} hang={quyDoi === true ? undefined : quyDoi} dong={() => datQuyDoi(null)} />}
+      {dm && mo === 'xuat' && <FormXuatKho dm={dm} dong={() => datMo(null)} />}
+      {dm && mo === 'chuyen' && <FormChuyenKho dm={dm} dong={() => datMo(null)} />}
+      {dm && mo === 'gia' && <FormGiaBan dm={dm} dong={() => datMo(null)} />}
+      {the && <HopTheKho id={the} dong={() => datQ({}, { replace: true })} />}
       {popup}
     </Trang>
   );

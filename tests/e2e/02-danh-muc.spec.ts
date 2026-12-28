@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { chon, chup, dienNgay, expect, lamApi, MAT_KHAU, taoTaiKhoan, test, vaiTro } from './nen.ts';
+import { chon, chup, dienNgay, expect, lamApi, MAT_KHAU, taoTaiKhoan, test, vaiTro, viecKhac } from './nen.ts';
 
 const hop = (page: Page) => page.getByRole('dialog');
 const bam = (page: Page, ten: string) => page.getByRole('button', { name: ten, exact: true }).click();
@@ -206,7 +206,7 @@ test('kho: dán tồn ban đầu từ Excel, còn lỗi rồi đúng 2.690.000 �
   await expect(page.getByText('3 mặt hàng, 2.690.000 đ. Quỹ và công nợ không đổi.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Kho', exact: true })).toBeVisible();
 
-  await bam(page, 'Thêm mặt hàng');
+  await viecKhac(page, 'Thêm mặt hàng');
   await page.getByLabel('Mã hàng').fill('pt-05');
   await page.getByLabel('Giá vốn').fill('-620000');
   await page.getByLabel('Giá bán').fill('600000');
@@ -229,7 +229,7 @@ test('kho: dán tồn ban đầu từ Excel, còn lỗi rồi đúng 2.690.000 �
   await expect(page.getByRole('tab', { name: 'Dưới mức tối thiểu (1)' })).toBeVisible();
   await chup(page, 'giai-doan-2/kho');
 
-  await bam(page, 'Đơn vị mua và đơn vị xuất');
+  await viecKhac(page, 'Đơn vị mua và đơn vị xuất');
   await chon(page, 'Mặt hàng', 'SN-04');
   await chon(page, 'Đơn vị khi mua', 'Can');
   await page.getByLabel('1 can bằng mấy lít').fill('4');

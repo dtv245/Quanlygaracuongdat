@@ -11,16 +11,37 @@ import { CongNo } from './man/congNo/CongNo.tsx';
 import { CaiDatLanDau, DangNhap } from './man/dangNhap/DangNhap.tsx';
 import { HoSoXe } from './man/khachXe/HoSoXe.tsx';
 import { KhachXe } from './man/khachXe/KhachXe.tsx';
+import { InDoiChieuNcc, InPhieuDem, InPhieuNhap, InPhieuXuat, InTheKho } from './man/in/InKho.tsx';
 import { Kho } from './man/kho/Kho.tsx';
+import { DotKiemKe, KiemKe } from './man/kho/KiemKe.tsx';
+import { PhieuXuat } from './man/kho/PhieuXuat.tsx';
 import { TonDau } from './man/kho/TonDau.tsx';
-import { HoSoNcc, NhaCungCap } from './man/nhaCungCap/NhaCungCap.tsx';
+import { PhieuMua } from './man/muaHang/ChiTiet.tsx';
+import { HoaDon } from './man/muaHang/HoaDon.tsx';
+import { MuaHang } from './man/muaHang/MuaHang.tsx';
+import { NhanHang } from './man/muaHang/NhanHang.tsx';
+import { NhapNhanh } from './man/muaHang/NhapNhanh.tsx';
+import { TaoPhieu } from './man/muaHang/TaoPhieu.tsx';
+import { HoSoNcc } from './man/nhaCungCap/HoSoNcc.tsx';
+import { NhaCungCap } from './man/nhaCungCap/NhaCungCap.tsx';
+import { NhanVien } from './man/nhanVien/NhanVien.tsx';
 import { NhomThu, QuyTien } from './man/quy/QuyTien.tsx';
 import { TongQuan } from './man/TongQuan.tsx';
 
 const MAN: RouteObject[] = [
   { path: '/', element: <TongQuan /> },
+  { path: '/mua-hang', element: <MuaHang /> },
+  { path: '/mua-hang/tao', element: <TaoPhieu /> },
+  { path: '/mua-hang/nhap-nhanh', element: <NhapNhanh /> },
+  { path: '/mua-hang/:id', element: <PhieuMua /> },
+  { path: '/mua-hang/:id/sua', element: <TaoPhieu /> },
+  { path: '/mua-hang/:id/nhan', element: <NhanHang /> },
+  { path: '/hoa-don', element: <HoaDon /> },
   { path: '/kho', element: <Kho /> },
   { path: '/kho/ton-dau', element: <TonDau /> },
+  { path: '/kho/phieu-xuat', element: <PhieuXuat /> },
+  { path: '/kho/kiem-ke', element: <KiemKe /> },
+  { path: '/kho/kiem-ke/:id', element: <DotKiemKe /> },
   { path: '/quy-tien', element: <QuyTien /> },
   { path: '/quy-tien/nhom', element: <NhomThu /> },
   { path: '/cong-no', element: <CongNo /> },
@@ -28,10 +49,20 @@ const MAN: RouteObject[] = [
   { path: '/khach-xe/xe/:id', element: <HoSoXe /> },
   { path: '/nha-cung-cap', element: <NhaCungCap /> },
   { path: '/nha-cung-cap/:id', element: <HoSoNcc /> },
+  { path: '/nhan-vien', element: <NhanVien /> },
   { path: '/cai-dat/:muc?', element: <CaiDat /> },
+];
+/** Bản in mở ở cửa sổ riêng, không có menu. */
+const IN: RouteObject[] = [
+  { path: '/in/phieu-nhap/:id', element: <InPhieuNhap /> },
+  { path: '/in/phieu-xuat/:id', element: <InPhieuXuat /> },
+  { path: '/in/the-kho/:id', element: <InTheKho /> },
+  { path: '/in/phieu-dem/:id', element: <InPhieuDem /> },
+  { path: '/in/doi-chieu/:id', element: <InDoiChieuNcc /> },
 ];
 const daCo = new Set(MAN.map((m) => m.path?.split('/:')[0]));
 const duong = createBrowserRouter([
+  ...IN,
   {
     path: '/',
     element: <Khung />,

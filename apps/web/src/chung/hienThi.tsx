@@ -18,7 +18,7 @@ export function Cau({ k = 'loi', children, id }: { k?: keyof typeof KIEU; childr
   return (
     <Flex gap={6} style={{ marginTop: 4 }} id={id}>
       <I style={{ color: mau, fontSize: 13, marginTop: 4, alignSelf: 'flex-start' }} />
-      <span style={{ color: mau, fontSize: 13, lineHeight: '20px' }}>{typeof children === 'string' ? children.replace(/(\d) đ/g, '$1\u00a0đ') : children}</span>
+      <span style={{ color: mau, fontSize: 13, lineHeight: '20px', textAlign: 'left' }}>{typeof children === 'string' ? children.replace(/(\d) đ/g, '$1\u00a0đ') : children}</span>
     </Flex>
   );
 }
@@ -74,4 +74,9 @@ export const The = ({ ten, so, phu, mau }: { ten: ReactNode; so: ReactNode; phu?
     <div style={{ fontSize: 24, fontWeight: 600, color: mau, lineHeight: '36px' }}>{so}</div>
     {phu ? <Text type="secondary" style={{ fontSize: 13 }}>{phu}</Text> : null}
   </Card>
+);
+
+/** Khối kết quả cuối form: xanh là sẽ thay đổi như thế này, đỏ là số chưa khớp. */
+export const KhoiKq = ({ sai, children }: { sai?: boolean; children: ReactNode }) => (
+  <div style={{ background: sai ? '#fff2f0' : '#f6ffed', border: `1px solid ${sai ? '#ffccc7' : '#b7eb8f'}`, borderRadius: 8, padding: '8px 14px' }}>{children}</div>
 );

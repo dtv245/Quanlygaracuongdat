@@ -14,7 +14,7 @@ export function Trang({ ten, phu, duong = [], nut, children }: Props) {
             <Typography.Title level={3} style={{ margin: 0 }}>{ten}</Typography.Title>
             {phu ? <Typography.Text type="secondary">{phu}</Typography.Text> : null}
           </Flex>
-          <Flex gap={8} wrap>{nut}</Flex>
+          <Flex gap={8} align="center" wrap>{nut}</Flex>
         </Flex>
       </Flex>
       {children}

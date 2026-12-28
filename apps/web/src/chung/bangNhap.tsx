@@ -5,10 +5,10 @@ import type { BieuMau } from './bieuMau.tsx';
 import { Cau } from './hienThi.tsx';
 
 export type CotNhap = { ten: string; rong?: number; phai?: boolean; o: (i: number) => ReactNode };
-type Props = { f: BieuMau; o?: string; cot: CotNhap[]; dongMoi?: () => unknown; nutThem?: string; nutKhac?: ReactNode; toiThieu?: number };
+type Props = { f: BieuMau; o?: string; cot: CotNhap[]; dongMoi?: () => unknown; nutThem?: string; nutKhac?: ReactNode; toiThieu?: number; /** Nút thêm dòng đã nằm ở đầu khối thì giấu nút dưới bảng. */ anNut?: boolean };
 
 /** Bảng có nhiều dòng nhập. Mỗi ô tự báo lỗi ngay trong ô. */
-export function BangNhap({ f, o = 'dong', cot, dongMoi, nutThem = 'Thêm dòng', nutKhac, toiThieu = 1 }: Props) {
+export function BangNhap({ f, o = 'dong', cot, dongMoi, nutThem = 'Thêm dòng', nutKhac, toiThieu = 1, anNut }: Props) {
   const ds = (f.gt[o] ?? []) as unknown[];
   return (
     <div>
@@ -36,7 +36,7 @@ export function BangNhap({ f, o = 'dong', cot, dongMoi, nutThem = 'Thêm dòng',
         </table>
       </div>
       {f.loi[o] && <Cau>{f.loi[o]}</Cau>}
-      {(dongMoi || nutKhac) && (
+      {!anNut && (dongMoi || nutKhac) && (
         <Flex gap={8} wrap style={{ marginTop: 12 }}>
           {dongMoi && <Button icon={<PlusOutlined aria-hidden />} onClick={() => f.datO(o, [...ds, dongMoi()])}>{nutThem}</Button>}
           {nutKhac}

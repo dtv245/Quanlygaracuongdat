@@ -42,6 +42,8 @@ export type BieuMau<T = BatKy> = {
   xem: BatKy;
   nhan: Map<string, string>;
   daDoi: boolean;
+  /** Nội dung đang nhập đã cất vào bản nháp, rời trang không mất. */
+  daCat: () => void;
 };
 
 type ThietLap<S extends z.ZodType, KQ> = {
@@ -87,7 +89,7 @@ export function useBieuMau<S extends z.ZodType, KQ extends object = Record<strin
 
   const loiO = useMemo(() => {
     const kq = schema.safeParse(gt);
-    return { ...(kiemThem ? boTrong(kiemThem(gt)) : {}), ...(kq.success ? {} : loiTheoO(kq.error)) };
+    return { ...(kq.success ? {} : loiTheoO(kq.error)), ...(kiemThem ? boTrong(kiemThem(gt)) : {}) };
   }, [schema, gt, kiemThem]);
   const moiLoi = useMemo(() => ({ ...loiMay, ...loiO }), [loiMay, loiO]);
   const loi = useMemo(() => (daBam ? moiLoi : Object.fromEntries(Object.entries(moiLoi).filter(([o]) => daCham.has(o)))), [moiLoi, daBam, daCham]);
@@ -116,6 +118,7 @@ export function useBieuMau<S extends z.ZodType, KQ extends object = Record<strin
     xem,
     nhan,
     daDoi,
+    daCat: () => datDaDoi(false),
     dat: (doi) => sua((cu) => ({ ...(cu as object), ...doi }) as T, Object.keys(doi)),
     datO: (o, v) => sua((cu) => ganO(cu, o, v), [o]),
     datLai: (moi) => {

@@ -6,8 +6,8 @@ Mở lại phiên thì đọc file này trước, rồi làm tiếp giai đoạn
 | --- | --- | --- |
 | 0. Khung dự án | Đã gộp | [#1](https://github.com/dtv245/Quanlygaracuongdat/pull/1) |
 | 1. Đăng nhập, quyền, cài đặt | Đã gộp | [#2](https://github.com/dtv245/Quanlygaracuongdat/pull/2) |
-| 2. Lõi ghi sổ, danh mục, số đầu kỳ | Đang chờ CI | [#3](https://github.com/dtv245/Quanlygaracuongdat/pull/3) |
-| 3. Mua hàng và kho | Chưa làm | |
+| 2. Lõi ghi sổ, danh mục, số đầu kỳ | Đã gộp | [#3](https://github.com/dtv245/Quanlygaracuongdat/pull/3) |
+| 3. Mua hàng và kho | Đang chờ CI | [#4](https://github.com/dtv245/Quanlygaracuongdat/pull/4) |
 | 4. Nhận xe, báo giá, bán hàng, thu tiền | Chưa làm | |
 | 5. Thu chi và công nợ | Chưa làm | |
 | 6. Nhân viên và lương | Chưa làm | |
@@ -75,3 +75,25 @@ Các giai đoạn sau làm theo:
 - Chỉ `ghiSo` và `huySo` được ghi vào `so_quy`, `the_kho`, `cong_no`. Có kiểm thử quét mã nguồn để giữ điều này.
 - Danh sách để chọn trong form lấy từ `useDanhMuc()`. Nhập nhiều dòng dùng `BangNhap`, chọn hàng dùng `OChonHang`, popup hủy dùng `HopHuy`, xóa danh mục dùng `useXoa`.
 - Câu báo dùng ở cả máy chủ và giao diện thì đặt trong `CAU` của `packages/core/src/quyTac/danhMuc.ts`.
+
+## Giai đoạn 3
+
+| Xong khi | Kiểm thử |
+| --- | --- |
+| Mua 2 cản, 2 đèn ghi nợ 3.740.000 đ thì kho tăng, nợ tăng, quỹ không đổi | `tests/may-chu/mua-kho.test.ts`, nhóm Mua 2 cản, 2 đèn ghi nợ 3.740.000 đ. `tests/e2e/03-mua-kho.spec.ts`: tạo phiếu mua còn lỗi, tạo hàng mới ngay trên phiếu, nhận thiếu, đổi hàng lỗi, đủ 3.740.000 đ |
+| Nhận thiếu thì phần còn lại vẫn Chờ giao | `mua-kho.test.ts`: nhận thiếu thì phần còn lại vẫn Chờ giao, nhận tiếp thì nợ cộng vào cùng phiếu |
+| Nhập trùng số hóa đơn thì bị chặn | `mua-kho.test.ts`, nhóm Trùng số hóa đơn. `03-mua-kho.spec.ts`, kịch bản tạo phiếu mua |
+| Hóa đơn 0002841 ra 3.115.800 đ | `mua-kho.test.ts`: hóa đơn 0002841 ra 3.115.800 đ |
+| Mua sơn 2.600.000 đ trả ngay thì quỹ giảm, lãi không đổi | `mua-kho.test.ts`, và `03-mua-kho.spec.ts`: nhập nhanh bằng bàn phím |
+
+Để lại cho giai đoạn sau:
+
+- Cột Mua cho (giữ hàng cho một báo giá) trên phiếu mua: làm ở giai đoạn 4, khi đã có báo giá. Bảng `phieu_mua_dong` đã có sẵn cột `bao_gia_id`.
+- Ô Dùng cho xe khi xuất kho đang liệt kê mọi xe. Giai đoạn 4 lọc xe đang ở xưởng và ghi thêm số báo giá.
+- Câu "Hải đang nghỉ phép ngày 31/12" ở ô Người nhận: làm ở giai đoạn 6, khi đã có bảng công.
+- Màn Hóa đơn mua vào mới có nhập tay và danh sách. Chụp ảnh, đọc XML, AI đọc hóa đơn, các khối AI ở thẻ kho và kiểm kê làm ở giai đoạn 8.
+
+Các giai đoạn sau làm theo:
+
+- Bản in nằm ở `apps/web/src/man/in/`, dùng khung `BanIn`, mở ở đường dẫn `/in/...` trong cửa sổ riêng.
+- Màn nhập dài dùng `RoiTrang` để hỏi trước khi rời trang. Lấy hàng khỏi kho thì gọi `lieuKho` để tính cả hàng đang giữ cho xe khác.

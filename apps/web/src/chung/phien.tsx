@@ -1,4 +1,4 @@
-import type { VaiTro } from '@garapro/core';
+import type { ThongTinGara, VaiTro } from '@garapro/core';
 import { useQuery } from '@tanstack/react-query';
 import { createContext, useContext } from 'react';
 import { lay } from './api.ts';
@@ -6,7 +6,8 @@ import { lay } from './api.ts';
 export type HeThong = {
   phienBan: string;
   homNay: string;
-  gara: { ten: string; diaChi: string } | null;
+  /** Chưa đăng nhập thì chỉ có tên và địa chỉ. */
+  gara: (Pick<ThongTinGara, 'ten' | 'diaChi'> & Partial<ThongTinGara>) | null;
   chuaCaiDat: boolean;
   nguoi: { id: number; ten: string; vaiTro: VaiTro } | null;
 };

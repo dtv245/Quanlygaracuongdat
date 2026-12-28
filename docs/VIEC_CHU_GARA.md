@@ -10,3 +10,5 @@ Phần mềm đã làm sẵn các chỗ này bằng bản giả lập hoặc d�
 | 4 | Nhập số dư ban đầu của từng quỹ | Chỉ gara biết két và các tài khoản đang có bao nhiêu | Quỹ tiền, Thêm quỹ. Đếm két, xem số dư ngân hàng trong cùng một buổi rồi nhập. Thử: Tổng quỹ phải bằng tiền trong két cộng tiền trong ngân hàng |
 | 5 | Nhập tồn kho ban đầu | Phải đếm hàng thật trên kệ | Kho, Nhập tồn ban đầu, Tải file mẫu Excel, điền rồi Dán từ Excel. Thử: chọn 5 món bất kỳ, số tồn trên máy phải bằng số trên kệ |
 | 6 | Nhập nợ cũ của khách và nợ nhà cung cấp | Chỉ sổ tay của gara có | Công nợ, Nhập nợ ban đầu, mỗi khoản một dòng. Thử: tổng Phải thu và Phải trả phải bằng sổ tay |
+| 7 | Nhập danh sách nhân viên | Phiếu mua, xuất kho, kiểm kê phải chọn người. Lương thật chỉ gara biết | Nhân viên, Danh sách, Thêm nhân viên. Thử: mở Kho, Xuất kho nội bộ, ô Người nhận có đủ tên |
+| 8 | Thử máy in và máy quét mã vạch của gara | Chưa thử in ra giấy thật và chưa thử với máy quét | Mở một phiếu mua đã nhập kho, bấm In phiếu nhập, chọn khổ A5 rồi in. Thử: chữ không bị cắt, đủ ba chỗ ký. Với máy quét USB: Mua hàng, Tạo phiếu mua, Quét mã vạch, quét tem có mã hàng của gara, món đó phải tự vào phiếu |

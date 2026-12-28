@@ -9,3 +9,6 @@ export * from './soCai.ts';
 export * from './luong.ts';
 export * from './danhMuc.ts';
 export * from './quyTac/danhMuc.ts';
+export * from './muaHang.ts';
+export * from './docSo.ts';
+export * from './quyTac/muaKho.ts';
