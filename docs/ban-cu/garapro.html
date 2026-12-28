@@ -1,0 +1,1943 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GaraPro - Xưởng Sửa Chữa Ô Tô Cường Đạt</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @media print {
+      body * { visibility: hidden; }
+      #modalBaoGia, #modalBaoGia * { visibility: visible; }
+      #modalBaoGia {
+        position: absolute; left: 0; top: 0; width: 100%; height: auto;
+        background: white; padding: 0; margin: 0;
+      }
+      #modalBaoGia .print-container {
+        box-shadow: none !important; border: none !important; max-width: 100% !important; padding: 15mm !important;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 font-sans text-slate-800 antialiased">
+
+  <div class="flex h-screen overflow-hidden">
+    <!-- SIDEBAR -->
+    <aside class="w-64 bg-slate-950 text-white flex flex-col justify-between shadow-2xl no-print z-20">
+      <div class="overflow-y-auto">
+        <!-- Logo & Brand -->
+        <div class="p-4 border-b border-slate-800 flex items-center space-x-3 bg-slate-900/80 sticky top-0 z-10">
+          <div class="bg-gradient-to-tr from-blue-600 to-indigo-600 p-2.5 rounded-xl text-white shadow-lg shadow-blue-500/30">
+            <i class="fa-solid fa-wrench text-xl"></i>
+          </div>
+          <div>
+            <h1 class="font-black text-xs tracking-wider uppercase text-slate-100 leading-tight">GARA CƯỜNG ĐẠT</h1>
+            <p class="text-[10px] text-blue-400 font-medium truncate">Ân Thi - Hưng Yên</p>
+          </div>
+        </div>
+
+        <!-- Navigation 8 phân hệ chuẩn nghiệp vụ -->
+        <nav class="mt-3 px-2 space-y-1 text-xs font-medium">
+          <button onclick="switchTab('soquy')" id="nav-soquy" class="nav-btn w-full flex items-center px-3 py-2.5 rounded-xl transition bg-blue-600 text-white shadow-md">
+            <i class="fa-solid fa-wallet w-5 text-sm"></i> 1. Quỹ Tiền (Mặt / Bank)
+          </button>
+          <button onclick="switchTab('muahang')" id="nav-muahang" class="nav-btn w-full flex items-center px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-900 hover:text-white transition">
+            <i class="fa-solid fa-cart-shopping w-5 text-sm"></i> 2. Mua Hàng (Nhiều Món)
+          </button>
+          <button onclick="switchTab('baogia')" id="nav-baogia" class="nav-btn w-full flex items-center px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-900 hover:text-white transition">
+            <i class="fa-solid fa-file-invoice-dollar w-5 text-sm"></i> 3. Báo Giá & In Phiếu
+          </button>
+          <button onclick="switchTab('banhang')" id="nav-banhang" class="nav-btn w-full flex items-center px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-900 hover:text-white transition">
+            <i class="fa-solid fa-car-on w-5 text-sm"></i> 4. Bán Hàng & Xuất Kho
+          </button>
+          <button onclick="switchTab('kho')" id="nav-kho" class="nav-btn w-full flex items-center px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-900 hover:text-white transition">
+            <i class="fa-solid fa-boxes-stacked w-5 text-sm"></i> 5. Kho (Phụ Tùng / Sơn)
+          </button>
+          <button onclick="switchTab('congno')" id="nav-congno" class="nav-btn w-full flex items-center px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-900 hover:text-white transition">
+            <i class="fa-solid fa-scale-balanced w-5 text-sm"></i> 6. Đối Chiếu Công Nợ
+          </button>
+          <button onclick="switchTab('tienluong')" id="nav-tienluong" class="nav-btn w-full flex items-center px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-900 hover:text-white transition">
+            <i class="fa-solid fa-users-gear w-5 text-sm"></i> 7. Tiền Lương & Chấm Công
+          </button>
+          <button onclick="switchTab('baocao')" id="nav-baocao" class="nav-btn w-full flex items-center px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-900 hover:text-white transition">
+            <i class="fa-solid fa-chart-pie w-5 text-sm"></i> 8. Báo Cáo P&L & Sao Lưu
+          </button>
+        </nav>
+      </div>
+
+      <!-- Action: Export Excel & Backup -->
+      <div class="p-3 border-t border-slate-800 space-y-2 bg-slate-900/60 text-xs">
+        <button onclick="exportToExcel()" class="w-full flex items-center justify-center bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-3 rounded-xl shadow transition">
+          <i class="fa-solid fa-file-excel mr-1.5 text-sm"></i> Xuất Dữ Liệu Ra Excel
+        </button>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button onclick="backupJSON()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] py-1.5 rounded-lg border border-slate-700 text-center">
+            <i class="fa-solid fa-download mr-1"></i> Sao Lưu
+          </button>
+          <label class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] py-1.5 rounded-lg border border-slate-700 text-center cursor-pointer">
+            <i class="fa-solid fa-upload mr-1"></i> Khôi Phục
+            <input type="file" onchange="restoreJSON(event)" class="hidden" accept=".json">
+          </label>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="flex-1 flex flex-col overflow-y-auto">
+      <header class="bg-white border-b border-slate-200 px-6 py-3 flex items-center justify-between no-print shadow-sm sticky top-0 z-10">
+        <div>
+          <h2 id="pageTitle" class="text-base font-bold text-slate-800">1. Quản Lý Sổ Quỹ Tiền Mặt & Các Tài Khoản Ngân Hàng</h2>
+          <p class="text-[11px] text-slate-500">Xưởng Sửa Chữa Ô Tô Cường Đạt • Thôn Thổ Hoàng, Xã Ân Thi, Tỉnh Hưng Yên</p>
+        </div>
+        <div class="flex items-center space-x-3">
+          <span class="text-xs bg-blue-50 text-blue-700 px-3 py-1.5 rounded-lg font-semibold border border-blue-200">
+            <i class="fa-regular fa-calendar-check mr-1"></i> <span id="currentDateStr"></span>
+          </span>
+        </div>
+      </header>
+
+      <div class="p-6 space-y-6">
+
+        <!-- ==============================================
+             1. QUỸ TIỀN (TIỀN MẶT & NHIỀU NGÂN HÀNG)
+             ============================================== -->
+        <section id="tab-soquy" class="space-y-6">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm border-l-4 border-l-emerald-500">
+              <p class="text-xs font-bold uppercase text-slate-500">Tiền Mặt Tại Két</p>
+              <h4 id="sqTienMatVal" class="text-2xl font-black text-emerald-600 mt-1">0 đ</h4>
+              <p class="text-[11px] text-slate-400 mt-0.5">Tiền mặt chi tiêu trực tiếp</p>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm border-l-4 border-l-blue-600">
+              <p class="text-xs font-bold uppercase text-slate-500">Tổng Tiền Ngân Hàng</p>
+              <h4 id="sqTienBankVal" class="text-2xl font-black text-blue-600 mt-1">0 đ</h4>
+              <p class="text-[11px] text-slate-400 mt-0.5">Tất cả tài khoản ngân hàng</p>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm border-l-4 border-l-indigo-600">
+              <p class="text-xs font-bold uppercase text-slate-500">Tổng Quỹ Hiện Có</p>
+              <h4 id="sqTongQuyVal" class="text-2xl font-black text-indigo-700 mt-1">0 đ</h4>
+              <p class="text-[11px] text-slate-400 mt-0.5">Tiền mặt + Các tài khoản</p>
+            </div>
+          </div>
+
+          <!-- Chi tiết tài khoản ngân hàng -->
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-xs font-bold text-slate-700 uppercase mb-2">Số Dư Từng Tài Khoản Ngân Hàng</p>
+            <div id="bankAccountsList" class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs"></div>
+          </div>
+
+          <!-- Form Thu/Chi -->
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <h3 class="text-xs font-bold text-slate-800 mb-3 flex items-center uppercase tracking-wide">
+              <i class="fa-solid fa-circle-dollar-to-slot text-blue-600 mr-2"></i> Lập Phiếu Thu / Chi Quỹ
+            </h3>
+            <form onsubmit="saveSoQuy(event)" class="grid grid-cols-1 md:grid-cols-5 gap-3 text-xs">
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Kênh thanh toán *</label>
+                <select id="sqKenh" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white font-medium outline-none">
+                  <option value="Tiền mặt">Tiền mặt tại két</option>
+                  <option value="Vietcombank">Vietcombank</option>
+                  <option value="MB Bank">MB Bank</option>
+                  <option value="BIDV">BIDV</option>
+                  <option value="Techcombank">Techcombank</option>
+                  <option value="Ngân hàng khác">Ngân hàng khác</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Hình thức *</label>
+                <select id="sqLoai" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white font-medium outline-none">
+                  <option value="Chi">Chi tiền (Chi phí vận hành/Mua ngoài)</option>
+                  <option value="Thu">Thu tiền khác</option>
+                </select>
+              </div>
+              <div class="md:col-span-2">
+                <label class="block font-bold text-slate-600 mb-1">Diễn giải / Lý do *</label>
+                <input required id="sqLyDo" type="text" placeholder="VD: Mua giấy nhám, tiền điện xưởng, cơm trưa thợ" class="w-full border border-slate-300 rounded-xl px-3 py-2 outline-none focus:ring-1 focus:ring-blue-500">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Số tiền (VND) *</label>
+                <input required id="sqSoTien" type="number" min="0" placeholder="Số tiền" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-bold outline-none focus:ring-1 focus:ring-blue-500">
+              </div>
+              <div class="md:col-span-5 flex justify-end">
+                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-xl transition text-xs">
+                  <i class="fa-solid fa-check mr-1"></i> Lưu Vào Sổ Quỹ
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Sổ nhật ký dòng tiền -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-3.5 border-b border-slate-200 font-bold text-slate-700 text-xs uppercase">Nhật Ký Dòng Tiền</div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase font-semibold">
+                    <th class="p-3">Thời Gian</th>
+                    <th class="p-3">Nguồn / Tài Khoản</th>
+                    <th class="p-3">Thu / Chi</th>
+                    <th class="p-3">Nội Dung Diễn Giải</th>
+                    <th class="p-3 text-right">Số Tiền (VND)</th>
+                    <th class="p-3 text-center">Xóa</th>
+                  </tr>
+                </thead>
+                <tbody id="tblSoQuy" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==============================================
+             2. MUA HÀNG (NHIỀU MẶT HÀNG TRÊN 1 ĐƠN)
+             ============================================== -->
+        <section id="tab-muahang" class="hidden space-y-6">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <h3 class="text-xs font-bold text-slate-800 mb-3 flex items-center uppercase tracking-wide">
+              <i class="fa-solid fa-truck-ramp-box text-blue-600 mr-2"></i> Lập Phiếu Mua Hàng Nhập Kho (Nhiều Mặt Hàng)
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs mb-3">
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Nhà cung cấp *</label>
+                <input id="mhNhaCC" type="text" placeholder="Đại lý Sơn PPG / Phụ Tùng An Phát" class="w-full border border-slate-300 rounded-xl px-3 py-2 outline-none">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Hình thức thanh toán</label>
+                <select id="mhThanhToan" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white font-medium outline-none">
+                  <option value="Tiền mặt">Tiền mặt tại két</option>
+                  <option value="Vietcombank">Vietcombank</option>
+                  <option value="MB Bank">MB Bank</option>
+                  <option value="BIDV">BIDV</option>
+                  <option value="Ghi nợ">Ghi nợ NCC (Công Nợ Phải Trả)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Ghi chú phiếu</label>
+                <input id="mhGhiChu" type="text" placeholder="Số hóa đơn NCC, người giao..." class="w-full border border-slate-300 rounded-xl px-3 py-2 outline-none">
+              </div>
+            </div>
+
+            <!-- Bảng thêm nhiều dòng hàng -->
+            <div class="border border-slate-200 rounded-xl p-3 bg-slate-50 mb-3">
+              <div class="flex justify-between items-center mb-2">
+                <span class="font-bold text-xs text-slate-700 uppercase">Danh Sách Mặt Hàng Nhập</span>
+                <button onclick="addMuaHangRow()" type="button" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-2.5 py-1 rounded-lg text-xs">
+                  <i class="fa-solid fa-plus mr-1"></i> Thêm Dòng
+                </button>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left">
+                  <thead>
+                    <tr class="text-slate-600 font-semibold border-b border-slate-200">
+                      <th class="p-2">Kho Nhập</th>
+                      <th class="p-2">Mã Hàng</th>
+                      <th class="p-2">Tên Mặt Hàng</th>
+                      <th class="p-2">ĐVT</th>
+                      <th class="p-2 text-right">Số Lượng</th>
+                      <th class="p-2 text-right">Đơn Giá Nhập</th>
+                      <th class="p-2 text-right">Thành Tiền</th>
+                      <th class="p-2 text-center">Xóa</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tblMuaHangItems" class="divide-y divide-slate-200"></tbody>
+                </table>
+              </div>
+              <div class="flex justify-end mt-3 text-xs font-bold text-slate-800">
+                <span>Tổng Tiền Phiếu Nhập: <span id="mhTongTienStr" class="text-blue-600 text-sm ml-2">0 đ</span></span>
+              </div>
+            </div>
+
+            <div class="flex justify-end">
+              <button onclick="submitMuaHang()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-5 rounded-xl transition text-xs shadow">
+                <i class="fa-solid fa-check mr-1.5"></i> Hoàn Tất Nhập Kho & Đồng Bộ Quỹ/Nợ
+              </button>
+            </div>
+          </div>
+
+          <!-- Lịch sử nhập kho -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-3.5 border-b border-slate-200 font-bold text-slate-700 text-xs uppercase">Lịch Sử Các Phiếu Mua Hàng</div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase font-semibold">
+                    <th class="p-3">Mã Phiếu</th>
+                    <th class="p-3">Ngày</th>
+                    <th class="p-3">Nhà Cung Cấp</th>
+                    <th class="p-3">Chi Tiết Hàng Hóa</th>
+                    <th class="p-3 text-right">Tổng Tiền (VND)</th>
+                    <th class="p-3">Thanh Toán</th>
+                    <th class="p-3 text-center">Thao Tác</th>
+                  </tr>
+                </thead>
+                <tbody id="tblMuaHangList" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==============================================
+             3. BÁO GIÁ (NHIỀU MÓN, THUẾ, CHIẾT KHẤU, IN)
+             ============================================== -->
+        <section id="tab-baogia" class="hidden space-y-6">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <h3 class="text-xs font-bold text-slate-800 mb-3 flex items-center uppercase tracking-wide">
+              <i class="fa-solid fa-file-invoice-dollar text-blue-600 mr-2"></i> Lập Báo Giá Sửa Chữa & Sơn Gò
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs mb-3">
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Khách hàng / Chủ xe *</label>
+                <input id="bgFormKhach" type="text" placeholder="A. Cường / C. Thảo" class="w-full border border-slate-300 rounded-xl px-3 py-2 outline-none">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Biển số kiểm soát *</label>
+                <input id="bgFormBienSo" type="text" placeholder="89A-123.45" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-bold outline-none uppercase">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Dòng xe / Đời xe</label>
+                <input id="bgFormDongXe" type="text" placeholder="Vios 2021 / Mazda CX-5" class="w-full border border-slate-300 rounded-xl px-3 py-2 outline-none">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Phân loại đối tượng</label>
+                <select id="bgFormLoaiKhach" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white font-medium outline-none">
+                  <option value="Khách lẻ">Khách lẻ thanh toán</option>
+                  <option value="Khách làm bảo hiểm">Khách làm bảo hiểm</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Bảng nhiều mặt hàng báo giá -->
+            <div class="border border-slate-200 rounded-xl p-3 bg-slate-50 mb-3">
+              <div class="flex justify-between items-center mb-2">
+                <span class="font-bold text-xs text-slate-700 uppercase">Hạng Mục Công Thợ & Vật Tư Báo Giá (ĐVT mặc định: Cái)</span>
+                <button onclick="addBaoGiaRow()" type="button" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-2.5 py-1 rounded-lg text-xs">
+                  <i class="fa-solid fa-plus mr-1"></i> Thêm Hạng Mục
+                </button>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left">
+                  <thead>
+                    <tr class="text-slate-600 font-semibold border-b border-slate-200">
+                      <th class="p-2">Loại Hạng Mục</th>
+                      <th class="p-2">Tên Hạng Mục / Chi Tiết Thi Công</th>
+                      <th class="p-2 w-20">ĐVT</th>
+                      <th class="p-2 w-20 text-right">SL</th>
+                      <th class="p-2 text-right">Đơn Giá (VND)</th>
+                      <th class="p-2 text-right">Thành Tiền</th>
+                      <th class="p-2 text-center w-12">Xóa</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tblBaoGiaItems" class="divide-y divide-slate-200"></tbody>
+                </table>
+              </div>
+
+              <!-- Tính chiết khấu & Thuế -->
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-4 pt-3 border-t border-slate-200 text-xs">
+                <div>
+                  <label class="block font-bold text-slate-600 mb-1">Chiết khấu / Giảm giá (%)</label>
+                  <input oninput="calcBaoGiaTotals()" id="bgFormChietKhau" type="number" min="0" max="100" value="0" class="w-full border border-slate-300 rounded-xl px-3 py-1.5 outline-none">
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-600 mb-1">Thuế VAT (%)</label>
+                  <input oninput="calcBaoGiaTotals()" id="bgFormThue" type="number" min="0" max="100" value="0" class="w-full border border-slate-300 rounded-xl px-3 py-1.5 outline-none">
+                </div>
+                <div class="flex flex-col justify-center items-end bg-white p-2.5 rounded-xl border border-slate-200">
+                  <span class="text-[11px] text-slate-500">Cộng tiền hàng: <span id="bgSumTienHang">0 đ</span></span>
+                  <span class="text-[11px] text-slate-500">Giảm trừ: <span id="bgSumChietKhau">0 đ</span> | Thuế: <span id="bgSumThue">0 đ</span></span>
+                  <span class="font-bold text-slate-800 text-xs mt-0.5">TỔNG THANH TOÁN: <span id="bgSumTongCong" class="text-blue-700 text-sm">0 đ</span></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex justify-end space-x-2">
+              <button onclick="submitBaoGia()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-5 rounded-xl transition text-xs shadow">
+                <i class="fa-solid fa-save mr-1.5"></i> Lưu Báo Giá
+              </button>
+            </div>
+          </div>
+
+          <!-- Danh sách báo giá đã lập -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-3.5 border-b border-slate-200 font-bold text-slate-700 text-xs uppercase">Danh Sách Báo Giá Đã Lập</div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase font-semibold">
+                    <th class="p-3">Mã Phiếu</th>
+                    <th class="p-3">Ngày</th>
+                    <th class="p-3">Biển Số / Khách Hàng</th>
+                    <th class="p-3">Loại Khách</th>
+                    <th class="p-3 text-right">Tổng Tiền (VND)</th>
+                    <th class="p-3 text-center">In Phiếu & Thao Tác</th>
+                  </tr>
+                </thead>
+                <tbody id="tblBaoGiaList" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==============================================
+             4. BÁN HÀNG & XUẤT BÁN (KIỂM TRA TỒN KHO)
+             ============================================== -->
+        <section id="tab-banhang" class="hidden space-y-6">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <h3 class="text-xs font-bold text-slate-800 mb-3 flex items-center uppercase tracking-wide">
+              <i class="fa-solid fa-car-on text-blue-600 mr-2"></i> Xuất Bán Hàng Hóa & Dịch Vụ Sửa Chữa (Kiểm Tra Tồn Kho)
+            </h3>
+            <p class="text-[11px] text-amber-700 bg-amber-50 p-2.5 rounded-xl mb-3 border border-amber-200">
+              <i class="fa-solid fa-circle-info mr-1"></i> Lưu ý nghiệp vụ: Nếu là <strong>Hàng hóa</strong>, hệ thống bắt buộc kiểm tra tồn kho hiện hành. Không có hàng trong kho sẽ không xuất bán được!
+            </p>
+            <form onsubmit="saveBanHang(event)" class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Phân loại đối tượng *</label>
+                <select id="bhPhanLoaiKhach" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white font-medium outline-none">
+                  <option value="Khách lẻ">Khách lẻ trực tiếp</option>
+                  <option value="Khách làm bảo hiểm">Khách làm bảo hiểm (Bảo Việt, PTI, PVI...)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Khách hàng & Biển số xe *</label>
+                <input required id="bhKhach" type="text" placeholder="89A-992.11 (A. Hùng)" class="w-full border border-slate-300 rounded-xl px-3 py-2 outline-none">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Tính chất giao dịch *</label>
+                <select onchange="onBhLoaiChange()" id="bhLoaiGiaoDich" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white font-medium outline-none">
+                  <option value="Dịch vụ">Dịch vụ (Công thợ gò, hàn, phun sơn)</option>
+                  <option value="Hàng hóa">Hàng hóa phụ tùng / Sơn trong kho</option>
+                </select>
+              </div>
+              <div id="bhDivSelectKho" class="hidden">
+                <label class="block font-bold text-slate-600 mb-1">Chọn mặt hàng trong kho *</label>
+                <select onchange="onSelectHangKho()" id="bhSelectHangKho" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white font-medium outline-none"></select>
+              </div>
+              <div id="bhDivTenDv">
+                <label class="block font-bold text-slate-600 mb-1">Nội dung dịch vụ *</label>
+                <input id="bhTenDichVu" type="text" placeholder="Gò nắn cánh cửa, sơn dặm cản trước..." class="w-full border border-slate-300 rounded-xl px-3 py-2 outline-none">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Số lượng xuất</label>
+                <input required id="bhSoLuong" type="number" min="1" value="1" class="w-full border border-slate-300 rounded-xl px-3 py-2 outline-none">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Đơn giá bán (VND) *</label>
+                <input required id="bhDonGia" type="number" min="0" placeholder="Số tiền" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-bold outline-none">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Kênh thanh toán</label>
+                <select id="bhThanhToan" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white font-medium outline-none">
+                  <option value="Tiền mặt">Tiền mặt tại két</option>
+                  <option value="Vietcombank">Vietcombank</option>
+                  <option value="MB Bank">MB Bank</option>
+                  <option value="BIDV">BIDV</option>
+                  <option value="Ghi nợ">Ghi nợ (Vào Công Nợ Phải Thu)</option>
+                </select>
+              </div>
+              <div class="md:col-span-4 flex justify-end">
+                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-xl transition text-xs shadow">
+                  <i class="fa-solid fa-save mr-1"></i> Lưu Đơn Bán & Tự Động Trừ Kho
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Bảng danh sách đơn bán -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-3.5 border-b border-slate-200 font-bold text-slate-700 text-xs uppercase">Nhật Ký Bán Hàng & Dịch Vụ</div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase font-semibold">
+                    <th class="p-3">Mã Đơn</th>
+                    <th class="p-3">Ngày</th>
+                    <th class="p-3">Đối Tượng</th>
+                    <th class="p-3">Khách Hàng / Biển Số</th>
+                    <th class="p-3">Phân Loại</th>
+                    <th class="p-3">Nội Dung / Hàng Hóa</th>
+                    <th class="p-3 text-right">SL</th>
+                    <th class="p-3 text-right">Thành Tiền (VND)</th>
+                    <th class="p-3">Thanh Toán</th>
+                    <th class="p-3 text-center">Xóa</th>
+                  </tr>
+                </thead>
+                <tbody id="tblBanHangList" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==============================================
+             5. KHO (TÁCH KHO PHỤ TÙNG & KHO SƠN GÒ, XUẤT NHẬP TỒN)
+             ============================================== -->
+        <section id="tab-kho" class="hidden space-y-6">
+          <!-- Bảng tóm tắt kho -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm border-l-4 border-l-blue-600">
+              <p class="text-xs font-bold uppercase text-slate-500">Kho Phụ Tùng Cơ Khí & Linh Kiện</p>
+              <h4 id="khoPhuTungVal" class="text-2xl font-black text-blue-600 mt-1">0 đ</h4>
+              <p class="text-[11px] text-slate-400 mt-0.5">Cản, đèn, lọc gió, má phanh, gạt mưa...</p>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm border-l-4 border-l-purple-600">
+              <p class="text-xs font-bold uppercase text-slate-500">Kho Sơn Gò & Hóa Chất Vật Tư</p>
+              <h4 id="khoSonGoVal" class="text-2xl font-black text-purple-600 mt-1">0 đ</h4>
+              <p class="text-[11px] text-slate-400 mt-0.5">Sơn lót, bả matit, dầu bóng 2K, chất đóng rắn...</p>
+            </div>
+          </div>
+
+          <!-- Tạo phiếu Xuất/Nhập trực tiếp tại kho -->
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <h3 class="text-xs font-bold text-slate-800 mb-3 flex items-center uppercase tracking-wide">
+              <i class="fa-solid fa-boxes-stacked text-blue-600 mr-2"></i> Lập Phiếu Xuất / Nhập Kho Nội Bộ
+            </h3>
+            <form onsubmit="savePhieuKho(event)" class="grid grid-cols-1 md:grid-cols-5 gap-3 text-xs">
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Loại kho *</label>
+                <select id="pkKho" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white font-medium outline-none">
+                  <option value="Kho Phụ Tùng">Kho Phụ Tùng</option>
+                  <option value="Kho Sơn Gò">Kho Sơn Gò</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Loại phiếu *</label>
+                <select id="pkLoai" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white font-medium outline-none">
+                  <option value="Nhập">Phiếu Nhập Kho</option>
+                  <option value="Xuất">Phiếu Xuất Kho (Tiêu hao xưởng)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Mã sản phẩm *</label>
+                <input required id="pkMa" type="text" placeholder="PT-01 / SN-01" class="w-full border border-slate-300 rounded-xl px-3 py-2 outline-none uppercase font-bold">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Tên mặt hàng *</label>
+                <input required id="pkTen" type="text" placeholder="Bả matit 3M / Lọc nhớt Vios" class="w-full border border-slate-300 rounded-xl px-3 py-2 outline-none">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Đơn vị tính</label>
+                <input required id="pkDvt" type="text" value="Cái" placeholder="Cái, Lon, Lít..." class="w-full border border-slate-300 rounded-xl px-3 py-2 outline-none">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Số lượng *</label>
+                <input required id="pkSl" type="number" min="1" value="1" class="w-full border border-slate-300 rounded-xl px-3 py-2 outline-none font-bold">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Đơn giá vốn (VND)</label>
+                <input required id="pkDonGia" type="number" min="0" value="0" class="w-full border border-slate-300 rounded-xl px-3 py-2 outline-none font-bold">
+              </div>
+              <div class="md:col-span-3 flex items-end justify-end">
+                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-5 rounded-xl transition text-xs shadow">
+                  <i class="fa-solid fa-plus mr-1"></i> Cập Nhật Phiếu Kho
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Báo cáo Xuất - Nhập - Tồn -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-3.5 border-b border-slate-200 font-bold text-slate-700 text-xs uppercase flex justify-between items-center">
+              <span>Bảng Báo Cáo Xuất - Nhập - Tồn Kho</span>
+              <span id="khoTongVal" class="text-blue-600 font-bold">Tổng tồn: 0 đ</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase font-semibold">
+                    <th class="p-3">Kho</th>
+                    <th class="p-3">Mã Hàng</th>
+                    <th class="p-3">Tên Vật Tư / Phụ Tùng</th>
+                    <th class="p-3">ĐVT</th>
+                    <th class="p-3 text-right">Tổng Nhập</th>
+                    <th class="p-3 text-right">Tổng Xuất</th>
+                    <th class="p-3 text-right">Tồn Kho Hiện Tại</th>
+                    <th class="p-3 text-right">Đơn Giá Vốn</th>
+                    <th class="p-3 text-right">Thành Tiền Tồn</th>
+                    <th class="p-3 text-center">Xóa</th>
+                  </tr>
+                </thead>
+                <tbody id="tblKho" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==============================================
+             6. CÔNG NỢ (BẢNG CHI TIẾT & BẢNG TỔNG HỢP)
+             ============================================== -->
+        <section id="tab-congno" class="hidden space-y-6">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm border-l-4 border-l-amber-500">
+              <p class="text-xs font-bold uppercase text-slate-500">Công Nợ Phải Thu (Khách Hàng & Bảo Hiểm Nợ)</p>
+              <h4 id="cnPhaiThuVal" class="text-2xl font-black text-amber-600 mt-1">0 đ</h4>
+              <p class="text-[11px] text-slate-400 mt-0.5">Tiền sửa chữa khách & bảo hiểm chưa thanh toán</p>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm border-l-4 border-l-rose-500">
+              <p class="text-xs font-bold uppercase text-slate-500">Công Nợ Phải Trả (Gara Nợ Nhà Cung Cấp)</p>
+              <h4 id="cnPhaiTraVal" class="text-2xl font-black text-rose-600 mt-1">0 đ</h4>
+              <p class="text-[11px] text-slate-400 mt-0.5">Tiền vật tư, linh kiện lấy gối đầu</p>
+            </div>
+          </div>
+
+          <!-- 1. BẢNG CÔNG NỢ TỔNG HỢP -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-3.5 border-b border-slate-200 font-bold text-slate-700 text-xs uppercase flex items-center">
+              <i class="fa-solid fa-list-check text-blue-600 mr-2"></i> Bảng Tổng Hợp Công Nợ Theo Từng Đối Tượng
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase font-semibold">
+                    <th class="p-3">Loại Đối Tượng</th>
+                    <th class="p-3">Tên Khách Hàng / Đơn Vị Bảo Hiểm / Nhà Cung Cấp</th>
+                    <th class="p-3 text-right">Tổng Nợ (VND)</th>
+                    <th class="p-3 text-center">Trạng Thái</th>
+                  </tr>
+                </thead>
+                <tbody id="tblCongNoTongHop" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 2. BẢNG CÔNG NỢ CHI TIẾT -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-3.5 border-b border-slate-200 font-bold text-slate-700 text-xs uppercase flex items-center">
+              <i class="fa-solid fa-clock-rotate-left text-amber-600 mr-2"></i> Chi Tiết Từng Khoản Nợ & Xử Lý Thu / Trả
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase font-semibold">
+                    <th class="p-3">Phân Loại Nợ</th>
+                    <th class="p-3">Ngày</th>
+                    <th class="p-3">Mã Giao Dịch</th>
+                    <th class="p-3">Đối Tượng Nợ</th>
+                    <th class="p-3">Nội Dung</th>
+                    <th class="p-3 text-right">Số Tiền Nợ</th>
+                    <th class="p-3 text-center">Xử Lý Thanh Toán</th>
+                  </tr>
+                </thead>
+                <tbody id="tblCongNoChiTiet" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==============================================
+             7. TIỀN LƯƠNG & CHẤM CÔNG (TÍNH TỰ ĐỘNG)
+             ============================================== -->
+        <section id="tab-tienluong" class="hidden space-y-6">
+          <!-- Form thêm nhân viên -->
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <h3 class="text-xs font-bold text-slate-800 mb-3 flex items-center uppercase tracking-wide">
+              <i class="fa-solid fa-user-plus text-blue-600 mr-2"></i> Hồ Sơ Nhân Viên / Kỹ Thuật Viên
+            </h3>
+            <form onsubmit="saveNhanVien(event)" class="grid grid-cols-1 md:grid-cols-6 gap-3 text-xs">
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Mã NV *</label>
+                <input required id="nvMa" type="text" placeholder="NV-01" class="w-full border border-slate-300 rounded-xl px-3 py-2 outline-none uppercase font-bold">
+              </div>
+              <div class="md:col-span-2">
+                <label class="block font-bold text-slate-600 mb-1">Họ và tên *</label>
+                <input required id="nvTen" type="text" placeholder="Nguyễn Văn Cường (Thợ gò)" class="w-full border border-slate-300 rounded-xl px-3 py-2 outline-none">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Số điện thoại</label>
+                <input id="nvSdt" type="text" placeholder="0988.xxx.xxx" class="w-full border border-slate-300 rounded-xl px-3 py-2 outline-none">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Lương thỏa thuận / Giờ (VND)</label>
+                <input required id="nvLuongGio" type="number" min="0" value="40000" placeholder="40.000 đ/giờ" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-bold outline-none">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Phụ cấp (VND)</label>
+                <input required id="nvPhuCap" type="number" min="0" value="1000000" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-bold outline-none">
+              </div>
+              <div class="md:col-span-4">
+                <label class="block font-bold text-slate-600 mb-1">Địa chỉ thường trú</label>
+                <input id="nvDiaChi" type="text" placeholder="Ân Thi, Hưng Yên" class="w-full border border-slate-300 rounded-xl px-3 py-2 outline-none">
+              </div>
+              <div class="md:col-span-2 flex items-end justify-end">
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-xl transition text-xs shadow">
+                  <i class="fa-solid fa-plus mr-1"></i> Lưu Nhân Viên Mới
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Chấm công & Tự động sinh bảng lương -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-3.5 border-b border-slate-200 flex justify-between items-center">
+              <span class="font-bold text-slate-700 text-xs uppercase flex items-center">
+                <i class="fa-solid fa-calculator text-emerald-600 mr-2"></i> Bảng Chấm Công & Sinh Bảng Lương Tự Động
+              </span>
+              <button onclick="calcAllLuong()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition">
+                <i class="fa-solid fa-rotate mr-1"></i> Cập Nhật & Tính Lương
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase font-semibold">
+                    <th class="p-2.5">Mã NV</th>
+                    <th class="p-2.5">Họ Tên</th>
+                    <th class="p-2.5 w-24">Giờ Làm</th>
+                    <th class="p-2.5 w-24">Tăng Ca (x150%)</th>
+                    <th class="p-2.5 text-right">Lương Giờ</th>
+                    <th class="p-2.5 text-right">Phụ Cấp</th>
+                    <th class="p-2.5 text-right">Thưởng</th>
+                    <th class="p-2.5 text-right">BHXH (10.5%)</th>
+                    <th class="p-2.5 text-right">Tạm Ứng</th>
+                    <th class="p-2.5 text-right font-black text-blue-700">Thực Lĩnh (VND)</th>
+                    <th class="p-2.5 text-center">Thao Tác</th>
+                  </tr>
+                </thead>
+                <tbody id="tblTienLuong" class="divide-y divide-slate-100 font-medium"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==============================================
+             8. BÁO CÁO LỢI NHUẬN P&L & LƯU TRỮ DỮ LIỆU
+             ============================================== -->
+        <section id="tab-baocao" class="hidden space-y-6">
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <span class="text-xs uppercase font-bold text-slate-500">Tổng Doanh Thu</span>
+              <h3 id="rpDoanhThu" class="text-2xl font-black text-slate-800 mt-1">0 đ</h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">Dịch vụ & Phụ tùng bán ra</p>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <span class="text-xs uppercase font-bold text-slate-500">Giá Vốn Nhập Kho</span>
+              <h3 id="rpGiaVon" class="text-2xl font-black text-slate-800 mt-1">0 đ</h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">Vật tư sơn gò & phụ tùng mua</p>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <span class="text-xs uppercase font-bold text-slate-500">Chi Phí Vận Hành & Lương</span>
+              <h3 id="rpChiPhi" class="text-2xl font-black text-slate-800 mt-1">0 đ</h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">Điện nước, tiền lương thợ, chi xưởng</p>
+            </div>
+            <div class="bg-gradient-to-br from-blue-600 to-indigo-800 text-white p-5 rounded-2xl shadow-xl">
+              <span class="text-xs uppercase font-bold text-blue-200">Lợi Nhuận Ròng (P&L)</span>
+              <h3 id="rpLoiNhuan" class="text-2xl font-black mt-1">0 đ</h3>
+              <p class="text-[11px] text-blue-200 mt-0.5">Doanh Thu - Giá Vốn - Chi Phí</p>
+            </div>
+          </div>
+
+          <!-- Bảng kê P&L chuẩn -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <h4 class="font-bold text-slate-800 text-sm mb-4 uppercase flex items-center">
+              <i class="fa-solid fa-chart-line text-blue-600 mr-2"></i> Báo Cáo Kết Quả Hoạt Động Kinh Doanh (P&L)
+            </h4>
+            <div class="space-y-3 text-xs">
+              <div class="flex justify-between py-2 border-b border-slate-100">
+                <span class="text-slate-600">1. Doanh thu từ dịch vụ công thợ sơn gò:</span>
+                <span id="rpChiTietDichVu" class="font-semibold text-slate-800">0 đ</span>
+              </div>
+              <div class="flex justify-between py-2 border-b border-slate-100">
+                <span class="text-slate-600">2. Doanh thu từ bán phụ tùng & vật tư:</span>
+                <span id="rpChiTietHangHoa" class="font-semibold text-slate-800">0 đ</span>
+              </div>
+              <div class="flex justify-between py-2 border-b border-slate-200 bg-slate-50 px-2 rounded-lg font-bold">
+                <span class="text-slate-700">=> TỔNG DOANH THU THUẦN:</span>
+                <span id="rpChiTietTongDT" class="text-blue-600">0 đ</span>
+              </div>
+              <div class="flex justify-between py-2 border-b border-slate-100">
+                <span class="text-slate-600">3. Giá vốn hàng bán (Mua vật tư & phụ tùng):</span>
+                <span id="rpChiTietGiaVon" class="font-semibold text-rose-600">0 đ</span>
+              </div>
+              <div class="flex justify-between py-2 border-b border-slate-100">
+                <span class="text-slate-600">4. Lợi nhuận gộp (Doanh thu - Giá vốn):</span>
+                <span id="rpChiTietLoiNhuanGop" class="font-bold text-emerald-600">0 đ</span>
+              </div>
+              <div class="flex justify-between py-2 border-b border-slate-100">
+                <span class="text-slate-600">5. Chi phí vận hành, điện nước & chi tiêu xưởng:</span>
+                <span id="rpChiTietChiPhiVH" class="font-semibold text-rose-600">0 đ</span>
+              </div>
+              <div class="flex justify-between py-2 border-b border-slate-100">
+                <span class="text-slate-600">6. Tổng chi phí lương kỹ thuật viên & thợ:</span>
+                <span id="rpChiTietLuong" class="font-semibold text-rose-600">0 đ</span>
+              </div>
+              <div class="flex justify-between py-3 border-t-2 border-slate-300 font-black text-sm text-slate-900">
+                <span>7. LỢI NHUẬN RÒNG SAU CÙNG (NET PROFIT):</span>
+                <span id="rpChiTietLoiNhuanRong" class="text-blue-700 text-base">0 đ</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Lưu trữ dữ liệu an toàn -->
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
+            <div>
+              <h4 class="font-bold text-slate-800 text-xs uppercase mb-1">Bảo Toàn & Sao Lưu Dữ Liệu Khi Nhập Liệu Nhiều Lần</h4>
+              <p class="text-[11px] text-slate-500">Tải file dữ liệu dạng JSON về máy tính để lưu trữ vĩnh viễn hoặc tải lại dữ liệu khi cần đổi máy.</p>
+            </div>
+            <div class="flex space-x-2">
+              <button onclick="backupJSON()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-xl text-xs transition shadow flex items-center">
+                <i class="fa-solid fa-download mr-1.5"></i> Tải File Backup (.json)
+              </button>
+              <button onclick="resetToDefaultData()" class="bg-slate-100 hover:bg-slate-200 text-rose-600 font-bold py-2 px-4 rounded-xl text-xs border border-slate-300 transition">
+                <i class="fa-solid fa-trash-can mr-1.5"></i> Xóa & Cài Lại
+              </button>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ==============================================================
+       MODAL: PHIẾU BÁO GIÁ IN A4 CHUYÊN NGHIỆP
+       ============================================================== -->
+  <div id="modalBaoGia" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="print-container bg-white rounded-2xl shadow-2xl max-w-3xl w-full p-8 border border-slate-200">
+      
+      <!-- Actions (no-print) -->
+      <div class="flex justify-between items-center pb-4 border-b border-slate-200 mb-4 no-print">
+        <button onclick="window.print()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-xl text-xs flex items-center shadow transition">
+          <i class="fa-solid fa-print mr-1.5"></i> In Báo Giá / Lưu PDF
+        </button>
+        <button onclick="closeModalBaoGia()" class="text-slate-400 hover:text-slate-600 text-xl">
+          <i class="fa-solid fa-circle-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Khung Báo Giá Chuẩn In -->
+      <div class="space-y-4 text-slate-800 text-xs">
+        <div class="flex justify-between items-start border-b-2 border-slate-900 pb-4">
+          <div>
+            <h2 class="text-base font-black uppercase text-slate-900 tracking-wider">XƯỞNG SỬA CHỮA Ô TÔ CƯỜNG ĐẠT</h2>
+            <p class="text-[11px] text-slate-600 mt-0.5"><i class="fa-solid fa-location-dot mr-1"></i> Thôn Thổ Hoàng, Xã Ân Thi, Tỉnh Hưng Yên</p>
+            <p class="text-[11px] text-slate-600"><i class="fa-solid fa-phone mr-1"></i> Hotline hỗ trợ & Cứu hộ: 0988.xxx.xxx - 0912.xxx.xxx</p>
+          </div>
+          <div class="text-right">
+            <span class="inline-block bg-blue-100 text-blue-800 font-black text-[11px] px-3 py-1 rounded-full uppercase tracking-wider mb-1">
+              Báo Giá Sửa Chữa
+            </span>
+            <p class="text-[11px] text-slate-500">Mã phiếu: <span id="bgPrintMaPhieu" class="font-bold text-slate-800">#BG-001</span></p>
+            <p class="text-[11px] text-slate-500">Ngày lập: <span id="bgPrintNgayLap" class="font-medium"></span></p>
+          </div>
+        </div>
+
+        <!-- Khách hàng & Xe -->
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 grid grid-cols-2 gap-3 text-[11px]">
+          <div>
+            <p class="text-slate-500">Chủ xe / Đơn vị:</p>
+            <p id="bgPrintKhach" class="font-bold text-xs text-slate-900"></p>
+            <p class="text-slate-500 mt-1.5">Dòng xe:</p>
+            <p id="bgPrintDongXe" class="font-semibold text-slate-800"></p>
+          </div>
+          <div>
+            <p class="text-slate-500">Biển kiểm soát:</p>
+            <p id="bgPrintBienSo" class="font-black text-sm text-blue-700 tracking-wider"></p>
+            <p class="text-slate-500 mt-1.5">Phân loại đối tượng:</p>
+            <p id="bgPrintLoaiKhach" class="font-semibold text-slate-800"></p>
+          </div>
+        </div>
+
+        <!-- Chi tiết hạng mục -->
+        <div>
+          <table class="w-full text-left border-collapse text-[11px]">
+            <thead>
+              <tr class="bg-slate-900 text-white font-bold uppercase text-[10px]">
+                <th class="p-2 rounded-l-lg text-center w-8">STT</th>
+                <th class="p-2">Hạng Mục Sửa Chữa / Vật Tư</th>
+                <th class="p-2 text-center w-14">ĐVT</th>
+                <th class="p-2 text-right w-12">SL</th>
+                <th class="p-2 text-right">Đơn Giá</th>
+                <th class="p-2 text-right rounded-r-lg">Thành Tiền (VND)</th>
+              </tr>
+            </thead>
+            <tbody id="bgPrintTableBody" class="divide-y divide-slate-200 font-medium"></tbody>
+            <tfoot>
+              <tr class="border-t border-slate-300">
+                <td colspan="5" class="p-1.5 text-right text-slate-600">Cộng tiền hàng / dịch vụ:</td>
+                <td id="bgPrintTienHang" class="p-1.5 text-right font-bold">0 đ</td>
+              </tr>
+              <tr>
+                <td colspan="5" class="p-1.5 text-right text-slate-600">Chiết khấu (<span id="bgPrintChietKhauPt">0</span>%):</td>
+                <td id="bgPrintTienChietKhau" class="p-1.5 text-right font-bold text-slate-700">-0 đ</td>
+              </tr>
+              <tr>
+                <td colspan="5" class="p-1.5 text-right text-slate-600">Thuế VAT (<span id="bgPrintThuePt">0</span>%):</td>
+                <td id="bgPrintTienThue" class="p-1.5 text-right font-bold text-slate-700">+0 đ</td>
+              </tr>
+              <tr class="border-t-2 border-slate-900 font-black text-xs">
+                <td colspan="5" class="p-2 text-right uppercase">Tổng Thanh Toán Trọn Gói:</td>
+                <td id="bgPrintTongCong" class="p-2 text-right text-blue-700 font-black text-sm">0 đ</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- Chữ ký -->
+        <div class="grid grid-cols-2 gap-4 text-center pt-3 text-xs">
+          <div>
+            <p class="font-bold text-slate-800 uppercase">Khách Hàng / Đại Diện</p>
+            <p class="text-[10px] text-slate-400 italic">(Ký, ghi rõ họ tên)</p>
+            <div class="h-14"></div>
+          </div>
+          <div>
+            <p class="font-bold text-slate-800 uppercase">Cố Vấn / Đại Diện Gara Cường Đạt</p>
+            <p class="text-[10px] text-slate-400 italic">(Ký, đóng dấu xác nhận)</p>
+            <div class="h-14"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==============================================================
+       SCRIPT TOÀN BỘ NGHIỆP VỤ 8 PHÂN HỆ
+       ============================================================== -->
+  <script>
+    // DỮ LIỆU GỐC BAN ĐẦU
+    const defaultData = {
+      soquy: [
+        { id: 1, ngay: '2026-12-01 08:00', kenh: 'Tiền mặt', loai: 'Thu', lydo: 'Số dư tiền mặt tại két đầu kỳ', tien: 20000000 },
+        { id: 2, ngay: '2026-12-01 08:00', kenh: 'Vietcombank', loai: 'Thu', lydo: 'Số dư tài khoản Vietcombank đầu kỳ', tien: 80000000 },
+        { id: 3, ngay: '2026-12-01 08:00', kenh: 'MB Bank', loai: 'Thu', lydo: 'Số dư tài khoản MB Bank đầu kỳ', tien: 35000000 },
+        { id: 4, ngay: '2026-12-02 09:15', kenh: 'Tiền mặt', loai: 'Chi', lydo: 'Mua giấy ráp P240, băng dính giấy 3M', tien: 450000 }
+      ],
+      muahang: [
+        {
+          id: 'MH-101', ngay: '2026-12-02', nhacc: 'NPP Sơn PPG Chính Hãng', tt: 'Vietcombank',
+          items: [
+            { kho: 'Kho Sơn Gò', ma: 'SN-01', ten: 'Sơn lót 2K Sikkens', dvt: 'Cái', sl: 5, dongia: 280000, thanhtien: 1400000 },
+            { kho: 'Kho Sơn Gò', ma: 'SN-02', ten: 'Bả Matit trét Autowave', dvt: 'Cái', sl: 8, dongia: 150000, thanhtien: 1200000 }
+          ],
+          tong: 2600000
+        },
+        {
+          id: 'MH-102', ngay: '2026-12-03', nhacc: 'Phụ Tùng Hùng Phát', tt: 'Ghi nợ',
+          items: [
+            { kho: 'Kho Phụ Tùng', ma: 'PT-01', ten: 'Cản trước Toyota Vios', dvt: 'Cái', sl: 2, dongia: 1200000, thanhtien: 2400000 }
+          ],
+          tong: 2400000
+        }
+      ],
+      baogia: [
+        {
+          id: 'BG-001', ngay: '2026-12-03', khach: 'A. Thắng (89A-345.67)', bienso: '89A-345.67', xe: 'Toyota Vios 2021', loaikhach: 'Khách lẻ',
+          items: [
+            { loai: 'Dịch vụ', ten: 'Gò nắn phục hồi cản trước và tai xe', dvt: 'Cái', sl: 1, dongia: 800000, thanhtien: 800000 },
+            { loai: 'Hàng hóa', ten: 'Sơn dặm phủ bóng cản trước', dvt: 'Cái', sl: 1, dongia: 700000, thanhtien: 700000 }
+          ],
+          tienhang: 1500000, chietkhauPt: 5, chietkhauTien: 75000, thuePt: 8, thueTien: 114000, tong: 1539000
+        }
+      ],
+      banhang: [
+        { id: 'BH-01', ngay: '2026-12-03', doituong: 'Khách lẻ', khach: '89A-345.67 (A. Thắng)', loai: 'Dịch vụ', maHangKho: '', ten: 'Công thợ gò nắn cản trước', sl: 1, dongia: 800000, tong: 800000, tt: 'Vietcombank' },
+        { id: 'BH-02', ngay: '2026-12-04', doituong: 'Khách làm bảo hiểm', khach: '89C-112.99 (Bảo Việt Hưng Yên)', loai: 'Hàng hóa', maHangKho: 'PT-01', ten: 'Cản trước Toyota Vios', sl: 1, dongia: 1800000, tong: 1800000, tt: 'Ghi nợ' }
+      ],
+      kho: [
+        { kho: 'Kho Phụ Tùng', ma: 'PT-01', ten: 'Cản trước Toyota Vios', dvt: 'Cái', nhap: 2, xuat: 1, ton: 1, dongia: 1200000 },
+        { kho: 'Kho Phụ Tùng', ma: 'PT-02', ten: 'Bugi Denso Iridium', dvt: 'Cái', nhap: 10, xuat: 0, ton: 10, dongia: 150000 },
+        { kho: 'Kho Sơn Gò', ma: 'SN-01', ten: 'Sơn lót 2K Sikkens', dvt: 'Cái', nhap: 5, xuat: 0, ton: 5, dongia: 280000 },
+        { kho: 'Kho Sơn Gò', ma: 'SN-02', ten: 'Bả Matit trét Autowave', dvt: 'Cái', nhap: 8, xuat: 0, ton: 8, dongia: 150000 }
+      ],
+      nhanvien: [
+        { ma: 'NV-01', ten: 'Nguyễn Văn Cường (Thợ Gò)', sdt: '0988.111.222', diachi: 'Ân Thi, Hưng Yên', luongGio: 45000, phuCap: 1200000, gioLam: 208, tangCa: 20, thuong: 500000, tamUng: 1000000 },
+        { ma: 'NV-02', ten: 'Trần Văn Đạt (Thợ Sơn)', sdt: '0912.333.444', diachi: 'Ân Thi, Hưng Yên', luongGio: 45000, phuCap: 1200000, gioLam: 200, tangCa: 15, thuong: 300000, tamUng: 500000 }
+      ]
+    };
+
+    // Load LocalStorage
+    let db = JSON.parse(localStorage.getItem('GARAPRO_CUONGDAT_DB')) || defaultData;
+
+    function saveDB() {
+      localStorage.setItem('GARAPRO_CUONGDAT_DB', JSON.stringify(db));
+      renderAll();
+    }
+
+    function fmt(n) {
+      return (Number(n) || 0).toLocaleString('vi-VN') + ' đ';
+    }
+
+    // Switch tab
+    function switchTab(tabId) {
+      const tabs = ['soquy', 'muahang', 'baogia', 'banhang', 'kho', 'congno', 'tienluong', 'baocao'];
+      const titles = {
+        'soquy': '1. Quản Lý Sổ Quỹ Tiền Mặt & Các Tài Khoản Ngân Hàng',
+        'muahang': '2. Mua Hàng & Nhập Kho (Thêm Nhiều Mặt Hàng)',
+        'baogia': '3. Báo Giá Dịch Vụ, Thuế, Chiết Khấu & In Phiếu A4',
+        'banhang': '4. Bán Hàng Dịch Vụ & Xuất Kho Phụ Tùng (Kiểm Tra Tồn)',
+        'kho': '5. Quản Lý Kho Phụ Tùng & Kho Sơn Gò (Xuất - Nhập - Tồn)',
+        'congno': '6. Đối Chiếu Công Nợ (Bảng Chi Tiết & Bảng Tổng Hợp)',
+        'tienluong': '7. Quản Lý Nhân Sự, Chấm Công Giờ & Tự Động Tính Lương',
+        'baocao': '8. Báo Cáo Lợi Nhuận P&L & Sao Lưu Dữ Liệu An Toàn'
+      };
+
+      tabs.forEach(t => {
+        const sec = document.getElementById('tab-' + t);
+        const btn = document.getElementById('nav-' + t);
+        if (t === tabId) {
+          sec.classList.remove('hidden');
+          btn.className = "nav-btn w-full flex items-center px-3 py-2.5 rounded-xl transition bg-blue-600 text-white shadow-md font-semibold";
+        } else {
+          sec.classList.add('hidden');
+          btn.className = "nav-btn w-full flex items-center px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-900 hover:text-white transition font-medium";
+        }
+      });
+
+      document.getElementById('pageTitle').innerText = titles[tabId];
+    }
+
+    // ==========================================
+    // 1. QUỸ TIỀN
+    // ==========================================
+    function saveSoQuy(e) {
+      e.preventDefault();
+      const item = {
+        id: Date.now(),
+        ngay: new Date().toISOString().replace('T', ' ').substring(0, 16),
+        kenh: document.getElementById('sqKenh').value,
+        loai: document.getElementById('sqLoai').value,
+        lydo: document.getElementById('sqLyDo').value,
+        tien: Number(document.getElementById('sqSoTien').value)
+      };
+      db.soquy.unshift(item);
+      e.target.reset();
+      saveDB();
+    }
+
+    function deleteSoQuy(id) {
+      if (confirm('Xác nhận xóa giao dịch sổ quỹ này?')) {
+        db.soquy = db.soquy.filter(x => x.id !== id);
+        saveDB();
+      }
+    }
+
+    // ==========================================
+    // 2. MUA HÀNG (NHIỀU DÒNG TRÊN 1 PHIẾU)
+    // ==========================================
+    let tempMuaHangRows = [];
+
+    function addMuaHangRow() {
+      tempMuaHangRows.push({
+        kho: 'Kho Phụ Tùng',
+        ma: 'PT-' + Math.floor(10 + Math.random() * 89),
+        ten: '',
+        dvt: 'Cái',
+        sl: 1,
+        dongia: 0
+      });
+      renderTempMuaHangTable();
+    }
+
+    function removeMuaHangRow(idx) {
+      tempMuaHangRows.splice(idx, 1);
+      renderTempMuaHangTable();
+    }
+
+    function renderTempMuaHangTable() {
+      const tbody = document.getElementById('tblMuaHangItems');
+      tbody.innerHTML = '';
+      let tong = 0;
+
+      tempMuaHangRows.forEach((r, idx) => {
+        const tt = (r.sl || 0) * (r.dongia || 0);
+        tong += tt;
+        tbody.innerHTML += `
+          <tr>
+            <td class="p-1.5">
+              <select onchange="tempMuaHangRows[${idx}].kho=this.value" class="border rounded p-1 bg-white">
+                <option value="Kho Phụ Tùng" ${r.kho === 'Kho Phụ Tùng' ? 'selected' : ''}>Kho Phụ Tùng</option>
+                <option value="Kho Sơn Gò" ${r.kho === 'Kho Sơn Gò' ? 'selected' : ''}>Kho Sơn Gò</option>
+              </select>
+            </td>
+            <td class="p-1.5"><input oninput="tempMuaHangRows[${idx}].ma=this.value.toUpperCase()" value="${r.ma}" class="border rounded p-1 w-24 uppercase font-bold"></td>
+            <td class="p-1.5"><input oninput="tempMuaHangRows[${idx}].ten=this.value" value="${r.ten}" placeholder="Tên hàng" class="border rounded p-1 w-full"></td>
+            <td class="p-1.5"><input oninput="tempMuaHangRows[${idx}].dvt=this.value" value="${r.dvt}" class="border rounded p-1 w-16 text-center"></td>
+            <td class="p-1.5"><input type="number" min="1" oninput="tempMuaHangRows[${idx}].sl=Number(this.value); renderTempMuaHangTable();" value="${r.sl}" class="border rounded p-1 w-16 text-right"></td>
+            <td class="p-1.5"><input type="number" min="0" oninput="tempMuaHangRows[${idx}].dongia=Number(this.value); renderTempMuaHangTable();" value="${r.dongia}" class="border rounded p-1 w-28 text-right font-bold"></td>
+            <td class="p-1.5 text-right font-bold text-slate-800">${fmt(tt)}</td>
+            <td class="p-1.5 text-center">
+              <button onclick="removeMuaHangRow(${idx})" class="text-rose-500 hover:text-rose-700"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          </tr>
+        `;
+      });
+
+      document.getElementById('mhTongTienStr').innerText = fmt(tong);
+    }
+
+    function submitMuaHang() {
+      const nhacc = document.getElementById('mhNhaCC').value.trim();
+      const tt = document.getElementById('mhThanhToan').value;
+
+      if (!nhacc) {
+        alert('Vui lòng nhập tên Nhà cung cấp!');
+        return;
+      }
+      if (tempMuaHangRows.length === 0) {
+        alert('Vui lòng bấm "+ Thêm Dòng" để nhập ít nhất một mặt hàng!');
+        return;
+      }
+
+      let tongTien = 0;
+      const validItems = tempMuaHangRows.map(r => {
+        const thanhtien = r.sl * r.dongia;
+        tongTien += thanhtien;
+
+        // Cập nhật hoặc tạo mới trong KHO
+        let kItem = db.kho.find(k => k.ma === r.ma);
+        if (kItem) {
+          kItem.nhap += r.sl;
+          kItem.ton += r.sl;
+          kItem.dongia = r.dongia; // Cập nhật đơn giá mới nhất
+        } else {
+          db.kho.push({
+            kho: r.kho,
+            ma: r.ma,
+            ten: r.ten || 'Hàng nhập mới',
+            dvt: r.dvt || 'Cái',
+            nhap: r.sl,
+            xuat: 0,
+            ton: r.sl,
+            dongia: r.dongia
+          });
+        }
+
+        return { ...r, thanhtien };
+      });
+
+      const pId = 'MH-' + Math.floor(100 + Math.random() * 900);
+      db.muahang.unshift({
+        id: pId,
+        ngay: new Date().toISOString().split('T')[0],
+        nhacc,
+        tt,
+        items: validItems,
+        tong: tongTien
+      });
+
+      // Nếu trả tiền ngay => trừ quỹ tương ứng
+      if (tt !== 'Ghi nợ') {
+        db.soquy.unshift({
+          id: Date.now(),
+          ngay: new Date().toISOString().replace('T', ' ').substring(0, 16),
+          kenh: tt,
+          loai: 'Chi',
+          lydo: 'Thanh toán nhập hàng #' + pId + ' (' + nhacc + ')',
+          tien: tongTien
+        });
+      }
+
+      // Reset form
+      document.getElementById('mhNhaCC').value = '';
+      tempMuaHangRows = [];
+      addMuaHangRow();
+      saveDB();
+      alert('Đã hoàn tất nhập kho và đồng bộ quỹ / công nợ!');
+    }
+
+    function deleteMuaHang(id) {
+      if (confirm('Xác nhận xóa phiếu mua hàng #' + id + '?')) {
+        db.muahang = db.muahang.filter(x => x.id !== id);
+        saveDB();
+      }
+    }
+
+    // ==========================================
+    // 3. BÁO GIÁ (NHIỀU HẠNG MỤC, CHIẾT KHẤU, THUẾ, IN)
+    // ==========================================
+    let tempBaoGiaRows = [];
+
+    function addBaoGiaRow() {
+      tempBaoGiaRows.push({
+        loai: 'Dịch vụ',
+        ten: '',
+        dvt: 'Cái',
+        sl: 1,
+        dongia: 0
+      });
+      renderTempBaoGiaTable();
+    }
+
+    function removeBaoGiaRow(idx) {
+      tempBaoGiaRows.splice(idx, 1);
+      renderTempBaoGiaTable();
+    }
+
+    function renderTempBaoGiaTable() {
+      const tbody = document.getElementById('tblBaoGiaItems');
+      tbody.innerHTML = '';
+
+      tempBaoGiaRows.forEach((r, idx) => {
+        const tt = (r.sl || 0) * (r.dongia || 0);
+        tbody.innerHTML += `
+          <tr>
+            <td class="p-1.5">
+              <select onchange="tempBaoGiaRows[${idx}].loai=this.value" class="border rounded p-1 bg-white">
+                <option value="Dịch vụ" ${r.loai === 'Dịch vụ' ? 'selected' : ''}>Dịch vụ (Công thợ)</option>
+                <option value="Hàng hóa" ${r.loai === 'Hàng hóa' ? 'selected' : ''}>Hàng hóa / Sơn</option>
+              </select>
+            </td>
+            <td class="p-1.5"><input oninput="tempBaoGiaRows[${idx}].ten=this.value" value="${r.ten}" placeholder="Hạng mục thi công / Chi tiết" class="border rounded p-1 w-full"></td>
+            <td class="p-1.5"><input oninput="tempBaoGiaRows[${idx}].dvt=this.value" value="${r.dvt}" class="border rounded p-1 w-16 text-center font-bold" readonly></td>
+            <td class="p-1.5"><input type="number" min="1" oninput="tempBaoGiaRows[${idx}].sl=Number(this.value); calcBaoGiaTotals();" value="${r.sl}" class="border rounded p-1 w-16 text-right"></td>
+            <td class="p-1.5"><input type="number" min="0" oninput="tempBaoGiaRows[${idx}].dongia=Number(this.value); calcBaoGiaTotals();" value="${r.dongia}" class="border rounded p-1 w-28 text-right font-bold"></td>
+            <td class="p-1.5 text-right font-bold text-slate-800">${fmt(tt)}</td>
+            <td class="p-1.5 text-center">
+              <button onclick="removeBaoGiaRow(${idx})" class="text-rose-500 hover:text-rose-700"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          </tr>
+        `;
+      });
+
+      calcBaoGiaTotals();
+    }
+
+    function calcBaoGiaTotals() {
+      let tienHang = 0;
+      tempBaoGiaRows.forEach(r => {
+        tienHang += (r.sl || 0) * (r.dongia || 0);
+      });
+
+      const ckPt = Number(document.getElementById('bgFormChietKhau').value) || 0;
+      const thuePt = Number(document.getElementById('bgFormThue').value) || 0;
+
+      const ckTien = (tienHang * ckPt) / 100;
+      const sauCk = tienHang - ckTien;
+      const thueTien = (sauCk * thuePt) / 100;
+      const tongCong = sauCk + thueTien;
+
+      document.getElementById('bgSumTienHang').innerText = fmt(tienHang);
+      document.getElementById('bgSumChietKhau').innerText = fmt(ckTien);
+      document.getElementById('bgSumThue').innerText = fmt(thueTien);
+      document.getElementById('bgSumTongCong').innerText = fmt(tongCong);
+    }
+
+    function submitBaoGia() {
+      const khach = document.getElementById('bgFormKhach').value.trim();
+      const bienso = document.getElementById('bgFormBienSo').value.trim().toUpperCase();
+      const xe = document.getElementById('bgFormDongXe').value.trim() || 'Ô tô';
+      const loaikhach = document.getElementById('bgFormLoaiKhach').value;
+
+      if (!khach || !bienso) {
+        alert('Vui lòng điền đủ Khách hàng và Biển số xe!');
+        return;
+      }
+      if (tempBaoGiaRows.length === 0) {
+        alert('Vui lòng thêm ít nhất một hạng mục vào báo giá!');
+        return;
+      }
+
+      let tienHang = 0;
+      const items = tempBaoGiaRows.map(r => {
+        const thanhtien = r.sl * r.dongia;
+        tienHang += thanhtien;
+        return { ...r, thanhtien };
+      });
+
+      const ckPt = Number(document.getElementById('bgFormChietKhau').value) || 0;
+      const thuePt = Number(document.getElementById('bgFormThue').value) || 0;
+      const ckTien = (tienHang * ckPt) / 100;
+      const sauCk = tienHang - ckTien;
+      const thueTien = (sauCk * thuePt) / 100;
+      const tongCong = sauCk + thueTien;
+
+      const bgId = 'BG-' + Math.floor(100 + Math.random() * 900);
+      db.baogia.unshift({
+        id: bgId,
+        ngay: new Date().toISOString().split('T')[0],
+        khach,
+        bienso,
+        xe,
+        loaikhach,
+        items,
+        tienhang: tienHang,
+        chietkhauPt: ckPt,
+        chietkhauTien: ckTien,
+        thuePt,
+        thueTien,
+        tong: tongCong
+      });
+
+      // Reset
+      document.getElementById('bgFormKhach').value = '';
+      document.getElementById('bgFormBienSo').value = '';
+      document.getElementById('bgFormDongXe').value = '';
+      tempBaoGiaRows = [];
+      addBaoGiaRow();
+      saveDB();
+      alert('Đã lưu báo giá thành công!');
+    }
+
+    function viewBaoGia(id) {
+      const bg = db.baogia.find(x => x.id === id);
+      if (!bg) return;
+
+      document.getElementById('bgPrintMaPhieu').innerText = '#' + bg.id;
+      document.getElementById('bgPrintNgayLap').innerText = bg.ngay;
+      document.getElementById('bgPrintKhach').innerText = bg.khach;
+      document.getElementById('bgPrintDongXe').innerText = bg.xe;
+      document.getElementById('bgPrintBienSo').innerText = bg.bienso;
+      document.getElementById('bgPrintLoaiKhach').innerText = bg.loaikhach;
+
+      const tbody = document.getElementById('bgPrintTableBody');
+      tbody.innerHTML = '';
+      bg.items.forEach((item, idx) => {
+        tbody.innerHTML += `
+          <tr>
+            <td class="p-2 text-center">${idx + 1 < 10 ? '0' + (idx + 1) : idx + 1}</td>
+            <td class="p-2 font-bold text-slate-800">${item.ten} <span class="text-[9px] font-normal text-slate-500 block">Loại: ${item.loai}</span></td>
+            <td class="p-2 text-center">${item.dvt}</td>
+            <td class="p-2 text-right font-semibold">${item.sl}</td>
+            <td class="p-2 text-right">${fmt(item.dongia)}</td>
+            <td class="p-2 text-right font-bold">${fmt(item.thanhtien)}</td>
+          </tr>
+        `;
+      });
+
+      document.getElementById('bgPrintTienHang').innerText = fmt(bg.tienhang);
+      document.getElementById('bgPrintChietKhauPt').innerText = bg.chietkhauPt;
+      document.getElementById('bgPrintTienChietKhau').innerText = '-' + fmt(bg.chietkhauTien);
+      document.getElementById('bgPrintThuePt').innerText = bg.thuePt;
+      document.getElementById('bgPrintTienThue').innerText = '+' + fmt(bg.thueTien);
+      document.getElementById('bgPrintTongCong').innerText = fmt(bg.tong);
+
+      document.getElementById('modalBaoGia').classList.remove('hidden');
+    }
+
+    function closeModalBaoGia() {
+      document.getElementById('modalBaoGia').classList.add('hidden');
+    }
+
+    function deleteBaoGia(id) {
+      if (confirm('Xóa báo giá #' + id + '?')) {
+        db.baogia = db.baogia.filter(x => x.id !== id);
+        saveDB();
+      }
+    }
+
+    // ==========================================
+    // 4. BÁN HÀNG & KIỂM TRA TỒN KHO NGHIÊM NGẶT
+    // ==========================================
+    function onBhLoaiChange() {
+      const loai = document.getElementById('bhLoaiGiaoDich').value;
+      if (loai === 'Hàng hóa') {
+        document.getElementById('bhDivSelectKho').classList.remove('hidden');
+        document.getElementById('bhDivTenDv').classList.add('hidden');
+        populateKhoDropdown();
+      } else {
+        document.getElementById('bhDivSelectKho').classList.add('hidden');
+        document.getElementById('bhDivTenDv').classList.remove('hidden');
+      }
+    }
+
+    function populateKhoDropdown() {
+      const sel = document.getElementById('bhSelectHangKho');
+      sel.innerHTML = '<option value="">-- Chọn mặt hàng có trong kho --</option>';
+      db.kho.forEach(k => {
+        sel.innerHTML += `<option value="${k.ma}">${k.ten} (Mã: ${k.ma} | Tồn: ${k.ton} ${k.dvt} | Vốn: ${fmt(k.dongia)})</option>`;
+      });
+    }
+
+    function onSelectHangKho() {
+      const ma = document.getElementById('bhSelectHangKho').value;
+      const k = db.kho.find(x => x.ma === ma);
+      if (k) {
+        document.getElementById('bhDonGia').value = Math.round(k.dongia * 1.3); // Gợi ý giá bán +30%
+      }
+    }
+
+    function saveBanHang(e) {
+      e.preventDefault();
+      const doituong = document.getElementById('bhPhanLoaiKhach').value;
+      const khach = document.getElementById('bhKhach').value;
+      const loai = document.getElementById('bhLoaiGiaoDich').value;
+      const sl = Number(document.getElementById('bhSoLuong').value);
+      const dongia = Number(document.getElementById('bhDonGia').value);
+      const tt = document.getElementById('bhThanhToan').value;
+      const tong = sl * dongia;
+
+      let ten = '';
+      let maHangKho = '';
+
+      if (loai === 'Hàng hóa') {
+        maHangKho = document.getElementById('bhSelectHangKho').value;
+        if (!maHangKho) {
+          alert('Chưa chọn mặt hàng trong kho!');
+          return;
+        }
+        const kItem = db.kho.find(x => x.ma === maHangKho);
+        if (!kItem) {
+          alert('Không tìm thấy mặt hàng này trong kho!');
+          return;
+        }
+        if (kItem.ton < sl) {
+          alert(`CẢNH BÁO TỒN KHO: Mặt hàng "${kItem.ten}" chỉ còn tồn ${kItem.ton} ${kItem.dvt}. Không thể xuất bán ${sl} ${kItem.dvt}!`);
+          return;
+        }
+
+        // Đủ tồn kho => tự động trừ kho
+        kItem.xuat += sl;
+        kItem.ton -= sl;
+        ten = kItem.ten;
+      } else {
+        ten = document.getElementById('bhTenDichVu').value;
+        if (!ten) {
+          alert('Vui lòng điền nội dung dịch vụ thi công!');
+          return;
+        }
+      }
+
+      const id = 'BH-' + Math.floor(100 + Math.random() * 900);
+      db.banhang.unshift({
+        id,
+        ngay: new Date().toISOString().split('T')[0],
+        doituong,
+        khach,
+        loai,
+        maHangKho,
+        ten,
+        sl,
+        dongia,
+        tong,
+        tt
+      });
+
+      // Nếu thu tiền ngay => cộng vào quỹ
+      if (tt !== 'Ghi nợ') {
+        db.soquy.unshift({
+          id: Date.now(),
+          ngay: new Date().toISOString().replace('T', ' ').substring(0, 16),
+          kenh: tt,
+          loai: 'Thu',
+          lydo: 'Khách thanh toán đơn bán #' + id + ' (' + khach + ')',
+          tien: tong
+        });
+      }
+
+      e.target.reset();
+      onBhLoaiChange();
+      saveDB();
+      alert('Đã lưu đơn bán hàng và cập nhật kho thành công!');
+    }
+
+    function deleteBanHang(id) {
+      if (confirm('Xóa đơn bán hàng #' + id + '?')) {
+        db.banhang = db.banhang.filter(x => x.id !== id);
+        saveDB();
+      }
+    }
+
+    // ==========================================
+    // 5. QUẢN LÝ KHO (XUẤT - NHẬP NỘI BỘ)
+    // ==========================================
+    function savePhieuKho(e) {
+      e.preventDefault();
+      const kho = document.getElementById('pkKho').value;
+      const loai = document.getElementById('pkLoai').value;
+      const ma = document.getElementById('pkMa').value.trim().toUpperCase();
+      const ten = document.getElementById('pkTen').value.trim();
+      const dvt = document.getElementById('pkDvt').value.trim() || 'Cái';
+      const sl = Number(document.getElementById('pkSl').value);
+      const dongia = Number(document.getElementById('pkDonGia').value);
+
+      let item = db.kho.find(x => x.ma === ma);
+      if (loai === 'Nhập') {
+        if (item) {
+          item.nhap += sl;
+          item.ton += sl;
+          if (dongia > 0) item.dongia = dongia;
+        } else {
+          db.kho.unshift({ kho, ma, ten, dvt, nhap: sl, xuat: 0, ton: sl, dongia });
+        }
+      } else {
+        // Xuất kho
+        if (!item || item.ton < sl) {
+          alert('Không thể xuất! Mặt hàng không đủ số lượng tồn kho.');
+          return;
+        }
+        item.xuat += sl;
+        item.ton -= sl;
+      }
+
+      e.target.reset();
+      document.getElementById('pkDvt').value = 'Cái';
+      saveDB();
+    }
+
+    function deleteKho(idx) {
+      if (confirm('Xóa mặt hàng này khỏi kho?')) {
+        db.kho.splice(idx, 1);
+        saveDB();
+      }
+    }
+
+    // ==========================================
+    // 6. CÔNG NỢ (THU / TRẢ)
+    // ==========================================
+    function payCongNoKhach(id, kenh) {
+      const bh = db.banhang.find(x => x.id === id);
+      if (!bh) return;
+      bh.tt = kenh;
+      db.soquy.unshift({
+        id: Date.now(),
+        ngay: new Date().toISOString().replace('T', ' ').substring(0, 16),
+        kenh: kenh,
+        loai: 'Thu',
+        lydo: 'Tất toán công nợ đơn #' + bh.id + ' (' + bh.khach + ')',
+        tien: bh.tong
+      });
+      saveDB();
+    }
+
+    function payCongNoNCC(id, kenh) {
+      const mh = db.muahang.find(x => x.id === id);
+      if (!mh) return;
+      mh.tt = kenh;
+      db.soquy.unshift({
+        id: Date.now(),
+        ngay: new Date().toISOString().replace('T', ' ').substring(0, 16),
+        kenh: kenh,
+        loai: 'Chi',
+        lydo: 'Thanh toán nợ cho NCC ' + mh.nhacc + ' (Đơn #' + mh.id + ')',
+        tien: mh.tong
+      });
+      saveDB();
+    }
+
+    // ==========================================
+    // 7. TIỀN LƯƠNG & CHẤM CÔNG
+    // ==========================================
+    function saveNhanVien(e) {
+      e.preventDefault();
+      const item = {
+        ma: document.getElementById('nvMa').value.trim().toUpperCase(),
+        ten: document.getElementById('nvTen').value.trim(),
+        sdt: document.getElementById('nvSdt').value.trim(),
+        diachi: document.getElementById('nvDiaChi').value.trim(),
+        luongGio: Number(document.getElementById('nvLuongGio').value) || 0,
+        phuCap: Number(document.getElementById('nvPhuCap').value) || 0,
+        gioLam: 200,
+        tangCa: 0,
+        thuong: 0,
+        tamUng: 0
+      };
+      db.nhanvien.push(item);
+      e.target.reset();
+      saveDB();
+    }
+
+    function updateLuongField(idx, field, val) {
+      db.nhanvien[idx][field] = Number(val) || 0;
+      saveDB();
+    }
+
+    function calcAllLuong() {
+      saveDB();
+      alert('Đã cập nhật bảng lương và lưu hệ thống!');
+    }
+
+    function deleteNhanVien(idx) {
+      if (confirm('Xóa hồ sơ nhân viên này?')) {
+        db.nhanvien.splice(idx, 1);
+        saveDB();
+      }
+    }
+
+    // ==========================================
+    // 8. SAO LƯU & KHÔI PHỤC DỮ LIỆU JSON
+    // ==========================================
+    function backupJSON() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(db, null, 2));
+      const dlAnchor = document.createElement('a');
+      dlAnchor.setAttribute("href", dataStr);
+      dlAnchor.setAttribute("download", "GaraPro_CuongDat_Backup_" + new Date().toISOString().split('T')[0] + ".json");
+      dlAnchor.click();
+    }
+
+    function restoreJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed.soquy && parsed.kho) {
+            db = parsed;
+            saveDB();
+            alert('Khôi phục dữ liệu xưởng thành công!');
+          } else {
+            alert('File dữ liệu không đúng cấu trúc GaraPro!');
+          }
+        } catch (err) {
+          alert('Lỗi đọc file JSON!');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetToDefaultData() {
+      if (confirm('Khôi phục lại dữ liệu mẫu của xưởng Cường Đạt?')) {
+        db = defaultData;
+        saveDB();
+      }
+    }
+
+    // ==========================================
+    // RENDER TOÀN BỘ GIAO DIỆN HỆ THỐNG
+    // ==========================================
+    function renderAll() {
+      // 1. Quỹ tiền
+      let mat = 0, bankTotal = 0, chiPhiVH = 0;
+      const bankMap = { 'Vietcombank': 0, 'MB Bank': 0, 'BIDV': 0, 'Techcombank': 0 };
+
+      const tblSQ = document.getElementById('tblSoQuy');
+      tblSQ.innerHTML = '';
+
+      db.soquy.forEach(x => {
+        const amt = (x.loai === 'Thu' ? x.tien : -x.tien);
+        if (x.kenh === 'Tiền mặt') {
+          mat += amt;
+        } else {
+          bankTotal += amt;
+          if (bankMap[x.kenh] !== undefined) bankMap[x.kenh] += amt;
+        }
+
+        if (x.loai === 'Chi') chiPhiVH += x.tien;
+
+        tblSQ.innerHTML += `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="p-3 text-slate-500">${x.ngay}</td>
+            <td class="p-3 font-semibold text-slate-800">${x.kenh}</td>
+            <td class="p-3">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${x.loai === 'Thu' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                ${x.loai}
+              </span>
+            </td>
+            <td class="p-3 font-medium text-slate-800">${x.lydo}</td>
+            <td class="p-3 text-right font-bold ${x.loai === 'Thu' ? 'text-emerald-600' : 'text-rose-600'}">${x.loai === 'Thu' ? '+' : '-'}${fmt(x.tien)}</td>
+            <td class="p-3 text-center">
+              <button onclick="deleteSoQuy(${x.id})" class="text-slate-400 hover:text-rose-600"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          </tr>
+        `;
+      });
+
+      document.getElementById('sqTienMatVal').innerText = fmt(mat);
+      document.getElementById('sqTienBankVal').innerText = fmt(bankTotal);
+      document.getElementById('sqTongQuyVal').innerText = fmt(mat + bankTotal);
+
+      const bDiv = document.getElementById('bankAccountsList');
+      bDiv.innerHTML = '';
+      for (let bName in bankMap) {
+        bDiv.innerHTML += `
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+            <span class="text-slate-500 block font-medium">${bName}</span>
+            <span class="font-bold text-blue-700 text-sm">${fmt(bankMap[bName])}</span>
+          </div>
+        `;
+      }
+
+      // 2. Mua hàng
+      let tongGiaVon = 0;
+      const tblMH = document.getElementById('tblMuaHangList');
+      tblMH.innerHTML = '';
+      db.muahang.forEach(x => {
+        tongGiaVon += x.tong;
+        const itemsStr = x.items.map(i => `${i.ten} (${i.sl} ${i.dvt})`).join(', ');
+        tblMH.innerHTML += `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="p-3 font-mono font-bold text-blue-600">#${x.id}</td>
+            <td class="p-3 text-slate-500">${x.ngay}</td>
+            <td class="p-3 font-bold text-slate-800">${x.nhacc}</td>
+            <td class="p-3 text-slate-600 max-w-xs truncate">${itemsStr}</td>
+            <td class="p-3 text-right font-black text-slate-900">${fmt(x.tong)}</td>
+            <td class="p-3">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${x.tt === 'Ghi nợ' ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-700'}">
+                ${x.tt}
+              </span>
+            </td>
+            <td class="p-3 text-center">
+              <button onclick="deleteMuaHang('${x.id}')" class="text-slate-400 hover:text-rose-600"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          </tr>
+        `;
+      });
+
+      // 3. Báo giá
+      const tblBG = document.getElementById('tblBaoGiaList');
+      tblBG.innerHTML = '';
+      db.baogia.forEach(x => {
+        tblBG.innerHTML += `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="p-3 font-mono font-bold text-blue-600">#${x.id}</td>
+            <td class="p-3 text-slate-500">${x.ngay}</td>
+            <td class="p-3 font-bold text-slate-800">${x.bienso} <span class="block font-normal text-slate-500 text-[10px]">${x.khach} (${x.xe})</span></td>
+            <td class="p-3 font-medium text-slate-600">${x.loaikhach}</td>
+            <td class="p-3 text-right font-black text-slate-900">${fmt(x.tong)}</td>
+            <td class="p-3 text-center space-x-1.5">
+              <button onclick="viewBaoGia('${x.id}')" class="bg-blue-50 text-blue-600 border border-blue-200 px-2.5 py-1 rounded-lg font-bold hover:bg-blue-100 text-[11px]">
+                <i class="fa-solid fa-print mr-1"></i> Xem & In Phiếu
+              </button>
+              <button onclick="deleteBaoGia('${x.id}')" class="text-slate-400 hover:text-rose-600"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          </tr>
+        `;
+      });
+
+      // 4. Bán hàng
+      let dtDichVu = 0, dtHangHoa = 0;
+      const tblBH = document.getElementById('tblBanHangList');
+      tblBH.innerHTML = '';
+      db.banhang.forEach(x => {
+        if (x.loai === 'Dịch vụ') dtDichVu += x.tong;
+        else dtHangHoa += x.tong;
+
+        tblBH.innerHTML += `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="p-3 font-mono font-bold text-blue-600">#${x.id}</td>
+            <td class="p-3 text-slate-500">${x.ngay}</td>
+            <td class="p-3 font-medium"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${x.doituong === 'Khách lẻ' ? 'bg-slate-100 text-slate-700' : 'bg-purple-100 text-purple-700'}">${x.doituong}</span></td>
+            <td class="p-3 font-bold text-slate-800">${x.khach}</td>
+            <td class="p-3 text-slate-600 font-semibold">${x.loai}</td>
+            <td class="p-3 font-medium text-slate-800">${x.ten}</td>
+            <td class="p-3 text-right font-bold">${x.sl}</td>
+            <td class="p-3 text-right font-black text-slate-900">${fmt(x.tong)}</td>
+            <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${x.tt === 'Ghi nợ' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}">${x.tt}</span></td>
+            <td class="p-3 text-center">
+              <button onclick="deleteBanHang('${x.id}')" class="text-slate-400 hover:text-rose-600"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          </tr>
+        `;
+      });
+
+      // 5. Kho (Phụ tùng & Sơn gò)
+      let tongPhuTung = 0, tongSonGo = 0;
+      const tblK = document.getElementById('tblKho');
+      tblK.innerHTML = '';
+      db.kho.forEach((x, idx) => {
+        const val = x.ton * x.dongia;
+        if (x.kho === 'Kho Phụ Tùng') tongPhuTung += val;
+        else tongSonGo += val;
+
+        tblK.innerHTML += `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${x.kho === 'Kho Phụ Tùng' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700'}">${x.kho}</span></td>
+            <td class="p-3 font-mono font-bold text-slate-700">${x.ma}</td>
+            <td class="p-3 font-bold text-slate-800">${x.ten}</td>
+            <td class="p-3">${x.dvt}</td>
+            <td class="p-3 text-right text-slate-500">${x.nhap}</td>
+            <td class="p-3 text-right text-slate-500">${x.xuat}</td>
+            <td class="p-3 text-right font-black text-blue-600">${x.ton}</td>
+            <td class="p-3 text-right">${fmt(x.dongia)}</td>
+            <td class="p-3 text-right font-black text-slate-900">${fmt(val)}</td>
+            <td class="p-3 text-center">
+              <button onclick="deleteKho(${idx})" class="text-slate-400 hover:text-rose-600"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          </tr>
+        `;
+      });
+      document.getElementById('khoPhuTungVal').innerText = fmt(tongPhuTung);
+      document.getElementById('khoSonGoVal').innerText = fmt(tongSonGo);
+      document.getElementById('khoTongVal').innerText = 'Tổng giá trị tồn: ' + fmt(tongPhuTung + tongSonGo);
+
+      // 6. Công nợ (Bảng chi tiết & Bảng tổng hợp)
+      let tongPhaiThu = 0, tongPhaiTra = 0;
+      const mapPhaiThu = {};
+      const mapPhaiTra = {};
+
+      const tblChiTiet = document.getElementById('tblCongNoChiTiet');
+      tblChiTiet.innerHTML = '';
+
+      // Khoản nợ khách hàng
+      db.banhang.filter(x => x.tt === 'Ghi nợ').forEach(x => {
+        tongPhaiThu += x.tong;
+        mapPhaiThu[x.khach] = (mapPhaiThu[x.khach] || 0) + x.tong;
+
+        tblChiTiet.innerHTML += `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="p-3 font-bold text-amber-600">Phải Thu (Khách nợ)</td>
+            <td class="p-3 text-slate-500">${x.ngay}</td>
+            <td class="p-3 font-mono font-bold text-blue-600">#${x.id}</td>
+            <td class="p-3 font-bold text-slate-800">${x.khach} <span class="text-[10px] font-normal text-slate-500 block">(${x.doituong})</span></td>
+            <td class="p-3">${x.ten}</td>
+            <td class="p-3 text-right font-black text-amber-600">${fmt(x.tong)}</td>
+            <td class="p-3 text-center space-x-1">
+              <button onclick="payCongNoKhach('${x.id}', 'Tiền mặt')" class="bg-emerald-50 text-emerald-700 border border-emerald-300 px-2 py-1 rounded text-[10px] font-bold hover:bg-emerald-100">Thu Tiền Mặt</button>
+              <button onclick="payCongNoKhach('${x.id}', 'Vietcombank')" class="bg-blue-50 text-blue-700 border border-blue-300 px-2 py-1 rounded text-[10px] font-bold hover:bg-blue-100">Thu Bank</button>
+            </td>
+          </tr>
+        `;
+      });
+
+      // Khoản nợ nhà cung cấp
+      db.muahang.filter(x => x.tt === 'Ghi nợ').forEach(x => {
+        tongPhaiTra += x.tong;
+        mapPhaiTra[x.nhacc] = (mapPhaiTra[x.nhacc] || 0) + x.tong;
+
+        tblChiTiet.innerHTML += `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="p-3 font-bold text-rose-600">Phải Trả (Nợ NCC)</td>
+            <td class="p-3 text-slate-500">${x.ngay}</td>
+            <td class="p-3 font-mono font-bold text-blue-600">#${x.id}</td>
+            <td class="p-3 font-bold text-slate-800">${x.nhacc}</td>
+            <td class="p-3">${x.items.map(i => i.ten).join(', ')}</td>
+            <td class="p-3 text-right font-black text-rose-600">${fmt(x.tong)}</td>
+            <td class="p-3 text-center space-x-1">
+              <button onclick="payCongNoNCC('${x.id}', 'Tiền mặt')" class="bg-emerald-50 text-emerald-700 border border-emerald-300 px-2 py-1 rounded text-[10px] font-bold hover:bg-emerald-100">Trả Tiền Mặt</button>
+              <button onclick="payCongNoNCC('${x.id}', 'Vietcombank')" class="bg-blue-50 text-blue-700 border border-blue-300 px-2 py-1 rounded text-[10px] font-bold hover:bg-blue-100">Trả Bank</button>
+            </td>
+          </tr>
+        `;
+      });
+
+      document.getElementById('cnPhaiThuVal').innerText = fmt(tongPhaiThu);
+      document.getElementById('cnPhaiTraVal').innerText = fmt(tongPhaiTra);
+
+      // Bảng tổng hợp công nợ
+      const tblTongHop = document.getElementById('tblCongNoTongHop');
+      tblTongHop.innerHTML = '';
+      for (let k in mapPhaiThu) {
+        tblTongHop.innerHTML += `
+          <tr>
+            <td class="p-3 font-bold text-amber-600">Khách Hàng / Bảo Hiểm</td>
+            <td class="p-3 font-bold text-slate-800">${k}</td>
+            <td class="p-3 text-right font-black text-amber-600">${fmt(mapPhaiThu[k])}</td>
+            <td class="p-3 text-center"><span class="bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full">Đang Nợ Gara</span></td>
+          </tr>
+        `;
+      }
+      for (let k in mapPhaiTra) {
+        tblTongHop.innerHTML += `
+          <tr>
+            <td class="p-3 font-bold text-rose-600">Nhà Cung Cấp Vật Tư</td>
+            <td class="p-3 font-bold text-slate-800">${k}</td>
+            <td class="p-3 text-right font-black text-rose-600">${fmt(mapPhaiTra[k])}</td>
+            <td class="p-3 text-center"><span class="bg-rose-100 text-rose-800 text-[10px] font-bold px-2 py-0.5 rounded-full">Gara Đang Nợ</span></td>
+          </tr>
+        `;
+      }
+
+      // 7. Tiền lương & Chấm công
+      let tongLuongThucLinh = 0;
+      const tblL = document.getElementById('tblTienLuong');
+      tblL.innerHTML = '';
+
+      db.nhanvien.forEach((nv, idx) => {
+        const luongGioThuan = nv.gioLam * nv.luongGio;
+        const luongTangCa = nv.tangCa * nv.luongGio * 1.5; // Tăng ca * 150%
+        const tongThuNhap = luongGioThuan + luongTangCa + nv.phuCap + nv.thuong;
+        const bhxh = (luongGioThuan + nv.phuCap) * 0.105; // BHXH 10.5%
+        const thucLinh = tongThuNhap - bhxh - nv.tamUng;
+        tongLuongThucLinh += thucLinh;
+
+        tblL.innerHTML += `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="p-2.5 font-mono font-bold text-slate-700">${nv.ma}</td>
+            <td class="p-2.5 font-bold text-slate-800">${nv.ten}</td>
+            <td class="p-2.5"><input type="number" min="0" onchange="updateLuongField(${idx}, 'gioLam', this.value)" value="${nv.gioLam}" class="border rounded p-1 w-20 text-right"></td>
+            <td class="p-2.5"><input type="number" min="0" onchange="updateLuongField(${idx}, 'tangCa', this.value)" value="${nv.tangCa}" class="border rounded p-1 w-20 text-right font-bold text-blue-600"></td>
+            <td class="p-2.5 text-right">${fmt(luongGioThuan)}</td>
+            <td class="p-2.5 text-right">${fmt(nv.phuCap)}</td>
+            <td class="p-2.5 text-right"><input type="number" min="0" onchange="updateLuongField(${idx}, 'thuong', this.value)" value="${nv.thuong}" class="border rounded p-1 w-24 text-right"></td>
+            <td class="p-2.5 text-right text-rose-600">-${fmt(bhxh)}</td>
+            <td class="p-2.5 text-right"><input type="number" min="0" onchange="updateLuongField(${idx}, 'tamUng', this.value)" value="${nv.tamUng}" class="border rounded p-1 w-24 text-right text-rose-600"></td>
+            <td class="p-2.5 text-right font-black text-blue-700">${fmt(thucLinh)}</td>
+            <td class="p-2.5 text-center">
+              <button onclick="deleteNhanVien(${idx})" class="text-slate-400 hover:text-rose-600"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          </tr>
+        `;
+      });
+
+      // 8. Báo cáo P&L
+      const tongDoanhThu = dtDichVu + dtHangHoa;
+      const loiNhuanGop = tongDoanhThu - tongGiaVon;
+      const loiNhuanRong = loiNhuanGop - chiPhiVH - tongLuongThucLinh;
+
+      document.getElementById('rpDoanhThu').innerText = fmt(tongDoanhThu);
+      document.getElementById('rpGiaVon').innerText = fmt(tongGiaVon);
+      document.getElementById('rpChiPhi').innerText = fmt(chiPhiVH + tongLuongThucLinh);
+      document.getElementById('rpLoiNhuan').innerText = fmt(loiNhuanRong);
+
+      document.getElementById('rpChiTietDichVu').innerText = fmt(dtDichVu);
+      document.getElementById('rpChiTietHangHoa').innerText = fmt(dtHangHoa);
+      document.getElementById('rpChiTietTongDT').innerText = fmt(tongDoanhThu);
+      document.getElementById('rpChiTietGiaVon').innerText = '-' + fmt(tongGiaVon);
+      document.getElementById('rpChiTietLoiNhuanGop').innerText = fmt(loiNhuanGop);
+      document.getElementById('rpChiTietChiPhiVH').innerText = '-' + fmt(chiPhiVH);
+      document.getElementById('rpChiTietLuong').innerText = '-' + fmt(tongLuongThucLinh);
+      document.getElementById('rpChiTietLoiNhuanRong').innerText = fmt(loiNhuanRong);
+    }
+
+    // ==========================================
+    // XUẤT TOÀN BỘ FILE EXCEL (.XLSX)
+    // ==========================================
+    function exportToExcel() {
+      const wb = XLSX.utils.book_new();
+
+      // Sheet 1: P&L
+      const dtDV = db.banhang.filter(x => x.loai === 'Dịch vụ').reduce((s, x) => s + x.tong, 0);
+      const dtHH = db.banhang.filter(x => x.loai === 'Hàng hóa').reduce((s, x) => s + x.tong, 0);
+      const tongDT = dtDV + dtHH;
+      const giaVon = db.muahang.reduce((s, x) => s + x.tong, 0);
+      const chiPhi = db.soquy.filter(x => x.loai === 'Chi').reduce((s, x) => s + x.tien, 0);
+
+      const wsPL = XLSX.utils.aoa_to_sheet([
+        ["XƯỞNG SỬA CHỮA Ô TÔ CƯỜNG ĐẠT - BÁO CÁO LỢI NHUẬN (P&L)"],
+        ["Địa chỉ: Thôn Thổ Hoàng, Xã Ân Thi, Tỉnh Hưng Yên"],
+        [""],
+        ["Chỉ Tiêu Hoạt Động", "Số Tiền (VND)"],
+        ["Doanh thu Dịch vụ Công thợ", dtDV],
+        ["Doanh thu Hàng hóa Phụ tùng", dtHH],
+        ["TỔNG DOANH THU", tongDT],
+        ["Giá vốn hàng bán (Vật tư & Phụ tùng)", giaVon],
+        ["LỢI NHUẬN GỘP", tongDT - giaVon],
+        ["Chi phí vận hành xưởng", chiPhi],
+        ["LỢI NHUẬN RÒNG SAU CÙNG", (tongDT - giaVon - chiPhi)]
+      ]);
+      XLSX.utils.book_append_sheet(wb, wsPL, "Bao_Cao_PL");
+
+      // Sheet 2: Sổ Quỹ
+      const wsSQ = XLSX.utils.aoa_to_sheet([
+        ["Thời Gian", "Nguồn / Ngân Hàng", "Thu/Chi", "Diễn Giải", "Số Tiền (VND)"],
+        ...db.soquy.map(x => [x.ngay, x.kenh, x.loai, x.lydo, x.tien])
+      ]);
+      XLSX.utils.book_append_sheet(wb, wsSQ, "So_Quy");
+
+      // Sheet 3: Bán Hàng
+      const wsBH = XLSX.utils.aoa_to_sheet([
+        ["Mã Đơn", "Ngày", "Đối Tượng", "Khách Hàng / Biển Số", "Phân Loại", "Nội Dung", "SL", "Thành Tiền (VND)", "Thanh Toán"],
+        ...db.banhang.map(x => [x.id, x.ngay, x.doituong, x.khach, x.loai, x.ten, x.sl, x.tong, x.tt])
+      ]);
+      XLSX.utils.book_append_sheet(wb, wsBH, "Ban_Hang_Dich_Vu");
+
+      // Sheet 4: Mua Hàng
+      const wsMH = XLSX.utils.aoa_to_sheet([
+        ["Mã Phiếu", "Ngày", "Nhà Cung Cấp", "Tổng Tiền (VND)", "Thanh Toán"],
+        ...db.muahang.map(x => [x.id, x.ngay, x.nhacc, x.tong, x.tt])
+      ]);
+      XLSX.utils.book_append_sheet(wb, wsMH, "Mua_Hang");
+
+      // Sheet 5: Tồn Kho
+      const wsKho = XLSX.utils.aoa_to_sheet([
+        ["Phân Kho", "Mã Hàng", "Tên Sản Phẩm", "ĐVT", "Tổng Nhập", "Tổng Xuất", "Tồn Kho", "Đơn Giá Vốn (VND)", "Thành Tiền Tồn (VND)"],
+        ...db.kho.map(x => [x.kho, x.ma, x.ten, x.dvt, x.nhap, x.xuat, x.ton, x.dongia, x.ton * x.dongia])
+      ]);
+      XLSX.utils.book_append_sheet(wb, wsKho, "Ton_Kho");
+
+      // Sheet 6: Tiền Lương
+      const wsLuong = XLSX.utils.aoa_to_sheet([
+        ["Mã NV", "Họ Tên", "Số ĐT", "Lương Giờ (VND)", "Giờ Làm", "Giờ Tăng Ca", "Phụ Cấp", "Thưởng", "Tạm Ứng"],
+        ...db.nhanvien.map(x => [x.ma, x.ten, x.sdt, x.luongGio, x.gioLam, x.tangCa, x.phuCap, x.thuong, x.tamUng])
+      ]);
+      XLSX.utils.book_append_sheet(wb, wsLuong, "Tien_Luong");
+
+      XLSX.writeFile(wb, "GaraCuongDat_DuLieuTongHop.xlsx");
+    }
+
+    // Khởi tạo
+    document.getElementById('currentDateStr').innerText = new Date().toLocaleDateString('vi-VN');
+    addMuaHangRow();
+    addBaoGiaRow();
+    renderAll();
+  </script>
+</body>
+</html>

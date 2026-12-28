@@ -1,0 +1,34 @@
+name: Kiểm tra
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: kiem-tra-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  kiem-tra:
+    strategy:
+      fail-fast: false
+      matrix:
+        may: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.may }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v5
+        if: failure()
+        with:
+          name: playwright-${{ matrix.may }}
+          path: |
+            playwright-report
+            test-results
