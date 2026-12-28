@@ -11,6 +11,7 @@ import { Bang, HaiCot, Luoi, Vung } from '../../chung/hienThi.tsx';
 import { HopForm } from '../../chung/hopForm.tsx';
 import { usePhien } from '../../chung/phien.tsx';
 import { Trang } from '../../khung/Trang.tsx';
+import { BangGiaCong, GoiMauDs } from './GiaCong.tsx';
 import { FormGara } from './ThongTinGara.tsx';
 
 const { Text } = Typography;
@@ -21,6 +22,8 @@ export const useCaiDat = () => useQuery({ queryKey: ['cai-dat'], queryFn: () => 
 const MUC = [
   { key: 'quy-tac', label: 'Quy tắc' },
   { key: 'gara', label: 'Thông tin gara' },
+  { key: 'gia-cong', label: 'Bảng giá công' },
+  { key: 'goi-mau', label: 'Gói mẫu' },
   { key: 'nguoi-dung', label: 'Người dùng và quyền' },
   { key: 'gmail', label: 'Gmail gửi mã' },
   { key: 'nhat-ky', label: 'Nhật ký thay đổi' },
@@ -32,10 +35,12 @@ export function CaiDat() {
   const { data } = useCaiDat();
   const { laChu } = usePhien();
   return (
-    <Trang ten="Cài đặt" phu={laChu ? undefined : 'Bạn xem được. Chỉ chủ gara sửa được cài đặt.'}>
+    <Trang ten="Cài đặt" phu={laChu || ['gia-cong', 'goi-mau'].includes(muc) ? undefined : 'Bạn xem được. Chỉ chủ gara sửa được cài đặt.'}>
       <Tabs activeKey={muc} onChange={(k) => void di(`/cai-dat/${k}`)} items={MUC} style={{ marginBottom: -16 }} />
       {data && muc === 'quy-tac' && <FormQuyTac key={JSON.stringify(data.quyTac)} d={data} />}
       {data && muc === 'gara' && <Vung ten="Thông tin gara, in trên mọi phiếu"><FormGara cu={data.gara} khoa={!laChu} /></Vung>}
+      {muc === 'gia-cong' && <BangGiaCong />}
+      {muc === 'goi-mau' && <GoiMauDs />}
       {muc === 'nguoi-dung' && <NguoiDung />}
       {data && muc === 'gmail' && <FormGmail d={data} />}
       {muc === 'nhat-ky' && <NhatKy />}
@@ -138,7 +143,7 @@ function NguoiDung() {
       <Vung ten="Quyền theo vai trò">
         <Bang rowKey={(d) => d[0]} dataSource={QUYEN} columns={[{ title: 'Việc', render: (_, d) => d[0] }, { title: 'Chủ gara', render: (_, d) => theQuyen(d[1]) }, { title: 'Kế toán', render: (_, d) => theQuyen(d[2]) }]} />
       </Vung>
-      <Vung ten="Tài khoản" phai={laChu && <Button type="primary" icon={<PlusOutlined />} onClick={() => datSua('moi')}>Tạo tài khoản</Button>}>
+      <Vung ten="Tài khoản" phai={laChu && <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={() => datSua('moi')}>Tạo tài khoản</Button>}>
         <Bang dataSource={data ?? []} columns={[
           { title: 'Người dùng', dataIndex: 'ten' },
           { title: 'Vai trò', render: (_, d) => TEN_VAI_TRO[d.vaiTro] },

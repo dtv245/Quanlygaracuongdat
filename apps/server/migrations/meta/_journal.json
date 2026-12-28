@@ -22,6 +22,20 @@
       "when": 1798463680889,
       "tag": "0002_khoa_nhat_ky",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1798464971158,
+      "tag": "0003_so_goc",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798464971610,
+      "tag": "0004_khoa_so_goc",
+      "breakpoints": true
     }
   ]
 }

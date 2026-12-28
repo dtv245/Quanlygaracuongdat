@@ -18,7 +18,7 @@ export function Cau({ k = 'loi', children, id }: { k?: keyof typeof KIEU; childr
   return (
     <Flex gap={6} style={{ marginTop: 4 }} id={id}>
       <I style={{ color: mau, fontSize: 13, marginTop: 4, alignSelf: 'flex-start' }} />
-      <span style={{ color: mau, fontSize: 13, lineHeight: '20px' }}>{children}</span>
+      <span style={{ color: mau, fontSize: 13, lineHeight: '20px' }}>{typeof children === 'string' ? children.replace(/(\d) đ/g, '$1\u00a0đ') : children}</span>
     </Flex>
   );
 }

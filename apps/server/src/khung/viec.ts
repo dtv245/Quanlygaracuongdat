@@ -25,6 +25,15 @@ export type Xem<S extends z.ZodType = z.ZodType> = {
   lam: (nc: NguCanh, hoi: z.output<S>) => unknown;
 };
 
+/** Một đường tải file: Excel, mẫu nhập. */
+export type TaiVe<S extends z.ZodType = z.ZodType> = {
+  duong: string;
+  quyen: Quyen;
+  hoi: S;
+  lam: (nc: NguCanh, hoi: z.output<S>) => Promise<{ ten: string; kieu: string; nd: Buffer }>;
+};
+
+const moiTaiVe = new Map<string, TaiVe>();
 const moiViec = new Map<string, Viec>();
 const moiXem = new Map<string, Xem>();
 
@@ -35,6 +44,10 @@ export function viec<S extends z.ZodType>(v: Viec<S>): void {
 export function xem<S extends z.ZodType>(x: Xem<S>): void {
   if (moiXem.has(x.duong)) throw new Error(`Trùng đường xem ${x.duong}`);
   moiXem.set(x.duong, x as unknown as Xem);
+}
+export function taiVe<S extends z.ZodType>(t: TaiVe<S>): void {
+  if (moiTaiVe.has(t.duong)) throw new Error(`Trùng đường tải ${t.duong}`);
+  moiTaiVe.set(t.duong, t as unknown as TaiVe);
 }
 export const dsViec = () => [...moiViec.values()];
 export const dsXem = () => [...moiXem.values()];
@@ -139,6 +152,16 @@ export function dangKyDuong(app: FastifyInstance, ht: HeThong): void {
       const hoi = x.hoi.safeParse(req.query);
       if (!hoi.success) throw new LoiO(loiTheoO(hoi.error));
       return x.lam(new NguCanh({ ht, nguoi, phienBam: bam }), hoi.data) ?? null;
+    });
+  }
+  for (const t of moiTaiVe.values()) {
+    app.get(`/api${t.duong}`, async (req, tra) => {
+      const { nguoi, bam } = nguoiTuYeuCau(ht, req);
+      kiemQuyen(nguoi, t.quyen);
+      const hoi = t.hoi.safeParse(req.query);
+      if (!hoi.success) throw new LoiO(loiTheoO(hoi.error));
+      const { ten, kieu, nd } = await t.lam(new NguCanh({ ht, nguoi, phienBam: bam }), hoi.data);
+      return tra.type(kieu).header('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(ten)}`).send(nd);
     });
   }
 }

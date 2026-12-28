@@ -5,3 +5,7 @@ export * from './quyTac/taiKhoan.ts';
 export * from './quyTac/caiDat.ts';
 export * from './chungTu.ts';
 export * from './chu.ts';
+export * from './soCai.ts';
+export * from './luong.ts';
+export * from './danhMuc.ts';
+export * from './quyTac/danhMuc.ts';

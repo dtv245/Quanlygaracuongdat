@@ -1,0 +1,2833 @@
+{
+  "id": "432969dd-8a20-4c1a-97aa-5c13ca5119b2",
+  "prevId": "126725ff-7824-4959-8b4c-e719602b25e9",
+  "version": "6",
+  "dialect": "sqlite",
+  "tables": {
+    "ban_nhap": {
+      "name": "ban_nhap",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "loai": {
+          "name": "loai",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ten": {
+          "name": "ten",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ngay": {
+          "name": "ngay",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "du_lieu": {
+          "name": "du_lieu",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nguoi_id": {
+          "name": "nguoi_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nguoi": {
+          "name": "nguoi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "luc": {
+          "name": "luc",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "ban_nhap_loai": {
+          "name": "ban_nhap_loai",
+          "columns": [
+            "loai"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "cai_dat": {
+      "name": "cai_dat",
+      "columns": {
+        "khoa": {
+          "name": "khoa",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "gia_tri": {
+          "name": "gia_tri",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "luc": {
+          "name": "luc",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "chu_xe": {
+      "name": "chu_xe",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "xe_id": {
+          "name": "xe_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "khach_id": {
+          "name": "khach_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "tu_ngay": {
+          "name": "tu_ngay",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "den_ngay": {
+          "name": "den_ngay",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "chu_xe_xe_id_xe_id_fk": {
+          "name": "chu_xe_xe_id_xe_id_fk",
+          "tableFrom": "chu_xe",
+          "columnsFrom": [
+            "xe_id"
+          ],
+          "tableTo": "xe",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "chu_xe_khach_id_khach_id_fk": {
+          "name": "chu_xe_khach_id_khach_id_fk",
+          "tableFrom": "chu_xe",
+          "columnsFrom": [
+            "khach_id"
+          ],
+          "tableTo": "khach",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "chuyen_quy": {
+      "name": "chuyen_quy",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "so": {
+          "name": "so",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ngay": {
+          "name": "ngay",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "luc": {
+          "name": "luc",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nguoi_id": {
+          "name": "nguoi_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "tu_quy_id": {
+          "name": "tu_quy_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "den_quy_id": {
+          "name": "den_quy_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "so_tien": {
+          "name": "so_tien",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "phi": {
+          "name": "phi",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "ly_do": {
+          "name": "ly_do",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "trang_thai": {
+          "name": "trang_thai",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'da_ghi'"
+        }
+      },
+      "indexes": {
+        "chuyen_quy_so_unique": {
+          "name": "chuyen_quy_so_unique",
+          "columns": [
+            "so"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "chuyen_quy_tu_quy_id_quy_id_fk": {
+          "name": "chuyen_quy_tu_quy_id_quy_id_fk",
+          "tableFrom": "chuyen_quy",
+          "columnsFrom": [
+            "tu_quy_id"
+          ],
+          "tableTo": "quy",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "chuyen_quy_den_quy_id_quy_id_fk": {
+          "name": "chuyen_quy_den_quy_id_quy_id_fk",
+          "tableFrom": "chuyen_quy",
+          "columnsFrom": [
+            "den_quy_id"
+          ],
+          "tableTo": "quy",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "cong_no": {
+      "name": "cong_no",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "ngay": {
+          "name": "ngay",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "luc": {
+          "name": "luc",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nguoi_id": {
+          "name": "nguoi_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ct_loai": {
+          "name": "ct_loai",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ct_id": {
+          "name": "ct_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ct_so": {
+          "name": "ct_so",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dien_giai": {
+          "name": "dien_giai",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "xe_id": {
+          "name": "xe_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "bao_gia_id": {
+          "name": "bao_gia_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "dao_cua": {
+          "name": "dao_cua",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "khoan_id": {
+          "name": "khoan_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "so_tien": {
+          "name": "so_tien",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "loai": {
+          "name": "loai",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "cong_no_dao_cua_unique": {
+          "name": "cong_no_dao_cua_unique",
+          "columns": [
+            "dao_cua"
+          ],
+          "isUnique": true
+        },
+        "cong_no_khoan": {
+          "name": "cong_no_khoan",
+          "columns": [
+            "khoan_id"
+          ],
+          "isUnique": false
+        },
+        "cong_no_ct": {
+          "name": "cong_no_ct",
+          "columns": [
+            "ct_loai",
+            "ct_id"
+          ],
+          "isUnique": false
+        },
+        "cong_no_ngay": {
+          "name": "cong_no_ngay",
+          "columns": [
+            "ngay"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "cong_no_khoan_id_khoan_no_id_fk": {
+          "name": "cong_no_khoan_id_khoan_no_id_fk",
+          "tableFrom": "cong_no",
+          "columnsFrom": [
+            "khoan_id"
+          ],
+          "tableTo": "khoan_no",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "cong_tho": {
+      "name": "cong_tho",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "ten": {
+          "name": "ten",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nhom": {
+          "name": "nhom",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "don_gia": {
+          "name": "don_gia",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "bao_hanh_thang": {
+          "name": "bao_hanh_thang",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "hoat_dong": {
+          "name": "hoat_dong",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "don_vi_quy_doi": {
+      "name": "don_vi_quy_doi",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "mat_hang_id": {
+          "name": "mat_hang_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dvt_mua": {
+          "name": "dvt_mua",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "he_so": {
+          "name": "he_so",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "gia_mua": {
+          "name": "gia_mua",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "quy_doi_mot_dvt": {
+          "name": "quy_doi_mot_dvt",
+          "columns": [
+            "mat_hang_id",
+            "dvt_mua"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "don_vi_quy_doi_mat_hang_id_mat_hang_id_fk": {
+          "name": "don_vi_quy_doi_mat_hang_id_mat_hang_id_fk",
+          "tableFrom": "don_vi_quy_doi",
+          "columnsFrom": [
+            "mat_hang_id"
+          ],
+          "tableTo": "mat_hang",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "dong_xe": {
+      "name": "dong_xe",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "ten": {
+          "name": "ten",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "dong_xe_ten_unique": {
+          "name": "dong_xe_ten_unique",
+          "columns": [
+            "ten"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "giu_hang": {
+      "name": "giu_hang",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "bao_gia_id": {
+          "name": "bao_gia_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "mat_hang_id": {
+          "name": "mat_hang_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "so_luong": {
+          "name": "so_luong",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "giu_hang_mot_mon": {
+          "name": "giu_hang_mot_mon",
+          "columns": [
+            "bao_gia_id",
+            "mat_hang_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "giu_hang_mat_hang_id_mat_hang_id_fk": {
+          "name": "giu_hang_mat_hang_id_mat_hang_id_fk",
+          "tableFrom": "giu_hang",
+          "columnsFrom": [
+            "mat_hang_id"
+          ],
+          "tableTo": "mat_hang",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "goi_mau": {
+      "name": "goi_mau",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "ten": {
+          "name": "ten",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dong_xe": {
+          "name": "dong_xe",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "nhac_km": {
+          "name": "nhac_km",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "hoat_dong": {
+          "name": "hoat_dong",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "goi_mau_dong": {
+      "name": "goi_mau_dong",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "goi_id": {
+          "name": "goi_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "loai": {
+          "name": "loai",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "cong_tho_id": {
+          "name": "cong_tho_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "mat_hang_id": {
+          "name": "mat_hang_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "ten": {
+          "name": "ten",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "so_luong": {
+          "name": "so_luong",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "don_gia": {
+          "name": "don_gia",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "goi_mau_dong_goi_id_goi_mau_id_fk": {
+          "name": "goi_mau_dong_goi_id_goi_mau_id_fk",
+          "tableFrom": "goi_mau_dong",
+          "columnsFrom": [
+            "goi_id"
+          ],
+          "tableTo": "goi_mau",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "goi_mau_dong_cong_tho_id_cong_tho_id_fk": {
+          "name": "goi_mau_dong_cong_tho_id_cong_tho_id_fk",
+          "tableFrom": "goi_mau_dong",
+          "columnsFrom": [
+            "cong_tho_id"
+          ],
+          "tableTo": "cong_tho",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "goi_mau_dong_mat_hang_id_mat_hang_id_fk": {
+          "name": "goi_mau_dong_mat_hang_id_mat_hang_id_fk",
+          "tableFrom": "goi_mau_dong",
+          "columnsFrom": [
+            "mat_hang_id"
+          ],
+          "tableTo": "mat_hang",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "khach": {
+      "name": "khach",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "ten": {
+          "name": "ten",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dien_thoai": {
+          "name": "dien_thoai",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "loai": {
+          "name": "loai",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "cong_ty_bh_id": {
+          "name": "cong_ty_bh_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "dia_chi": {
+          "name": "dia_chi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "ma_so_thue": {
+          "name": "ma_so_thue",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "ghi_chu": {
+          "name": "ghi_chu",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "gop_vao_id": {
+          "name": "gop_vao_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "hoat_dong": {
+          "name": "hoat_dong",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        },
+        "tao_luc": {
+          "name": "tao_luc",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "khach_dien_thoai": {
+          "name": "khach_dien_thoai",
+          "columns": [
+            "dien_thoai"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "khoan_no": {
+      "name": "khoan_no",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "so": {
+          "name": "so",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "khach_id": {
+          "name": "khach_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "ncc_id": {
+          "name": "ncc_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "nhan_vien_id": {
+          "name": "nhan_vien_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "goc_loai": {
+          "name": "goc_loai",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "goc_id": {
+          "name": "goc_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "goc_so": {
+          "name": "goc_so",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ngay": {
+          "name": "ngay",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "han_tra": {
+          "name": "han_tra",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "xe_id": {
+          "name": "xe_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "dien_giai": {
+          "name": "dien_giai",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "luc": {
+          "name": "luc",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "khoan_no_khach": {
+          "name": "khoan_no_khach",
+          "columns": [
+            "khach_id"
+          ],
+          "isUnique": false
+        },
+        "khoan_no_ncc": {
+          "name": "khoan_no_ncc",
+          "columns": [
+            "ncc_id"
+          ],
+          "isUnique": false
+        },
+        "khoan_no_goc": {
+          "name": "khoan_no_goc",
+          "columns": [
+            "goc_loai",
+            "goc_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "khoan_no_khach_id_khach_id_fk": {
+          "name": "khoan_no_khach_id_khach_id_fk",
+          "tableFrom": "khoan_no",
+          "columnsFrom": [
+            "khach_id"
+          ],
+          "tableTo": "khach",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "khoan_no_ncc_id_nha_cung_cap_id_fk": {
+          "name": "khoan_no_ncc_id_nha_cung_cap_id_fk",
+          "tableFrom": "khoan_no",
+          "columnsFrom": [
+            "ncc_id"
+          ],
+          "tableTo": "nha_cung_cap",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "khoan_no_xe_id_xe_id_fk": {
+          "name": "khoan_no_xe_id_xe_id_fk",
+          "tableFrom": "khoan_no",
+          "columnsFrom": [
+            "xe_id"
+          ],
+          "tableTo": "xe",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "ma_xac_nhan": {
+      "name": "ma_xac_nhan",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "nguoi_id": {
+          "name": "nguoi_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "muc_dich": {
+          "name": "muc_dich",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "bam": {
+          "name": "bam",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "tao_luc": {
+          "name": "tao_luc",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "het_han": {
+          "name": "het_han",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dung_luc": {
+          "name": "dung_luc",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sai_lan": {
+          "name": "sai_lan",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "ma_xac_nhan_nguoi_id_nguoi_dung_id_fk": {
+          "name": "ma_xac_nhan_nguoi_id_nguoi_dung_id_fk",
+          "tableFrom": "ma_xac_nhan",
+          "columnsFrom": [
+            "nguoi_id"
+          ],
+          "tableTo": "nguoi_dung",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "mat_hang": {
+      "name": "mat_hang",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "ma": {
+          "name": "ma",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ten": {
+          "name": "ten",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kho": {
+          "name": "kho",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dvt": {
+          "name": "dvt",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "gia_von": {
+          "name": "gia_von",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "gia_von_dau": {
+          "name": "gia_von_dau",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "gia_ban": {
+          "name": "gia_ban",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ton_toi_thieu": {
+          "name": "ton_toi_thieu",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "vi_tri": {
+          "name": "vi_tri",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "hoat_dong": {
+          "name": "hoat_dong",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        },
+        "tao_luc": {
+          "name": "tao_luc",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "mat_hang_ma_unique": {
+          "name": "mat_hang_ma_unique",
+          "columns": [
+            "ma"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "nguoi_dung": {
+      "name": "nguoi_dung",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "ten": {
+          "name": "ten",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "vai_tro": {
+          "name": "vai_tro",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ten_dang_nhap": {
+          "name": "ten_dang_nhap",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "gmail": {
+          "name": "gmail",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "mat_khau": {
+          "name": "mat_khau",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "hoat_dong": {
+          "name": "hoat_dong",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        },
+        "tao_luc": {
+          "name": "tao_luc",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "nguoi_dung_ten_dang_nhap_unique": {
+          "name": "nguoi_dung_ten_dang_nhap_unique",
+          "columns": [
+            "ten_dang_nhap"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "nha_cung_cap": {
+      "name": "nha_cung_cap",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "ten": {
+          "name": "ten",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ma_so_thue": {
+          "name": "ma_so_thue",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "dien_thoai": {
+          "name": "dien_thoai",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "nhom_hang": {
+          "name": "nhom_hang",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "so_ngay_no": {
+          "name": "so_ngay_no",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "han_muc_no": {
+          "name": "han_muc_no",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "ngan_hang": {
+          "name": "ngan_hang",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "so_tai_khoan": {
+          "name": "so_tai_khoan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "hoat_dong": {
+          "name": "hoat_dong",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        },
+        "tao_luc": {
+          "name": "tao_luc",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "nhap_sai": {
+      "name": "nhap_sai",
+      "columns": {
+        "khoa": {
+          "name": "khoa",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "so_lan": {
+          "name": "so_lan",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "khoa_den": {
+          "name": "khoa_den",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "nhat_ky": {
+      "name": "nhat_ky",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "luc": {
+          "name": "luc",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ngay": {
+          "name": "ngay",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nguoi_id": {
+          "name": "nguoi_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "nguoi": {
+          "name": "nguoi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "viec": {
+          "name": "viec",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "loai": {
+          "name": "loai",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "doi_tuong_id": {
+          "name": "doi_tuong_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "truoc_sau": {
+          "name": "truoc_sau",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "ly_do": {
+          "name": "ly_do",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "nhat_ky_ngay": {
+          "name": "nhat_ky_ngay",
+          "columns": [
+            "ngay"
+          ],
+          "isUnique": false
+        },
+        "nhat_ky_doi_tuong": {
+          "name": "nhat_ky_doi_tuong",
+          "columns": [
+            "loai",
+            "doi_tuong_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "nhom_thu_chi": {
+      "name": "nhom_thu_chi",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "ma": {
+          "name": "ma",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "ten": {
+          "name": "ten",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "chieu": {
+          "name": "chieu",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "muc_bao_cao": {
+          "name": "muc_bao_cao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "vi_du": {
+          "name": "vi_du",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "hoat_dong": {
+          "name": "hoat_dong",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        }
+      },
+      "indexes": {
+        "nhom_thu_chi_ma_unique": {
+          "name": "nhom_thu_chi_ma_unique",
+          "columns": [
+            "ma"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "phien": {
+      "name": "phien",
+      "columns": {
+        "bam": {
+          "name": "bam",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nguoi_id": {
+          "name": "nguoi_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "may": {
+          "name": "may",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "tao_luc": {
+          "name": "tao_luc",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dung_luc": {
+          "name": "dung_luc",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "phien_nguoi_id_nguoi_dung_id_fk": {
+          "name": "phien_nguoi_id_nguoi_dung_id_fk",
+          "tableFrom": "phien",
+          "columnsFrom": [
+            "nguoi_id"
+          ],
+          "tableTo": "nguoi_dung",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "phieu_thu_chi": {
+      "name": "phieu_thu_chi",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "so": {
+          "name": "so",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "chieu": {
+          "name": "chieu",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ngay": {
+          "name": "ngay",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "luc": {
+          "name": "luc",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nguoi_id": {
+          "name": "nguoi_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "quy_id": {
+          "name": "quy_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "so_tien": {
+          "name": "so_tien",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nhom_id": {
+          "name": "nhom_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "doi_tuong": {
+          "name": "doi_tuong",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "dien_giai": {
+          "name": "dien_giai",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ma_giao_dich": {
+          "name": "ma_giao_dich",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "nguon_loai": {
+          "name": "nguon_loai",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nguon_id": {
+          "name": "nguon_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nguon_so": {
+          "name": "nguon_so",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "trang_thai": {
+          "name": "trang_thai",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'da_ghi'"
+        },
+        "huy_luc": {
+          "name": "huy_luc",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "huy_nguoi": {
+          "name": "huy_nguoi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "huy_ly_do": {
+          "name": "huy_ly_do",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "phieu_thu_chi_so_unique": {
+          "name": "phieu_thu_chi_so_unique",
+          "columns": [
+            "so"
+          ],
+          "isUnique": true
+        },
+        "phieu_ngay": {
+          "name": "phieu_ngay",
+          "columns": [
+            "ngay"
+          ],
+          "isUnique": false
+        },
+        "phieu_nguon": {
+          "name": "phieu_nguon",
+          "columns": [
+            "nguon_loai",
+            "nguon_id"
+          ],
+          "isUnique": false
+        },
+        "phieu_giao_dich": {
+          "name": "phieu_giao_dich",
+          "columns": [
+            "ma_giao_dich"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "phieu_thu_chi_quy_id_quy_id_fk": {
+          "name": "phieu_thu_chi_quy_id_quy_id_fk",
+          "tableFrom": "phieu_thu_chi",
+          "columnsFrom": [
+            "quy_id"
+          ],
+          "tableTo": "quy",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "phieu_thu_chi_nhom_id_nhom_thu_chi_id_fk": {
+          "name": "phieu_thu_chi_nhom_id_nhom_thu_chi_id_fk",
+          "tableFrom": "phieu_thu_chi",
+          "columnsFrom": [
+            "nhom_id"
+          ],
+          "tableTo": "nhom_thu_chi",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "quy": {
+      "name": "quy",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "ten": {
+          "name": "ten",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "loai": {
+          "name": "loai",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ngan_hang": {
+          "name": "ngan_hang",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "so_tai_khoan": {
+          "name": "so_tai_khoan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "chu_tai_khoan": {
+          "name": "chu_tai_khoan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "hoat_dong": {
+          "name": "hoat_dong",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        }
+      },
+      "indexes": {
+        "quy_ten_unique": {
+          "name": "quy_ten_unique",
+          "columns": [
+            "ten"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "so_chung_tu": {
+      "name": "so_chung_tu",
+      "columns": {
+        "loai": {
+          "name": "loai",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "tiep_theo": {
+          "name": "tiep_theo",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "so_ngay": {
+      "name": "so_ngay",
+      "columns": {
+        "ngay": {
+          "name": "ngay",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "trang_thai": {
+          "name": "trang_thai",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "luc": {
+          "name": "luc",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "so_quy": {
+      "name": "so_quy",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "ngay": {
+          "name": "ngay",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "luc": {
+          "name": "luc",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nguoi_id": {
+          "name": "nguoi_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ct_loai": {
+          "name": "ct_loai",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ct_id": {
+          "name": "ct_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ct_so": {
+          "name": "ct_so",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dien_giai": {
+          "name": "dien_giai",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "xe_id": {
+          "name": "xe_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "bao_gia_id": {
+          "name": "bao_gia_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "dao_cua": {
+          "name": "dao_cua",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "quy_id": {
+          "name": "quy_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "so_tien": {
+          "name": "so_tien",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "phieu_id": {
+          "name": "phieu_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "nhom_id": {
+          "name": "nhom_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "muc_bao_cao": {
+          "name": "muc_bao_cao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "so_quy_dao_cua_unique": {
+          "name": "so_quy_dao_cua_unique",
+          "columns": [
+            "dao_cua"
+          ],
+          "isUnique": true
+        },
+        "so_quy_quy": {
+          "name": "so_quy_quy",
+          "columns": [
+            "quy_id",
+            "ngay"
+          ],
+          "isUnique": false
+        },
+        "so_quy_ct": {
+          "name": "so_quy_ct",
+          "columns": [
+            "ct_loai",
+            "ct_id"
+          ],
+          "isUnique": false
+        },
+        "so_quy_ngay": {
+          "name": "so_quy_ngay",
+          "columns": [
+            "ngay"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "so_quy_quy_id_quy_id_fk": {
+          "name": "so_quy_quy_id_quy_id_fk",
+          "tableFrom": "so_quy",
+          "columnsFrom": [
+            "quy_id"
+          ],
+          "tableTo": "quy",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "so_quy_phieu_id_phieu_thu_chi_id_fk": {
+          "name": "so_quy_phieu_id_phieu_thu_chi_id_fk",
+          "tableFrom": "so_quy",
+          "columnsFrom": [
+            "phieu_id"
+          ],
+          "tableTo": "phieu_thu_chi",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "so_quy_nhom_id_nhom_thu_chi_id_fk": {
+          "name": "so_quy_nhom_id_nhom_thu_chi_id_fk",
+          "tableFrom": "so_quy",
+          "columnsFrom": [
+            "nhom_id"
+          ],
+          "tableTo": "nhom_thu_chi",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "ten_hang_ncc": {
+      "name": "ten_hang_ncc",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "ncc_id": {
+          "name": "ncc_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ten": {
+          "name": "ten",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ten_tim": {
+          "name": "ten_tim",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "mat_hang_id": {
+          "name": "mat_hang_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "ten_hang_mot_ncc": {
+          "name": "ten_hang_mot_ncc",
+          "columns": [
+            "ncc_id",
+            "ten_tim"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "ten_hang_ncc_ncc_id_nha_cung_cap_id_fk": {
+          "name": "ten_hang_ncc_ncc_id_nha_cung_cap_id_fk",
+          "tableFrom": "ten_hang_ncc",
+          "columnsFrom": [
+            "ncc_id"
+          ],
+          "tableTo": "nha_cung_cap",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "ten_hang_ncc_mat_hang_id_mat_hang_id_fk": {
+          "name": "ten_hang_ncc_mat_hang_id_mat_hang_id_fk",
+          "tableFrom": "ten_hang_ncc",
+          "columnsFrom": [
+            "mat_hang_id"
+          ],
+          "tableTo": "mat_hang",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "tep_dinh_kem": {
+      "name": "tep_dinh_kem",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "ten": {
+          "name": "ten",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kieu": {
+          "name": "kieu",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kich_thuoc": {
+          "name": "kich_thuoc",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "bam": {
+          "name": "bam",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "loai": {
+          "name": "loai",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "doi_tuong_id": {
+          "name": "doi_tuong_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "nhom": {
+          "name": "nhom",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "nguoi_id": {
+          "name": "nguoi_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "luc": {
+          "name": "luc",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "tep_doi_tuong": {
+          "name": "tep_doi_tuong",
+          "columns": [
+            "loai",
+            "doi_tuong_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "the_kho": {
+      "name": "the_kho",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "ngay": {
+          "name": "ngay",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "luc": {
+          "name": "luc",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nguoi_id": {
+          "name": "nguoi_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ct_loai": {
+          "name": "ct_loai",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ct_id": {
+          "name": "ct_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ct_so": {
+          "name": "ct_so",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dien_giai": {
+          "name": "dien_giai",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "xe_id": {
+          "name": "xe_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "bao_gia_id": {
+          "name": "bao_gia_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "dao_cua": {
+          "name": "dao_cua",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "mat_hang_id": {
+          "name": "mat_hang_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kho": {
+          "name": "kho",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "so_luong": {
+          "name": "so_luong",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "gia_von": {
+          "name": "gia_von",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "gia_tri": {
+          "name": "gia_tri",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "loai": {
+          "name": "loai",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "the_kho_dao_cua_unique": {
+          "name": "the_kho_dao_cua_unique",
+          "columns": [
+            "dao_cua"
+          ],
+          "isUnique": true
+        },
+        "the_kho_hang": {
+          "name": "the_kho_hang",
+          "columns": [
+            "mat_hang_id",
+            "kho",
+            "ngay"
+          ],
+          "isUnique": false
+        },
+        "the_kho_ct": {
+          "name": "the_kho_ct",
+          "columns": [
+            "ct_loai",
+            "ct_id"
+          ],
+          "isUnique": false
+        },
+        "the_kho_ngay": {
+          "name": "the_kho_ngay",
+          "columns": [
+            "ngay"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "the_kho_mat_hang_id_mat_hang_id_fk": {
+          "name": "the_kho_mat_hang_id_mat_hang_id_fk",
+          "tableFrom": "the_kho",
+          "columnsFrom": [
+            "mat_hang_id"
+          ],
+          "tableTo": "mat_hang",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "xe": {
+      "name": "xe",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "bien_so": {
+          "name": "bien_so",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dong_xe": {
+          "name": "dong_xe",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nam_sx": {
+          "name": "nam_sx",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "so_khung": {
+          "name": "so_khung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "khach_id": {
+          "name": "khach_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "so_km": {
+          "name": "so_km",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "bao_duong_km": {
+          "name": "bao_duong_km",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "tao_luc": {
+          "name": "tao_luc",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "xe_bien_so_unique": {
+          "name": "xe_bien_so_unique",
+          "columns": [
+            "bien_so"
+          ],
+          "isUnique": true
+        },
+        "xe_khach": {
+          "name": "xe_khach",
+          "columns": [
+            "khach_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "xe_khach_id_khach_id_fk": {
+          "name": "xe_khach_id_khach_id_fk",
+          "tableFrom": "xe",
+          "columnsFrom": [
+            "khach_id"
+          ],
+          "tableTo": "khach",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "yeu_cau_da_lam": {
+      "name": "yeu_cau_da_lam",
+      "columns": {
+        "khoa": {
+          "name": "khoa",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nguoi_id": {
+          "name": "nguoi_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "duong": {
+          "name": "duong",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ket_qua": {
+          "name": "ket_qua",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "luc": {
+          "name": "luc",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "yeu_cau_duyet": {
+      "name": "yeu_cau_duyet",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "luc": {
+          "name": "luc",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nguoi_id": {
+          "name": "nguoi_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "duong": {
+          "name": "duong",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "du_lieu": {
+          "name": "du_lieu",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "xac_nhan": {
+          "name": "xac_nhan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "mo_ta": {
+          "name": "mo_ta",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "trang_thai": {
+          "name": "trang_thai",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'cho'"
+        },
+        "nguoi_duyet_id": {
+          "name": "nguoi_duyet_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "duyet_luc": {
+          "name": "duyet_luc",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "ly_do": {
+          "name": "ly_do",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "yeu_cau_duyet_nguoi_id_nguoi_dung_id_fk": {
+          "name": "yeu_cau_duyet_nguoi_id_nguoi_dung_id_fk",
+          "tableFrom": "yeu_cau_duyet",
+          "columnsFrom": [
+            "nguoi_id"
+          ],
+          "tableTo": "nguoi_dung",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "yeu_cau_duyet_nguoi_duyet_id_nguoi_dung_id_fk": {
+          "name": "yeu_cau_duyet_nguoi_duyet_id_nguoi_dung_id_fk",
+          "tableFrom": "yeu_cau_duyet",
+          "columnsFrom": [
+            "nguoi_duyet_id"
+          ],
+          "tableTo": "nguoi_dung",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    }
+  },
+  "views": {},
+  "enums": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  },
+  "internal": {
+    "indexes": {}
+  }
+}
