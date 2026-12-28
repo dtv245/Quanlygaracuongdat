@@ -3,15 +3,17 @@ import {
 } from '@garapro/core';
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { chuyenKho, giaBan, matHang, nguoiDung, nhanVien, theKho, traNcc, traXuong, xe, xuatKho, xuatKhoDong } from '../db/bang.ts';
+import { chuyenKho, donBan, giaBan, matHang, nguoiDung, nhanVien, theKho, traNcc, traXuong, xe, xuatKho, xuatKhoDong } from '../db/bang.ts';
 import type { Db } from '../db/mo.ts';
 import { khongCo } from '../khung/loi.ts';
 import type { NguCanh } from '../khung/nguCanh.ts';
 import { viec, xem } from '../khung/viec.ts';
+import { banDaDuyet, baoGiaDangLam, layBaoGia } from './baoGia.ts';
 import { ghiSo, huySo, tonKho } from './ghiSo.ts';
 import { dangGiu, lieuKho } from './giuHang.ts';
 import { kiemNgay } from './ngaySo.ts';
 import { capSo } from './soChungTu.ts';
+import { baoHanhDangLam, phieuDangMo } from './tiepNhan.ts';
 
 const tien = dinhDangTien;
 const sl = dinhDangSoLuong;
@@ -32,12 +34,16 @@ export const giaBanHienTai = (db: Db, homNay: string): Map<number, number> =>
 
 // ---------- Xuất cho xưởng
 /** "xe:12" là xe đang làm, "chung" là vật tư cả xưởng dùng. */
-function docDungCho(nc: NguCanh, v: string): { xeId: number | null; baoGiaId: number | null; ten: string } {
-  if (v === 'chung') return { xeId: null, baoGiaId: null, ten: 'dùng chung' };
+function docDungCho(nc: NguCanh, v: string): { xeId: number | null; baoGiaId: number | null; ten: string; baoHanh: boolean } {
+  if (v === 'chung') return { xeId: null, baoGiaId: null, ten: 'dùng chung', baoHanh: false };
   const [loai, id] = v.split(':');
   const x = loai === 'xe' ? nc.db.select().from(xe).where(eq(xe.id, Number(id))).get() : undefined;
   if (!x) nc.loi('dungCho', 'Chọn xe, hoặc chọn Dùng chung');
-  return { xeId: x?.id ?? null, baoGiaId: null, ten: `xe ${x?.bienSo ?? ''}` };
+  else if (!phieuDangMo(nc.db, x.id) && !baoGiaDangLam(nc.db, x.id)) nc.loi('dungCho', `Xe ${x.bienSo} không ở xưởng. Nhận xe trước, hoặc chọn Dùng chung.`);
+  // Xe quay lại bảo hành mà khách không trả tiền: vật tư tính vào chi phí bảo hành của lần sửa trước.
+  const bh = x && baoHanhDangLam(nc.db, x.id);
+  const goc = bh && nc.db.select().from(donBan).where(eq(donBan.id, bh.donBanId)).get();
+  return { xeId: x?.id ?? null, baoGiaId: bh ? (goc?.baoGiaId ?? null) : x ? (baoGiaDangLam(nc.db, x.id)?.id ?? null) : null, ten: `xe ${x?.bienSo ?? ''}`, baoHanh: Boolean(bh) };
 }
 
 viec({
@@ -57,13 +63,18 @@ viec({
       if (!choSoLe(m.dvt) && !laSoTron(d.soLuong)) nc.loi(`dong.${i}.soLuong`, CAU_MUA.soTron(m.dvt));
       return { m, soLuong: d.soLuong, i, kho: lieuKho(nc, m, d.soLuong, `dong.${i}.soLuong`, cho.baoGiaId ?? 0) };
     });
+    if (cho.baoGiaId && !cho.baoHanh) {
+      const bg = layBaoGia(db, cho.baoGiaId);
+      const coTrongBg = new Set(banDaDuyet(db, bg.id).flatMap((b) => b.dong).map((d) => d.matHangId));
+      for (const d of day) if (coTrongBg.has(d.m.id)) nc.canhBao({ ma: `CO_TRONG_BAO_GIA_${d.m.ma}`, o: `dong.${d.i}.matHangId`, tieuDe: 'Món này đã có trong báo giá', ngan: `Đã có trong ${bg.so}, lưu đơn bán mới trừ kho`, noiDung: `${d.m.ten} có trong báo giá ${bg.so}. Lưu đơn bán sẽ trừ kho món này. Xuất thêm ở đây là trừ thêm một lần nữa.`, nutTiep: 'Vẫn xuất thêm', nutLui: 'Không xuất' });
+    }
     nc.dungNeuLoi();
     const so = capSo(db, 'XK');
     const x = db.insert(xuatKho).values({ so, ngay: dl.ngay, nguoiNhanId: dl.nguoiNhanId, xeId: cho.xeId, baoGiaId: cho.baoGiaId, ghiChu: dl.ghiChu, luc: nc.luc, nguoiId: nc.nguoi.id }).returning().get();
     for (const d of day) db.insert(xuatKhoDong).values({ xuatKhoId: x.id, matHangId: d.m.id, soLuong: d.soLuong, giaVon: d.m.giaVon }).run();
     ghiSo(nc, {
       ct: { loai: 'xuat_kho', id: x.id, so }, ngay: dl.ngay, xeId: cho.xeId, baoGiaId: cho.baoGiaId, dienGiai: `Xuất cho ${nguoi?.ten}, ${cho.ten}`,
-      kho: day.flatMap((d) => d.kho.map((k) => ({ matHangId: d.m.id, kho: k.kho, soLuong: -k.soLuong, loai: 'xuat_xuong' as const, giaVon: d.m.giaVon, o: `dong.${d.i}.soLuong` }))),
+      kho: day.flatMap((d) => d.kho.map((k) => ({ matHangId: d.m.id, kho: k.kho, soLuong: -k.soLuong, loai: cho.baoHanh ? ('bao_hanh' as const) : ('xuat_xuong' as const), giaVon: d.m.giaVon, o: `dong.${d.i}.soLuong` }))),
     });
     const giaVon = cong(day, (d) => thanhTien(d.soLuong, d.m.giaVon));
     nc.ghi('Xuất kho nội bộ', { loai: 'xuat_kho', id: x.id, truocSau: `${so}, ${nguoi?.ten} nhận, ${cho.ten}: ${day.map((d) => `${sl(d.soLuong)} ${d.m.dvt.toLowerCase()} ${thuongDau(d.m.ten)}`).join(', ')}. Giá vốn ${tien(giaVon)}` });
@@ -116,8 +127,9 @@ viec({
     const so = capSo(db, 'NK');
     const t = db.insert(traXuong).values({ so, ngay: nc.homNay, xuatKhoId: x.id, xuatKhoDongId: d.id, soLuong: dl.soLuong, tinhTrang: dl.tinhTrang, nguoiTraId: dl.nguoiTraId, luc: nc.luc, nguoiId: nc.nguoi.id }).returning().get();
     const dungDuoc = dl.tinhTrang === 'dung_duoc';
+    const laBaoHanh = db.select({ loai: theKho.loai }).from(theKho).where(and(eq(theKho.ctLoai, 'xuat_kho'), eq(theKho.ctId, x.id))).get()?.loai === 'bao_hanh';
     // Cộng lại theo đúng giá vốn lúc xuất, để giá vốn của xe giảm đúng phần đã tính.
-    if (dungDuoc) ghiSo(nc, { ct: { loai: 'tra_xuong', id: t.id, so }, ngay: nc.homNay, xeId: x.xeId, baoGiaId: x.baoGiaId, dienGiai: `${nguoi?.ten} trả lại vật tư thừa của ${x.so}`, kho: [{ matHangId: m.id, kho: m.kho, soLuong: dl.soLuong, loai: 'tra_xuong', giaVon: d.giaVon }] });
+    if (dungDuoc) ghiSo(nc, { ct: { loai: 'tra_xuong', id: t.id, so }, ngay: nc.homNay, xeId: x.xeId, baoGiaId: x.baoGiaId, dienGiai: `${nguoi?.ten} trả lại vật tư thừa của ${x.so}`, kho: [{ matHangId: m.id, kho: m.kho, soLuong: dl.soLuong, loai: laBaoHanh ? 'bao_hanh' : 'tra_xuong', giaVon: d.giaVon }] });
     nc.ghi('Thợ trả lại vật tư thừa', { loai: 'xuat_kho', id: x.id, truocSau: `${so}, ${nguoi?.ten} trả ${sl(dl.soLuong)} ${m.dvt.toLowerCase()} ${thuongDau(m.ten)} của ${x.so}, ${thuongDau(TINH_TRANG_TRA[dl.tinhTrang])}${dungDuoc ? '' : ', không cộng lại kho'}` });
     return { id: t.id, so, giamGiaVon: dungDuoc ? thanhTien(dl.soLuong, d.giaVon) : 0, ton: tonKho(db, m.id) };
   },

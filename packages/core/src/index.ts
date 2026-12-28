@@ -12,3 +12,5 @@ export * from './quyTac/danhMuc.ts';
 export * from './muaHang.ts';
 export * from './docSo.ts';
 export * from './quyTac/muaKho.ts';
+export * from './banHang.ts';
+export * from './quyTac/banHang.ts';

@@ -1,4 +1,4 @@
-import type { LoaiKho, LoaiNo, SoNo } from '@garapro/core';
+import type { AiTra, CachXacNhan, KhiBo, LoaiDong, LoaiKho, LoaiNo, MucXang, SoNo, TrangThaiViec } from '@garapro/core';
 import { sql } from 'drizzle-orm';
 import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
@@ -633,6 +633,298 @@ export const giuHang = sqliteTable(
   },
   (t) => [uniqueIndex('giu_hang_mot_mon').on(t.baoGiaId, t.matHangId)],
 );
+
+// ---------- Nhận xe
+export const tiepNhan = sqliteTable(
+  'tiep_nhan',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    so: text().notNull().unique(),
+    ngay: text().notNull(),
+    xeId: integer('xe_id').notNull().references(() => xe.id),
+    khachId: integer('khach_id').notNull().references(() => khach.id),
+    soKm: integer('so_km').notNull(),
+    mucXang: text('muc_xang').$type<MucXang>(),
+    /** Ngày và giờ hẹn: "2026-12-31T17:00" */
+    henTra: text('hen_tra'),
+    yeuCau: text('yeu_cau').notNull(),
+    doDeLai: text('do_de_lai'),
+    kiemTra: text('kiem_tra', { mode: 'json' }).$type<string[]>().notNull(),
+    trangThai: text('trang_thai', { enum: ['dang_o_xuong', 'da_giao', 'da_tra'] }).notNull().default('dang_o_xuong'),
+    dongLuc: integer('dong_luc'),
+    lyDoTra: text('ly_do_tra'),
+    ...cotGhi(),
+  },
+  // Một xe chỉ có một phiếu đang mở.
+  (t) => [uniqueIndex('tiep_nhan_dang_mo').on(t.xeId).where(sql`trang_thai = 'dang_o_xuong'`), index('tiep_nhan_ngay').on(t.ngay)],
+);
+
+// ---------- Báo giá
+export const baoGia = sqliteTable(
+  'bao_gia',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    so: text().notNull().unique(),
+    ngay: text().notNull(),
+    tiepNhanId: integer('tiep_nhan_id').references(() => tiepNhan.id),
+    xeId: integer('xe_id').notNull().references(() => xe.id),
+    khachId: integer('khach_id').notNull().references(() => khach.id),
+    loaiKhach: text('loai_khach', { enum: ['le', 'cong_ty', 'bao_hiem'] }).notNull(),
+    soKm: integer('so_km').notNull(),
+    hieuLuc: text('hieu_luc').notNull(),
+    henXong: text('hen_xong').notNull(),
+    ghiChuNoiBo: text('ghi_chu_noi_bo'),
+    nhacKm: integer('nhac_km'),
+    /** Các bước sau khi khách duyệt (Chờ hàng, Đang làm, Chờ thu tiền, Đã xong) tính từ hàng giữ, việc của thợ và đơn bán. */
+    trangThai: text('trang_thai', { enum: ['nhap', 'cho_duyet', 'da_duyet', 'tu_choi', 'da_huy'] }).notNull().default('nhap'),
+    lyDoTuChoi: text('ly_do_tu_choi'),
+    ...cotGhi(),
+    ...cotHuy(),
+  },
+  (t) => [index('bao_gia_ngay').on(t.ngay), index('bao_gia_xe').on(t.xeId)],
+);
+
+/** Mỗi lần sửa báo giá đã gửi là một bản mới. Phần phát sinh cũng là một bản, chỉ gồm việc thêm. */
+export const baoGiaBan = sqliteTable(
+  'bao_gia_ban',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    baoGiaId: integer('bao_gia_id').notNull().references(() => baoGia.id),
+    loai: text({ enum: ['chinh', 'phat_sinh'] }).notNull(),
+    ban: integer().notNull(),
+    chietKhau: integer('chiet_khau').notNull().default(0),
+    trangThai: text('trang_thai', { enum: ['nhap', 'cho_duyet', 'da_duyet', 'tu_choi', 'thay_the'] }).notNull().default('nhap'),
+    lyDo: text('ly_do'),
+    ghiChuKhach: text('ghi_chu_khach'),
+    /** Chỉ có ở phần phát sinh. */
+    moTa: text('mo_ta'),
+    nguoiPhatHienId: integer('nguoi_phat_hien_id').references(() => nhanVien.id),
+    henXong: text('hen_xong'),
+    guiLuc: integer('gui_luc'),
+    traLoiLuc: integer('tra_loi_luc'),
+    cach: text().$type<CachXacNhan>(),
+    nguoiDongY: text('nguoi_dong_y'),
+    ...cotGhi(),
+  },
+  (t) => [uniqueIndex('bao_gia_ban_mot').on(t.baoGiaId, t.loai, t.ban)],
+);
+export const baoGiaDong = sqliteTable(
+  'bao_gia_dong',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    banId: integer('ban_id').notNull().references(() => baoGiaBan.id),
+    /** Dòng tương ứng ở bản trước, để so hai bản. */
+    gocId: integer('goc_id'),
+    loai: text().$type<LoaiDong>().notNull(),
+    congThoId: integer('cong_tho_id').references(() => congTho.id),
+    matHangId: integer('mat_hang_id').references(() => matHang.id),
+    ten: text().notNull(),
+    dvt: text().notNull(),
+    soLuong: integer('so_luong').notNull(),
+    donGia: integer('don_gia').notNull(),
+    giam: integer().notNull().default(0),
+    aiTra: text('ai_tra').$type<AiTra>().notNull(),
+    thoId: integer('tho_id').references(() => nhanVien.id),
+    baoHanhThang: integer('bao_hanh_thang').notNull().default(0),
+    ghiChuTho: text('ghi_chu_tho'),
+    /** Khách đã trả lời dòng này chưa: null là chưa. */
+    dongY: integer('dong_y', { mode: 'boolean' }),
+    lyDoBo: text('ly_do_bo'),
+    /** Chủ gara đã đồng ý bán dòng này dưới giá vốn. */
+    choBanLo: integer('cho_ban_lo', { mode: 'boolean' }).notNull().default(false),
+  },
+  (t) => [index('bao_gia_dong_ban').on(t.banId), index('bao_gia_dong_hang').on(t.matHangId)],
+);
+
+/** Hồ sơ bồi thường của một lần sửa bằng bảo hiểm. */
+export const hoSoBaoHiem = sqliteTable(
+  'ho_so_bao_hiem',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    baoGiaId: integer('bao_gia_id').notNull().unique().references(() => baoGia.id),
+    congTyId: integer('cong_ty_id').notNull().references(() => khach.id),
+    xeId: integer('xe_id').notNull().references(() => xe.id),
+    soHoSo: text('so_ho_so').notNull(),
+    mucTuTra: integer('muc_tu_tra').notNull().default(0),
+    giamDinh: text('giam_dinh'),
+    dienThoaiGiamDinh: text('dien_thoai_giam_dinh'),
+    ...cotGhi(),
+  },
+  (t) => [index('ho_so_bao_hiem_so').on(t.soHoSo)],
+);
+
+/** Tiền cọc của một báo giá: tiền nằm ở khoản cọc trong sổ công nợ, ở đây giữ điều đã hẹn với khách. */
+export const datCoc = sqliteTable('dat_coc', {
+  id: integer().primaryKey({ autoIncrement: true }),
+  khoanId: integer('khoan_id').notNull().unique().references(() => khoanNo.id),
+  /** Để trống khi là tiền khách trả thừa giữ lại. */
+  baoGiaId: integer('bao_gia_id').references(() => baoGia.id),
+  phieuId: integer('phieu_id').notNull().references(() => phieuThuChi.id),
+  khiBo: text('khi_bo').$type<KhiBo>(),
+  ...cotGhi(),
+});
+/** Một lần trả lại tiền cọc. Phần giữ lại vào thu nhập khác. */
+export const hoanCoc = sqliteTable('hoan_coc', {
+  id: integer().primaryKey({ autoIncrement: true }),
+  datCocId: integer('dat_coc_id').notNull().references(() => datCoc.id),
+  soTien: integer('so_tien').notNull(),
+  khauTru: integer('khau_tru').notNull(),
+  lyDo: text('ly_do').notNull(),
+  ...cotGhi(),
+});
+
+// ---------- Việc của thợ
+export const phanCong = sqliteTable(
+  'phan_cong',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    xeId: integer('xe_id').notNull().references(() => xe.id),
+    baoGiaId: integer('bao_gia_id').references(() => baoGia.id),
+    baoGiaDongId: integer('bao_gia_dong_id').unique().references(() => baoGiaDong.id),
+    viec: text().notNull(),
+    ghiChu: text('ghi_chu'),
+    thoId: integer('tho_id').references(() => nhanVien.id),
+    henXong: text('hen_xong'),
+    trangThai: text('trang_thai').$type<TrangThaiViec>().notNull().default('cho_lam'),
+    xongLuc: integer('xong_luc'),
+    ...cotGhi(),
+  },
+  (t) => [index('phan_cong_bao_gia').on(t.baoGiaId), index('phan_cong_xe').on(t.xeId)],
+);
+
+// ---------- Bán hàng
+export const donBan = sqliteTable(
+  'don_ban',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    so: text().notNull().unique(),
+    ngay: text().notNull(),
+    baoGiaId: integer('bao_gia_id').references(() => baoGia.id),
+    khachId: integer('khach_id').notNull().references(() => khach.id),
+    xeId: integer('xe_id').references(() => xe.id),
+    loaiKhach: text('loai_khach', { enum: ['le', 'cong_ty', 'bao_hiem'] }).notNull(),
+    congTyBhId: integer('cong_ty_bh_id').references(() => khach.id),
+    tienHang: integer('tien_hang').notNull(),
+    /** Chiết khấu của báo giá, để tính lại tiền khi khách trả hàng. Phần phát sinh không chiết khấu. */
+    chietKhau: integer('chiet_khau').notNull().default(0),
+    tong: integer().notNull(),
+    ghiChu: text('ghi_chu'),
+    /** Lúc xác nhận thu tiền, hoặc ghi nợ phần còn lại. */
+    thuLuc: integer('thu_luc'),
+    trangThai: text('trang_thai', { enum: ['da_ghi', 'da_huy'] }).notNull().default('da_ghi'),
+    ...cotGhi(),
+    ...cotHuy(),
+  },
+  // Một báo giá chỉ tạo được một đơn.
+  (t) => [uniqueIndex('don_ban_mot_bao_gia').on(t.baoGiaId).where(sql`trang_thai = 'da_ghi'`), index('don_ban_ngay').on(t.ngay), index('don_ban_xe').on(t.xeId)],
+);
+export const donBanDong = sqliteTable(
+  'don_ban_dong',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    donBanId: integer('don_ban_id').notNull().references(() => donBan.id),
+    baoGiaDongId: integer('bao_gia_dong_id').references(() => baoGiaDong.id),
+    loai: text().$type<LoaiDong>().notNull(),
+    congThoId: integer('cong_tho_id').references(() => congTho.id),
+    matHangId: integer('mat_hang_id').references(() => matHang.id),
+    ten: text().notNull(),
+    dvt: text().notNull(),
+    soLuong: integer('so_luong').notNull(),
+    donGia: integer('don_gia').notNull(),
+    giam: integer().notNull().default(0),
+    chietKhau: integer('chiet_khau').notNull().default(0),
+    aiTra: text('ai_tra').$type<AiTra>().notNull(),
+    /** Giá vốn lúc lưu đơn, giữ nguyên từ đó. */
+    giaVon: integer('gia_von').notNull().default(0),
+    thoId: integer('tho_id').references(() => nhanVien.id),
+    baoHanhThang: integer('bao_hanh_thang').notNull().default(0),
+  },
+  (t) => [index('don_ban_dong_don').on(t.donBanId), index('don_ban_dong_hang').on(t.matHangId)],
+);
+
+export const traHang = sqliteTable(
+  'tra_hang',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    so: text().notNull().unique(),
+    ngay: text().notNull(),
+    donBanId: integer('don_ban_id').notNull().references(() => donBan.id),
+    lyDo: text('ly_do').notNull(),
+    cachXuLy: text('cach_xu_ly', { enum: ['doi', 'tru_no', 'hoan_tien'] }).notNull(),
+    soTien: integer('so_tien').notNull(),
+    nccId: integer('ncc_id').references(() => nhaCungCap.id),
+    thoId: integer('tho_id').references(() => nhanVien.id),
+    quyId: integer('quy_id').references(() => quy.id),
+    trangThai: text('trang_thai', { enum: ['da_ghi', 'da_huy'] }).notNull().default('da_ghi'),
+    ...cotGhi(),
+    ...cotHuy(),
+  },
+  (t) => [index('tra_hang_don').on(t.donBanId)],
+);
+export const traHangDong = sqliteTable(
+  'tra_hang_dong',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    traHangId: integer('tra_hang_id').notNull().references(() => traHang.id),
+    donBanDongId: integer('don_ban_dong_id').notNull().references(() => donBanDong.id),
+    soLuong: integer('so_luong').notNull(),
+    /** Để trống khi là tiền công, không có hàng để nhập lại kho. */
+    tinhTrang: text('tinh_trang', { enum: ['dung_duoc', 'loi', 'hong'] }),
+    soTien: integer('so_tien').notNull(),
+  },
+  (t) => [index('tra_hang_dong_phieu').on(t.traHangId), index('tra_hang_dong_don').on(t.donBanDongId)],
+);
+/** Hàng lỗi khách trả, đang chờ gửi nhà cung cấp. Không nằm trong tồn kho vì không bán được. */
+export const hangLoi = sqliteTable('hang_loi', {
+  id: integer().primaryKey({ autoIncrement: true }),
+  traHangId: integer('tra_hang_id').notNull().references(() => traHang.id),
+  matHangId: integer('mat_hang_id').notNull().references(() => matHang.id),
+  soLuong: integer('so_luong').notNull(),
+  giaVon: integer('gia_von').notNull(),
+  nccId: integer('ncc_id').notNull().references(() => nhaCungCap.id),
+  cach: text({ enum: ['doi', 'tru_no', 'nhan_tien', 'bo'] }),
+  xuLyLuc: integer('xu_ly_luc'),
+  ...cotGhi(),
+});
+
+export const giaoXe = sqliteTable('giao_xe', {
+  id: integer().primaryKey({ autoIncrement: true }),
+  donBanId: integer('don_ban_id').notNull().unique().references(() => donBan.id),
+  nguoiNhan: text('nguoi_nhan').notNull(),
+  dienThoaiNhan: text('dien_thoai_nhan'),
+  soKm: integer('so_km'),
+  giaoLuc: integer('giao_luc').notNull(),
+  phuTungCu: text('phu_tung_cu', { enum: ['tra_khach', 'khach_bo', 'bao_hiem_thu'] }).notNull(),
+  kiemTra: text('kiem_tra', { mode: 'json' }).$type<string[]>().notNull(),
+  ...cotGhi(),
+});
+
+/** Từng việc, từng món còn bảo hành, tính từ ngày giao xe. */
+export const baoHanh = sqliteTable(
+  'bao_hanh',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    donBanId: integer('don_ban_id').notNull().references(() => donBan.id),
+    donBanDongId: integer('don_ban_dong_id').notNull().unique().references(() => donBanDong.id),
+    xeId: integer('xe_id').references(() => xe.id),
+    ten: text().notNull(),
+    tuNgay: text('tu_ngay').notNull(),
+    denNgay: text('den_ngay').notNull(),
+  },
+  (t) => [index('bao_hanh_xe').on(t.xeId)],
+);
+/** Xe quay lại vì lỗi của lần sửa trước. */
+export const nhanBaoHanh = sqliteTable('nhan_bao_hanh', {
+  id: integer().primaryKey({ autoIncrement: true }),
+  tiepNhanId: integer('tiep_nhan_id').notNull().unique().references(() => tiepNhan.id),
+  donBanId: integer('don_ban_id').notNull().references(() => donBan.id),
+  donBanDongId: integer('don_ban_dong_id').notNull().references(() => donBanDong.id),
+  loiGi: text('loi_gi').notNull(),
+  aiChiu: text('ai_chiu', { enum: ['gara', 'ncc', 'khach'] }).notNull(),
+});
+
+/** Đếm số lần in, để bản in lại có dòng chữ báo. */
+export const lanIn = sqliteTable('lan_in', { loai: text().notNull(), doiTuongId: integer('doi_tuong_id').notNull(), soLan: integer('so_lan').notNull(), luc: integer().notNull() }, (t) => [uniqueIndex('lan_in_mot').on(t.loai, t.doiTuongId)]);
 
 /** Ngày đã chốt sổ. Không có dòng thì ngày đó đang mở. */
 export const soNgay = sqliteTable('so_ngay', {

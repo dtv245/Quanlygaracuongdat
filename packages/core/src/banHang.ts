@@ -1,0 +1,163 @@
+import { congNgay, dinhDangNgay, dinhDangNgayNgan, laNgay, ngayTrongThang } from './ngay.ts';
+import { boDau } from './chu.ts';
+import { choSoLe } from './danhMuc.ts';
+import { cong, dinhDangTien, phanTram, thanhTien } from './tien.ts';
+
+export type LoaiDong = 'dich_vu' | 'hang_hoa';
+export type AiTra = 'bao_hiem' | 'khach';
+export const TEN_LOAI_DONG = { dich_vu: 'Dịch vụ', hang_hoa: 'Hàng hóa' } as const;
+export const TEN_AI_TRA = { bao_hiem: 'Bảo hiểm', khach: 'Khách' } as const;
+
+export type DongBan = { loai: LoaiDong; soLuong: number; donGia: number; giam?: number | null | undefined; aiTra?: AiTra | null | undefined };
+export const tienDongBan = (d: DongBan): number => thanhTien(d.soLuong, d.donGia, d.giam ?? 0);
+
+/** Tổng báo giá, đơn bán = cộng các dòng − chiết khấu. Không có thuế. */
+export function tongBan(dong: readonly DongBan[], chietKhau = 0) {
+  const congTho = cong(dong.filter((d) => d.loai === 'dich_vu'), tienDongBan);
+  const phuTung = cong(dong.filter((d) => d.loai === 'hang_hoa'), tienDongBan);
+  const tienHang = congTho + phuTung;
+  const giam = phanTram(tienHang, chietKhau);
+  return { congTho, phuTung, tienHang, chietKhau: giam, tong: tienHang - giam };
+}
+
+export type BanTien = { dong: readonly DongBan[]; chietKhau: number };
+
+/** Tổng của báo giá đã duyệt: bản chính và các phần phát sinh, mỗi phần có chiết khấu riêng. */
+export function tongNhieuBan(cacBan: readonly BanTien[]) {
+  const t = cacBan.map((b) => tongBan(b.dong, b.chietKhau));
+  return { congTho: cong(t, (x) => x.congTho), phuTung: cong(t, (x) => x.phuTung), tienHang: cong(t, (x) => x.tienHang), chietKhau: cong(t, (x) => x.chietKhau), tong: cong(t, (x) => x.tong) };
+}
+
+/**
+ * Chia tiền giữa bảo hiểm và khách. Khách trả các dòng ghi Khách trả, cộng mức tự trả theo hợp đồng.
+ * Chiết khấu trừ đều vào cả hai phần, phần lẻ đồng nằm ở phía bảo hiểm.
+ */
+export function chiaNhieuBan(cacBan: readonly BanTien[], mucTuTra: number) {
+  const { tong } = tongNhieuBan(cacBan);
+  const khongTra = cong(cacBan, (b) => {
+    const cuaKhach = cong(b.dong.filter((d) => d.aiTra !== 'bao_hiem'), tienDongBan);
+    return cuaKhach - phanTram(cuaKhach, b.chietKhau);
+  });
+  const phanBaoHiem = tong - khongTra;
+  const tuTra = Math.min(Math.max(mucTuTra, 0), phanBaoHiem);
+  return { tong, khongTra, phanBaoHiem, tuTra, baoHiem: phanBaoHiem - tuTra, khach: khongTra + tuTra };
+}
+export const chiaBaoHiem = (dong: readonly DongBan[], chietKhau: number, mucTuTra: number) => chiaNhieuBan([{ dong, chietKhau }], mucTuTra);
+
+/** Giá thật của một đơn vị sau khi giảm dòng và chiết khấu cả phiếu, để so với giá vốn. */
+export const giaSauGiam = (donGia: number, giam = 0, chietKhau = 0): number => {
+  const sau = donGia - phanTram(donGia, giam);
+  return sau - phanTram(sau, chietKhau);
+};
+
+/**
+ * Tiền trả lại khi khách trả một phần của dòng: lấy phần đã trả sau lần này trừ phần đã trả trước đó,
+ * nên trả nhiều lần cộng lại vẫn đúng bằng tiền của cả dòng.
+ */
+export function tienTraLai(d: { soLuong: number; donGia: number; giam?: number | undefined }, chietKhau: number, daTra: number, traThem: number): number {
+  const gia = (sl: number) => {
+    const t = thanhTien(sl, d.donGia, d.giam ?? 0);
+    return t - phanTram(t, chietKhau);
+  };
+  return gia(daTra + traThem) - gia(daTra);
+}
+
+/** Cộng số tháng vào một ngày. 31/12 cộng 6 tháng là 30/06, vì tháng 6 không có ngày 31. */
+export function congThangNgay(ngay: string, so: number): string {
+  const [n, t, d] = ngay.split('-').map(Number) as [number, number, number];
+  const dau = new Date(Date.UTC(n, t - 1 + so, 1)).toISOString().slice(0, 7);
+  return `${dau}-${String(Math.min(d, ngayTrongThang(dau))).padStart(2, '0')}`;
+}
+
+export const DVT_CONG: Record<string, boolean> = { Lần: false, Cái: false, Bộ: false, Giờ: true };
+/** Việc của thợ tính theo lần, cái là số tròn, theo giờ thì cho số lẻ. */
+export const chamSoLe = (loai: LoaiDong, dvt: string): boolean => (loai === 'dich_vu' ? (DVT_CONG[dvt] ?? true) : choSoLe(dvt));
+
+export const MUC_XANG = { het: 'Gần hết', mot_phan_tu: 'Một phần tư bình', nua: 'Nửa bình', ba_phan_tu: 'Ba phần tư bình', day: 'Đầy bình' } as const;
+export type MucXang = keyof typeof MUC_XANG;
+export const GOC_CHUP = { truoc: 'Phía trước', sau: 'Phía sau', trai: 'Bên trái', phai: 'Bên phải' } as const;
+export type GocChup = keyof typeof GOC_CHUP;
+export const KIEM_KHI_NHAN = ['Vết xước, móp có sẵn đã ghi', 'Giấy tờ xe khách giữ', 'Đồ trong xe đã kiểm', 'Đèn báo lỗi trên đồng hồ', 'Khách đã ký biên nhận'];
+export const KIEM_KHI_GIAO = ['Rửa xe, dọn khoang', 'Khách đã xem phần gò và sơn', 'Trả phụ tùng cũ cho khách', 'Trả giấy tờ và chìa khóa'];
+
+/** Trạng thái người dùng nhìn thấy của một báo giá, tính từ hàng giữ, việc của thợ và đơn bán. */
+export const TRANG_THAI_BG = {
+  nhap: 'Nháp',
+  cho_duyet: 'Chờ khách duyệt',
+  da_duyet: 'Khách đã duyệt',
+  cho_hang: 'Chờ hàng',
+  dang_lam: 'Đang làm',
+  cho_thu: 'Chờ thu tiền',
+  da_xong: 'Đã xong',
+  tu_choi: 'Khách từ chối',
+  da_huy: 'Đã hủy',
+} as const;
+export type TrangThaiBg = keyof typeof TRANG_THAI_BG;
+
+export const TRANG_THAI_DON = { cho_thu: 'Chờ thu tiền', con_no: 'Còn nợ', thu_du: 'Đã thu đủ', da_huy: 'Đã hủy' } as const;
+export type TrangThaiDon = keyof typeof TRANG_THAI_DON;
+export const TRANG_THAI_VIEC = { cho_lam: 'Chờ làm', dang_lam: 'Đang làm', da_xong: 'Đã xong' } as const;
+export type TrangThaiViec = keyof typeof TRANG_THAI_VIEC;
+
+export const CACH_XAC_NHAN = { zalo: 'Tin nhắn Zalo', dien_thoai: 'Gọi điện thoại', ky_giay: 'Ký trên báo giá' } as const;
+export type CachXacNhan = keyof typeof CACH_XAC_NHAN;
+export const KHI_BO = { tra_het: 'Trả lại hết', tru_phu_tung: 'Trả lại sau khi trừ phụ tùng đã đặt', khong_tra: 'Không trả lại' } as const;
+export type KhiBo = keyof typeof KHI_BO;
+
+/** Câu giải thích khi rê chuột vào nút bị khóa, đúng bảng 18 của trang 3. */
+export const VI_SAO_KHOA = {
+  khachDongY: 'Khách chưa nhận được báo giá.',
+  chuaDuyet: 'Chưa biết khách làm hạng mục nào.',
+  daChotGia: 'Giá đã chốt với khách.',
+  thieuHang: 'Thiếu phụ tùng để xuất.',
+  chuaXong: 'Còn việc chưa xong.',
+  chuaThu: 'Chưa thu tiền hoặc chưa ghi nợ có hạn trả.',
+  daGhiSo: 'Đơn đã ghi sổ. Sai thì hủy đơn trong ngày hoặc trả hàng.',
+  hetPhaiThu: 'Không còn khoản nào phải thu.',
+  daHuy: 'Phiếu giữ lại để tra cứu.',
+} as const;
+
+// ---------- Mã QR chuyển khoản
+const muc = (ma: string, giaTri: string) => `${ma}${String(giaTri.length).padStart(2, '0')}${giaTri}`;
+/** CRC-16/CCITT-FALSE, dùng cho 4 ký tự cuối của mã QR ngân hàng. */
+export function crc16(s: string): string {
+  let c = 0xffff;
+  for (const k of s) {
+    c ^= k.charCodeAt(0) << 8;
+    for (let i = 0; i < 8; i++) c = c & 0x8000 ? ((c << 1) ^ 0x1021) & 0xffff : (c << 1) & 0xffff;
+  }
+  return c.toString(16).toUpperCase().padStart(4, '0');
+}
+
+/** Nội dung mã QR nhận tiền theo chuẩn VietQR (EMVCo, dịch vụ chuyển nhanh đến tài khoản). */
+export function maVietQr({ bin, soTaiKhoan, soTien, noiDung }: { bin: string; soTaiKhoan: string; soTien: number; noiDung: string }): string {
+  const nd = boDau(noiDung).toUpperCase().replace(/[^A-Z0-9 ]/g, '').slice(0, 25);
+  const than = [
+    muc('00', '01'),
+    muc('01', '12'),
+    muc('38', muc('00', 'A000000727') + muc('01', muc('00', bin) + muc('01', soTaiKhoan)) + muc('02', 'QRIBFTTA')),
+    muc('53', '704'),
+    muc('54', String(soTien)),
+    muc('58', 'VN'),
+    ...(nd ? [muc('62', muc('08', nd))] : []),
+    '6304',
+  ].join('');
+  return than + crc16(than);
+}
+
+/** "BH-142", "89C-112.99" → "BH142 89C11299" */
+export const noiDungChuyenKhoan = (so: string, bienSo?: string | null): string => [so, bienSo].filter(Boolean).map((s) => (s as string).replace(/[^A-Za-z0-9]/g, '')).join(' ');
+
+// ---------- Lời nhắn soạn sẵn
+type TinBaoGia = { ten: string; so: string; bienSo?: string | null | undefined; tong: number; phanKhach?: number | null; hieuLuc: string; tenGara: string };
+/** Lời nhắn gửi báo giá. Người dùng sửa được, phần mềm chỉ mở Zalo chứ không tự gửi. */
+export const tinGuiBaoGia = (t: TinBaoGia): string =>
+  `Chào ${t.ten}, ${thuongGara(t.tenGara)} gửi báo giá ${t.so}${t.bienSo ? ` cho xe ${t.bienSo}` : ''}.\nTổng ${dinhDangTien(t.tong)}${t.phanKhach != null && t.phanKhach !== t.tong ? `, trong đó phần của anh/chị là ${dinhDangTien(t.phanKhach)}` : ''}.\nBáo giá có hiệu lực đến ${dinhDangNgay(t.hieuLuc)}. Anh/chị trả lời giúp gara đồng ý hoặc cần đổi mục nào.`;
+export const tinHoiBaoGia = (t: { ten: string; so: string; bienSo?: string | null | undefined; ngayGui: string; tenGara: string }): string =>
+  `Chào ${t.ten}, ${thuongGara(t.tenGara)} đã gửi báo giá ${t.so}${t.bienSo ? ` cho xe ${t.bienSo}` : ''} ngày ${dinhDangNgayNgan(t.ngayGui)}. Anh/chị xem giúp và trả lời gara nhé.`;
+export const tinPhatSinh = (t: { ten: string; so: string; moTa: string; them: number; tong: number; tenGara: string }): string =>
+  `Chào ${t.ten}, ${thuongGara(t.tenGara)} báo thêm cho phiếu ${t.so}: ${t.moTa}\nPhát sinh ${dinhDangTien(t.them)}, tổng mới ${dinhDangTien(t.tong)}. Anh/chị đồng ý thì gara mới làm.`;
+const thuongGara = (s: string) => (/^gara\b/i.test(s) ? `gara${s.slice(4)}` : s);
+
+/** Báo giá gửi từ 2 ngày mà khách chưa trả lời thì nhắc. */
+export const quaHaiNgay = (ngayGui: string, homNay: string): boolean => laNgay(ngayGui) && congNgay(ngayGui, 2) <= homNay;

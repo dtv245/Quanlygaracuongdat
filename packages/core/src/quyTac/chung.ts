@@ -19,6 +19,15 @@ export const dienThoai = z
   .transform(chiSo)
   .refine((s) => /^0\d{9}$/.test(s), 'Số điện thoại cần đủ 10 số');
 
+/** Như dienThoai nhưng nói rõ đang có mấy số, dùng ở phiếu tiếp nhận và báo giá. */
+export const dienThoaiDem = z
+  .string({ error: 'Nhập số điện thoại' })
+  .transform(chiSo)
+  .superRefine((s, nc) => {
+    if (/^0\d{9}$/.test(s)) return;
+    nc.addIssue({ code: 'custom', message: !s ? 'Nhập số điện thoại' : !/^\d+$/.test(s) ? 'Chỉ gồm chữ số' : s.length < 10 ? `Mới có ${s.length} số, cần đủ 10 số` : s.length > 10 ? `Đang có ${s.length} số, chỉ cần 10 số` : 'Số điện thoại bắt đầu bằng 0' });
+  });
+
 export const email = z
   .string({ error: 'Thiếu dấu @. Ví dụ: ten@gmail.com' })
   .trim()
