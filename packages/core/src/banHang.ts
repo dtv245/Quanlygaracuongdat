@@ -157,7 +157,8 @@ export const tinHoiBaoGia = (t: { ten: string; so: string; bienSo?: string | nul
   `Chào ${t.ten}, ${thuongGara(t.tenGara)} đã gửi báo giá ${t.so}${t.bienSo ? ` cho xe ${t.bienSo}` : ''} ngày ${dinhDangNgayNgan(t.ngayGui)}. Anh/chị xem giúp và trả lời gara nhé.`;
 export const tinPhatSinh = (t: { ten: string; so: string; moTa: string; them: number; tong: number; tenGara: string }): string =>
   `Chào ${t.ten}, ${thuongGara(t.tenGara)} báo thêm cho phiếu ${t.so}: ${t.moTa}\nPhát sinh ${dinhDangTien(t.them)}, tổng mới ${dinhDangTien(t.tong)}. Anh/chị đồng ý thì gara mới làm.`;
-const thuongGara = (s: string) => (/^gara\b/i.test(s) ? `gara${s.slice(4)}` : s);
+/** "Gara Cường Đạt" thành "gara Cường Đạt" để đặt giữa câu. */
+export const thuongGara = (s: string) => (/^gara\b/i.test(s) ? `gara${s.slice(4)}` : s);
 
 /** Báo giá gửi từ 2 ngày mà khách chưa trả lời thì nhắc. */
 export const quaHaiNgay = (ngayGui: string, homNay: string): boolean => laNgay(ngayGui) && congNgay(ngayGui, 2) <= homNay;

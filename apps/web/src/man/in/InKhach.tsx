@@ -97,12 +97,12 @@ export function InPhieuThuChi() {
   if (!d) return <ChoIn loi={error} />;
   const thu = d.chieu === 'thu';
   return (
-    <BanIn kho={kho} ten={thu ? 'Phiếu thu' : 'Phiếu chi'} ky={thu ? ['Người nộp', 'Người thu'] : ['Người nhận', 'Người chi']} ngang={nhac}
+    <BanIn kho={kho} ten={thu ? 'Phiếu thu' : 'Phiếu chi'} ky={thu ? ['Người nộp', 'Người thu', 'Chủ gara'] : ['Người nhận', 'Người chi', 'Chủ gara']} ngang={nhac}
       phu={<DauPhieu soLan={d.soLan} huy={d.trangThai === 'da_huy'}><Bien so={d.bienSo ?? undefined} /><div>Số {d.so}, {gioCua(d.luc)} ngày {dinhDangNgay(d.ngay)}</div></DauPhieu>}>
       <HaiBen a={thu ? 'Người nộp' : 'Người nhận'} b={d.doiTuong ?? ''} />
       {d.choPhieu && <HaiBen a={thu ? 'Nộp cho phiếu' : 'Chi cho phiếu'} b={d.choPhieu} />}
       <HaiBen a="Lý do" b={d.dienGiai ?? d.nhom} />
-      <HaiBen a="Cách trả" b={d.loaiQuy === 'tien_mat' ? 'Tiền mặt' : `Chuyển khoản, ${d.quy}`} />
+      <HaiBen a={thu ? 'Thu vào' : 'Trả từ'} b={d.quy} />
       {d.maGiaoDich && <HaiBen a="Mã giao dịch" b={d.maGiaoDich} />}
       <HaiBen dam a="Số tiền" b={dinhDangTien(d.soTien)} />
       <p>Bằng chữ: {tienBangChu(d.soTien)}.</p>
@@ -151,6 +151,44 @@ export function InGiaoXe() {
       {d.kiemTra.length > 0 && <p><b>Đã kiểm tra khi giao:</b> {d.kiemTra.map(thuongDau).join(', ')}.</p>}
       {d.daBao.length > 0 && <p>Khách đã được báo về {d.daBao.map(thuongDau).join(', ')}, chưa làm lần này.</p>}
       <p>Khách mang phiếu này khi cần bảo hành.</p>
+    </BanIn>
+  );
+}
+
+type InDc = { khach: { ten: string; dienThoai: string | null; diaChi: string | null }; tu: string; den: string; dong: { ngay: string; so: string; bienSo: string | null; tong: number; daThu: number; con: number; nguoiKhacNo: number }[]; tongCon: number };
+/** Biên bản đối chiếu công nợ gửi khách ký xác nhận. */
+export function InDoiChieuKhach() {
+  const { id } = useParams();
+  const [q] = useSearchParams();
+  const { data: d, error } = useIn<InDc>(`/in/doi-chieu-khach?id=${id}&tu=${q.get('tu')}&den=${q.get('den')}`);
+  if (!d) return <ChoIn loi={error} />;
+  const khac = d.dong.filter((x) => x.nguoiKhacNo > 0);
+  return (
+    <BanIn kho="A4" ten="Biên bản đối chiếu công nợ" phu={`Từ ${dinhDangNgay(d.tu)} đến ${dinhDangNgay(d.den)}`} ky={['Đại diện khách hàng', 'Đại diện gara']}>
+      <HaiBen a="Khách hàng" b={d.khach.ten} />
+      {d.khach.diaChi && <HaiBen a="Địa chỉ" b={d.khach.diaChi} />}
+      <BangIn ds={d.dong} cot={[{ ten: 'Ngày', o: (x) => dinhDangNgay(x.ngay) }, { ten: 'Đơn', o: (x) => x.so }, { ten: 'Biển số', o: (x) => x.bienSo ?? '' }, { ten: 'Tổng đơn', phai: true, o: (x) => dinhDangSo(x.tong) }, { ten: 'Đã thu', phai: true, o: (x) => dinhDangSo(x.daThu) }, { ten: 'Còn nợ', phai: true, o: (x) => dinhDangSo(x.con) }]} />
+      {khac.map((x) => <p key={x.so}>Đơn {x.so} còn {dinhDangTien(x.nguoiKhacNo)} do người khác trả, không tính vào bảng này.</p>)}
+      <HaiBen dam a="Tổng còn nợ" b={dinhDangTien(d.tongCon)} />
+      <p>Bằng chữ: {tienBangChu(d.tongCon)}.</p>
+    </BanIn>
+  );
+}
+
+type InSo = { quy: string; tu: string; den: string; dau: number; cuoi: number; dong: { ngay: string; ngayNgan: string; so: string; noiDung: string; soTien: number; con: number }[] };
+/** Sổ thu chi của một quỹ, có số còn lại sau từng phiếu. */
+export function InSoThuChi() {
+  const { id } = useParams();
+  const [q] = useSearchParams();
+  const { data: d, error } = useIn<InSo>(`/in/so-thu-chi?quyId=${id}&tu=${q.get('tu')}&den=${q.get('den')}`);
+  if (!d) return <ChoIn loi={error} />;
+  const motNgay = d.tu === d.den;
+  type Dong = { ngayNgan: string; so: string; noiDung: string; soTien: number | null; con: number };
+  const ds: Dong[] = [{ ngayNgan: '', so: '', noiDung: motNgay ? 'Tồn đầu ngày' : 'Tồn đầu kỳ', soTien: null, con: d.dau }, ...d.dong];
+  return (
+    <BanIn kho="A4" ten="Sổ thu chi" phu={<><div>Quỹ: {d.quy}</div><div>{motNgay ? `Ngày ${dinhDangNgay(d.tu)}` : `Từ ${dinhDangNgay(d.tu)} đến ${dinhDangNgay(d.den)}`}</div></>} ky={['Người lập', 'Chủ gara']}>
+      <BangIn ds={ds} cot={[...(motNgay ? [] : [{ ten: 'Ngày', o: (x: Dong) => x.ngayNgan }]), { ten: 'Phiếu', o: (x) => x.so }, { ten: 'Nội dung', o: (x) => x.noiDung }, { ten: 'Thu, chi', phai: true, o: (x) => (x.soTien === null ? '' : `${x.soTien > 0 ? '+' : ''}${dinhDangSo(x.soTien)}`) }, { ten: 'Còn lại', phai: true, o: (x) => dinhDangSo(x.con) }]} />
+      <HaiBen dam a={motNgay ? 'Tồn cuối ngày' : 'Tồn cuối kỳ'} b={dinhDangTien(d.cuoi)} />
     </BanIn>
   );
 }

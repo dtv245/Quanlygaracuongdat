@@ -20,8 +20,8 @@ export const khoanCuaDon = (db: Db, donId: number) =>
     .select({
       id: khoanNo.id, khachId: khoanNo.khachId, ten: sql<string>`coalesce(${khach.ten}, '')`, loaiKhach: khach.loai, dienThoai: khach.dienThoai, hanTra: khoanNo.hanTra,
       con: sql<number>`coalesce(sum(${congNo.soTien}), 0)`,
-      /** Số người này phải trả theo đơn, đã trừ hàng trả lại. */
-      phaiTra: sql<number>`coalesce(sum(CASE WHEN ${congNo.loai} IN ('ban', 'khach_tra_hang') THEN ${congNo.soTien} ELSE 0 END), 0)`,
+      /** Số người này phải trả theo đơn, đã trừ hàng trả lại và phần gara đã giảm. */
+      phaiTra: sql<number>`coalesce(sum(CASE WHEN ${congNo.loai} IN ('ban', 'khach_tra_hang', 'giam_no', 'chuyen_no') THEN ${congNo.soTien} ELSE 0 END), 0)`,
     })
     .from(khoanNo)
     .leftJoin(congNo, eq(congNo.khoanId, khoanNo.id))

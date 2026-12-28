@@ -1,23 +1,22 @@
-import { cong, dinhDangLuc, dinhDangNgayNgan, dinhDangTien, gioCua, MUC_NHOM, type MucNhom, ngayCua, thangCua } from '@garapro/core';
+import { cong, dinhDangLuc, dinhDangTien, MUC_NHOM, thangCua } from '@garapro/core';
 import { PlusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Button, Card, DatePicker, Empty, Flex, Select, Tag, Typography } from 'antd';
+import { Button, Card, DatePicker, Dropdown, Empty, Flex, Select, Tag, Typography } from 'antd';
 import dayjs from 'dayjs';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { hoi, lay } from '../../chung/api.ts';
 import { chonQuy, type NhomThuChi, type Quy, useDanhMuc } from '../../chung/danhMuc.ts';
 import { useGui } from '../../chung/gui.tsx';
 import { Bang, cotTien, Luoi, MAU, The, Vung } from '../../chung/hienThi.tsx';
 import { usePhien } from '../../chung/phien.tsx';
 import { Trang } from '../../khung/Trang.tsx';
+import { DUONG_CHI, lucPhieu } from '../thuChi/chung.tsx';
 import { FormChuyen, FormNhom, FormQuy, FormSuaQuy, HopHuy } from './form.tsx';
 
-type DongTien = { id: number; ngay: string; luc: number; quy: string; loaiQuy: Quy['loai']; soTien: number; dienGiai: string; ctLoai: string; ctId: number; ctSo: string; phieu: string | null; nhom: string | null; mucBaoCao: MucNhom; daHuy: boolean };
+type DongTien = { id: number; ngay: string; luc: number; quy: string; loaiQuy: Quy['loai']; soTien: number; dienGiai: string; ctLoai: string; ctId: number; ctSo: string; phieu: string | null; phieuId: number | null; daHuy: boolean };
 
 export const TheQuy = ({ ten, loai }: { ten: string; loai: Quy['loai'] }) => <Tag color={loai === 'tien_mat' ? 'green' : 'blue'} style={{ margin: 0 }}>{ten}</Tag>;
-/** Giờ bấm lưu chỉ có nghĩa khi ghi đúng ngày. Phiếu ghi lùi ngày thì chỉ hiện ngày. */
-const lucGhi = (d: { ngay: string; luc: number }) => (ngayCua(d.luc) === d.ngay ? `${dinhDangNgayNgan(d.ngay)}, ${gioCua(d.luc)}` : dinhDangNgayNgan(d.ngay));
 
 export function ChonThang({ thang, doi }: { thang: string; doi: (t: string) => void }) {
   return <DatePicker picker="month" allowClear={false} aria-label="Chọn tháng" value={dayjs(`${thang}-01`)} format={(d) => `Tháng ${d.format('MM/YYYY')}`} onChange={(d) => d && doi(d.format('YYYY-MM'))} style={{ width: 160 }} />;
@@ -32,6 +31,7 @@ export function QuyTien() {
   const [mo, datMo] = useState<'quy' | 'chuyen' | null>(null);
   const [sua, datSua] = useState<Quy | null>(null);
   const [huy, datHuy] = useState<DongTien | null>(null);
+  const di = useNavigate();
   if (!dm) return null;
   const { quy } = dm;
   const theo = (loai: Quy['loai']) => quy.filter((q) => q.loai === loai);
@@ -40,7 +40,17 @@ export function QuyTien() {
   // Một lần chuyển quỹ có hai dòng, hủy từ dòng nào cũng là hủy cả lần chuyển.
   const dongChuyen = huy ? (data?.dong ?? []).filter((d) => d.ctLoai === 'chuyen_quy' && d.ctId === huy.ctId) : [];
   return (
-    <Trang ten="Quỹ tiền" nut={<><Link to="/quy-tien/nhom"><Button>Nhóm thu, nhóm chi</Button></Link><Button onClick={() => datMo('quy')} icon={<PlusOutlined aria-hidden />}>Thêm quỹ</Button><Button type="primary" disabled={quy.length < 2} onClick={() => datMo('chuyen')}>Chuyển tiền giữa các quỹ</Button></>}>
+    <Trang ten="Quỹ tiền" 
+      nut={
+        <>
+          <Link to="/quy-tien/thu-chi"><Button>Sổ thu chi</Button></Link>
+          <Link to="/quy-tien/dinh-ky"><Button>Khoản chi định kỳ</Button></Link>
+          <Link to="/quy-tien/nhom"><Button>Nhóm thu, nhóm chi</Button></Link>
+          <Button onClick={() => datMo('quy')} icon={<PlusOutlined aria-hidden />}>Thêm quỹ</Button>
+          <Button disabled={quy.length < 2} onClick={() => datMo('chuyen')}>Chuyển tiền giữa các quỹ</Button>
+          <Dropdown disabled={!quy.length} trigger={['click']} menu={{ items: [{ key: 'thu', label: 'Thu tiền' }, { key: 'chi', label: 'Chi tiền' }], onClick: ({ key }) => void di(key === 'thu' ? '/quy-tien/thu-chi?thu=1' : DUONG_CHI) }}><Button type="primary">Ghi thu chi</Button></Dropdown>
+        </>
+      }>
       <Luoi cot={3}>
         <The ten="Tiền mặt tại két" so={dinhDangTien(du(theo('tien_mat')))} phu="Két xưởng" />
         <The ten="Tiền trong ngân hàng" so={dinhDangTien(du(nganHang))} phu={`${nganHang.length} tài khoản`} />
@@ -73,10 +83,10 @@ export function QuyTien() {
           locale={{ emptyText: 'Tháng này chưa có khoản nào' }}
           rowClassName={(d) => (d.daHuy ? 'da-huy' : '')}
           columns={[
-            { title: 'Thời gian', render: (_, d) => <span title={`Ghi lúc ${dinhDangLuc(d.luc)}`} style={{ whiteSpace: 'nowrap' }}>{lucGhi(d)}</span> },
+            { title: 'Thời gian', render: (_, d) => <span title={`Ghi lúc ${dinhDangLuc(d.luc)}`} style={{ whiteSpace: 'nowrap' }}>{lucPhieu(d)}</span> },
             { title: 'Nguồn tiền', render: (_, d) => <TheQuy ten={d.quy} loai={d.loaiQuy} /> },
             { title: 'Loại', render: (_, d) => (d.phieu ? <span style={{ color: d.soTien > 0 ? MAU.xanh : MAU.do }}>{d.soTien > 0 ? 'Thu' : 'Chi'}</span> : d.ctLoai === 'chuyen_quy' ? 'Chuyển' : 'Đầu kỳ') },
-            { title: 'Phiếu', render: (_, d) => d.phieu ?? d.ctSo },
+            { title: 'Phiếu', render: (_, d) => (d.phieuId ? <Link to={`/quy-tien/thu-chi?phieu=${d.phieuId}`}>{d.phieu}</Link> : d.ctSo) },
             { title: 'Nội dung', render: (_, d) => <>{d.dienGiai}{d.daHuy && <Tag style={{ marginLeft: 8 }}>Đã hủy</Tag>}</> },
             { ...cotTien<DongTien>('Số tiền', (d) => d.soTien), render: (_, d) => <b style={{ color: d.daHuy ? MAU.xam : d.soTien > 0 ? MAU.xanh : MAU.do, whiteSpace: 'nowrap' }}>{d.soTien > 0 ? '+' : ''}{dinhDangTien(d.soTien)}</b> },
             { title: '', align: 'right', render: (_, d) => d.ctLoai === 'chuyen_quy' && !d.phieu && !d.daHuy && d.soTien < 0 && <Button size="small" onClick={() => datHuy(d)}>Hủy</Button> },

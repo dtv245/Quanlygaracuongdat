@@ -1,4 +1,4 @@
-import { CACH_TRA_HANG, congThangNgay, dinhDangDienThoai, dinhDangLuc, dinhDangNgay, dinhDangPhanTram, dinhDangSo, dinhDangSoLuong, dinhDangTien, LOAI_KHACH, LY_DO_HUY_DON, PHU_TUNG_CU, TEN_AI_TRA, TEN_LOAI_DONG, thuongDau, TINH_TRANG_HANG_TRA, TRANG_THAI_DON, VI_SAO_KHOA } from '@garapro/core';
+import { CACH_TRA_HANG, congThangNgay, dinhDangDienThoai, dinhDangLuc, dinhDangNgay, dinhDangPhanTram, dinhDangSo, dinhDangSoLuong, dinhDangTien, LOAI_KHACH, LY_DO_HUY_DON, LY_DO_HUY_THU, PHU_TUNG_CU, TEN_AI_TRA, TEN_LOAI_DONG, thuongDau, TINH_TRANG_HANG_TRA, TRANG_THAI_DON, VI_SAO_KHOA } from '@garapro/core';
 import { Alert, Button, Checkbox, Dropdown, Flex, Result, Steps, Table, Typography } from 'antd';
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -25,7 +25,7 @@ export function DonBanChiTiet() {
   const { data: d, error } = useDon(id);
   const { data: dm } = useDanhMuc();
   const { data: bg } = useBaoGia(d?.baoGiaId);
-  const [mo, datMo] = useState<'giao' | 'huy' | null>(null);
+  const [mo, datMo] = useState<'giao' | 'huy' | 'huy-thu' | null>(null);
   const [kiem, datKiem] = useState<string[]>([]);
   const [huyTra, datHuyTra] = useState<PhieuTra | null>(null);
   const di = useNavigate();
@@ -36,6 +36,7 @@ export function DonBanChiTiet() {
   const phieuThu = d.phieu.filter((p) => p.chieu === 'thu' && p.trangThai === 'da_ghi');
   const thu = q.get('thu') === '1' && t === 'cho_thu';
   const coXe = d.xe !== null;
+  const conNo = d.khoan.filter((k) => k.con > 0 && k.hanTra);
   const buoc = t === 'cho_thu' ? 3 : d.giao ? 5 : 4;
   const buocLe = t === 'cho_thu' ? 1 : d.giao || !coXe ? 3 : 2;
   const thanhToan: ThanhToan[] = [
@@ -51,7 +52,11 @@ export function DonBanChiTiet() {
           <NutKhoa khoa={VI_SAO_KHOA.daGhiSo} onClick={() => undefined}>Sửa đơn</NutKhoa>
           <NutKhoa khoa={t === 'cho_thu' && VI_SAO_KHOA.chuaThu} onClick={() => void di(`/ban-hang/${d.id}/tra-hang`)}>Trả hàng</NutKhoa>
           {phieuThu.length > 1 ? <Dropdown menu={{ items: phieuThu.map((p) => ({ key: p.id, label: <a href={`/in/phieu/${p.id}`} target="_blank" rel="noreferrer">{p.so}, {dinhDangTien(p.soTien)}</a> })) }}><Button>In phiếu thu</Button></Dropdown> : phieuThu[0] && <Button href={`/in/phieu/${phieuThu[0].id}`} target="_blank">In phiếu thu</Button>}
-          {t === 'con_no' && <Button onClick={() => void di('/cong-no')}>Thu nợ</Button>}
+          {(d.truCoc.length > 0 || d.phieu.some((p) => p.trangThai === 'da_ghi' && p.nguonLoai === 'don_ban')) && <Button danger onClick={() => datMo('huy-thu')}>Hủy lần thu tiền</Button>}
+          {conNo.length > 0 && t === 'con_no' && (conNo.length > 1
+            ? <Dropdown trigger={['click']} menu={{ items: conNo.map((k) => ({ key: k.khachId as number, label: `${k.ten}, ${dinhDangTien(k.con)}` })), onClick: ({ key }) => void di(`/cong-no/khach/${key}?mo=thu`) }}><Button>Thu nợ</Button></Dropdown>
+            : <Button onClick={() => void di(`/cong-no/khach/${conNo[0]?.khachId}?mo=thu`)}>Thu nợ</Button>)}
+          {t === 'con_no' && <Button onClick={() => void di(`/cong-no/khach/${(conNo.find((k) => k.hanTra && k.hanTra < homNay) ?? conNo[0])?.khachId}?mo=nhac`)}>Nhắc nợ</Button>}
           {t === 'thu_du' && <NutKhoa khoa={VI_SAO_KHOA.hetPhaiThu} onClick={() => undefined}>Thu tiền</NutKhoa>}
           {t === 'cho_thu' && <Button type="primary" onClick={() => datQ({ thu: '1' }, { replace: true })}>Thu tiền</Button>}
           {coXe && (d.giao ? <Button href={`/in/giao-xe/${d.id}`} target="_blank">In phiếu giao xe</Button> : <NutKhoa chinh={t !== 'cho_thu'} khoa={t === 'cho_thu' && VI_SAO_KHOA.chuaThu} onClick={() => datMo('giao')}>Giao xe</NutKhoa>)}
@@ -88,7 +93,7 @@ export function DonBanChiTiet() {
             <Vung ten="Thanh toán">
               <Bang<ThanhToan> rowKey="khoa" dataSource={thanhToan} rowClassName={(x) => (x.huy ? 'da-huy' : '')} locale={{ emptyText: 'Chưa thu tiền' }}
                 columns={[
-                  { title: 'Thời gian', render: (_, x) => dinhDangLuc(x.luc) }, { title: 'Phiếu', render: (_, x) => (x.idPhieu ? <a href={`/in/phieu/${x.idPhieu}`} target="_blank" rel="noreferrer">{x.phieu}</a> : '') },
+                  { title: 'Thời gian', render: (_, x) => dinhDangLuc(x.luc) }, { title: 'Phiếu', render: (_, x) => (x.idPhieu ? <Link to={`/quy-tien/thu-chi?phieu=${x.idPhieu}`}>{x.phieu}</Link> : '') },
                   { title: 'Người trả', dataIndex: 'ten' }, { title: 'Nguồn', dataIndex: 'nguon' }, cotTien('Số tiền', (x) => x.soTien),
                 ]} />
               {!huy && d.khoan.filter((k) => k.con > 0 && k.hanTra).map((k) => <Dong key={k.id} a={`${k.ten} còn nợ ${dinhDangTien(k.con)}, hạn trả`} b={<HanTra han={k.hanTra} homNay={homNay} />} />)}
@@ -169,6 +174,15 @@ export function DonBanChiTiet() {
             {d.doiLai.quy.map((x) => <span key={x.ten}>Quỹ {thuongDau(x.ten)} trừ {dinhDangTien(x.soTien)}.</span>)}
             {d.doiLai.no.map((x) => <span key={x.ten}>Công nợ {x.ten} giảm {dinhDangTien(x.soTien)}.</span>)}
             <span>Đơn vẫn giữ lại để tra cứu.</span>
+          </Flex>
+        </HopHuy>
+      )}
+      {mo === 'huy-thu' && (
+        <HopHuy duong="/don-ban/huy-thu" id={d.id} ten={`Hủy lần thu tiền đơn ${d.so}?`} nut="Hủy lần thu tiền" dsLyDo={LY_DO_HUY_THU} dong={() => datMo(null)}>
+          <Flex vertical gap={4}>
+            {d.phieu.filter((p) => p.trangThai === 'da_ghi' && p.nguonLoai === 'don_ban').map((p) => <span key={p.id}>{p.so}: {p.quy} {p.chieu === 'thu' ? 'giảm' : 'tăng lại'} {dinhDangTien(p.tongPhieu)}. Số phiếu giữ lại, ghi Đã hủy.</span>)}
+            <span>Đơn {d.so} trở lại Chưa thu tiền. Hàng đã xuất và doanh thu giữ nguyên.</span>
+            {d.phieu.some((p) => p.trangThai === 'da_ghi' && p.nguonLoai === 'phieu') && <span>Phiếu thu nợ ghi sau đó thì hủy riêng ở Sổ thu chi.</span>}
           </Flex>
         </HopHuy>
       )}

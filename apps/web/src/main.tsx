@@ -8,6 +8,7 @@ import '@fontsource/inter/vietnamese-600.css';
 import '@fontsource/inter/vietnamese-700.css';
 import './giaoDien.css';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { LoadingOutlined } from '@ant-design/icons';
 import { App, ConfigProvider } from 'antd';
 import vi from 'antd/locale/vi_VN';
 import dayjs from 'dayjs';
@@ -22,9 +23,9 @@ const kho = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWi
 
 createRoot(document.getElementById('goc') as HTMLElement).render(
   <StrictMode>
-    <ConfigProvider locale={vi} button={{ autoInsertSpace: false }} theme={{ token: { fontFamily: 'Inter, sans-serif' }, components: { Menu: { itemHeight: 34 } } }}>
+    <ConfigProvider locale={vi} button={{ autoInsertSpace: false, loadingIcon: <LoadingOutlined aria-hidden /> }} theme={{ token: { fontFamily: 'Inter, sans-serif' }, components: { Menu: { itemHeight: 34 } } }}>
       {/* Góc trên bên phải, dưới hàng nút của màn, để không che nút vừa hiện ra. */}
-      <App notification={{ placement: 'topRight', duration: 5, top: 176 }}>
+      <App notification={{ placement: 'topRight', duration: 5, top: 176, maxCount: 1 }}>
         <QueryClientProvider client={kho}><GuiProvider><PhanMem /></GuiProvider></QueryClientProvider>
       </App>
     </ConfigProvider>

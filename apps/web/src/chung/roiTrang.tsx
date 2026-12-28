@@ -1,6 +1,7 @@
 import { Button, Flex, Modal, Typography } from 'antd';
 import { useEffect } from 'react';
 import { useBlocker } from 'react-router';
+import { TREN_CUNG } from './gui.tsx';
 
 /** Gắn vào lần chuyển màn ngay sau khi lưu xong, để không bị hỏi lại dù màn cũ chưa kịp vẽ lại. */
 export const DA_LUU = { daLuu: true };
@@ -16,7 +17,7 @@ export function RoiTrang({ chan, luuNhap, ke = 'Nội dung vừa nhập chưa l�
   }, [chan]);
   if (b.state !== 'blocked') return null;
   return (
-    <Modal open width={480} title="Rời trang khi chưa lưu?" onCancel={() => b.reset()} mask={{ closable: false }}
+    <Modal open zIndex={TREN_CUNG} width={480} title="Rời trang khi chưa lưu?" onCancel={() => b.reset()} mask={{ closable: false }}
       footer={
         <Flex gap={8} justify="flex-end" wrap>
           <Button danger onClick={() => b.proceed()}>Bỏ thay đổi</Button>

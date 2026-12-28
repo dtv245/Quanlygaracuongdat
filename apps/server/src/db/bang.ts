@@ -1,6 +1,6 @@
-import type { AiTra, CachXacNhan, KhiBo, LoaiDong, LoaiKho, LoaiNo, MucXang, SoNo, TrangThaiViec } from '@garapro/core';
+import type { AiChiuChenh, AiTra, CachXacNhan, KhiBo, LapLai, LoaiDong, LoaiKho, LoaiNo, MucXang, SoNo, TrangThaiViec } from '@garapro/core';
 import { sql } from 'drizzle-orm';
-import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { type AnySQLiteColumn, index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 /** Cài đặt chung, mỗi dòng một mục, giá trị là JSON. */
 export const caiDat = sqliteTable('cai_dat', {
@@ -129,6 +129,8 @@ export const khach = sqliteTable(
     diaChi: text('dia_chi'),
     maSoThue: text('ma_so_thue'),
     ghiChu: text('ghi_chu'),
+    /** Giấy tờ công ty bảo hiểm này cần để trả tiền. Để trống thì theo danh sách chung bốn giấy. */
+    giayTo: text('giay_to', { mode: 'json' }).$type<string[]>(),
     /** Hồ sơ trùng đã gộp vào hồ sơ này, không hiện trong danh sách nữa. */
     gopVaoId: integer('gop_vao_id'),
     hoatDong: integer('hoat_dong', { mode: 'boolean' }).notNull().default(true),
@@ -514,6 +516,7 @@ export const phieuThuChi = sqliteTable(
     nguoiId: integer('nguoi_id').notNull(),
     quyId: integer('quy_id').notNull().references(() => quy.id),
     soTien: integer('so_tien').notNull(),
+    /** Nhóm của khoản đầu tiên. Phiếu chia nhiều khoản thì nhóm từng khoản nằm ở sổ quỹ. */
     nhomId: integer('nhom_id').notNull().references(() => nhomThuChi.id),
     doiTuong: text('doi_tuong'),
     dienGiai: text('dien_giai').notNull(),
@@ -526,9 +529,32 @@ export const phieuThuChi = sqliteTable(
     huyLuc: integer('huy_luc'),
     huyNguoi: text('huy_nguoi'),
     huyLyDo: text('huy_ly_do'),
+    /** Phiếu trả cho kỳ nào của khoản chi định kỳ nào. */
+    dinhKyId: integer('dinh_ky_id').references((): AnySQLiteColumn => khoanDinhKy.id),
+    ky: text(),
   },
   (t) => [index('phieu_ngay').on(t.ngay), index('phieu_nguon').on(t.nguonLoai, t.nguonId), index('phieu_giao_dich').on(t.maGiaoDich)],
 );
+
+/** Khoản chi lặp lại hằng tháng, quý, năm. Đến ngày thì nhắc và điền sẵn phiếu chi, không tự trừ tiền. */
+export const khoanDinhKy = sqliteTable('khoan_dinh_ky', {
+  id: integer().primaryKey({ autoIncrement: true }),
+  ten: text().notNull(),
+  nhomId: integer('nhom_id').notNull().references(() => nhomThuChi.id),
+  /** Để trống khi mỗi kỳ một số tiền khác. */
+  soTien: integer('so_tien'),
+  lapLai: text('lap_lai').$type<LapLai>().notNull(),
+  ngayTra: integer('ngay_tra').notNull(),
+  /** Kỳ đầu tiên phải trả, dạng "2026-12". Các kỳ sau tính từ đây. */
+  kyDau: text('ky_dau').notNull(),
+  nhacTruoc: integer('nhac_truoc').notNull(),
+  quyId: integer('quy_id').notNull().references(() => quy.id),
+  nguoiNhan: text('nguoi_nhan'),
+  hoatDong: integer('hoat_dong', { mode: 'boolean' }).notNull().default(true),
+  /** Bấm Nhắc lại ngày mai thì không nhắc trước ngày này. */
+  nhacTu: text('nhac_tu'),
+  ...cotGhi(),
+});
 
 export const chuyenQuy = sqliteTable('chuyen_quy', {
   id: integer().primaryKey({ autoIncrement: true }),
@@ -571,9 +597,11 @@ export const soQuy = sqliteTable(
     phieuId: integer('phieu_id').references(() => phieuThuChi.id),
     nhomId: integer('nhom_id').references(() => nhomThuChi.id),
     /** Chép từ nhóm lúc ghi, để đổi nhóm sau này không làm đổi báo cáo cũ. */
-    mucBaoCao: text('muc_bao_cao', { enum: ['chi_phi', 'thu_khac', 'khong'] }).notNull(),
+    mucBaoCao: text('muc_bao_cao', { enum: ['chi_phi', 'thu_khac', 'khong', 'gia_von'] }).notNull(),
+    /** Dòng ngược sinh ra do sửa nhóm, lý do của phiếu, không phải do hủy phiếu. */
+    doSua: integer('do_sua', { mode: 'boolean' }).notNull().default(false),
   },
-  (t) => [index('so_quy_quy').on(t.quyId, t.ngay), index('so_quy_ct').on(t.ctLoai, t.ctId), index('so_quy_ngay').on(t.ngay)],
+  (t) => [index('so_quy_quy').on(t.quyId, t.ngay), index('so_quy_ct').on(t.ctLoai, t.ctId), index('so_quy_ngay').on(t.ngay), index('so_quy_phieu').on(t.phieuId)],
 );
 
 export const theKho = sqliteTable(
@@ -947,4 +975,78 @@ export const banNhap = sqliteTable(
     luc: integer().notNull(),
   },
   (t) => [index('ban_nhap_loai').on(t.loai)],
+);
+
+// ---------- Theo dõi công nợ khách
+export const doiHan = sqliteTable(
+  'doi_han',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    khoanId: integer('khoan_id').notNull().references(() => khoanNo.id),
+    hanCu: text('han_cu'),
+    hanMoi: text('han_moi').notNull(),
+    lyDo: text('ly_do').notNull(),
+    nguoiDongY: text('nguoi_dong_y'),
+    ...cotGhi(),
+  },
+  (t) => [index('doi_han_khoan').on(t.khoanId)],
+);
+/** Giảm số tiền khách nợ. Gara chịu thì trừ vào lãi, không thì chuyển thành nợ của chủ xe. */
+export const giamNo = sqliteTable(
+  'giam_no',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    khoanId: integer('khoan_id').notNull().references(() => khoanNo.id),
+    soTien: integer('so_tien').notNull(),
+    aiChiu: text('ai_chiu').$type<AiChiuChenh>().notNull(),
+    /** Khoản nợ của chủ xe nhận phần chênh. */
+    khoanMoiId: integer('khoan_moi_id').references(() => khoanNo.id),
+    lyDo: text('ly_do').notNull(),
+    trangThai: text('trang_thai', { enum: ['da_ghi', 'da_huy'] }).notNull().default('da_ghi'),
+    ...cotGhi(),
+    ...cotHuy(),
+  },
+  (t) => [index('giam_no_khoan').on(t.khoanId)],
+);
+/** Một lần gửi tin nhắc nợ. Phần mềm chỉ soạn tin, người dùng tự gửi rồi bấm Đã nhắc. */
+export const nhacNo = sqliteTable(
+  'nhac_no',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    khachId: integer('khach_id').notNull().references(() => khach.id),
+    nguoiNhan: text('nguoi_nhan').notNull(),
+    dienThoai: text('dien_thoai').notNull(),
+    noiDung: text('noi_dung').notNull(),
+    khoanIds: text('khoan_ids', { mode: 'json' }).$type<number[]>().notNull(),
+    ...cotGhi(),
+  },
+  (t) => [index('nhac_no_khach').on(t.khachId)],
+);
+/** Việc phải nhớ làm: bổ sung hồ sơ bảo hiểm, nhắc nợ vào một ngày đã hẹn. */
+export const viecNho = sqliteTable(
+  'viec_nho',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    loai: text({ enum: ['bo_sung_ho_so', 'nhac_no'] }).notNull(),
+    khachId: integer('khach_id').notNull().references(() => khach.id),
+    khoanId: integer('khoan_id').references(() => khoanNo.id),
+    noiDung: text('noi_dung').notNull(),
+    ngay: text().notNull(),
+    xongLuc: integer('xong_luc'),
+    ...cotGhi(),
+  },
+  (t) => [index('viec_nho_khach').on(t.khachId)],
+);
+/** Từng giấy tờ của một hồ sơ bảo hiểm. */
+export const giayToHoSo = sqliteTable(
+  'giay_to_ho_so',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    hoSoId: integer('ho_so_id').notNull().references(() => hoSoBaoHiem.id),
+    ten: text().notNull(),
+    ngay: text().notNull(),
+    tepId: integer('tep_id').notNull().references(() => tepDinhKem.id),
+    ...cotGhi(),
+  },
+  (t) => [uniqueIndex('giay_to_mot').on(t.hoSoId, t.ten)],
 );

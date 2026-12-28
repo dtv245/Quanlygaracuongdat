@@ -3,7 +3,7 @@ import { SearchOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { App, Button, Card, Flex, Input, Typography } from 'antd';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { lay } from '../../chung/api.ts';
 import { O, useBieuMau } from '../../chung/bieuMau.tsx';
 import { chonKhach, chonNcc, chonXe, type DanhMuc, useDanhMuc } from '../../chung/danhMuc.ts';
@@ -41,6 +41,7 @@ export function CongNo() {
   const [nhap, datNhap] = useState(false);
   const [huy, datHuy] = useState<Khoan | null>(null);
   const [traCho, datTraCho] = useState<Khoan | null>(null);
+  const di = useNavigate();
   const cua = (so: Khoan['so']) => (data ?? []).filter((k) => k.so === so);
   const [thu, tra] = [cua('phai_thu'), cua('phai_tra')];
   const loc = (ds: Khoan[]) => ds.filter((k) => khopTim(`${k.ten} ${k.bienSo ?? ''} ${k.gocSo} ${k.dienGiai}`, tim)).toReversed();
@@ -52,10 +53,10 @@ export function CongNo() {
       columns={[
         { title: 'Ngày', render: (_, k) => dinhDangNgayNgan(k.ngay) },
         { title: cotAi === 'Đối tượng' ? 'Mã đơn' : 'Mã phiếu', render: (_, k) => (k.gocLoai === 'phieu_mua' ? <Link to={`/mua-hang/${k.gocId}`}>{k.gocSo}</Link> : k.gocLoai === 'don_ban' ? <Link to={`/ban-hang/${k.gocId}`}>{k.gocSo}</Link> : k.gocSo) },
-        { title: cotAi, render: (_, k) => <Flex vertical gap={2}><Flex gap={8} align="center">{k.bienSo && <BienSo so={k.bienSo} />}{k.nccId ? <Link to={`/nha-cung-cap/${k.nccId}`}>{k.ten}</Link> : <span>{k.ten}</span>}</Flex><Typography.Text type="secondary" style={{ fontSize: 13 }}>{k.dienGiai}</Typography.Text></Flex> },
+        { title: cotAi, render: (_, k) => <Flex vertical gap={2}><Flex gap={8} align="center">{k.bienSo && <BienSo so={k.bienSo} />}<Link to={k.nccId ? `/nha-cung-cap/${k.nccId}` : `/cong-no/khach/${k.khachId}`}>{k.ten}</Link></Flex><Typography.Text type="secondary" style={{ fontSize: 13 }}>{k.dienGiai}</Typography.Text></Flex> },
         { title: 'Hạn trả', render: (_, k) => <HanTra han={k.hanTra} homNay={homNay} /> },
         { ...cotTien<Khoan>('Số tiền', (k) => k.con), render: (_, k) => <b style={{ whiteSpace: 'nowrap' }}>{dinhDangTien(k.con)}</b> },
-        { title: '', align: 'right', render: (_, k) => <Flex gap={8} justify="flex-end">{k.gocLoai === 'no_dau' && <Button size="small" onClick={() => datHuy(k)}>Hủy</Button>}{k.so === 'phai_tra' && <Button size="small" onClick={() => datTraCho(k)}>Trả</Button>}</Flex> },
+        { title: '', align: 'right', render: (_, k) => <Flex gap={8} justify="flex-end">{k.gocLoai === 'no_dau' && <Button size="small" onClick={() => datHuy(k)}>Hủy</Button>}{k.so === 'phai_tra' ? <Button size="small" onClick={() => datTraCho(k)}>Trả</Button> : <Button size="small" onClick={() => void di(k.gocLoai === 'don_ban' && !k.hanTra ? `/ban-hang/${k.gocId}?thu=1` : `/cong-no/khach/${k.khachId}?mo=thu`)}>Thu tiền</Button>}</Flex> },
       ]}
     />
   );

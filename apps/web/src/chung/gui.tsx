@@ -4,6 +4,9 @@ import { createContext, type ReactNode, useCallback, useContext, useRef, useStat
 import { type CanhBao, guiTho, khoaMoi, LoiApi } from './api.ts';
 import { Cau } from './hienThi.tsx';
 
+/** Khung hỏi lại và khung duyệt luôn nằm trên mọi khung khác, kể cả khung mở từ ngăn chi tiết. */
+export const TREN_CUNG = 1800;
+
 const { Text } = Typography;
 
 /** khiLoi: tự hiện popup riêng cho lỗi đó thì trả true. */
@@ -92,7 +95,7 @@ function HopCanhBao({ ds, xong }: Extract<HoiThoai, { loai: 'canhBao' }>) {
   const thieu = ds.some((c) => c.canLyDo && (lyDo[c.ma] ?? '').trim().length < 5);
   const mot = ds.length === 1 ? ds[0] : undefined;
   return (
-    <Modal open width={520} title={mot ? mot.tieuDe : `Có ${ds.length} chỗ cần xem lại`} onCancel={() => xong(null)} mask={{ closable: false }}
+    <Modal open zIndex={TREN_CUNG} width={520} title={mot ? mot.tieuDe : `Có ${ds.length} chỗ cần xem lại`} onCancel={() => xong(null)} mask={{ closable: false }}
       footer={[
         <Button key="tiep" disabled={thieu} onClick={() => xong(Object.fromEntries(ds.map((c) => [c.ma, c.canLyDo ? (lyDo[c.ma] ?? '').trim() : true])))}>{mot?.nutTiep ?? 'Vẫn lưu'}</Button>,
         <Button key="lui" type="primary" onClick={() => xong(null)}>{mot?.nutLui ?? 'Quay lại sửa'}</Button>,
@@ -119,7 +122,7 @@ function HopCanhBao({ ds, xong }: Extract<HoiThoai, { loai: 'canhBao' }>) {
 function HopDuyet({ ds, loi, xong }: Extract<HoiThoai, { loai: 'duyet' }>) {
   const [mk, datMk] = useState('');
   return (
-    <Modal open width={480} title="Cần chủ gara duyệt" onCancel={() => xong(null)} mask={{ closable: false }}
+    <Modal open zIndex={TREN_CUNG} width={480} title="Cần chủ gara duyệt" onCancel={() => xong(null)} mask={{ closable: false }}
       footer={[
         <Button key="huy" onClick={() => xong(null)}>Hủy</Button>,
         <Button key="cho" onClick={() => xong({ cho: true })}>Gửi chờ duyệt</Button>,

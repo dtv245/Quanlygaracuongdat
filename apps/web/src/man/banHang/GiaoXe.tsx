@@ -14,7 +14,7 @@ import type { ChiTietDon } from './chung.tsx';
 export function cauThanhToan(d: ChiTietDon): { cau: string; thieu: number } {
   const thieu = cong(d.khoan.filter((k) => !k.hanTra), (k) => k.con);
   const no = cong(d.khoan.filter((k) => k.hanTra), (k) => k.con);
-  const daThu = d.tong - cong(d.traHang.filter((t) => t.trangThai === 'da_ghi'), (t) => t.soTien) - thieu - no;
+  const daThu = d.daTra;
   return { thieu, cau: thieu ? `Còn thiếu ${dinhDangTien(thieu)}` : [daThu > 0 && `Đã thu ${dinhDangTien(daThu)}`, no > 0 && `${daThu > 0 ? 'ghi' : 'Ghi'} nợ ${dinhDangTien(no)}`].filter(Boolean).join(', ') || 'Không phải thu' };
 }
 

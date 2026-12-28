@@ -7,6 +7,8 @@ export type MucBaoCao = 'doanh_thu' | 'gia_von' | 'chi_phi' | 'thu_khac' | 'hao_
 /** Mục của một nhóm thu chi trong báo cáo, đúng ba lựa chọn ở màn Thêm nhóm. */
 export const MUC_NHOM = { chi_phi: 'Chi phí vận hành', thu_khac: 'Thu nhập khác', khong: 'Không tính' } as const;
 export type MucNhom = keyof typeof MUC_NHOM;
+/** Mục của một dòng sổ quỹ: theo nhóm, riêng khoản chi cho một xe thì vào giá vốn của xe đó. */
+export type MucQuy = MucNhom | 'gia_von';
 
 export const LOAI_KHO = {
   dau_ky: 'khong',
@@ -56,13 +58,13 @@ export type LaiLo = PhatSinh & { laiGop: number; laiRong: number };
 
 export const KHONG_PHAT_SINH: PhatSinh = { doanhThu: 0, giaVon: 0, chiPhi: 0, thuKhac: 0, haoHut: 0, luong: 0 };
 
-type DongSo = { quy: { mucBaoCao: MucNhom; soTien: number }[]; kho: { loai: LoaiKho; giaTri: number }[]; no: { loai: LoaiNo; soTien: number }[] };
+type DongSo = { quy: { mucBaoCao: MucQuy; soTien: number }[]; kho: { loai: LoaiKho; giaTri: number }[]; no: { loai: LoaiNo; soTien: number }[] };
 
 /** Cộng các dòng của ba sổ thành phát sinh trong kỳ. Dòng ngược mang dấu ngược nên phiếu đã hủy tự về 0. */
 export function congPhatSinh(d: DongSo, luong = 0): PhatSinh {
   const kq: Record<Exclude<MucBaoCao, 'khong'>, number> = { doanh_thu: 0, gia_von: 0, chi_phi: 0, thu_khac: 0, hao_hut: 0 };
-  // Tiền ra khỏi quỹ mang dấu trừ, vào chi phí thì là số dương.
-  for (const x of d.quy) if (x.mucBaoCao !== 'khong') kq[x.mucBaoCao] += x.mucBaoCao === 'chi_phi' ? -x.soTien : x.soTien;
+  // Tiền ra khỏi quỹ mang dấu trừ, vào chi phí và giá vốn thì là số dương.
+  for (const x of d.quy) if (x.mucBaoCao !== 'khong') kq[x.mucBaoCao] += x.mucBaoCao === 'thu_khac' ? x.soTien : -x.soTien;
   for (const x of d.kho) {
     const muc = LOAI_KHO[x.loai];
     if (muc !== 'khong') kq[muc] -= x.giaTri;

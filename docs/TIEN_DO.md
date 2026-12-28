@@ -8,8 +8,8 @@ Mở lại phiên thì đọc file này trước, rồi làm tiếp giai đoạn
 | 1. Đăng nhập, quyền, cài đặt | Đã gộp | [#2](https://github.com/dtv245/Quanlygaracuongdat/pull/2) |
 | 2. Lõi ghi sổ, danh mục, số đầu kỳ | Đã gộp | [#3](https://github.com/dtv245/Quanlygaracuongdat/pull/3) |
 | 3. Mua hàng và kho | Đã gộp | [#4](https://github.com/dtv245/Quanlygaracuongdat/pull/4) |
-| 4. Nhận xe, báo giá, bán hàng, thu tiền | Đang chờ CI | [#5](https://github.com/dtv245/Quanlygaracuongdat/pull/5) |
-| 5. Thu chi và công nợ | Chưa làm | |
+| 4. Nhận xe, báo giá, bán hàng, thu tiền | Đã gộp | [#5](https://github.com/dtv245/Quanlygaracuongdat/pull/5) |
+| 5. Thu chi và công nợ | Đang chờ CI | [#6](https://github.com/dtv245/Quanlygaracuongdat/pull/6) |
 | 6. Nhân viên và lương | Chưa làm | |
 | 7. Tổng quan, báo cáo, chốt sổ | Chưa làm | |
 | 8. Chụp hóa đơn, trợ lý AI | Chưa làm | |
@@ -142,3 +142,57 @@ Các giai đoạn sau làm theo:
 - Lưu xong rồi chuyển màn thì gọi `di(..., { state: DA_LUU })`, không thì `RoiTrang` hỏi lại.
 - Lưu nháp dùng `useLuuNhap` và `CacBanNhap` trong `apps/web/src/chung/banNhap.tsx`.
 - Lãi của một xe lấy từ `laiMotXe`, `laiCuaXe` trong `apps/server/src/nghiepVu/laiLo.ts`.
+- CI trên Windows từng tìm ra lỗi chụp nhiều góc xe liền nhau thì mất ảnh. Đã sửa trong `useBieuMau`: `f.dat` và `f.datO` luôn sửa trên số liệu mới nhất, đừng tự chép `f.gt` cũ rồi ghi đè.
+
+## Giai đoạn 5
+
+| Xong khi | Kiểm thử |
+| --- | --- |
+| Bảo Việt trả 4.000.000 đ được chia đúng vào hai đơn: đơn 1.800.000 đ hết nợ, đơn 4.350.000 đ còn 2.150.000 đ | `tests/may-chu/thu-chi.test.ts`: Bảo Việt trả 4.000.000 đ. `tests/e2e/05-thu-chi.spec.ts`: Bảo Việt trả 4.000.000 đ |
+| Thu nợ không làm tăng doanh thu | Hai kiểm thử trên: doanh thu, lãi tháng và lãi của đơn trước và sau khi thu bằng nhau |
+| Khoản định kỳ đến ngày thì nhắc và điền sẵn, không tự trừ tiền | `thu-chi.test.ts`, nhóm khoản định kỳ. `05-thu-chi.spec.ts`: khoản định kỳ, số dư quỹ đứng yên cho đến khi bấm Lưu phiếu chi |
+| Một phiếu chia nhiều khoản có tổng bằng tiền ra khỏi quỹ | `thu-chi.test.ts`, nhóm phiếu chi. `05-thu-chi.spec.ts`: sổ thu chi, phiếu 1.150.000 đ chia ba khoản |
+
+Bản vẽ gọi hai đơn của Bảo Việt là BH-02 và BH-142. Kiểm thử chạy trên dữ liệu trống nên số đơn tự ra là BH-001 và BH-002, số tiền và ngày giữ đúng bản vẽ.
+
+Đối chiếu từng form với màn đã làm. Ảnh nằm ở `docs/anh/giai-doan-5/`.
+
+| Form | Màn đã làm | Ảnh | Khác bản vẽ |
+| --- | --- | --- | --- |
+| Trang 5 màn 1. Sổ công nợ của một khách | Công nợ, bấm tên khách | `cong-no-khach.png` | Khối Vì sao chậm trả tính bằng quy tắc, không gọi AI |
+| Trang 5 màn 2, form 1. Thu nợ từng phần | Nút Thu tiền | `thu-no-loi.png`, `thu-no.png` | Trả thừa thì hỏi giữ làm tiền cọc hay trả lại khách |
+| Trang 5 màn 4. Chuyển tiền giữa các quỹ | Quỹ tiền, Chuyển tiền giữa các quỹ | `docs/anh/giai-doan-2/` | Đã làm ở giai đoạn 2 |
+| Trang 5 form 2. Trả nợ và chia vào từng phiếu | Nhà cung cấp, Trả tiền | `docs/anh/giai-doan-3/` | Đã làm ở giai đoạn 3. Mở được cả từ Lập phiếu chi |
+| Trang 5 form 3. Đổi hạn trả | Nút Đổi hạn ở từng đơn | `doi-han-loi.png` | Không |
+| Trang 5 form 4. Giảm số tiền khách nợ | Nút Giảm nợ ở từng đơn | `giam-no-loi.png`, `giam-no.png` | Chuyển sang chủ xe thì hỏi thêm hạn trả. Có nút Hủy lần giảm |
+| Trang 5 form 5. Nhắc nợ | Nút Nhắc nợ | `nhac-no-loi.png` | Phần mềm chép tin và mở Zalo, người dùng tự gửi |
+| Trang 5 form 6. Bổ sung hồ sơ bảo hiểm | Bấm chữ Thiếu ở cột Hồ sơ bảo hiểm | `ho-so-loi.png` | Không |
+| Trang 5 form 7. Thu tiền không từ đơn bán | Lập phiếu thu, chọn Thu khác | `phieu-thu.png` | Chung một form với trang 11 màn 5 |
+| Trang 5 form 8. Hủy phiếu thu, chi | Chi tiết phiếu, nút Hủy phiếu; đơn bán, nút Hủy lần thu tiền | `huy-phieu.png`, `huy-lan-thu.png` | Phiếu tự tạo từ đơn thì hủy ở đơn, theo trang 11 màn 15 |
+| Trang 5 form 11, 12. Thêm quỹ, nhập nợ cũ | Quỹ tiền, Công nợ | `docs/anh/giai-doan-2/` | Đã làm ở giai đoạn 2 |
+| Trang 5 form 13. Mẫu in đối chiếu nợ, phiếu chi | In đối chiếu công nợ, In phiếu chi | `in-doi-chieu.png`, `in-phieu-thu.png` | Đơn có hai người trả thì ghi chú phần người khác còn nợ |
+| Trang 5 form 14. Nút nào hiện ở trạng thái nào | Công nợ của khách, chi tiết phiếu | `cong-no-khach.png`, `chi-tiet-phieu.png` | Không |
+| Trang 11 màn 1. Sổ thu chi | Quỹ tiền, Sổ thu chi | `so-thu-chi.png` | Không |
+| Trang 11 màn 2. Chi tiết một phiếu | Bấm số phiếu | `chi-tiet-phieu.png` | Không |
+| Trang 11 màn 3, 4. Lập phiếu chi | Ghi thu chi, Chi tiền | `phieu-chi.png`, `phieu-chi-loi.png` | Khối AI điền phiếu làm ở giai đoạn 8. Khối Kiểm tra tính bằng quy tắc |
+| Trang 11 màn 5. Lập phiếu thu | Sổ thu chi, Phiếu thu | `phieu-thu-loi.png`, `phieu-thu.png` | Không |
+| Trang 11 màn 6. Chọn loại thì hiện thêm ô nào | Hai form trên | `phieu-chi.png` | Trả nhà cung cấp, hoàn tiền, đặt cọc mở đúng form của chứng từ đó. Ứng lương, trả lương nối ở giai đoạn 6 |
+| Trang 11 màn 7. Một phiếu chi cho nhiều khoản | Nút Chia nhiều khoản | `chia-khoan-loi.png`, `chia-khoan.png` | Không |
+| Trang 11 màn 8, 9. Khoản chi định kỳ | Quỹ tiền, Khoản chi định kỳ | `dinh-ky.png`, `dinh-ky-loi.png`, `dinh-ky-dien-san.png` | Khoản theo quý, theo năm hỏi thêm tháng trả đầu tiên |
+| Trang 11 màn 10, 11. Nhóm thu, nhóm chi | Quỹ tiền, Nhóm thu, nhóm chi | `docs/anh/giai-doan-2/` | Đã làm ở giai đoạn 2 |
+| Trang 11 màn 13. Mẫu in phiếu thu và sổ thu chi | In phiếu thu, In sổ | `in-phieu-thu.png`, `in-so-thu-chi.png` | Không |
+| Trang 11 màn 14. Quy tắc từng ô | `packages/core/src/quyTac/thuChi.ts` | `phieu-chi-loi.png` | Không |
+| Trang 11 màn 15. Nút nào hiện ở trạng thái nào | Chi tiết một phiếu | `chi-tiet-phieu.png` | Không |
+| Trang 8 form 1. Phiếu thu, chi | Lập phiếu chi, Lập phiếu thu | `phieu-chi-loi.png`, `phieu-thu-loi.png` | Mã giao dịch bắt buộc khi thu vào ngân hàng, theo trang 5 và 11 |
+| Trang 8 form 8. Thu tiền khách nợ | Thu tiền ở Công nợ | `thu-no-loi.png` | Không |
+
+Để lại cho giai đoạn sau:
+
+- Trang 5 màn 3, form 9 và 10 (chốt sổ, mở khóa) và trang 11 màn 12 (báo cáo thu chi): giai đoạn 7.
+- Ứng lương, Trả lương trong Lập phiếu chi hiện chỉ dẫn sang màn lương: giai đoạn 6.
+- AI điền phiếu chi từ một câu: giai đoạn 8.
+
+Các giai đoạn sau làm theo:
+
+- Khung hỏi lại và khung duyệt dùng `TREN_CUNG` trong `apps/web/src/chung/gui.tsx`, để không bị khung mở từ ngăn chi tiết che mất.
+- Phiếu tự tạo từ chứng từ khác phải có đường dẫn về chứng từ gốc ở `chungTuGoc` trong `apps/server/src/nghiepVu/thuChiXem.ts`.
