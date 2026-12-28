@@ -32,10 +32,11 @@ export const CAU_MUA = {
   lechPhaiCoLyDo: 'Lệch thì phải ghi lý do',
   chuaDem: 'Chưa đếm. Hết hàng thì nhập 0.',
   gap10: 'Gấp 10 lần số trên sổ. Gõ thừa số 0?',
+  khongCho: 'Báo giá này không chờ món này',
 };
 
-const ngayTuyChon = z.string().nullish().transform((v) => v || null).pipe(z.union([z.null(), ngay()], { error: 'Không có ngày này' }));
-const tepIds = z.array(z.number().int().positive()).max(20, 'Tối đa 20 ảnh').default([]);
+export const ngayTuyChon = z.string().nullish().transform((v) => v || null).pipe(z.union([z.null(), ngay()], { error: 'Không có ngày này' }));
+export const tepIds = z.array(z.number().int().positive()).max(20, 'Tối đa 20 ảnh').default([]);
 export const maGiaoDich = chuTuyChon(60).transform((s) => s?.toUpperCase().replace(/\s/g, '') || null);
 
 /** Cách trả: id của quỹ, ghi nợ, hoặc dùng tiền đã trả trước cho nhà cung cấp. */

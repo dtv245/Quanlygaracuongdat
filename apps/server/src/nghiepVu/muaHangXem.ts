@@ -1,7 +1,7 @@
 import { canMua, QtIdHoi, thangCua } from '@garapro/core';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { congNo, donViQuyDoi, giuHang, khoanNo, matHang, nguoiDung, nhaCungCap, nhanHang, nhanHangDong, nhanVien, nhatKy, phieuMua, phieuMuaDong, quy, theKho, tepDinhKem, traNcc } from '../db/bang.ts';
+import { baoGia, congNo, donViQuyDoi, giuHang, khoanNo, matHang, nguoiDung, nhaCungCap, nhanHang, nhanHangDong, nhanVien, nhatKy, phieuMua, phieuMuaDong, quy, theKho, tepDinhKem, traNcc, xe } from '../db/bang.ts';
 import type { Db } from '../db/mo.ts';
 import { KHONG_CO_DL, xem } from '../khung/viec.ts';
 import { conNo } from './ghiSo.ts';
@@ -72,7 +72,8 @@ xem({
       nguoiLap: db.select().from(nguoiDung).where(eq(nguoiDung.id, p.nguoiId)).get()?.ten ?? '',
       dong: dong.map((d) => {
         const m = db.select().from(matHang).where(eq(matHang.id, d.matHangId)).get();
-        return { ...d, kho: m?.kho ?? 'phu_tung', giaVonCu: coMua.get(d.matHangId, 'phieu_mua', id) ? (m?.giaVon ?? 0) : null, giaBan: m?.giaBan ?? 0, dangCho: cho.find((c) => c.matHangId === d.matHangId)?.soLuong ?? 0 };
+        const bg = d.baoGiaId ? db.select({ id: baoGia.id, so: baoGia.so, bienSo: xe.bienSo }).from(baoGia).innerJoin(xe, eq(xe.id, baoGia.xeId)).where(eq(baoGia.id, d.baoGiaId)).get() : undefined;
+        return { ...d, muaCho: bg ?? null, kho: m?.kho ?? 'phu_tung', giaVonCu: coMua.get(d.matHangId, 'phieu_mua', id) ? (m?.giaVon ?? 0) : null, giaBan: m?.giaBan ?? 0, dangCho: cho.find((c) => c.matHangId === d.matHangId)?.soLuong ?? 0 };
       }),
       tong: tongPhieu(p, dong),
       khoan: k ? { id: k.id, hanTra: k.hanTra, conNo: conNo(db, k.id) } : null,
@@ -85,6 +86,14 @@ xem({
       nhatKy: db.select().from(nhatKy).where(and(eq(nhatKy.loai, 'phieu_mua'), eq(nhatKy.doiTuongId, id))).orderBy(desc(nhatKy.id)).all(),
     };
   },
+});
+
+/** Các báo giá đã duyệt đang giữ chỗ từng món, để chọn ở cột Mua cho. */
+xem({
+  duong: '/mua-hang/cho-hang',
+  quyen: 'ca_hai',
+  hoi: KHONG_CO_DL,
+  lam: ({ db }) => db.select({ baoGiaId: giuHang.baoGiaId, matHangId: giuHang.matHangId, so: baoGia.so, bienSo: xe.bienSo }).from(giuHang).innerJoin(baoGia, eq(baoGia.id, giuHang.baoGiaId)).innerJoin(xe, eq(xe.id, baoGia.xeId)).orderBy(asc(giuHang.id)).all(),
 });
 
 /** Nhà cung cấp bán gần nhất của từng món, lấy từ phiếu mua chưa hủy đã nhập kho. */

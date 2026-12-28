@@ -1,5 +1,5 @@
 import { congPhatSinh, type LaiLo, type LoaiKho, type LoaiNo, type MucNhom, tinhLaiLo } from '@garapro/core';
-import { and, between, eq, type SQL, sql } from 'drizzle-orm';
+import { and, between, eq, inArray, type SQL, sql } from 'drizzle-orm';
 import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import { congNo, soQuy, theKho } from '../db/bang.ts';
 import type { Db } from '../db/mo.ts';
@@ -18,3 +18,11 @@ export const laiLoKy = (db: Db, tu: string, den: string, luong = 0): LaiLo => la
 
 /** Lãi của một xe trong một lần sửa. Chưa trừ lương thợ, tiền nhà, điện nước. */
 export const laiMotXe = (db: Db, baoGiaId: number): LaiLo => laiLoTheo(db, (b) => and(eq(b.baoGiaId, baoGiaId)));
+
+/** Lãi của một xe, tách phụ tùng bán cho khách và vật tư gara dùng khi làm, để xem ở đơn bán. */
+export function laiCuaXe(db: Db, baoGiaId: number) {
+  const l = laiMotXe(db, baoGiaId);
+  const phuTung = -(db.select({ s: sql<number>`coalesce(sum(${theKho.giaTri}), 0)` }).from(theKho).where(and(eq(theKho.baoGiaId, baoGiaId), inArray(theKho.loai, ['ban', 'khach_tra']))).get()?.s ?? 0);
+  return { khachTra: l.doanhThu, phuTung, vatTu: l.giaVon - phuTung, chiRieng: l.chiPhi, thuKhac: l.thuKhac, haoHut: l.haoHut, conLai: l.laiRong };
+}
+export type LaiCuaXe = ReturnType<typeof laiCuaXe>;

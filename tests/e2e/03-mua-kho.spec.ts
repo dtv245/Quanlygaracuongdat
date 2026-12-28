@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { chon, chup, dienNgay, expect, lamApi, taoTaiKhoan, test, vaiTro, viecKhac } from './nen.ts';
+import { chon, chup, dienNgay, expect, lamApi, nhanXe, taoTaiKhoan, test, vaiTro, viecKhac } from './nen.ts';
 
 const hop = (page: Page) => page.getByRole('dialog');
 const bam = (page: Page, ten: string) => page.getByRole('button', { name: ten, exact: true }).click();
@@ -304,6 +304,8 @@ test('nhập nhanh bằng bàn phím: đọc cả đoạn, sửa mã sai, Ctrl S
 });
 
 test('kho nội bộ: xuất nhiều món cho xe 89C-112.99 tính 470.000 đ, trả lại 0,2 lít, chuyển kho, đổi giá bán, thẻ kho', async ({ page }) => {
+  // Từ giai đoạn 4, chỉ xuất vật tư cho xe đang ở xưởng nên phải nhận xe trước.
+  await nhanXe(page, '2027-01-02T17:00');
   await page.goto('/kho');
   await bam(page, 'Xuất kho nội bộ');
   await chon(page, 'Dòng 1, mặt hàng', 'SN-02');

@@ -108,3 +108,12 @@ export function docNgay(chu: string): string | null {
   const s = `${m[3]}-${m[2]?.padStart(2, '0')}-${m[1]?.padStart(2, '0')}`;
   return laNgay(s) ? s : null;
 }
+
+/** "2026-12-31T17:00" theo giờ Việt Nam thành mili giây. */
+export const lucTu = (ngayGio: string): number => lucCua(ngayGio.slice(0, 10), ngayGio.slice(11, 16));
+/** Mili giây thành "2026-12-31T17:00", bỏ phần giây. */
+export const ngayGioCua = (luc: number): string => `${ngayCua(luc)}T${gioCua(luc)}`;
+/** "2026-12-31T17:00" → "31/12/2026, 17:00" */
+export const dinhDangNgayGio = (s: string): string => `${dinhDangNgay(s.slice(0, 10))}, ${s.slice(11, 16)}`;
+/** "2026-12-31T17:00" → "31/12, 17:00" */
+export const dinhDangNgayGioNgan = (s: string): string => `${dinhDangNgayNgan(s.slice(0, 10))}, ${s.slice(11, 16)}`;

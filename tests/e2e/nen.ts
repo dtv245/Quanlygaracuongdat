@@ -1,8 +1,9 @@
+import { deflateSync } from 'node:zlib';
 import { type ChildProcess, spawn } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test as goc, type Page } from '@playwright/test';
+import { expect, test as goc, type Page } from '@playwright/test';
 
 export { expect } from '@playwright/test';
 
@@ -87,6 +88,8 @@ export async function chon(page: Page, nhan: string, muc: string) {
   await o.click();
   // Danh sách của ô vừa chọn trước đó có thể đang khép lại, nên tìm đúng danh sách của ô này.
   const ds = page.locator('.ant-select-dropdown').filter({ has: page.locator(`[id="${await o.getAttribute('aria-controls')}"]`) });
+  // Chờ danh sách trượt ra xong. Bấm lúc nó còn chạy thì Playwright tự cuộn trang để thử lại, danh sách trôi theo và cú bấm trượt.
+  await expect(ds).not.toHaveClass(/ant-slide-/);
   await ds.locator('.ant-select-item-option').filter({ hasText: muc }).first().click();
 }
 
@@ -101,4 +104,31 @@ export async function dienNgay(page: Page, nhan: string, ngay: string) {
 export async function viecKhac(page: Page, ten: string) {
   await page.getByRole('button', { name: 'Việc khác', exact: true }).click();
   await page.getByRole('menuitem', { name: ten, exact: true }).click();
+}
+
+/** Ảnh PNG một màu, để có file thật mà không phải để ảnh khách trong kho mã. */
+export function anhMau(ten: string, [r, g, b]: [number, number, number]) {
+  const [rong, cao] = [48, 36];
+  const crc = (d: Buffer) => { let c = ~0; for (const x of d) { c ^= x; for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1; } return ~c >>> 0; };
+  const khoi = (loai: string, d: Buffer) => { const t = Buffer.concat([Buffer.from(loai), d]); const dau = Buffer.alloc(4); dau.writeUInt32BE(d.length); const cuoi = Buffer.alloc(4); cuoi.writeUInt32BE(crc(t)); return Buffer.concat([dau, t, cuoi]); };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(rong, 0);
+  ihdr.writeUInt32BE(cao, 4);
+  ihdr.set([8, 2, 0, 0, 0], 8);
+  const dong = Buffer.concat([Buffer.from([0]), ...Array.from({ length: rong }, () => Buffer.from([r, g, b]))]);
+  return { name: ten, mimeType: 'image/png', buffer: Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), khoi('IHDR', ihdr), khoi('IDAT', deflateSync(Buffer.concat(Array.from({ length: cao }, () => dong)))), khoi('IEND', Buffer.alloc(0))]) };
+}
+
+/** Tải một ảnh lên, trả về mã file để gắn vào phiếu. */
+export async function taiAnh(page: Page, tep = anhMau('anh.png', [120, 140, 160])): Promise<number> {
+  const r = await page.request.post('/api/tep', { data: tep.buffer, headers: { 'Content-Type': 'application/octet-stream', 'X-Ten-Tep': tep.name } });
+  if (!r.ok()) throw new Error(await r.text());
+  return (await r.json()).id;
+}
+
+/** Xe 89C-112.99 của A. Dũng vào xưởng, đủ bốn ảnh. */
+export async function nhanXe(page: Page, henTra: string) {
+  const anh: Record<string, number> = {};
+  for (const [i, goc] of ['truoc', 'sau', 'trai', 'phai'].entries()) anh[goc] = await taiAnh(page, anhMau(`${goc}.png`, [100 + i * 20, 140, 160]));
+  return lamApi(page, '/tiep-nhan/nhan', { bienSo: '89C-112.99', tenKhach: 'A. Dũng', dienThoai: '0900000112', soKm: 42_850, mucXang: 'nua', henTra, yeuCau: 'Gò, sơn tai xe trước', kiemTra: [], anh, anhHong: [] });
 }

@@ -10,11 +10,16 @@ export type HeThong = {
   gara: (Pick<ThongTinGara, 'ten' | 'diaChi'> & Partial<ThongTinGara>) | null;
   chuaCaiDat: boolean;
   nguoi: { id: number; ten: string; vaiTro: VaiTro } | null;
+  /** Đồng hồ của máy chính. */
+  luc: number;
 };
+/** Máy đang mở có thể chạy lệch giờ, nên giờ nào cũng tính theo đồng hồ của máy chính. */
+let lechGio = 0;
+export const bayGio = (): number => Date.now() + lechGio;
 
-export const useHeThong = () => useQuery({ queryKey: ['he-thong'], queryFn: () => lay<HeThong>('/he-thong'), refetchInterval: 60_000 });
+export const useHeThong = () => useQuery({ queryKey: ['he-thong'], queryFn: async () => { const { luc, ...d } = await lay<HeThong>('/he-thong'); lechGio = luc - Date.now(); return d; }, refetchInterval: 60_000 });
 
-type Phien = Omit<HeThong, 'nguoi'> & { nguoi: NonNullable<HeThong['nguoi']>; laChu: boolean };
+type Phien = Omit<HeThong, 'nguoi' | 'luc'> & { nguoi: NonNullable<HeThong['nguoi']>; laChu: boolean };
 export const NguCanhPhien = createContext<Phien | null>(null);
 
 /** Người đang đăng nhập và ngày hôm nay theo đồng hồ của máy chính. */

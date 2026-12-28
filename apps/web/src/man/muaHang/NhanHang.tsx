@@ -10,7 +10,7 @@ import { chonNhanVien, type DanhMuc, useDanhMuc } from '../../chung/danhMuc.ts';
 import { useGui } from '../../chung/gui.tsx';
 import { Cau, Dong, HaiCot, Luoi, MAU, Vung } from '../../chung/hienThi.tsx';
 import { usePhien } from '../../chung/phien.tsx';
-import { RoiTrang } from '../../chung/roiTrang.tsx';
+import { DA_LUU, RoiTrang } from '../../chung/roiTrang.tsx';
 import { TaiTep } from '../../chung/TaiTep.tsx';
 import { Trang } from '../../khung/Trang.tsx';
 import { FormNhanVien } from '../nhanVien/form.tsx';
@@ -77,7 +77,7 @@ function Form({ d, dm, nhap }: { d: ChiTietMua; dm: DanhMuc; nhap?: Nhap | undef
         description: `${kq.soMon} món vào kho. ${[kq.daTra ? `Đã trả ${dinhDangTien(kq.daTra)}` : '', kq.noThem ? `Nợ ${d.ncc.ten} thêm ${dinhDangTien(kq.noThem)}` : ''].filter(Boolean).join('. ') || 'Công nợ không đổi'}.${kq.choGiao.length ? ` Còn chờ giao ${kq.choGiao.map((c) => `${dinhDangSoLuong(c.soLuong)} ${thuongDau(c.ten)}`).join(', ')}.` : ''}`,
       });
       datXong(true);
-      setTimeout(() => void di(`/mua-hang/${p.id}`, { replace: true }));
+      void di(`/mua-hang/${p.id}`, { replace: true, state: DA_LUU });
     },
   });
   const dong = f.gt.dong as DongNhan[];

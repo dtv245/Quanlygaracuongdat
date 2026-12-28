@@ -11,7 +11,7 @@ import { maGan } from '../../chung/chonHang.tsx';
 import { chonNcc, type DanhMuc, type MatHang, useDanhMuc } from '../../chung/danhMuc.ts';
 import { Dong, Luoi, MAU, Vung } from '../../chung/hienThi.tsx';
 import { usePhien } from '../../chung/phien.tsx';
-import { RoiTrang } from '../../chung/roiTrang.tsx';
+import { DA_LUU, RoiTrang } from '../../chung/roiTrang.tsx';
 import { TaiTep } from '../../chung/TaiTep.tsx';
 import { Trang } from '../../khung/Trang.tsx';
 import { FormNcc } from '../nhaCungCap/NhaCungCap.tsx';
@@ -76,7 +76,7 @@ function Form({ dm, dsNcc, nhap }: { dm: DanhMuc; dsNcc: NccNo[]; nhap?: Nhap | 
     xong: (kq) => {
       notification.success({ title: `Đã lưu ${kq.so} và nhập kho`, description: `${kq.soMon} món, ${dinhDangTien(kq.tong)}. Kho, quỹ và công nợ đã cập nhật.` });
       datXong(true);
-      setTimeout(() => void di(`/mua-hang/${kq.id}`, { replace: true }));
+      void di(`/mua-hang/${kq.id}`, { replace: true, state: DA_LUU });
     },
   });
   const dong = f.gt.dong as DongNhanh[];

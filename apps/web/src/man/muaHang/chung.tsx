@@ -12,7 +12,7 @@ export type PhieuTom = {
   hang: { ten: string; dvt: string; soLuong: number; choGiao: number }[]; tong: number; conNo: number; hanTra: string | null; daTraTu: string[];
 };
 export type DongPhieu = {
-  id: number; matHangId: number; ma: string; ten: string; dvt: string; dvtKho: string; heSo: number; soLuong: number; donGia: number; giam: number; soLuongBo: number; baoGiaId: number | null;
+  id: number; matHangId: number; ma: string; ten: string; dvt: string; dvtKho: string; heSo: number; soLuong: number; donGia: number; giam: number; soLuongBo: number; baoGiaId: number | null; muaCho: { id: number; so: string; bienSo: string } | null;
   daNhan: number; daTra: number; choDoi: number; choGiao: number; tienDaNhan: number; kho: 'phu_tung' | 'son_go'; giaVonCu: number | null; giaBan: number; dangCho: number;
 };
 export type ChiTietMua = {

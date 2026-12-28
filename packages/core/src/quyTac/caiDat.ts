@@ -25,6 +25,7 @@ export const QtQuyTac = z.object({
   ngayNghi: z.array(z.number().int().min(0).max(6)).max(6, 'Phải còn ít nhất 1 ngày làm việc'),
   heSoGiaBan: soTu(1000, 10_000, 'Nhập từ 1 đến 10 lần'),
   lechHoaDon: soTu(0, 100_000, 'Nhập từ 0 đến 100.000 đ'),
+  phiThe: soTu(0, 1000, 'Nhập từ 0 đến 10%').default(110),
 });
 export type QuyTac = z.output<typeof QtQuyTac>;
 
@@ -36,6 +37,7 @@ export const QUY_TAC_MAC_DINH: QuyTac = {
   ngayNghi: [0],
   heSoGiaBan: 1300,
   lechHoaDon: 10,
+  phiThe: 110,
 };
 
 export const QtGuiThu = z.object({

@@ -2,9 +2,12 @@ import { Button, Flex, Modal, Typography } from 'antd';
 import { useEffect } from 'react';
 import { useBlocker } from 'react-router';
 
+/** Gắn vào lần chuyển màn ngay sau khi lưu xong, để không bị hỏi lại dù màn cũ chưa kịp vẽ lại. */
+export const DA_LUU = { daLuu: true };
+
 /** Đang nhập dở mà bấm sang màn khác hoặc đóng trang thì hỏi lại. */
 export function RoiTrang({ chan, luuNhap, ke = 'Nội dung vừa nhập chưa lưu.' }: { chan: boolean; luuNhap?: (() => Promise<unknown>) | undefined; ke?: string }) {
-  const b = useBlocker(({ currentLocation: a, nextLocation: c }) => chan && a.pathname !== c.pathname);
+  const b = useBlocker(({ currentLocation: a, nextLocation: c, historyAction }) => chan && a.pathname !== c.pathname && (historyAction === 'POP' || !(c.state as { daLuu?: boolean } | null)?.daLuu));
   useEffect(() => {
     if (!chan) return;
     const giu = (e: BeforeUnloadEvent) => e.preventDefault();

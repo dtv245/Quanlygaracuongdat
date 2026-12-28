@@ -1,0 +1,204 @@
+import { CAU_BAN, chiaBaoHiem, congNgay, dinhDangDienThoai, dinhDangNgay, dinhDangTien, LOAI_KHACH, lucTu, QtBaoGia, thuongDau, tongBan } from '@garapro/core';
+import { AppstoreOutlined, InboxOutlined, ToolOutlined } from '@ant-design/icons';
+import { useQuery } from '@tanstack/react-query';
+import { App, Button, Divider, Flex, Result, Typography } from 'antd';
+import { useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { type BanNhap, useBanNhap, useLuuNhap } from '../../chung/banNhap.tsx';
+import { lay, type Tep } from '../../chung/api.ts';
+import { KhungLoi, O, useBieuMau } from '../../chung/bieuMau.tsx';
+import { type DanhMuc, tuBang, useDanhMuc } from '../../chung/danhMuc.ts';
+import { Cau, Dong, HaiCot, Luoi, MAU, Vung } from '../../chung/hienThi.tsx';
+import { bayGio, usePhien } from '../../chung/phien.tsx';
+import { DA_LUU, RoiTrang } from '../../chung/roiTrang.tsx';
+import { TaiTep, XemTep } from '../../chung/TaiTep.tsx';
+import { Trang } from '../../khung/Trang.tsx';
+import { OCongTyBh } from '../khachXe/form.tsx';
+import { loiKm, OXeKhach, useDienXe, useTraBien, useXeOXuong } from '../tiepNhan/chung.tsx';
+import { BangHangMuc, banChinh, boDongTrong, boTrongTruoc, canhBaoGiaBan, cauDongSai, type ChiTietBg, type DongForm, dongCu, dongSai, dongTinh, loiGia, useBaoGia, useGiaTruoc } from './chung.tsx';
+import { type ChiaForm, HopChiaTien, HopChonPhuTung, HopGoiMau, HopThemCong } from './hopThem.tsx';
+
+const Schema = boTrongTruoc(QtBaoGia);
+const CHIA_TRONG: ChiaForm = { mucTuTra: 0, giamDinh: null, dienThoaiGiamDinh: null, tepIds: [] };
+
+export function LapBaoGia() {
+  const { id } = useParams();
+  const [q] = useSearchParams();
+  const maNhap = q.get('nhap');
+  const tu = q.get('tu');
+  const { data: dm } = useDanhMuc();
+  const { data: cu, error } = useBaoGia(id ?? tu);
+  const { data: nhap } = useBanNhap('bao_gia', Boolean(maNhap));
+  const { data: soTiep } = useQuery({ queryKey: ['so-tiep'], queryFn: () => lay<Record<string, string>>('/so-tiep') });
+  if (error) return <Result status="404" title={error.message} extra={<Link to="/bao-gia"><Button type="primary">Về danh sách báo giá</Button></Link>} />;
+  if (!dm || ((id || tu) && !cu) || (maNhap && !nhap)) return null;
+  if (id && cu && cu.trangThai !== 'nhap') return <Result status="info" title={`${cu.so} đã gửi khách, không sửa thẳng được`} extra={<Link to={`/bao-gia/${id}`}><Button type="primary">Mở báo giá {cu.so}</Button></Link>} />;
+  const n = nhap?.find((x) => x.id === Number(maNhap));
+  return <Form key={`${id ?? ''}-${tu ?? ''}-${n?.id ?? ''}`} dm={dm} cu={cu} sua={Boolean(id)} nhap={n} soTiep={soTiep?.BG} bien={q.get('bien') ?? ''} />;
+}
+
+function Form({ dm, cu, sua, nhap, soTiep, bien: bienDau }: { dm: DanhMuc; cu?: ChiTietBg | undefined; sua: boolean; nhap?: BanNhap | undefined; soTiep?: string | undefined; bien: string }) {
+  const { homNay } = usePhien();
+  const di = useNavigate();
+  const { notification } = App.useApp();
+  const gia = useGiaTruoc();
+  const { data: dsXuong } = useXeOXuong();
+  const [mo, datMo] = useState<'cong' | 'phu-tung' | 'goi' | 'chia' | null>(null);
+  const [tep, datTep] = useState<Tep[]>((nhap?.duLieu.tep as Tep[]) ?? []);
+  const [tepBl, datTepBl] = useState<Tep[]>((nhap?.duLieu.tepBl as Tep[]) ?? []);
+  const [xong, datXong] = useState(false);
+  const formNhap = nhap?.duLieu.form as Record<string, unknown> | undefined;
+  const b = cu?.baoGia;
+  const banCu = cu && banChinh(cu);
+  const [bien, datBien] = useState<string>((formNhap?.bienSo as string | undefined) ?? cu?.bienSo ?? bienDau);
+  const tra = useTraBien(bien);
+  const phieu = tra?.xe ? tra.phieu : null;
+  const ngayLap = sua && b ? b.ngay : homNay;
+  const anhPhieu = phieu?.tep.filter((t) => t.nhom === 'hong') ?? [];
+  const anhCu = sua ? (cu?.tep.hong ?? []) : anhPhieu;
+
+  const f = useBieuMau<typeof QtBaoGia, { id: number; so: string; tong: number }>({
+    schema: Schema,
+    dau: {
+      tiepNhanId: sua ? (b?.tiepNhanId ?? null) : null, bienSo: cu?.bienSo ?? bienDau, tenKhach: cu?.chuXe.ten ?? '', dienThoai: dinhDangDienThoai(cu?.chuXe.dienThoai), dongXe: '', soKm: b?.soKm ?? (null as never), thayDongHo: false,
+      loaiKhach: b?.loaiKhach ?? 'le', congTyBhId: cu?.hoSo?.congTyId ?? null, soHoSo: sua ? (cu?.hoSo?.soHoSo ?? '') : '',
+      dong: (banCu?.dong.map((d) => ({ ...dongCu(d), gocId: sua ? d.gocId : null })) ?? []) as never, chietKhau: banCu?.chietKhau ?? 0,
+      hieuLuc: sua && b ? b.hieuLuc : congNgay(homNay, 15), henXong: sua && b ? b.henXong : `${congNgay(homNay, 1)}T17:00`, ghiChuNoiBo: b?.ghiChuNoiBo ?? '', ghiChuKhach: banCu?.ghiChuKhach ?? '', nhacKm: b?.nhacKm ?? null,
+      ...formNhap,
+      chia: ((formNhap?.chia as ChiaForm | undefined) ?? (cu?.hoSo ? { mucTuTra: cu.hoSo.mucTuTra, giamDinh: cu.hoSo.giamDinh, dienThoaiGiamDinh: cu.hoSo.dienThoaiGiamDinh, tepIds: [] } : CHIA_TRONG)) as never,
+      id: sua ? (b?.id ?? null) : null, nhapId: nhap?.id ?? null, tepIds: [],
+    },
+    duong: '/bao-gia/luu',
+    hoiMayChu: true,
+    doi: (gt) => ({ ...gt, dong: boDongTrong(gt.dong as DongForm[]), tepIds: tep.map((t) => t.id), chia: gt.loaiKhach === 'bao_hiem' ? { ...(gt.chia as ChiaForm), tepIds: tepBl.map((t) => t.id) } : null }),
+    kiemThem: (gt) => ({
+      dongXe: tra && !tra.xe && !gt.dongXe?.trim() && 'Chọn dòng xe',
+      soKm: loiKm(tra, gt),
+      hieuLuc: Boolean(gt.hieuLuc && gt.hieuLuc <= ngayLap) && CAU_BAN.sauNgayLap(ngayLap),
+      henXong: Boolean(gt.henXong && lucTu(gt.henXong) <= bayGio()) && CAU_BAN.gioNayQua,
+      tepIds: gt.loaiKhach === 'bao_hiem' && !tep.length && !anhCu.length && 'Chưa có ảnh hư hỏng cho bảo hiểm',
+      ...loiGia(dm, gia, boDongTrong(gt.dong as DongForm[])),
+    }),
+    canhBaoThem: (gt) => canhBaoGiaBan(dm, gia, gt.dong as DongForm[], gt.chietKhau ?? 0),
+    xong: (kq) => {
+      notification.success({ title: `Đã lưu báo giá ${kq.so}`, description: `Tổng ${dinhDangTien(kq.tong)}. Xem lại rồi gửi cho khách.` });
+      datXong(true);
+      void di(`/bao-gia/${kq.id}`, { replace: true, state: DA_LUU });
+    },
+  });
+  useDienXe(f, tra, (x) => ({
+    tiepNhanId: x.phieu?.id ?? null,
+    ...(x.phieu ? { soKm: x.phieu.soKm, ...(x.phieu.henTra && lucTu(x.phieu.henTra) > bayGio() ? { henXong: x.phieu.henTra } : {}) } : {}),
+    ...(x.khach && x.khach.loai !== 'cong_ty_bh' ? { loaiKhach: x.khach.loai, congTyBhId: x.khach.congTyBhId } : {}),
+  }));
+  const doiBien = (v: string) => datBien(v ?? '');
+  const dong = f.gt.dong as DongForm[];
+  const laBh = f.gt.loaiKhach === 'bao_hiem';
+  const them = (ds: DongForm[]) => {
+    const co = boDongTrong(dong);
+    const ai = laBh ? (co.at(-1)?.aiTra ?? null) : ('khach' as const);
+    f.dat({ dong: [...co, ...ds.map((d) => ({ ...d, aiTra: d.aiTra ?? ai }))] as never });
+  };
+  const tinh = dongTinh(dong);
+  const t = tongBan(tinh, f.gt.chietKhau ?? 0);
+  const chia = f.gt.chia as ChiaForm;
+  const c = chiaBaoHiem(tinh, f.gt.chietKhau ?? 0, chia.mucTuTra ?? 0);
+  const sai = dongSai(f, dong);
+  const soDong = (loai: string) => tinh.filter((d) => d.loai === loai).length;
+  const tenKhachTra = dong.filter((d) => d.aiTra === 'khach' && d.ten).map((d) => thuongDau(d.ten)).join(', ');
+  const tenXe = tra?.xe ? `${tra.xe.dongXe}${tra.xe.namSx ? ` ${tra.xe.namSx}` : ''}` : (f.gt.dongXe ?? '');
+  const luuNhap = useLuuNhap({
+    f, loai: 'bao_gia', xong: xong || sua, ten: `Báo giá ${f.gt.bienSo || 'chưa có biển số'}, ${tinh.length} hạng mục, ${dinhDangTien(t.tong)}`,
+    duLieu: { form: { ...f.gt, id: null, tepIds: [] }, tep, tepBl },
+  });
+  const ten = sua ? `Sửa báo giá ${cu?.so ?? ''}` : `Lập báo giá ${soTiep ?? ''}`.trim();
+  return (
+    <Trang duong={[<Link key="b" to="/bao-gia">Báo giá</Link>, ...(sua && cu ? [<Link key="c" to={`/bao-gia/${cu.id}`}>{cu.so}</Link>] : [])]} ten={ten}
+      phu={phieu ? `Lấy khách, xe và yêu cầu từ phiếu tiếp nhận ${phieu.so}` : cu && !sua ? `Chép từ ${cu.so}` : undefined}
+      nut={
+        <>
+          <Button onClick={() => void di(sua && cu ? `/bao-gia/${cu.id}` : '/bao-gia')}>Hủy</Button>
+          {!sua && <Button onClick={() => void luuNhap().then((kq) => { if (kq) { datXong(true); void di('/bao-gia', { state: DA_LUU }); } })}>Lưu nháp</Button>}
+          <Button type="primary" loading={f.dangGui} onClick={() => void f.gui()}>Lưu và xem trước</Button>
+        </>
+      }>
+      <KhungLoi f={f} />
+      <Vung ten="Khách và xe" phai={tra?.xe && <Link to={`/khach-xe/xe/${tra.xe.id}`}>Mở hồ sơ xe</Link>}>
+        <Luoi cot={4}>
+          <O f={f} o="tiepNhanId" nhan="Phiếu tiếp nhận" kieu="chon" goiY="Để trống nếu khách chỉ hỏi giá" chon={{ allowClear: true }}
+            luaChon={[
+              ...(dsXuong ?? []).map((x) => ({ value: x.tiepNhanId, label: `${x.bienSo}, ${x.khach}` })),
+              ...(cu?.tiepNhan && !(dsXuong ?? []).some((x) => x.tiepNhanId === cu.tiepNhan?.id) ? [{ value: cu.tiepNhan.id, label: cu.tiepNhan.so }] : []),
+            ]}
+            khiDoi={(v) => { const x = dsXuong?.find((y) => y.tiepNhanId === v); if (x) { f.dat({ bienSo: x.bienSo }); datBien(x.bienSo); } }} />
+          <OXeKhach f={f} dm={dm} tra={tra} doiBien={doiBien} thu={(n) => `${tenXe}${n ? `, vào lần thứ ${n}` : ''}`} />
+          <O f={f} o="loaiKhach" nhan="Loại khách" batBuoc kieu="chon" luaChon={tuBang(LOAI_KHACH)} khiDoi={(v) => f.dat({ dong: dong.map((d) => ({ ...d, aiTra: v === 'bao_hiem' ? null : 'khach' })) as never })} />
+          {laBh && <OCongTyBh f={f} dm={dm} />}
+          {laBh && <O f={f} o="soHoSo" nhan="Số hồ sơ bồi thường" batBuoc />}
+        </Luoi>
+        {phieu && <Typography.Paragraph type="secondary" style={{ margin: '12px 0 0' }}>Khách yêu cầu: {phieu.yeuCau}</Typography.Paragraph>}
+      </Vung>
+      <Vung ten="Hạng mục" phai={
+        <Flex gap={8} wrap>
+          <Button icon={<ToolOutlined aria-hidden />} onClick={() => datMo('cong')}>Thêm công thợ</Button>
+          <Button icon={<InboxOutlined aria-hidden />} onClick={() => datMo('phu-tung')}>Thêm phụ tùng</Button>
+          <Button icon={<AppstoreOutlined aria-hidden />} onClick={() => datMo('goi')}>Lấy từ gói mẫu</Button>
+        </Flex>
+      }>
+        <BangHangMuc f={f} dm={dm} baoHiem={laBh} />
+        {!dong.length && !f.loi.dong && <Typography.Paragraph type="secondary" style={{ margin: '12px 0 0' }}>Chưa có hạng mục nào. Bấm Thêm công thợ hoặc Thêm phụ tùng.</Typography.Paragraph>}
+      </Vung>
+      <HaiCot rong={380}
+        trai={
+          <>
+            <Vung ten="Thời hạn và ghi chú">
+              <Luoi cot={3}>
+                <O f={f} o="hieuLuc" nhan="Có hiệu lực đến" batBuoc kieu="ngay" />
+                <O f={f} o="henXong" nhan="Hẹn xong" batBuoc kieu="ngayGio" />
+                <O f={f} o="nhacKm" nhan="Nhắc bảo dưỡng khi xe đi đến" kieu="tien" hauTo="km" />
+                <O f={f} o="ghiChuNoiBo" nhan="Ghi chú nội bộ" rong={3} goiY="Không in cho khách" />
+                <O f={f} o="ghiChuKhach" nhan="Ghi chú in cho khách" kieu="dai" rong={3} />
+              </Luoi>
+            </Vung>
+            <Vung ten={anhPhieu.length ? 'Ảnh hư hỏng, lấy từ phiếu tiếp nhận' : 'Ảnh hư hỏng'}>
+              {anhCu.length > 0 && <Flex gap={8} wrap style={{ marginBottom: 12 }}>{anhCu.map((x) => <XemTep key={x.id} tep={x} rong={96} />)}</Flex>}
+              <O f={f} o="tepIds" nhan="Ảnh hư hỏng" anNhan con={(p) => <TaiTep id={p.id} ds={tep} doi={datTep} nhanFile="image/*" />} />
+            </Vung>
+          </>
+        }
+        phai={
+          <Vung ten="Tổng báo giá">
+            <Dong a={`Công thợ, ${soDong('dich_vu')} dòng`} tien={t.congTho} />
+            <Dong a={`Phụ tùng, ${soDong('hang_hoa')} dòng`} tien={t.phuTung} />
+            {sai.length > 0 ? <Cau>{cauDongSai(sai)}</Cau> : (
+              <>
+                <Flex gap={12} align="flex-start" justify="space-between" style={{ padding: '4px 0' }}>
+                  <div style={{ width: 150 }}><O f={f} o="chietKhau" nhan="Chiết khấu" kieu="pt" /></div>
+                  <span style={{ paddingTop: 32 }}>{t.chietKhau ? '-' : ''}{dinhDangTien(t.chietKhau)}</span>
+                </Flex>
+                <Dong a="Tổng báo giá" tien={t.tong} dam mau={MAU.lam} />
+                {laBh && (
+                  <>
+                    <Divider style={{ margin: '8px 0' }} />
+                    <Dong a="Bảo hiểm trả" tien={c.baoHiem} />
+                    <Dong a="Khách trả" tien={c.khach} />
+                    <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+                      {c.khach > 0 ? `Khách trả ${[c.tuTra && `${dinhDangTien(c.tuTra)} tự trả theo hợp đồng`, c.khongTra && `${dinhDangTien(c.khongTra)} ${tenKhachTra}`.trim()].filter(Boolean).join(' và ')}. ` : 'Bảo hiểm trả hết. '}
+                      <Button type="link" size="small" style={{ padding: 0, height: 'auto' }} onClick={() => datMo('chia')}>Sửa cách chia</Button>
+                    </Typography.Text>
+                    {f.loi['chia.mucTuTra'] && <Cau>{f.loi['chia.mucTuTra']}</Cau>}
+                  </>
+                )}
+              </>
+            )}
+            <Typography.Text type="secondary" style={{ display: 'block', marginTop: 8, fontSize: 13 }}>Ngày lập {dinhDangNgay(ngayLap)}. Chưa trừ kho, kho chỉ trừ khi lưu đơn bán.</Typography.Text>
+          </Vung>
+        } />
+      {mo === 'cong' && <HopThemCong dm={dm} dong={() => datMo(null)} them={(d) => them([d])} />}
+      {mo === 'phu-tung' && <HopChonPhuTung dm={dm} dongXe={tenXe} dong={() => datMo(null)} them={them} />}
+      {mo === 'goi' && <HopGoiMau dm={dm} dongXe={tra?.xe?.dongXe ?? f.gt.dongXe ?? ''} dong={() => datMo(null)} them={(ds, g) => { them(ds); if (g.nhacKm && f.gt.soKm) f.dat({ nhacKm: f.gt.soKm + g.nhacKm }); }} />}
+      {mo === 'chia' && <HopChiaTien tong={t.tong} khongTra={c.khongTra} tenKhongTra={tenKhachTra} cu={chia} tepCu={tepBl} daCo={sua ? (cu?.tep.baoLanh.length ?? 0) : 0} dong={() => datMo(null)} xong={(v, ds) => { f.dat({ chia: { ...v, tepIds: [] } as never }); datTepBl(ds); }} />}
+      <RoiTrang chan={f.daDoi && !xong} ke={`Báo giá đang nhập có ${tinh.length} hạng mục chưa lưu.`} luuNhap={sua ? undefined : luuNhap} />
+    </Trang>
+  );
+}

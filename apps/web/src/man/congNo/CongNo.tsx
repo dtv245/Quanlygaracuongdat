@@ -51,7 +51,7 @@ export function CongNo() {
       locale={{ emptyText: tim ? 'Không tìm thấy' : 'Không có khoản nợ nào' }}
       columns={[
         { title: 'Ngày', render: (_, k) => dinhDangNgayNgan(k.ngay) },
-        { title: cotAi === 'Đối tượng' ? 'Mã đơn' : 'Mã phiếu', render: (_, k) => (k.gocLoai === 'phieu_mua' ? <Link to={`/mua-hang/${k.gocId}`}>{k.gocSo}</Link> : k.gocSo) },
+        { title: cotAi === 'Đối tượng' ? 'Mã đơn' : 'Mã phiếu', render: (_, k) => (k.gocLoai === 'phieu_mua' ? <Link to={`/mua-hang/${k.gocId}`}>{k.gocSo}</Link> : k.gocLoai === 'don_ban' ? <Link to={`/ban-hang/${k.gocId}`}>{k.gocSo}</Link> : k.gocSo) },
         { title: cotAi, render: (_, k) => <Flex vertical gap={2}><Flex gap={8} align="center">{k.bienSo && <BienSo so={k.bienSo} />}{k.nccId ? <Link to={`/nha-cung-cap/${k.nccId}`}>{k.ten}</Link> : <span>{k.ten}</span>}</Flex><Typography.Text type="secondary" style={{ fontSize: 13 }}>{k.dienGiai}</Typography.Text></Flex> },
         { title: 'Hạn trả', render: (_, k) => <HanTra han={k.hanTra} homNay={homNay} /> },
         { ...cotTien<Khoan>('Số tiền', (k) => k.con), render: (_, k) => <b style={{ whiteSpace: 'nowrap' }}>{dinhDangTien(k.con)}</b> },

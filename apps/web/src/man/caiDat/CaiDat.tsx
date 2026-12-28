@@ -74,6 +74,7 @@ function FormQuyTac({ d }: { d: DuLieu }) {
                 <O {...c} o="ngayNghi" nhan="Ngày nghỉ trong tuần" kieu="chonNhieu" luaChon={NGAY_TRONG_TUAN} cho="Không nghỉ ngày nào" />
                 <O {...c} o="heSoGiaBan" nhan="Giá bán gợi ý" kieu="sl" hauTo="lần giá vốn" />
                 <O {...c} o="lechHoaDon" nhan="Tiền nhập lệch hóa đơn tối đa" kieu="tien" />
+                <O {...c} o="phiThe" nhan="Phí quẹt thẻ" kieu="pt" />
               </Luoi>
             </Vung>
             {laChu && <Flex justify="flex-end"><Button type="primary" loading={f.dangGui} onClick={() => void f.gui()}>Lưu cài đặt</Button></Flex>}

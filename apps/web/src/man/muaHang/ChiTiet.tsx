@@ -54,7 +54,7 @@ export function PhieuMua() {
               <Bang<DongPhieu> dataSource={dong}
                 columns={[
                   { title: 'Mã hàng', render: (_, x) => <Link to={`/kho?the=${x.matHangId}`}>{x.ma}</Link> },
-                  { title: 'Tên hàng', dataIndex: 'ten' },
+                  { title: 'Tên hàng', render: (_, x) => <>{x.ten}{x.muaCho && <Typography.Text type="secondary" style={{ display: 'block', fontSize: 13 }}>Mua cho <Link to={`/bao-gia/${x.muaCho.id}`}>{x.muaCho.so}</Link>, {x.muaCho.bienSo}</Typography.Text>}</> },
                   { title: 'Đặt', align: 'right', render: (_, x) => slDvt(x.soLuong, x.dvt) },
                   { title: 'Đã nhận', align: 'right', render: (_, x) => dinhDangSoLuong(x.daNhan) },
                   { title: 'Chờ giao', align: 'right', render: (_, x) => <span style={{ color: x.choGiao > 0 && !daHuy ? MAU.cam : undefined }}>{daHuy ? '' : dinhDangSoLuong(x.choGiao)}{x.choDoi > 0 && !daHuy && <Typography.Text type="secondary" style={{ display: 'block', fontSize: 13 }}>đổi {dinhDangSoLuong(x.choDoi)}</Typography.Text>}</span> },

@@ -16,3 +16,4 @@ coverage/
 installer/ra/
 *.exe
 .gitnexus/
+*.tsbuildinfo

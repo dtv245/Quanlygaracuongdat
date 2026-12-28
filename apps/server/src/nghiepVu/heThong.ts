@@ -44,6 +44,7 @@ const TEN_QUY_TAC: Record<keyof QuyTac, string> = {
   ngayNghi: 'ngày nghỉ trong tuần',
   heSoGiaBan: 'giá bán gợi ý',
   lechHoaDon: 'tiền nhập lệch hóa đơn tối đa',
+  phiThe: 'phí quẹt thẻ',
 };
 
 viec({

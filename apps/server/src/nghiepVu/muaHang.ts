@@ -11,7 +11,7 @@ import type { NguCanh } from '../khung/nguCanh.ts';
 import { viec } from '../khung/viec.ts';
 import { quyTac } from './caiDat.ts';
 import { type ChungTu, conNo, type DongKho, ghiSo, huySo, moKhoan, soDuQuy } from './ghiSo.ts';
-import { lieuKho } from './giuHang.ts';
+import { dangCanMon, lieuKho } from './giuHang.ts';
 import { kiemNgay } from './ngaySo.ts';
 import { xoaNhap } from './nhap.ts';
 import { capSo } from './soChungTu.ts';
@@ -170,6 +170,11 @@ function ghiPhieu(nc: NguCanh, id: number | null, dl: PhieuVao): Phieu {
   if (cachTra === 'tra_truoc' && noCuaNcc(db, n.id, 'tra_truoc') <= 0) nc.loi('cachTra', 'Chọn cách trả');
   kiemHoaDon(nc, { id, nccId: dl.nccId, kyHieu: dl.kyHieu, soHoaDon: dl.soHoaDon });
   const day = kiemDong(nc, dong);
+  // Sửa phiếu cũ thì dòng đã ghi mua cho xe nào vẫn giữ được, dù xe đó đã đủ hàng.
+  const cuMua = id ? db.select().from(phieuMuaDong).where(eq(phieuMuaDong.phieuMuaId, id)).all() : [];
+  dong.forEach((d, i) => {
+    if (d.baoGiaId && !dangCanMon(db, d.baoGiaId, d.matHangId) && !cuMua.some((c) => c.baoGiaId === d.baoGiaId && c.matHangId === d.matHangId)) nc.loi(`dong.${i}.baoGiaId`, CAU_MUA.khongCho);
+  });
   nc.dungNeuLoi();
   const giaTri = { ...cot, ...tachCach(cachTra), hanTra: cachTra === 'ghi_no' ? dl.hanTra : null };
   let p: Phieu;

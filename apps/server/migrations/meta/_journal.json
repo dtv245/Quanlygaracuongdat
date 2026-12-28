@@ -43,6 +43,13 @@
       "when": 1798466624973,
       "tag": "0005_mua_hang_kho",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798470806009,
+      "tag": "0006_ban_hang",
+      "breakpoints": true
     }
   ]
 }

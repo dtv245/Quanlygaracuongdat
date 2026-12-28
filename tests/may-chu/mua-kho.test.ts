@@ -319,7 +319,12 @@ describe('Hủy phiếu mua', () => {
 });
 
 describe('Kho nội bộ', () => {
-  const xe = () => t.db.insert(b.xe).values({ bienSo: '89C-112.99', dongXe: 'Toyota Vios', khachId: s.k.dung, taoLuc: 0 }).returning().get().id;
+  /** Xe đang ở xưởng: chỉ xe đã nhận mới được xuất vật tư. */
+  const xe = () => {
+    const id = t.db.insert(b.xe).values({ bienSo: '89C-112.99', dongXe: 'Toyota Vios', khachId: s.k.dung, taoLuc: 0 }).returning().get().id;
+    t.db.insert(b.tiepNhan).values({ so: 'TN-001', ngay: NAY, xeId: id, khachId: s.k.dung, soKm: 42_850, yeuCau: 'Gò, sơn tai xe trước', kiemTra: [], luc: 0, nguoiId: 1 }).run();
+    return id;
+  };
   it('XK: 2 bả và 0,5 lít dầu bóng cho xe 89C-112.99 là 470.000 đ. Trả lại 0,2 lít thì giá vốn giảm 68.000 đ', async () => {
     const xeId = xe();
     const x = await t.lam('ke_toan', '/kho/xuat', { nguoiNhanId: nv.dat, dungCho: `xe:${xeId}`, ngay: NAY, dong: [{ matHangId: s.h.ba, soLuong: 2000 }, { matHangId: s.h.dau, soLuong: 500 }] });
