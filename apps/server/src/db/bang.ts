@@ -1,4 +1,4 @@
-import type { AiChiuChenh, AiTra, CachXacNhan, KhiBo, LapLai, LoaiDong, LoaiKho, LoaiNo, MucXang, SoNo, TrangThaiViec } from '@garapro/core';
+import type { AiChiuChenh, AiTra, CachXacNhan, KhiBo, LapLai, LoaiDong, LoaiKho, LoaiNo, LuongMotNguoi, MucXang, SoNo, TrangThaiViec } from '@garapro/core';
 import { sql } from 'drizzle-orm';
 import { type AnySQLiteColumn, index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
@@ -295,6 +295,8 @@ export const nhanVien = sqliteTable('nhan_vien', {
   ngayVao: text('ngay_vao'),
   nhanQua: text('nhan_qua', { enum: ['tien_mat', 'chuyen_khoan'] }).notNull().default('tien_mat'),
   hoatDong: integer('hoat_dong', { mode: 'boolean' }).notNull().default(true),
+  /** Ngày nghỉ việc, đi làm lại thì xóa. */
+  ngayNghi: text('ngay_nghi'),
   taoLuc: integer('tao_luc').notNull(),
 });
 /** Lương tháng có hiệu lực từ một tháng. Đổi lương tháng này không làm đổi các tháng trước. */
@@ -1049,4 +1051,92 @@ export const giayToHoSo = sqliteTable(
     ...cotGhi(),
   },
   (t) => [uniqueIndex('giay_to_mot').on(t.hoSoId, t.ten)],
+);
+
+// ---------- Chấm công và lương
+/** Mỗi người mỗi ngày một dòng. Số công chép lại lúc chấm, để đổi quy tắc nửa ngày không làm đổi tháng cũ. */
+export const chamCong = sqliteTable(
+  'cham_cong',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    nhanVienId: integer('nhan_vien_id').notNull().references(() => nhanVien.id),
+    ngay: text().notNull(),
+    loai: text({ enum: ['ca_ngay', 'nua_ngay', 'nghi'] }).notNull(),
+    soCong: integer('so_cong').notNull(),
+    ghiChu: text('ghi_chu'),
+    ...cotGhi(),
+  },
+  (t) => [uniqueIndex('cham_cong_mot_ngay').on(t.nhanVienId, t.ngay), index('cham_cong_ngay').on(t.ngay)],
+);
+/** Tên khoản cộng, khoản trừ. Mỗi khoản là một cột trong bảng lương. */
+export const khoanLuong = sqliteTable('khoan_luong', {
+  id: integer().primaryKey({ autoIncrement: true }),
+  ten: text().notNull(),
+  dau: text({ enum: ['cong', 'tru'] }).notNull(),
+  ...cotGhi(),
+});
+/** Mức của từng người trong một khoảng tháng. Đến tháng để trống là dùng cho mọi tháng về sau. */
+export const khoanLuongNguoi = sqliteTable(
+  'khoan_luong_nguoi',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    khoanId: integer('khoan_id').notNull().references(() => khoanLuong.id),
+    nhanVienId: integer('nhan_vien_id').notNull().references(() => nhanVien.id),
+    theo: text({ enum: ['thang', 'ngay'] }).notNull(),
+    soTien: integer('so_tien').notNull(),
+    tuThang: text('tu_thang').notNull(),
+    denThang: text('den_thang'),
+  },
+  (t) => [index('khoan_luong_nguoi_nv').on(t.nhanVienId), index('khoan_luong_nguoi_khoan').on(t.khoanId)],
+);
+/** Ô sửa tay trên bảng lương của một tháng. khoan_id bằng 0 là ô ngày công. */
+export const luongSuaTay = sqliteTable(
+  'luong_sua_tay',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    nhanVienId: integer('nhan_vien_id').notNull().references(() => nhanVien.id),
+    thang: text().notNull(),
+    khoanId: integer('khoan_id').notNull(),
+    giaTri: integer('gia_tri').notNull(),
+    ...cotGhi(),
+  },
+  (t) => [uniqueIndex('luong_sua_tay_mot_o').on(t.nhanVienId, t.thang, t.khoanId)],
+);
+export const ungLuong = sqliteTable(
+  'ung_luong',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    so: text().notNull().unique(),
+    nhanVienId: integer('nhan_vien_id').notNull().references(() => nhanVien.id),
+    /** Tháng lương sẽ trừ khoản này. */
+    thang: text().notNull(),
+    ngay: text().notNull(),
+    soTien: integer('so_tien').notNull(),
+    quyId: integer('quy_id').notNull().references(() => quy.id),
+    ghiChu: text('ghi_chu'),
+    khoanId: integer('khoan_id').notNull().references(() => khoanNo.id),
+    trangThai: text('trang_thai', { enum: ['da_chi', 'da_huy'] }).notNull().default('da_chi'),
+    ...cotHuy(),
+    ...cotGhi(),
+  },
+  (t) => [index('ung_luong_nv').on(t.nhanVienId)],
+);
+/** Một lần trả lương của một người. Chép nguyên bảng lương lúc trả, sau này đổi quy tắc cũng không đổi số đã trả. */
+export const traLuong = sqliteTable(
+  'tra_luong',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    nhanVienId: integer('nhan_vien_id').notNull().references(() => nhanVien.id),
+    thang: text().notNull(),
+    ngay: text().notNull(),
+    /** Tiền ứng đã trừ hết lương thì không chi đồng nào, không có quỹ. */
+    quyId: integer('quy_id').references(() => quy.id),
+    conNhan: integer('con_nhan').notNull(),
+    bang: text({ mode: 'json' }).$type<LuongMotNguoi>().notNull(),
+    trangThai: text('trang_thai', { enum: ['da_tra', 'da_huy'] }).notNull().default('da_tra'),
+    ...cotHuy(),
+    ...cotGhi(),
+  },
+  // Mỗi người mỗi tháng chỉ có một lần trả còn hiệu lực, khóa ngay trong cơ sở dữ liệu.
+  (t) => [uniqueIndex('tra_luong_mot_lan').on(t.nhanVienId, t.thang).where(sql`trang_thai = 'da_tra'`)],
 );

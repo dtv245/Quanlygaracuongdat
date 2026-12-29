@@ -1,7 +1,7 @@
-import { cong, congNgay, dinhDangNgay, dinhDangNgayNgan, dinhDangTien, gioCua, ngay, ngayCua, QtIdHoi, thangCua, vietKy } from '@garapro/core';
+import { cong, congNgay, dinhDangNgay, dinhDangNgayNgan, dinhDangTien, gioCua, ngay, ngayCua, QtIdHoi, tenGoi, thangCua, vietKy, vietThang } from '@garapro/core';
 import { and, asc, between, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { baoGia, congNo, khach, khoanDinhKy, khoanNo, nguoiDung, nhaCungCap, nhatKy, nhomThuChi, phieuThuChi, quy, soQuy, tiepNhan, traHang, traNcc, xe } from '../db/bang.ts';
+import { baoGia, congNo, khach, khoanDinhKy, khoanNo, nguoiDung, nhaCungCap, nhanVien, nhatKy, nhomThuChi, phieuThuChi, quy, soQuy, tiepNhan, traHang, traLuong, traNcc, ungLuong, xe } from '../db/bang.ts';
 import type { Db } from '../db/mo.ts';
 import type { NguCanh } from '../khung/nguCanh.ts';
 import { KHONG_CO_DL, taiVe, xem } from '../khung/viec.ts';
@@ -86,6 +86,11 @@ function thayDoi(nc: NguCanh, p: ReturnType<typeof layPhieu>, dong: ReturnType<t
     const d = db.select().from(khoanDinhKy).where(eq(khoanDinhKy.id, p.dinhKyId)).get();
     if (d) ds.push(`Khoản định kỳ ${d.ten}, kỳ ${vietKy(p.ky, d.lapLai)} đã trả.`);
   }
+  if (p.nguonLoai === 'ung_luong') {
+    const u = db.select({ thang: ungLuong.thang, ten: nhanVien.ten }).from(ungLuong).innerJoin(nhanVien, eq(nhanVien.id, ungLuong.nhanVienId)).where(eq(ungLuong.id, p.nguonId)).get();
+    if (u) ds.push(`Lương ${vietThang(u.thang)} của ${tenGoi(u.ten)} bớt ${tien(p.soTien)}.`);
+  }
+  if (p.nguonLoai === 'tra_luong') ds.push('Lãi không trừ thêm, vì lương đã tính ở bảng lương.');
   if (p.nguonLoai === 'phieu') {
     const no = db.select({ n: congNo, k: khoanNo, ten: sql<string>`coalesce(${khach.ten}, ${nhaCungCap.ten}, '')` }).from(congNo).innerJoin(khoanNo, eq(khoanNo.id, congNo.khoanId)).leftJoin(khach, eq(khach.id, khoanNo.khachId)).leftJoin(nhaCungCap, eq(nhaCungCap.id, khoanNo.nccId)).where(and(eq(congNo.ctLoai, 'phieu'), eq(congNo.ctId, p.nguonId), isNull(congNo.daoCua))).all();
     for (const { n, k, ten } of no) {
@@ -125,6 +130,8 @@ function chungTuGoc(db: Db, p: ReturnType<typeof layPhieu>): string | null {
   if (p.nguonLoai === 'phieu_mua') return `/mua-hang/${p.nguonId}`;
   if (p.nguonLoai === 'tra_hang') return `/ban-hang/${db.select().from(traHang).where(eq(traHang.id, p.nguonId)).get()?.donBanId}`;
   if (p.nguonLoai === 'tra_ncc') return `/mua-hang/${db.select().from(traNcc).where(eq(traNcc.id, p.nguonId)).get()?.phieuMuaId}`;
+  if (p.nguonLoai === 'ung_luong') return `/ung-luong?thang=${thangCua(p.ngay)}`;
+  if (p.nguonLoai === 'tra_luong') return `/bang-luong?thang=${db.select().from(traLuong).where(eq(traLuong.id, p.nguonId)).get()?.thang}`;
   return p.nguonLoai === 'chuyen_quy' ? '/quy-tien' : null;
 }
 

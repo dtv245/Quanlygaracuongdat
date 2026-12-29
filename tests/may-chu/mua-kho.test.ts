@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import * as b from '../../apps/server/src/db/bang.ts';
 import { soDuQuy, tonKho } from '../../apps/server/src/nghiepVu/ghiSo.ts';
 import { giuCho } from '../../apps/server/src/nghiepVu/giuHang.ts';
-import { luongThang } from '../../apps/server/src/nghiepVu/nhanVien.ts';
+import { luongThang } from '../../apps/server/src/nghiepVu/mucLuong.ts';
 import { type Nen, taoNen } from './so.ts';
 import { MAT_KHAU, type MayThu, taoThu } from './thu.ts';
 

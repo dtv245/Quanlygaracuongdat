@@ -9,8 +9,8 @@ Mở lại phiên thì đọc file này trước, rồi làm tiếp giai đoạn
 | 2. Lõi ghi sổ, danh mục, số đầu kỳ | Đã gộp | [#3](https://github.com/dtv245/Quanlygaracuongdat/pull/3) |
 | 3. Mua hàng và kho | Đã gộp | [#4](https://github.com/dtv245/Quanlygaracuongdat/pull/4) |
 | 4. Nhận xe, báo giá, bán hàng, thu tiền | Đã gộp | [#5](https://github.com/dtv245/Quanlygaracuongdat/pull/5) |
-| 5. Thu chi và công nợ | Đang chờ CI | [#6](https://github.com/dtv245/Quanlygaracuongdat/pull/6) |
-| 6. Nhân viên và lương | Chưa làm | |
+| 5. Thu chi và công nợ | Đã gộp | [#6](https://github.com/dtv245/Quanlygaracuongdat/pull/6) |
+| 6. Nhân viên và lương | Đang chờ CI | [#7](https://github.com/dtv245/Quanlygaracuongdat/pull/7) |
 | 7. Tổng quan, báo cáo, chốt sổ | Chưa làm | |
 | 8. Chụp hóa đơn, trợ lý AI | Chưa làm | |
 | 9. Bộ cài, sao lưu, chuyển dữ liệu | Chưa làm | |
@@ -196,3 +196,34 @@ Các giai đoạn sau làm theo:
 
 - Khung hỏi lại và khung duyệt dùng `TREN_CUNG` trong `apps/web/src/chung/gui.tsx`, để không bị khung mở từ ngăn chi tiết che mất.
 - Phiếu tự tạo từ chứng từ khác phải có đường dẫn về chứng từ gốc ở `chungTuGoc` trong `apps/server/src/nghiepVu/thuChiXem.ts`.
+
+## Giai đoạn 6
+
+| Xong khi | Kiểm thử |
+| --- | --- |
+| Bảng lương tháng 12 mẫu ra đúng từng người và tổng còn nhận 53.575.000 đ | `tests/may-chu/luong.test.ts`: đúng từng người, tổng còn nhận 53.575.000 đ. `tests/e2e/06-luong.spec.ts`: bảng lương tháng 12 đúng số mẫu |
+| Trả lương hai lần cho một người thì bị chặn | `luong.test.ts`: trả hai lần cho một người thì bị chặn, bấm cùng lúc cũng chỉ trả một lần. Cơ sở dữ liệu cũng chặn bằng chỉ mục duy nhất |
+
+Đối chiếu từng form với màn đã làm. Ảnh nằm ở `docs/anh/giai-doan-6/`.
+
+| Form | Màn đã làm | Ảnh | Khác bản vẽ |
+| --- | --- | --- | --- |
+| Trang 1 màn 1. Danh sách nhân viên | Nhân viên, Danh sách | `nhan-vien.png` | Có thêm thẻ Đã nghỉ việc khi có người nghỉ |
+| Trang 1 màn 2, trang 6 form 1. Thêm nhân viên | Nút Thêm nhân viên, nút Sửa | `them-nhan-vien-sai.png`, `them-nhan-vien.png` | Không |
+| Trang 1 màn 3. Chấm công | Nhân viên, Chấm công | `cham-cong.png`, `cham-cong-mot-cau.png` | Câu chấm công đọc bằng quy tắc, ghi Máy hiểu là. Bấm vào ngày ở đầu cột để chấm bù cả xưởng |
+| Trang 1 màn 4. Sửa một ngày công | Bấm vào một ô | `sua-ngay-cong.png` | Có thêm nút Bỏ chấm |
+| Trang 1 màn 5, 6, trang 6 form 4. Ứng lương | Nhân viên, Ứng lương | `ds-ung-luong.png`, `ung-luong-sai.png`, `ung-luong.png`, `in-phieu-ung.png` | Có nút Sửa để đổi ghi chú, số tiền thì khóa |
+| Trang 1 màn 7. Bảng lương | Nhân viên, Bảng lương | `bang-luong.png`, `in-bang-luong.png` | Không |
+| Trang 1 màn 8, trang 6 form 2. Thêm khoản | Nút Thêm khoản, bấm tên khoản để sửa, xóa | `them-khoan-sai.png`, `them-khoan.png` | Không |
+| Trang 1 màn 9, trang 6 form 5. Trả lương | Nút Trả lương | `tra-luong-sai.png`, `tra-luong.png`, `bang-luong-da-tra.png`, `huy-tra-luong.png` | Không |
+| Trang 1 màn 10. Phiếu lương để in | Nút Phiếu lương | `phieu-luong.png` | Trả nhiều người một lượt thì in được cả lượt, mỗi người một tờ |
+| Trang 1 màn 11. Phân công việc | Nhân viên, Phân công việc | `docs/anh/giai-doan-4/` | Đã làm ở giai đoạn 4 |
+| Trang 6 form 3. Chấm công cả xưởng | Nút Hôm nay đi đủ | `cham-ca-xuong-sai.png`, `cham-ca-xuong.png` | Không |
+| Trang 6 form 6. Nút nào hiện ở trạng thái nào | Các màn trên | `cho-nghi-viec.png`, `da-nhan-luong.png` | Không |
+| Trang 3 form 4. Thợ nghỉ phép | Báo giá, Thêm công thợ | `tho-nghi-phep.png` | Rảnh từ mấy giờ chỉ hiện khi mọi việc đang làm đều có hẹn xong |
+| Trang 4 và 8. Người nhận hàng đang nghỉ phép | Kho, Xuất kho nội bộ | `xuat-kho-nghi-phep.png` | Không |
+
+Các giai đoạn sau làm theo:
+
+- Lương trong báo cáo lấy từ `chiPhiLuong` trong `apps/server/src/nghiepVu/luongTinh.ts`. Phiếu ứng, phiếu trả lương không cộng vào chi phí lần nữa.
+- Ngày gõ sai nằm ở `f.goc`, còn `f.gt` coi như chưa có ngày. Màn hình chỉ tính toán theo `f.gt`.

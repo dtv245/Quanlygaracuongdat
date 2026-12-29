@@ -1,12 +1,13 @@
-import { cong, dinhDangDienThoai, dinhDangSoLuong, dinhDangTien, boDau, khopTim, NHOM_CONG, QtChiaBaoHiem, QtThemCong, thanhTien, thuongDau } from '@garapro/core';
+import { CAU_LUONG, cong, dinhDangDienThoai, dinhDangNgayGioNgan, dinhDangSoLuong, dinhDangTien, boDau, khopTim, lucTu, NHOM_CONG, QtChiaBaoHiem, QtThemCong, thanhTien, thuongDau } from '@garapro/core';
 import { useQuery } from '@tanstack/react-query';
 import { AutoComplete, Button, Checkbox, Flex, Input, Modal, Select, Typography } from 'antd';
 import { useState } from 'react';
-import { lay, type Tep } from '../../chung/api.ts';
+import { hoi, lay, type Tep } from '../../chung/api.ts';
 import { O, useBieuMau, useChuSo } from '../../chung/bieuMau.tsx';
 import { CHON_KHO, chonNhanVien, type DanhMuc, type GoiMau, type MatHang, tuBang } from '../../chung/danhMuc.ts';
 import { Bang, Cau, Dong, KhoiKq, Luoi } from '../../chung/hienThi.tsx';
 import { HopForm } from '../../chung/hopForm.tsx';
+import { bayGio, usePhien } from '../../chung/phien.tsx';
 import { TaiTep } from '../../chung/TaiTep.tsx';
 import { FormMatHang } from '../kho/form.tsx';
 import { cauLech, type DongForm, dongCong, dongGoi, dongHang, giaTruoc, useGiaTruoc, type ViecXem } from './chung.tsx';
@@ -78,6 +79,8 @@ export function HopChonPhuTung({ dm, dongXe, noi = 'báo giá', dong, them }: { 
 export function HopThemCong({ dm, noi = 'báo giá', dong, them }: { dm: DanhMuc; noi?: string; dong: () => void; them: (d: DongForm) => void }) {
   const gia = useGiaTruoc();
   const { data: viec } = useQuery({ queryKey: ['phan-cong'], queryFn: () => lay<ViecXem[]>('/phan-cong') });
+  const { homNay } = usePhien();
+  const { data: nghi } = useQuery({ queryKey: ['cham-cong', 'nghi', homNay], queryFn: () => lay<{ nhanVienId: number; loai: string }[]>(hoi('/cham-cong/nghi', { ngay: homNay })) });
   const cong1 = (ten: unknown) => dm.congTho.find((c) => c.hoatDong && typeof ten === 'string' && boDau(c.ten) === boDau(ten.trim()));
   const f = useBieuMau({
     schema: QtThemCong,
@@ -94,8 +97,11 @@ export function HopThemCong({ dm, noi = 'báo giá', dong, them }: { dm: DanhMuc
     },
   });
   const c = cong1(f.gt.ten);
-  const dangLam = (viec ?? []).filter((v) => v.thoId === f.gt.thoId && v.trangThai !== 'da_xong').length;
+  const dangLam = (viec ?? []).filter((v) => v.thoId === f.gt.thoId && v.trangThai !== 'da_xong');
   const tho = dm.nhanVien.find((n) => n.id === f.gt.thoId);
+  // Mọi việc đang làm đều có hẹn xong thì biết lúc nào thợ rảnh. Có việc trễ hẹn hoặc chưa hẹn thì không đoán.
+  const cuoi = dangLam.every((v) => v.henXong && lucTu(v.henXong) > bayGio()) ? dangLam.map((v) => v.henXong as string).toSorted().at(-1) : undefined;
+  const ranhTu = cuoi && `Rảnh từ ${cuoi.startsWith(homNay) ? cuoi.slice(11, 16) : dinhDangNgayGioNgan(cuoi)}`;
   return (
     <HopForm f={f} ten="Thêm công thợ" nut={`Thêm vào ${noi}`} dong={dong}>
       <Luoi>
@@ -107,7 +113,7 @@ export function HopThemCong({ dm, noi = 'báo giá', dong, them }: { dm: DanhMuc
               onChange={(v) => { p.onChange(v); const x = cong1(v); if (x) f.dat({ nhomCong: x.nhom, donGia: x.donGia, baoHanhThang: x.baoHanhThang }); }} />
           )} />
         <O f={f} o="donGia" nhan="Đơn giá" batBuoc kieu="tien" tot={c && f.gt.donGia === c.donGia && 'Bằng giá trong danh mục'} />
-        <O f={f} o="thoId" nhan="Thợ dự kiến" kieu="chon" luaChon={chonNhanVien(dm.nhanVien)} chon={{ allowClear: true }} canhBao={tho && dangLam > 0 && `${tho.ten} đang có ${dangLam} việc chưa xong`} tot={tho && dangLam === 0 && viec && 'Đang rảnh'} />
+        <O f={f} o="thoId" nhan="Thợ dự kiến" kieu="chon" luaChon={chonNhanVien(dm.nhanVien)} chon={{ allowClear: true }} canhBao={tho && (nghi?.some((n) => n.nhanVienId === tho.id && n.loai === 'nghi') ? CAU_LUONG.nghiPhep(tho.ten, homNay) : dangLam.length > 0 && !ranhTu && `${tho.ten} đang có ${dangLam.length} việc chưa xong`)} tot={tho && viec && (dangLam.length ? ranhTu : 'Đang rảnh')} />
         <O f={f} o="baoHanhThang" nhan="Bảo hành" kieu="so" hauTo="tháng" />
         <O f={f} o="ghiChuTho" nhan="Ghi chú cho thợ" kieu="dai" rong={2} />
       </Luoi>

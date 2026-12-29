@@ -6,7 +6,7 @@ import type { z } from 'zod';
 import { choTaiXong, conDangTai, LoiApi, thu } from './api.ts';
 import { useGui } from './gui.tsx';
 import { Cau, MAU } from './hienThi.tsx';
-import { ONgay } from './oNgay.tsx';
+import { laNgaySai, ONgay } from './oNgay.tsx';
 
 const { Text } = Typography;
 
@@ -24,9 +24,22 @@ function ganO<T>(gt: T, o: string, v: unknown): T {
   return moi as T;
 }
 
+/** Màn hình tính toán theo giá trị form thì coi ngày gõ sai là chưa có. Không có gì sai thì trả lại đúng đối tượng cũ. */
+function boNgaySai<T>(gt: T): T {
+  if (laNgaySai(gt)) return null as T;
+  if (gt === null || typeof gt !== 'object') return gt;
+  const doi = Object.entries(gt).map(([k, v]) => [k, v, boNgaySai(v)] as const).filter(([, cu, moi]) => cu !== moi);
+  if (!doi.length) return gt;
+  const moi = (Array.isArray(gt) ? [...gt] : { ...gt }) as Record<string, unknown>;
+  for (const [k, , v] of doi) moi[k] = v;
+  return moi as T;
+}
+
 export type BieuMau<T = BatKy> = {
   ma: string;
   gt: T;
+  /** Giá trị đúng như đang gõ, kể cả ngày không có thật. Chỉ ô nhập dùng. */
+  goc: T;
   dat: (doi: Partial<T>) => void;
   datO: (o: string, v: unknown) => void;
   datLai: (gt: T) => void;
@@ -73,7 +86,8 @@ const boTrong = (d: Record<string, string | undefined | false>) => Object.fromEn
 
 export function useBieuMau<S extends z.ZodType, KQ extends object = Record<string, never>>(tl: ThietLap<S, KQ>): BieuMau<z.input<S>> {
   type T = z.input<S>;
-  const [gt, datGt] = useState<T>(tl.dau);
+  const [goc, datGt] = useState<T>(tl.dau);
+  const gt = useMemo(() => boNgaySai(goc), [goc]);
   const [daCham, datCham] = useState<ReadonlySet<string>>(new Set());
   const [daBam, datBam] = useState(false);
   const [dangGui, datDangGui] = useState(false);
@@ -89,9 +103,9 @@ export function useBieuMau<S extends z.ZodType, KQ extends object = Record<strin
   const { schema, kiemThem, canhBaoThem, duong, hoiMayChu } = tl;
 
   const loiO = useMemo(() => {
-    const kq = schema.safeParse(gt);
+    const kq = schema.safeParse(goc);
     return { ...(kq.success ? {} : loiTheoO(kq.error)), ...(kiemThem ? boTrong(kiemThem(gt)) : {}) };
-  }, [schema, gt, kiemThem]);
+  }, [schema, goc, gt, kiemThem]);
   const moiLoi = useMemo(() => ({ ...loiMay, ...loiO }), [loiMay, loiO]);
   const loi = useMemo(() => (daBam ? moiLoi : Object.fromEntries(Object.entries(moiLoi).filter(([o]) => daCham.has(o)))), [moiLoi, daBam, daCham]);
   const canhBao = useMemo(() => ({ ...cbMay, ...(canhBaoThem ? boTrong(canhBaoThem(gt)) : {}) }), [cbMay, canhBaoThem, gt]);
@@ -110,7 +124,7 @@ export function useBieuMau<S extends z.ZodType, KQ extends object = Record<strin
 
   const guiNgay = async () => {
     datBam(true);
-    const kq = schema.safeParse(gt);
+    const kq = schema.safeParse(goc);
     if (!kq.success || Object.keys(loiO).length) {
       datDangGui(false);
       return void setTimeout(() => nhayDen(ma, xepTheoForm(Object.keys(loiO), nhan)[0] ?? ''));
@@ -140,6 +154,7 @@ export function useBieuMau<S extends z.ZodType, KQ extends object = Record<strin
   const f: BieuMau<T> = {
     ma,
     gt,
+    goc,
     loi,
     canhBao,
     moiLoi,
@@ -286,6 +301,8 @@ type OProps = {
   f: BieuMau;
   o: string;
   nhan: string;
+  /** Tên ô trong khung lỗi, khi cần nói rõ hơn nhãn. Ví dụ "Hải, chưa chọn quỹ". */
+  nhanLoi?: string | undefined;
   batBuoc?: boolean;
   kieu?: 'chu' | 'dai' | 'matKhau' | 'tien' | 'sl' | 'pt' | 'so' | 'chon' | 'chonNhieu' | 'ngay' | 'ngayGio';
   luaChon?: LuaChon[];
@@ -316,12 +333,12 @@ export function O(p: OProps) {
   const { f, o, nhan, kieu = 'chu', cho, khoa } = p;
   // Ghi lại theo thứ tự vẽ, để khung lỗi liệt kê từ trên xuống dưới.
   f.nhan.delete(o);
-  f.nhan.set(o, nhan);
+  f.nhan.set(o, p.nhanLoi ?? nhan);
   const loi = f.loi[o];
   const cb = p.canhBao || f.canhBao[o];
   const status = loi ? 'error' : cb ? 'warning' : '';
   const id = idO(f.ma, o);
-  const gt = layO(f.gt, o) as BatKy;
+  const gt = layO(f.goc, o) as BatKy;
   const doi = (v: unknown) => {
     f.datO(o, v);
     p.khiDoi?.(v);
