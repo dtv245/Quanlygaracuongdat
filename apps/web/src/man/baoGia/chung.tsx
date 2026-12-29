@@ -12,7 +12,7 @@ import { type CongTho, type DanhMuc, type DongGoi, type Khach, type MatHang, tuB
 
 export type LoaiKhachBan = 'le' | 'cong_ty' | 'bao_hiem';
 export type BaoGiaTom = {
-  id: number; so: string; ngay: string; xeId: number; bienSo: string; dongXe: string; namSx: number | null; khach: string; dienThoai: string | null; nguoiTra: string; loaiKhach: LoaiKhachBan; tong: number; trangThai: TrangThaiBg; ban: number;
+  id: number; so: string; ngay: string; xeId: number; bienSo: string; dongXe: string; khach: string; dienThoai: string | null; nguoiTra: string; loaiKhach: LoaiKhachBan; tong: number; trangThai: TrangThaiBg; ban: number;
   guiLuc: number | null; hieuLuc: string; henXong: string; hetHan: boolean; phatSinhCho: boolean; coc: number; thieu: number; don: { id: number; so: string } | null; tiepNhanId: number | null;
 };
 export type DongBg = {

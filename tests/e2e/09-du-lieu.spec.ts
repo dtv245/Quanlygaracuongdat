@@ -268,7 +268,7 @@ test('bảy ngày chạy song song với bản HTML: tối nào cũng khớp, qu
   const q = { tm: id(dm.quy, 'Tiền mặt'), vcb: id(dm.quy, 'Vietcombank'), mb: id(dm.quy, 'MB Bank') };
   const h = (ma: string) => id(dm.matHang, ma);
   const khachMoi = async (ten: string, bienSo: string, dienThoai: string) => {
-    await lamApi(page, '/khach-xe/them', { ten, dienThoai, loai: 'le', bienSo, dongXe: 'Toyota Vios', namSx: 2020 });
+    await lamApi(page, '/khach-xe/them', { ten, dienThoai, bienSo, dongXe: 'Toyota Vios', soKm: 41_200 });
     return id((await xem(page, '/danh-muc')).khach, ten);
   };
   const ban = (khachId: number, ngay: string, dong: object, tong: number, quyId: number | null, maGiaoDich: string | null = null) => lamApi(page, '/don-ban/ban-le', { khachId, loaiKhach: 'le', ngay, dong: [dong], thuNgay: quyId ? tong : 0, quyId, maGiaoDich, ghiNo: quyId ? 0 : tong, hanTra: quyId ? null : '2027-02-10' });

@@ -9,7 +9,7 @@ async function cacLoi(page: Page, cau: string[]) {
   for (const c of cau) await expect(page.getByText(c, { exact: true }).first()).toBeVisible();
 }
 
-const DUNG = { ten: 'A. Dũng', dienThoai: '0900000112', loai: 'le', bienSo: '89C-112.99', dongXe: 'Toyota Vios', namSx: 2020 };
+const DUNG = { ten: 'A. Dũng', dienThoai: '0900000112', bienSo: '89C-112.99', dongXe: 'Toyota Vios', soKm: 41_200 };
 const VCB = { loai: 'ngan_hang', ten: 'Vietcombank', nganHang: 'Vietcombank', soTaiKhoan: '0011000001', chuTaiKhoan: 'GARA CUONG DAT', soDuDau: 96_200_000, tuNgay: '2026-12-31' };
 
 test.beforeEach(async ({ page }) => taoTaiKhoan(page));
@@ -76,36 +76,34 @@ test('quỹ tiền: thêm quỹ còn lỗi rồi đúng, chuyển tiền, hủy 
   await expect(page.locator('.da-huy')).toHaveCount(2);
 });
 
-test('khách và xe: form báo đủ 7 lỗi, lưu đúng, đổi chủ xe, gộp khách trùng', async ({ page }) => {
+test('khách và xe: form báo đủ lỗi, lưu đúng, đổi chủ xe, gộp khách trùng', async ({ page }) => {
   await vaiTro(page, 'keToan');
   await lamApi(page, '/khach-xe/them', { ...DUNG, ten: 'A. Thắng', dienThoai: '0900000345', bienSo: '89A-345.67' });
   await lamApi(page, '/khach/luu-bao-hiem', { ten: 'Bảo Việt Hưng Yên', dienThoai: '0900000555' });
   await page.goto('/khach-xe');
   await bam(page, 'Thêm khách và xe');
-  await page.getByLabel('Điện thoại').fill('0988111');
+  await page.getByLabel('Số điện thoại').fill('0988111');
   await page.getByLabel('Biển số').fill('89a 34567');
-  await page.getByLabel('Năm sản xuất').fill('2062');
   await page.getByLabel('Số khung').fill('RL4BT9F3');
-  await chon(page, 'Loại khách', 'Bảo hiểm');
   await bam(page, 'Lưu khách và xe');
-  await cacLoi(page, ['Nhập tên khách', 'Số điện thoại cần đủ 10 số', 'Biển này đang thuộc A. Thắng. Mở hồ sơ hoặc đổi chủ xe.', 'Chọn dòng xe', 'Từ 1980 đến 2027', 'Số khung có 17 ký tự, mới nhập 8', 'Khách bảo hiểm thì phải chọn công ty']);
+  await cacLoi(page, ['Biển này đang thuộc A. Thắng. Mở hồ sơ hoặc đổi chủ xe.', 'Chọn loại xe', 'Nhập tên chủ xe', 'Số điện thoại cần đủ 10 số', 'Nhập số km', 'Số khung có 17 ký tự, mới nhập 8']);
   await expect(page.getByLabel('Biển số')).toHaveValue('89A-345.67');
   await chup(page, 'giai-doan-2/khach-xe-loi');
-  await page.getByLabel('Tên khách').fill('A. Dũng');
-  await page.getByLabel('Điện thoại').fill('0900000112');
+  await page.getByLabel('Tên chủ xe').fill('A. Dũng');
+  await page.getByLabel('Số điện thoại').fill('0900000112');
   await expect(page.getByText('Chưa có trong danh sách')).toBeVisible();
   await page.getByLabel('Biển số').fill('89c11299');
-  await page.getByLabel('Hãng, dòng xe').fill('Toyota Vios');
-  await page.getByLabel('Năm sản xuất').fill('2020');
+  await page.getByLabel('Loại xe').fill('Toyota Vios');
+  await page.getByLabel('Số km').fill('42850');
   await page.getByLabel('Số khung').fill('');
-  await chon(page, 'Công ty bảo hiểm', 'Bảo Việt Hưng Yên');
   await chup(page, 'giai-doan-2/khach-xe-dung');
   await bam(page, 'Lưu khách và xe');
   await expect(page.getByText('Đã lưu khách và xe')).toBeVisible();
   await chup(page, 'giai-doan-2/khach-xe');
 
   await page.getByRole('link', { name: '89A-345.67' }).click();
-  await expect(page.getByRole('heading', { name: '89A-345.67, Toyota Vios 2020' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '89A-345.67' })).toBeVisible();
+  await expect(page.getByText('Không có', { exact: true })).toBeVisible();
   await bam(page, 'Đổi chủ xe');
   await chon(page, 'Chủ mới', 'A. Thắng');
   await dienNgay(page, 'Từ ngày', '10/01/2027');
@@ -120,7 +118,7 @@ test('khách và xe: form báo đủ 7 lỗi, lưu đúng, đổi chủ xe, gộ
   await chon(page, 'Nợ cũ của xe', 'A. Thắng vẫn trả');
   await expect(hop(page).getByText('Gửi cho C. Hạnh')).toBeVisible();
   await bam(page, 'Lưu chủ mới');
-  await expect(page.getByText('Chủ xe: C. Hạnh, 0900.000.518')).toBeVisible();
+  await expect(page.getByText('0900.000.518')).toBeVisible();
   await page.getByRole('tab', { name: 'Các đời chủ' }).click();
   await expect(page.getByRole('row').filter({ hasText: 'A. Thắng' })).toContainText('31/12/2026 đến 31/12/2026');
   await chup(page, 'giai-doan-2/ho-so-xe');

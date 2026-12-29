@@ -6,7 +6,6 @@ import { chu, chuTuyChon, dienThoai, email, KIEM_LUON, ma, maSoThue, maTuyChon, 
 
 export const CAU = {
   soLeSaiDvt: 'Cái, bộ, hộp là số tròn',
-  namSx: (homNay: string) => `Từ 1980 đến ${Number(homNay.slice(0, 4)) + 1}`,
   bienSo: 'Thiếu số. Ví dụ đúng: 89C-112.99',
   maHang: 'Mã gồm 2 chữ, gạch ngang, số. Ví dụ: PT-12',
   chuaToi: 'Ngày này chưa tới',
@@ -55,7 +54,8 @@ export const QtNcc = z
   }, KIEM_LUON);
 
 // ---------- Khách, xe
-const soKhung = z
+/** Số khung không bắt buộc. Có nhập thì phải đúng. */
+export const soKhung = z
   .string()
   .nullish()
   .transform((s) => s?.toUpperCase().replace(/\s/g, '') || null)
@@ -72,28 +72,14 @@ export const bienSo = z.string({ error: CAU.bienSo }).transform((s, nc) => {
   return z.NEVER;
 });
 
-const cotXe = {
-  bienSo,
-  dongXe: chu('Chọn dòng xe', 2, 60),
-  namSx: z.number({ error: 'Nhập năm, ví dụ 2020' }).int('Nhập năm, ví dụ 2020').nullish().transform((v) => v ?? null),
-  soKhung,
-};
-const cotKhach = {
-  ten: chu('Nhập tên khách', 2, 120),
-  dienThoai,
-  loai: z.enum(['le', 'cong_ty', 'bao_hiem'], { error: 'Chọn loại khách' }),
-  congTyBhId: maTuyChon,
-  diaChi: chuTuyChon(200),
-  maSoThue,
-};
-const canCongTyBh = (d: { loai?: unknown; congTyBhId?: unknown }, nc: z.RefinementCtx) => {
-  if (d.loai === 'bao_hiem' && !d.congTyBhId) nc.addIssue({ code: 'custom', path: ['congTyBhId'], message: 'Khách bảo hiểm thì phải chọn công ty' });
-};
+const soKm = z.number({ error: 'Nhập số km' }).int('Nhập số km').min(0, 'Không nhập số âm').max(5_000_000, 'Số km quá lớn');
+/** Một xe chỉ có biển số, loại xe, số km và số khung. Tên, số điện thoại là của chủ xe. */
+export const cotXe = { bienSo, dongXe: chu('Chọn loại xe', 2, 60), soKm, soKhung };
 
 /** Thêm khách kèm xe. Có khachId thì chỉ thêm xe cho khách đã có hồ sơ. */
-export const QtKhachXe = z.object({ khachId: maTuyChon, ...cotKhach, ...cotXe }).superRefine(canCongTyBh, KIEM_LUON);
-export const QtKhach = z.object({ id: maTuyChon, ...cotKhach, ghiChu: chuTuyChon(500) }).superRefine(canCongTyBh, KIEM_LUON);
-export const QtXe = z.object({ id: ma('Chọn xe'), ...cotXe, soKm: z.number().int().min(0, 'Không được âm').nullish().transform((v) => v ?? null), baoDuongKm: z.number().int().min(0, 'Không được âm').nullish().transform((v) => v ?? null) });
+export const QtKhachXe = z.object({ khachId: maTuyChon, ...cotXe, ten: chu('Nhập tên chủ xe', 2, 120), dienThoai });
+export const QtKhach = z.object({ id: maTuyChon, ten: chu('Nhập tên khách', 2, 120), dienThoai, diaChi: chuTuyChon(200), maSoThue, ghiChu: chuTuyChon(500) });
+export const QtXe = z.object({ id: ma('Chọn xe'), ...cotXe });
 
 export const QtCongTyBh = z.object({
   id: maTuyChon,

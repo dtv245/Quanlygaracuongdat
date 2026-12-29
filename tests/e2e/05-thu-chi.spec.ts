@@ -32,7 +32,7 @@ async function nen(page: Page): Promise<Nen> {
   await id('/quy/them', { loai: 'ngan_hang', ten: 'Techcombank', nganHang: 'Techcombank', soTaiKhoan: '0022000002', chuTaiKhoan: 'GARA CUONG DAT', soDuDau: 0, tuNgay: '2026-12-01' });
   await lamApi(page, '/kho/ton-dau', { dong: [{ ma: 'PT-01', ten: 'Cản trước Toyota Vios', kho: 'phu_tung', dvt: 'Cái', soLuong: 2000, giaVon: 1_250_000 }, { ma: 'PT-11', ten: 'Đèn sương mù trái Vios', kho: 'phu_tung', dvt: 'Cái', soLuong: 1000, giaVon: 620_000 }] });
   const tho = await id('/nhan-vien/luu', { ten: 'Nguyễn Văn Cường', viTri: 'Thợ gò', luongThang: 9_500_000 });
-  await lamApi(page, '/khach-xe/them', { ten: 'A. Dũng', dienThoai: '0900000112', loai: 'le', bienSo: '89C-112.99', dongXe: 'Toyota Vios', namSx: 2020 });
+  await lamApi(page, '/khach-xe/them', { ten: 'A. Dũng', dienThoai: '0900000112', bienSo: '89C-112.99', dongXe: 'Toyota Vios', soKm: 41_200 });
   const baoViet = await id('/khach/luu-bao-hiem', { ten: 'Bảo Việt Hưng Yên', dienThoai: '0900000500' });
   const dm = await xem(page, '/danh-muc');
   const hang = (ma: string) => dm.matHang.find((m: { ma: string }) => m.ma === ma).id;

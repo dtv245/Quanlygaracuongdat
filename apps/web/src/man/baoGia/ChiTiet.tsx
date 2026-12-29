@@ -140,7 +140,7 @@ export function BaoGiaChiTiet() {
           <>
             <Vung ten="Khách và xe" phai={<Link to={`/khach-xe/xe/${d.xeId}`}>Mở hồ sơ xe</Link>}>
               <Flex vertical gap={8}>
-                <Flex gap={10} align="center"><BienSo so={d.bienSo} /><span>{d.dongXe}{d.namSx ? ` ${d.namSx}` : ''}</span></Flex>
+                <Flex gap={10} align="center"><BienSo so={d.bienSo} /><span>{d.dongXe}</span></Flex>
                 {d.hoSo && <span>{d.hoSo.congTy}</span>}
                 <span>Chủ xe: {d.khach}, {dinhDangDienThoai(d.dienThoai)}</span>
                 {d.hoSo && <span>Mức khách tự trả theo hợp đồng: {dinhDangTien(d.hoSo.mucTuTra)}</span>}

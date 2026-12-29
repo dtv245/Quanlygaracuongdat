@@ -22,7 +22,7 @@ import { KhachNo } from './man/congNo/KhachNo.tsx';
 import { CaiDatLanDau, DangNhap } from './man/dangNhap/DangNhap.tsx';
 import { HoSoXe } from './man/khachXe/HoSoXe.tsx';
 import { KhachXe } from './man/khachXe/KhachXe.tsx';
-import { InBaoGia, InBienNhan, InDoiChieuKhach, InGiaoXe, InPhieuThuChi, InSoThuChi } from './man/in/InKhach.tsx';
+import { InBaoGia, InDoiChieuKhach, InGiaoXe, InPhieuThuChi, InSoThuChi } from './man/in/InKhach.tsx';
 import { InBaoCaoThuChi, InDonLoc, InLaiLo, InSoNgay } from './man/in/InSo.tsx';
 import { InBangLuong, InPhieuLuong } from './man/in/InLuong.tsx';
 import { InDoiChieuNcc, InPhieuDem, InPhieuNhap, InPhieuXuat, InTheKho } from './man/in/InKho.tsx';
@@ -110,7 +110,6 @@ const MAN: RouteObject[] = [
 const IN: RouteObject[] = [
   { path: '/in/bao-gia/:id', element: <InBaoGia /> },
   { path: '/in/phieu/:id', element: <InPhieuThuChi /> },
-  { path: '/in/bien-nhan/:id', element: <InBienNhan /> },
   { path: '/in/giao-xe/:id', element: <InGiaoXe /> },
   { path: '/in/phieu-nhap/:id', element: <InPhieuNhap /> },
   { path: '/in/phieu-xuat/:id', element: <InPhieuXuat /> },

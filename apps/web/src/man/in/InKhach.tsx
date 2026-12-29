@@ -1,14 +1,13 @@
-import { type AiTra, dinhDangDienThoai, dinhDangLuc, dinhDangNgay, dinhDangNgayGio, dinhDangPhanTram, dinhDangSo, dinhDangSoLuong, dinhDangTien, gioCua, MUC_XANG, PHU_TUNG_CU, type PhuTungCu, TEN_AI_TRA, thuongDau, tienBangChu } from '@garapro/core';
+import { type AiTra, dinhDangDienThoai, dinhDangLuc, dinhDangNgay, dinhDangPhanTram, dinhDangSo, dinhDangSoLuong, dinhDangTien, gioCua, PHU_TUNG_CU, type PhuTungCu, TEN_AI_TRA, thuongDau, tienBangChu } from '@garapro/core';
 import { useQuery } from '@tanstack/react-query';
 import { Typography } from 'antd';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { guiTho, lay } from '../../chung/api.ts';
 import { usePhien } from '../../chung/phien.tsx';
-import { duongTep } from '../../chung/TaiTep.tsx';
 import { BangIn, BanIn, ChoIn, HaiBen, type Kho } from './BanIn.tsx';
 
-type XeKhach = { xe: { bienSo: string; dongXe: string; namSx: number | null } | null; khach: { ten: string; dienThoai: string | null; diaChi: string | null } | null };
+type XeKhach = { xe: { bienSo: string; dongXe: string; } | null; khach: { ten: string; dienThoai: string | null; diaChi: string | null } | null };
 const useIn = <T,>(duong: string) => useQuery({ queryKey: ['in', duong], queryFn: () => lay<T>(duong), staleTime: Number.POSITIVE_INFINITY });
 
 /** Đếm số lần in mỗi khi máy mở hộp thoại in, để lần sau tờ giấy có chữ "Bản in lại lần N". */
@@ -44,7 +43,7 @@ const DauPhieu = ({ soLan, huy, nhap, children }: { soLan: number; huy?: boolean
   </>
 );
 const Bien = ({ so }: { so: string | undefined }) => (so ? <div style={{ display: 'inline-block', border: '1.5px solid #000', borderRadius: 4, padding: '2px 10px', fontWeight: 700, fontSize: '1.15em' }}>{so}</div> : null);
-const tenXe = (x: XeKhach['xe']) => (x ? `${x.dongXe}${x.namSx ? ` ${x.namSx}` : ''}` : '');
+const tenXe = (x: XeKhach['xe']) => x?.dongXe ?? '';
 const tenKhach = (k: XeKhach['khach']) => [k?.ten, dinhDangDienThoai(k?.dienThoai)].filter(Boolean).join(', ');
 
 type InBg = XeKhach & {
@@ -106,29 +105,6 @@ export function InPhieuThuChi() {
       {d.maGiaoDich && <HaiBen a="Mã giao dịch" b={d.maGiaoDich} />}
       <HaiBen dam a="Số tiền" b={dinhDangTien(d.soTien)} />
       <p>Bằng chữ: {tienBangChu(d.soTien)}.</p>
-    </BanIn>
-  );
-}
-
-type InBn = XeKhach & { so: string; luc: number; soKm: number; mucXang: keyof typeof MUC_XANG | null; henTra: string | null; yeuCau: string; doDeLai: string | null; kiemTra: string[]; anh: { id: number; ten: string }[]; nguoiLap: string; soLan: number };
-export function InBienNhan() {
-  const { id } = useParams();
-  const { data: d, error } = useIn<InBn>(`/in/bien-nhan?id=${id}`);
-  const nhac = useDemIn('bien_nhan', d && Number(id));
-  const kho = useKho(false);
-  if (!d) return <ChoIn loi={error} />;
-  return (
-    <BanIn kho={kho} ten="Biên nhận xe" ky={['Khách hàng', 'Người nhận xe']} ngang={nhac} phu={<DauPhieu soLan={d.soLan}><Bien so={d.xe?.bienSo} /><div>Số {d.so}, {dinhDangLuc(d.luc)}</div></DauPhieu>}>
-      <HaiBen a="Chủ xe" b={tenKhach(d.khach)} />
-      <HaiBen a="Xe" b={tenXe(d.xe)} />
-      <HaiBen a="Số km" b={`${dinhDangSo(d.soKm)} km`} />
-      {d.mucXang && <HaiBen a="Mức xăng" b={MUC_XANG[d.mucXang]} />}
-      {d.henTra && <HaiBen a="Hẹn trả xe" b={dinhDangNgayGio(d.henTra)} />}
-      <p><b>Yêu cầu của khách:</b> {d.yeuCau}</p>
-      <p><b>Đồ khách để lại:</b> {d.doDeLai ?? 'Không có'}</p>
-      {d.kiemTra.length > 0 && <p><b>Đã kiểm tra cùng khách:</b> {d.kiemTra.map(thuongDau).join(', ')}.</p>}
-      {d.anh.length > 0 && <div className="anh-in">{d.anh.slice(0, 8).map((a) => <figure key={a.id}><img src={duongTep(a.id)} alt={a.ten} /><figcaption>{a.ten}</figcaption></figure>)}</div>}
-      <p>Khách giữ biên nhận này để lấy xe.</p>
     </BanIn>
   );
 }

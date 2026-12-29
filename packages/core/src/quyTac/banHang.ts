@@ -2,8 +2,8 @@ import { z } from 'zod';
 import { chamSoLe, chiaBaoHiem, type DongBan, type LoaiDong } from '../banHang.ts';
 import { dinhDangNgay, dinhDangNgayNgan } from '../ngay.ts';
 import { dinhDangSo, dinhDangTien } from '../tien.ts';
-import { chu, chuTuyChon, dienThoaiDem, KIEM_LUON, ma, maTuyChon, ngay, tien, tienDuong } from './chung.ts';
-import { bienSo, laSoTron } from './danhMuc.ts';
+import { chu, chuTuyChon, dienThoai, dienThoaiDem, KIEM_LUON, ma, maTuyChon, ngay, tien, tienDuong } from './chung.ts';
+import { bienSo, cotXe, laSoTron } from './danhMuc.ts';
 import { maGiaoDich, ngayTuyChon, tepIds } from './muaKho.ts';
 
 export const CAU_BAN = {
@@ -51,7 +51,7 @@ const soKm = z.number({ error: 'Nhập số km trên đồng hồ' }).int('Nhậ
 const dungSai = z.boolean().default(false);
 const thang = z.number({ error: 'Nhập từ 0 đến 36 tháng' }).int('Nhập từ 0 đến 36 tháng').min(0, 'Nhập từ 0 đến 36 tháng').max(36, 'Nhập từ 0 đến 36 tháng').nullish().transform((v) => v ?? 0);
 
-/** Biển số, chủ xe và số điện thoại. Xe chưa có hồ sơ thì thêm dòng xe để lập hồ sơ mới. */
+/** Biển số, chủ xe và số điện thoại trên báo giá. Xe chưa có hồ sơ thì thêm loại xe để lập hồ sơ mới. */
 const cotXeKhach = {
   bienSo,
   tenKhach: chu('Nhập tên chủ xe', 2, 120),
@@ -63,19 +63,8 @@ const cotXeKhach = {
 };
 
 // ---------- Tiếp nhận xe
-export const QtTiepNhan = z.object({
-  nhapId: maTuyChon,
-  ...cotXeKhach,
-  mucXang: z.enum(['het', 'mot_phan_tu', 'nua', 'ba_phan_tu', 'day'], { error: 'Chọn mức xăng khi nhận' }),
-  henTra: ngayGio('Chọn giờ hẹn trả xe'),
-  yeuCau: chu('Ghi khách muốn sửa gì', 5, 500),
-  doDeLai: chuTuyChon(300),
-  kiemTra: z.array(z.string().max(80)).max(20).default([]),
-  anh: z.object({ truoc: maTuyChon, sau: maTuyChon, trai: maTuyChon, phai: maTuyChon }),
-  anhHong: tepIds,
-}).superRefine((d, nc) => {
-  if (d.anh && !(d.anh.truoc && d.anh.sau && d.anh.trai && d.anh.phai)) nc.addIssue({ code: 'custom', path: ['anh'], message: 'Cần ít nhất 4 ảnh: trước, sau, trái, phải' });
-}, KIEM_LUON);
+/** Chỉ hỏi thông tin xe. Loại khách, công ty bảo hiểm và việc cần sửa nhập ở báo giá. */
+export const QtTiepNhan = z.object({ nhapId: maTuyChon, ...cotXe, tenKhach: chu('Nhập tên chủ xe', 2, 120), dienThoai, thayDongHo: dungSai });
 
 export const AI_CHIU = { gara: 'Gara', ncc: 'Nhà cung cấp', khach: 'Khách' } as const;
 export const QtNhanBaoHanh = z.object({

@@ -24,12 +24,20 @@ function tomTat(db: Db, b: BaoGia, homNay: string) {
   const trangThai = trangThaiBaoGia(db, b);
   const guiLuc = ps?.guiLuc ?? (b.trangThai === 'cho_duyet' ? ban.guiLuc : null);
   return {
-    id: b.id, so: b.so, ngay: b.ngay, xeId: b.xeId, bienSo: x?.bienSo ?? '', dongXe: x?.dongXe ?? '', namSx: x?.namSx ?? null, khach: k?.ten ?? '', dienThoai: k?.dienThoai ?? null, nguoiTra: bh?.ten ?? k?.ten ?? '', loaiKhach: b.loaiKhach,
+    id: b.id, so: b.so, ngay: b.ngay, xeId: b.xeId, bienSo: x?.bienSo ?? '', dongXe: x?.dongXe ?? '', khach: k?.ten ?? '', dienThoai: k?.dienThoai ?? null, nguoiTra: bh?.ten ?? k?.ten ?? '', loaiKhach: b.loaiKhach,
     tong: tienBaoGia(db, b).tong, trangThai, ban: ban.ban, guiLuc, hieuLuc: b.hieuLuc, henXong: b.henXong, hetHan: b.trangThai === 'cho_duyet' && b.hieuLuc < homNay,
     phatSinhCho: Boolean(ps), coc: tongCoc(db, b.id), thieu: thieuHang(db, b.id).length, don: don ? { id: don.id, so: don.so } : null, tiepNhanId: b.tiepNhanId,
   };
 }
 export type BaoGiaTom = ReturnType<typeof tomTat>;
+
+/** Các báo giá của một xe, mới nhất trước. */
+xem({
+  duong: '/bao-gia/cua-xe',
+  quyen: 'ca_hai',
+  hoi: QtIdHoi,
+  lam: ({ db }, { id }) => db.select().from(baoGia).where(eq(baoGia.xeId, id)).orderBy(desc(baoGia.id)).all().map((b) => ({ id: b.id, so: b.so, ngay: b.ngay, trangThai: trangThaiBaoGia(db, b), tong: tienBaoGia(db, b).tong })),
+});
 
 /** Báo giá của một tháng, cộng mọi báo giá cũ hơn chưa xong. */
 xem({

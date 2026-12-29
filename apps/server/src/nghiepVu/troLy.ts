@@ -140,7 +140,7 @@ export const CONG_CU: CongCu[] = [
       const cac = db.select({ x: xe, k: khach }).from(khach).leftJoin(xe, eq(xe.khachId, khach.id)).all().filter(({ x, k }) => khop(tim, k.ten, k.dienThoai, x?.bienSo)).slice(0, 8);
       const don = donTrongKy(db, '2000-01-01', homNay);
       return cac.map(({ x, k }) => ({
-        khach: k.ten, bien_so: x?.bienSo ?? null, xe: x ? [x.dongXe, x.namSx].filter(Boolean).join(' ') : null, so_km: x?.soKm ?? null,
+        khach: k.ten, bien_so: x?.bienSo ?? null, xe: x?.dongXe ?? null, so_km: x?.soKm ?? null,
         don: don.filter((d) => (x ? d.bienSo === x.bienSo : d.khach === k.ten || d.congTy === k.ten)).slice(0, 10).map((d) => ({ don: d.so, ngay: nam(d.ngay), tong: tien(d.tong), con_no: tien(d.conNo) })),
         bao_gia: x ? db.select({ so: baoGia.so, ngay: baoGia.ngay, trangThai: baoGia.trangThai }).from(baoGia).where(eq(baoGia.xeId, x.id)).all().slice(-5) : [],
       }));

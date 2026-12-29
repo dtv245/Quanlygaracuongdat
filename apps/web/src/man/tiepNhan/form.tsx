@@ -1,4 +1,4 @@
-import { AI_CHIU, CAU_BAN, dinhDangDienThoai, dinhDangLuc, dinhDangNgay, dinhDangNgayGio, dinhDangSo, GOC_CHUP, type GocChup, LY_DO_TRA_XE, MUC_XANG, QtNhanBaoHanh, QtTraXe, thuongDau } from '@garapro/core';
+import { AI_CHIU, CAU_BAN, dinhDangDienThoai, dinhDangLuc, dinhDangNgay, dinhDangNgayGio, dinhDangSo, LY_DO_TRA_XE, QtNhanBaoHanh, QtTraXe, thuongDau } from '@garapro/core';
 import { useQuery } from '@tanstack/react-query';
 import { App, Button, Descriptions, Drawer, Flex, Typography } from 'antd';
 import { useState } from 'react';
@@ -90,14 +90,11 @@ const TEN_TT = { dang_o_xuong: 'Đang ở xưởng', da_giao: 'Đã giao xe', da
 export function NganTiepNhan({ id, dong, traXe }: { id: number; dong: () => void; traXe: (t: TiepNhanXem) => void }) {
   const { data: t } = useQuery({ queryKey: ['tiep-nhan', 'chi-tiet', id], queryFn: () => lay<TiepNhanDayDu>(`/tiep-nhan/chi-tiet?id=${id}`) });
   const di = useNavigate();
-  const anh = (goc: GocChup) => t?.tep.find((x) => x.nhom === goc);
-  const hong = t?.tep.filter((x) => x.nhom === 'hong') ?? [];
   const mo = t?.trangThai === 'dang_o_xuong';
   return (
     <Drawer open size={620} title={t ? `Phiếu tiếp nhận ${t.so}` : 'Phiếu tiếp nhận'} loading={!t} onClose={dong}
       footer={t && (
         <Flex gap={8} justify="flex-end" wrap>
-          <Button href={`/in/bien-nhan/${t.id}`} target="_blank">In biên nhận</Button>
           {mo && <Button onClick={() => traXe(t)}>Trả xe</Button>}
           {mo && <Button type="primary" onClick={() => void di(`/bao-gia/lap?bien=${t.bienSo}`)}>Lập báo giá</Button>}
         </Flex>
@@ -105,19 +102,16 @@ export function NganTiepNhan({ id, dong, traXe }: { id: number; dong: () => void
       {t && (
         <Flex vertical gap={16}>
           <Descriptions column={1} size="small" items={[
-            { key: 'xe', label: 'Xe', children: <Flex gap={8} align="center"><BienSo so={t.bienSo} />{t.dongXe}{t.namSx ? ` ${t.namSx}` : ''}</Flex> },
+            { key: 'xe', label: 'Xe', children: <Flex gap={8} align="center"><BienSo so={t.bienSo} />{t.dongXe}</Flex> },
             { key: 'k', label: 'Khách', children: `${t.khach}, ${dinhDangDienThoai(t.dienThoai)}` },
             { key: 'tt', label: 'Trạng thái', children: `${TEN_TT[t.trangThai]}${t.dongLuc ? `, ${dinhDangLuc(t.dongLuc)}` : ''}${t.lyDoTra ? `. ${t.lyDoTra}` : ''}` },
             { key: 'luc', label: 'Nhận lúc', children: dinhDangLuc(t.luc) },
             { key: 'km', label: 'Số km', children: `${dinhDangSo(t.soKm)} km` },
-            ...(t.mucXang ? [{ key: 'x', label: 'Mức xăng', children: MUC_XANG[t.mucXang as keyof typeof MUC_XANG] }] : []),
-            ...(t.henTra ? [{ key: 'h', label: 'Hẹn trả xe', children: dinhDangNgayGio(t.henTra) }] : []),
-            { key: 'yc', label: 'Yêu cầu của khách', children: t.yeuCau },
-            { key: 'd', label: 'Đồ khách để lại', children: t.doDeLai ?? 'Không có' },
-            { key: 'kt', label: 'Đã kiểm tra', children: t.kiemTra.join(', ') || 'Chưa đánh dấu' },
+            ...(t.soKhung ? [{ key: 'kh', label: 'Số khung', children: t.soKhung }] : []),
+            ...(t.henXong ? [{ key: 'h', label: 'Hẹn xong', children: dinhDangNgayGio(t.henXong) }] : []),
+            { key: 'v', label: 'Việc cần sửa', children: t.viec.length ? t.viec.map(thuongDau).join(', ') : 'Chưa có báo giá' },
           ]} />
-          {t.tep.some((x) => x.nhom && x.nhom !== 'hong') && <div><b>Ảnh xe lúc nhận</b><Flex gap={12} wrap style={{ marginTop: 8 }}>{(Object.keys(GOC_CHUP) as GocChup[]).map((g) => { const x = anh(g); return x && <Flex key={g} vertical align="center" gap={4}><XemTep tep={x} rong={120} /><span>{GOC_CHUP[g]}</span></Flex>; })}</Flex></div>}
-          {hong.length > 0 && <div><b>Ảnh chỗ hỏng</b><Flex gap={12} wrap style={{ marginTop: 8 }}>{hong.map((x) => <XemTep key={x.id} tep={x} rong={120} />)}</Flex></div>}
+          {t.tep.length > 0 && <div><b>Ảnh chỗ lỗi</b><Flex gap={12} wrap style={{ marginTop: 8 }}>{t.tep.map((x) => <XemTep key={x.id} tep={x} rong={120} />)}</Flex></div>}
         </Flex>
       )}
     </Drawer>

@@ -132,9 +132,5 @@ export async function taiAnh(page: Page, tep = anhMau('anh.png', [120, 140, 160]
   return (await r.json()).id;
 }
 
-/** Xe 89C-112.99 của A. Dũng vào xưởng, đủ bốn ảnh. */
-export async function nhanXe(page: Page, henTra: string) {
-  const anh: Record<string, number> = {};
-  for (const [i, goc] of ['truoc', 'sau', 'trai', 'phai'].entries()) anh[goc] = await taiAnh(page, anhMau(`${goc}.png`, [100 + i * 20, 140, 160]));
-  return lamApi(page, '/tiep-nhan/nhan', { bienSo: '89C-112.99', tenKhach: 'A. Dũng', dienThoai: '0900000112', soKm: 42_850, mucXang: 'nua', henTra, yeuCau: 'Gò, sơn tai xe trước', kiemTra: [], anh, anhHong: [] });
-}
+/** Xe 89C-112.99 của A. Dũng vào xưởng. */
+export const nhanXe = (page: Page) => lamApi(page, '/tiep-nhan/nhan', { bienSo: '89C-112.99', dongXe: 'Toyota Vios', tenKhach: 'A. Dũng', dienThoai: '0900000112', soKm: 42_850 });

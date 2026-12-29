@@ -114,7 +114,7 @@ viec({
     kiemHenXong(nc, dl.henXong);
     const bh = laBaoHiem ? db.select().from(khach).where(eq(khach.id, dl.congTyBhId ?? 0)).get() : undefined;
     if (laBaoHiem && bh?.loai !== 'cong_ty_bh') nc.loi('congTyBhId', 'Chọn công ty bảo hiểm');
-    const { xe: x, khach: k } = xeVaKhach(nc, dl, { loai: dl.loaiKhach, congTyBhId: dl.congTyBhId });
+    const { xe: x, khach: k } = xeVaKhach(nc, dl);
     // Không chọn phiếu tiếp nhận mà xe đang ở xưởng thì tự nối vào phiếu đang mở.
     const tn = dl.tiepNhanId ? layTiepNhan(db, dl.tiepNhanId) : phieuDangMo(db, x.id);
     if (tn && tn.xeId !== x.id) nc.loi('tiepNhanId', `Phiếu ${tn.so} là của xe khác`);

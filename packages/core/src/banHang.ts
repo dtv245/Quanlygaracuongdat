@@ -73,11 +73,6 @@ export const DVT_CONG: Record<string, boolean> = { Lần: false, Cái: false, B�
 /** Tiền công tính theo lần, cái là số tròn, theo giờ thì cho số lẻ. */
 export const chamSoLe = (loai: LoaiDong, dvt: string): boolean => (loai === 'dich_vu' ? (DVT_CONG[dvt] ?? true) : choSoLe(dvt));
 
-export const MUC_XANG = { het: 'Gần hết', mot_phan_tu: 'Một phần tư bình', nua: 'Nửa bình', ba_phan_tu: 'Ba phần tư bình', day: 'Đầy bình' } as const;
-export type MucXang = keyof typeof MUC_XANG;
-export const GOC_CHUP = { truoc: 'Phía trước', sau: 'Phía sau', trai: 'Bên trái', phai: 'Bên phải' } as const;
-export type GocChup = keyof typeof GOC_CHUP;
-export const KIEM_KHI_NHAN = ['Vết xước, móp có sẵn đã ghi', 'Giấy tờ xe khách giữ', 'Đồ trong xe đã kiểm', 'Đèn báo lỗi trên đồng hồ', 'Khách đã ký biên nhận'];
 export const KIEM_KHI_GIAO = ['Rửa xe, dọn khoang', 'Khách đã xem phần gò và sơn', 'Trả phụ tùng cũ cho khách', 'Trả giấy tờ và chìa khóa'];
 
 /** Trạng thái người dùng nhìn thấy của một báo giá, tính từ hàng giữ và đơn bán. */

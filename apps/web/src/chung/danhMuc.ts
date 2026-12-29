@@ -4,7 +4,7 @@ import { lay } from './api.ts';
 import type { LuaChon } from './bieuMau.tsx';
 
 export type Khach = { id: number; ten: string; dienThoai: string | null; loai: LoaiKhach | 'cong_ty_bh'; congTyBhId: number | null; diaChi: string | null; maSoThue: string | null; ghiChu: string | null; hoatDong: boolean };
-export type Xe = { id: number; bienSo: string; dongXe: string; namSx: number | null; soKhung: string | null; khachId: number; soKm: number | null; baoDuongKm: number | null };
+export type Xe = { id: number; bienSo: string; dongXe: string; soKhung: string | null; khachId: number; soKm: number | null; baoDuongKm: number | null };
 export type Ncc = { id: number; ten: string; maSoThue: string | null; dienThoai: string; email: string | null; nhomHang: string[]; soNgayNo: number; hanMucNo: number | null; nganHang: string | null; soTaiKhoan: string | null; hoatDong: boolean };
 export type MatHang = {
   id: number; ma: string; ten: string; kho: Kho; dvt: string; giaVon: number; giaBan: number; tonToiThieu: number | null; viTri: string | null; hoatDong: boolean;

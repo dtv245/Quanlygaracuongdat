@@ -415,7 +415,7 @@ Nhánh `giai-doan-10`. Đọc `docs/GIAI_DOAN_10.md` trước. Quyết định t
 | --- | --- |
 | Bỏ phân công việc | Xong. `tests/may-chu/bo-phan-cong.test.ts` |
 | Ảnh tình trạng xe không bắt buộc | Xong. `tests/may-chu/anh-tuy-chon.test.ts` |
-| Làm gọn thông tin xe | Chưa làm |
+| Làm gọn thông tin xe | Xong. `tests/may-chu/nhan-xe.test.ts`, `tests/e2e/02-danh-muc.spec.ts`, `tests/e2e/04-ban-hang.spec.ts` |
 | Màn Xe trong gara, cho xe ra, kiểm xe | Chưa làm |
 | Báo giá và bản in theo ảnh mẫu | Chưa làm |
 | Chụp tự động, chụp thủ công | Chưa làm |

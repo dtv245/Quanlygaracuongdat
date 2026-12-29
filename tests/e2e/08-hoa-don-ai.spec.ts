@@ -22,7 +22,7 @@ async function nen(page: Page): Promise<Nen> {
   const tienMat = await id('/quy/them', { loai: 'tien_mat', ten: 'Tiền mặt', soDuDau: 27_850_000, tuNgay: '2026-12-01' });
   const ppg = await id('/ncc/luu', { ten: 'NPP Sơn PPG Chính Hãng', maSoThue: '0900000009', dienThoai: '0900000322', nhomHang: ['Sơn'], soNgayNo: 30 });
   const hungPhat = await id('/ncc/luu', { ten: 'Phụ Tùng Hùng Phát', dienThoai: '0900000321', nhomHang: ['Phụ tùng'], soNgayNo: 30 });
-  await lamApi(page, '/khach-xe/them', { ten: 'A. Dũng', dienThoai: '0900000112', loai: 'le', bienSo: '89C-112.99', dongXe: 'Toyota Vios', namSx: 2020 });
+  await lamApi(page, '/khach-xe/them', { ten: 'A. Dũng', dienThoai: '0900000112', bienSo: '89C-112.99', dongXe: 'Toyota Vios', soKm: 41_200 });
   const hang = Object.fromEntries((await xem(page, '/danh-muc')).matHang.map((m: { id: number; ma: string }) => [m.ma, m.id]));
   return { ppg, hungPhat, tienMat, hang };
 }
@@ -281,7 +281,7 @@ test('viết một câu thì AI điền phiếu chi, số tiền lạ thì tô c
 test('AI gợi ý hạng mục báo giá từ ảnh, giá lấy từ danh mục. Soạn tin nhắc nợ, xem AI đã làm gì', async ({ page, mayChu }) => {
   const id = async (duong: string, dl: object): Promise<number> => (await lamApi(page, duong, dl)).id;
   const go = await id('/cong-tho/luu', { ten: 'Gò nắn phục hồi cản trước và tai xe', nhom: 'go', donGia: 870_000, baoHanhThang: 6 });
-  await nhanXe(page, '2027-01-02T17:00');
+  await nhanXe(page);
   mayChu.ai.dan(() => ({ json: { hangMuc: [{ loai: 'cong', id: go, soLuong: 1, viSao: 'Cản trước móp' }, { loai: 'hang', id: n.hang['PT-01'], soLuong: 1, viSao: 'Cản nứt' }], canThem: ['kiểm tra đèn sương mù trái'], luuY: 'Ảnh cản trước có thể kèm gãy giá đỡ cản. Nên cho thợ xem lại trước khi chốt giá.' }, dung: { vao: 3000, ra: 200 } }));
   await page.goto('/bao-gia/lap?bien=89C-112.99');
   await o(page, 'AI gợi ý hạng mục từ ảnh hoặc mô tả').fill('va nhẹ phía trước, móp cản và tai xe bên lái');
@@ -335,19 +335,19 @@ test('chụp biển số để nhận xe: xe quen tự điền chủ xe, xe lạ
   doc('89C 11299');
   await chupBien();
   await expect(o(page, 'Biển số')).toHaveValue('89C-112.99');
-  await expect(page.getByText('Toyota Vios 2020. Đã có hồ sơ, vào lần thứ 1')).toBeVisible();
-  await expect(o(page, 'Chủ xe')).toHaveValue('A. Dũng');
+  await expect(page.getByText('Đã có hồ sơ, vào lần thứ 1')).toBeVisible();
+  await expect(o(page, 'Tên chủ xe')).toHaveValue('A. Dũng');
   await chup(page, 'doc-bien-so/xe-quen');
 
   // Đọc nhầm 9 thành 6: không lặng lẽ lập hồ sơ mới. Sửa lại cho đúng thì hết nhắc.
   doc('89C-112.69');
   await chupBien();
   await expect(page.getByText('Gần giống 89C-112.99 của A. Dũng. So lại với biển trên xe.')).toBeVisible();
-  await expect(o(page, 'Chủ xe')).toHaveValue('');
+  await expect(o(page, 'Tên chủ xe')).toHaveValue('');
   await chup(page, 'doc-bien-so/gan-giong');
   await o(page, 'Biển số').fill('89C-112.99');
   await expect(page.getByText('Gần giống 89C-112.99', { exact: false })).toHaveCount(0);
-  await expect(o(page, 'Chủ xe')).toHaveValue('A. Dũng');
+  await expect(o(page, 'Tên chủ xe')).toHaveValue('A. Dũng');
 
   doc('30G-771.08');
   await chupBien();
@@ -439,7 +439,7 @@ test('chủ gara chọn Gemini: cảnh báo dữ liệu gửi ra ngoài, thử k
 });
 
 test('dự báo hàng sắp hết và tạo phiếu nhập từ dự báo, không cần AI', async ({ page }) => {
-  await nhanXe(page, '2027-01-02T17:00');
+  await nhanXe(page);
   const xe = (await xem(page, '/danh-muc')).xe[0].id;
   const tho = (await lamApi(page, '/nhan-vien/luu', { ten: 'Trần Văn Đạt', viTri: 'Thợ sơn', luongThang: 9_500_000 })).id;
   await lamApi(page, '/kho/xuat', { ngay: '2026-12-31', dungCho: `xe:${xe}`, nguoiNhanId: tho, ghiChu: '', dong: [{ matHangId: n.hang['SN-06'], soLuong: 10_000 }] });

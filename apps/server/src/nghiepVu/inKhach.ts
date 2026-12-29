@@ -1,7 +1,7 @@
-import { chiaNhieuBan, GOC_CHUP, QtIdHoi, tienDongBan, tongBan } from '@garapro/core';
-import { and, asc, eq } from 'drizzle-orm';
+import { chiaNhieuBan, QtIdHoi, tienDongBan, tongBan } from '@garapro/core';
+import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { baoHanh, donBan, giaoXe, khach, lanIn, nguoiDung, nhomThuChi, phieuThuChi, quy, tepDinhKem, xe } from '../db/bang.ts';
+import { baoHanh, donBan, giaoXe, khach, lanIn, nguoiDung, nhomThuChi, phieuThuChi, quy, xe } from '../db/bang.ts';
 import type { Db } from '../db/mo.ts';
 import { khongCo } from '../khung/loi.ts';
 import type { NguCanh } from '../khung/nguCanh.ts';
@@ -9,7 +9,6 @@ import { viec, xem } from '../khung/viec.ts';
 import { banChinh, cacBan, dongCuaBan, hoSoCua, layBaoGia, tongDaDuyet } from './baoGia.ts';
 import { dongCuaDon } from './donBan.ts';
 import { layDon } from './donBanChung.ts';
-import { layTiepNhan } from './tiepNhan.ts';
 
 /*
  * Dữ liệu cho các bản đưa khách. Mỗi trường được chọn riêng ra ở đây, không trả cả dòng của bảng,
@@ -32,7 +31,7 @@ viec({
 });
 
 const xeVaChu = (nc: NguCanh, xeId: number | null, khachId: number) => {
-  const x = xeId ? nc.db.select({ bienSo: xe.bienSo, dongXe: xe.dongXe, namSx: xe.namSx }).from(xe).where(eq(xe.id, xeId)).get() : undefined;
+  const x = xeId ? nc.db.select({ bienSo: xe.bienSo, dongXe: xe.dongXe }).from(xe).where(eq(xe.id, xeId)).get() : undefined;
   const k = nc.db.select({ ten: khach.ten, dienThoai: khach.dienThoai, diaChi: khach.diaChi }).from(khach).where(eq(khach.id, khachId)).get();
   return { xe: x ?? null, khach: k ?? null };
 };
@@ -74,20 +73,6 @@ xem({
     return {
       so: x.so, chieu: x.chieu, ngay: x.ngay, luc: x.luc, doiTuong: x.doiTuong, dienGiai: x.dienGiai, soTien: x.soTien, maGiaoDich: x.maGiaoDich, trangThai: x.trangThai, quy: p.quy, loaiQuy: p.loaiQuy, nhom: p.nhom, choPhieu: x.nguonLoai === 'phieu' ? null : x.nguonSo,
       bienSo: don?.xeId ? (db.select().from(xe).where(eq(xe.id, don.xeId)).get()?.bienSo ?? null) : null, nguoiLap: tenNguoi(db, x.nguoiId), soLan: soLanIn(db, 'phieu', id),
-    };
-  },
-});
-
-xem({
-  duong: '/in/bien-nhan',
-  quyen: 'ca_hai',
-  hoi: QtIdHoi,
-  lam: (nc, { id }) => {
-    const t = layTiepNhan(nc.db, id);
-    const anh = nc.db.select({ id: tepDinhKem.id, nhom: tepDinhKem.nhom }).from(tepDinhKem).where(and(eq(tepDinhKem.loai, 'tiep_nhan'), eq(tepDinhKem.doiTuongId, id))).orderBy(asc(tepDinhKem.id)).all();
-    return {
-      so: t.so, luc: t.luc, soKm: t.soKm, mucXang: t.mucXang, henTra: t.henTra, yeuCau: t.yeuCau, doDeLai: t.doDeLai, kiemTra: t.kiemTra, ...xeVaChu(nc, t.xeId, t.khachId),
-      anh: anh.map((a) => ({ id: a.id, ten: a.nhom && a.nhom in GOC_CHUP ? GOC_CHUP[a.nhom as keyof typeof GOC_CHUP] : 'Chỗ hư hỏng' })), nguoiLap: tenNguoi(nc.db, t.nguoiId), soLan: soLanIn(nc.db, 'bien_nhan', id),
     };
   },
 });

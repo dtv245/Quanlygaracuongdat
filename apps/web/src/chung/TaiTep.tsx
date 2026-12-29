@@ -15,7 +15,7 @@ export function TaiTep({ id, ds, doi, nhieu = true, nhan = 'Thêm ảnh', nhanFi
   // Ảnh tải xong sau vài giây, lúc đó danh sách có thể đã khác lúc bấm chọn.
   const moiNhat = useRef({ ds, doi });
   useEffect(() => void (moiNhat.current = { ds, doi }));
-  const them = async (files: FileList): Promise<boolean> => {
+  const them = async (files: File[]): Promise<boolean> => {
     datDangTai(true);
     const moi: Tep[] = [];
     let duoc = true;
@@ -26,8 +26,11 @@ export function TaiTep({ id, ds, doi, nhieu = true, nhan = 'Thêm ảnh', nhanFi
       void message.error(e instanceof LoiApi ? e.message : 'Chưa tải được file');
     } finally {
       datDangTai(false);
-      if (o.current) o.current.value = '';
-      if (moi.length) moiNhat.current.doi(nhieu ? [...moiNhat.current.ds, ...moi] : moi.slice(-1));
+      if (moi.length) {
+        // Hai lượt tải xong cùng lúc thì màn hình chưa kịp vẽ lại, nên tự nhớ danh sách mới để lượt sau không ghi đè mất ảnh của lượt trước.
+        moiNhat.current.ds = nhieu ? [...moiNhat.current.ds, ...moi] : moi.slice(-1);
+        moiNhat.current.doi(moiNhat.current.ds);
+      }
     }
     return duoc;
   };
@@ -40,7 +43,7 @@ export function TaiTep({ id, ds, doi, nhieu = true, nhan = 'Thêm ảnh', nhanFi
         </Flex>
       ))}
       {!khoa && <Button id={id} icon={<CameraOutlined aria-hidden />} loading={dangTai} onClick={() => o.current?.click()}>{nhan}</Button>}
-      <input ref={o} type="file" hidden multiple={nhieu} accept={nhanFile} aria-label={nhan} capture={chupAnh ? 'environment' : undefined} onChange={(e) => { if (e.target.files?.length) ghiDangTai(them(e.target.files)); }} />
+      <input ref={o} type="file" hidden multiple={nhieu} accept={nhanFile} aria-label={nhan} capture={chupAnh ? 'environment' : undefined} onChange={(e) => { const chon = [...(e.target.files ?? [])]; e.target.value = ''; if (chon.length) ghiDangTai(them(chon)); }} />
     </Flex>
   );
 }

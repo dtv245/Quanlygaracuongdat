@@ -74,7 +74,7 @@ function Form({ x, soTiep, nhap }: { x: XemTruoc; soTiep: string; nhap?: BanNhap
       <Vung>
         <Descriptions size="small" column={{ xs: 1, sm: 2, lg: 4 }} items={[
           { key: 'b', label: 'Biển số', children: <BienSo so={x.xe.bienSo} /> }, { key: 'k', label: 'Khách', children: x.congTy ? `${x.congTy}, ${x.chuXe.ten}` : x.chuXe.ten },
-          { key: 'x', label: 'Xe', children: `${x.xe.dongXe}${x.xe.namSx ? ` ${x.xe.namSx}` : ''}` }, { key: 'l', label: 'Loại khách', children: LOAI_KHACH[x.baoGia.loaiKhach] },
+          { key: 'x', label: 'Xe', children: x.xe.dongXe }, { key: 'l', label: 'Loại khách', children: LOAI_KHACH[x.baoGia.loaiKhach] },
         ]} />
         <Luoi cot={4} style={{ marginTop: 16 }}>
           <O f={f} o="baoGiaId" nhan="Báo giá" batBuoc con={(p) => <Input id={p.id} disabled value={x.baoGia.so} />} />

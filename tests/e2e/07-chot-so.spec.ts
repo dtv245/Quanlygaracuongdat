@@ -19,7 +19,7 @@ async function phieuChi(page: Page, ngay: string, soTien: number, lyDo: string, 
 }
 /** Đơn chỉ có tiền công. Thu ngay một phần, còn lại ghi nợ. */
 async function banLe(page: Page, ngay: string, ten: string, bienSo: string, dienThoai: string, tong: number, thuNgay: number, quyId: number | null, maGiaoDich: string | null = null) {
-  const { khachId } = (await lamApi(page, '/khach-xe/them', { ten, dienThoai, loai: 'le', bienSo, dongXe: 'Toyota Vios', namSx: 2020 })) as { khachId?: number };
+  const { khachId } = (await lamApi(page, '/khach-xe/them', { ten, dienThoai, bienSo, dongXe: 'Toyota Vios', soKm: 41_200 })) as { khachId?: number };
   const id = khachId ?? (await xem(page, '/danh-muc')).khach.find((k: { ten: string }) => k.ten === ten).id;
   return lamApi(page, '/don-ban/ban-le', { khachId: id, loaiKhach: 'le', ngay, dong: [{ loai: 'dich_vu', ten: 'Sơn cửa xe', dvt: 'Lần', soLuong: 1000, donGia: tong }], thuNgay, quyId, maGiaoDich, ghiNo: tong - thuNgay, hanTra: tong > thuNgay ? '2027-01-15' : null });
 }

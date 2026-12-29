@@ -28,7 +28,7 @@ async function quaNgay(ngay: string) {
 let soTep = 0;
 const anh = () => t.db.insert(b.tepDinhKem).values({ ten: `anh${++soTep}.jpg`, kieu: 'image/jpeg', kichThuoc: 10, bam: `ma${soTep}`, luc: 0, nguoiId: 1 }).returning().get().id;
 const XE = { bienSo: '89C-112.99', tenKhach: 'A. Dũng', dienThoai: '0900000112', dongXe: 'Toyota Vios', soKm: 42_850 };
-const nhanXe = (tc: Record<string, unknown> = {}) => ({ ...XE, mucXang: 'nua', henTra: '2027-01-02T17:00', yeuCau: 'Gò, sơn tai xe trước bên lái', kiemTra: [], anh: { truoc: anh(), sau: anh(), trai: anh(), phai: anh() }, anhHong: [], ...tc });
+const nhanXe = (tc: Record<string, unknown> = {}) => ({ ...XE, ...tc });
 
 type DongBg = Record<string, unknown>;
 const cong = (ten: string, donGia: number, tc: DongBg = {}): DongBg => ({ loai: 'dich_vu', ten, dvt: 'Lần', soLuong: 1000, donGia, ...tc });
@@ -473,7 +473,7 @@ describe('Trả hàng, bảo hành', () => {
     await t.lam('ke_toan', '/tiep-nhan/nhan-bao-hanh', dl);
     await t.lam('ke_toan', '/kho/xuat', { nguoiNhanId: nv.dat, dungCho: `xe:${xeId}`, ngay: '2027-02-10', dong: [{ matHangId: s.h.ba, soLuong: 1000 }] });
     expect(s.chup().laiLo).toMatchObject({ giaVon: 1_870_000, haoHut: 150_000, laiRong: 4_850_000 - 1_870_000 - 150_000 });
-    expect((await loi('/tiep-nhan/nhan', nhanXe({ henTra: '2027-02-12T17:00', soKm: 43_000 }))).bienSo).toContain('TN-001');
+    expect((await loi('/tiep-nhan/nhan', nhanXe({ soKm: 43_000 }))).bienSo).toContain('TN-001');
   });
 });
 
@@ -487,8 +487,7 @@ describe('Bản in cho khách', () => {
     const p = await t.lam('ke_toan', '/don-ban/thu', thu(o.id, [{ khoanId: a.id, cach: s.q.tienMat, soTien: 500_000 }, { khoanId: bh.id, cach: 'ghi_no', soTien: 4_350_000, hanTra: '2027-01-15' }]));
     t.troi(5 * 60_000);
     await t.lam('ke_toan', '/don-ban/giao-xe', { donBanId: o.id, nguoiNhan: 'A. Dũng', soKm: 42_855, luc: '2026-12-30T09:05', phuTungCu: 'tra_khach', tepIds: [anh()] });
-    const tn = await t.lam('ke_toan', '/tiep-nhan/nhan', nhanXe({ soKm: 42_900 }));
-    const ban = [await t.xem('ke_toan', `/in/bao-gia?id=${g.id}`), await t.xem('ke_toan', `/in/phieu?id=${p.phieu[0].id}`), await t.xem('ke_toan', `/in/giao-xe?donBanId=${o.id}`), await t.xem('ke_toan', `/in/bien-nhan?id=${tn.id}`)];
+    const ban = [await t.xem('ke_toan', `/in/bao-gia?id=${g.id}`), await t.xem('ke_toan', `/in/phieu?id=${p.phieu[0].id}`), await t.xem('ke_toan', `/in/giao-xe?donBanId=${o.id}`)];
     for (const x of ban) {
       const chu = JSON.stringify(x);
       expect(chu).not.toMatch(/giaVon|gia_von|tonKho|"ton"|noiBo|lai(Gop|Rong)|Khách hay trả giá/);

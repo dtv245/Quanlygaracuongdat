@@ -1,4 +1,4 @@
-import type { AiChiuChenh, AiTra, CachXacNhan, HoaDonDoc, KhiBo, LapLai, LoaiDong, LoaiKho, LoaiNo, LuongMotNguoi, MucXang, SoNo } from '@garapro/core';
+import type { AiChiuChenh, AiTra, CachXacNhan, HoaDonDoc, KhiBo, LapLai, LoaiDong, LoaiKho, LoaiNo, LuongMotNguoi, SoNo } from '@garapro/core';
 import { sql } from 'drizzle-orm';
 import { type AnySQLiteColumn, index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
@@ -676,7 +676,7 @@ export const tiepNhan = sqliteTable(
     xeId: integer('xe_id').notNull().references(() => xe.id),
     khachId: integer('khach_id').notNull().references(() => khach.id),
     soKm: integer('so_km').notNull(),
-    mucXang: text('muc_xang').$type<MucXang>(),
+    mucXang: text('muc_xang').$type<'het' | 'mot_phan_tu' | 'nua' | 'ba_phan_tu' | 'day'>(),
     /** Ngày và giờ hẹn: "2026-12-31T17:00" */
     henTra: text('hen_tra'),
     yeuCau: text('yeu_cau').notNull(),
