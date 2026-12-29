@@ -414,7 +414,7 @@ Nhánh `giai-doan-10`. Đọc `docs/GIAI_DOAN_10.md` trước. Quyết định t
 | Phần | Tình trạng |
 | --- | --- |
 | Bỏ phân công việc | Xong. `tests/may-chu/bo-phan-cong.test.ts` |
-| Ảnh tình trạng xe không bắt buộc | Chưa làm |
+| Ảnh tình trạng xe không bắt buộc | Xong. `tests/may-chu/anh-tuy-chon.test.ts` |
 | Làm gọn thông tin xe | Chưa làm |
 | Màn Xe trong gara, cho xe ra, kiểm xe | Chưa làm |
 | Báo giá và bản in theo ảnh mẫu | Chưa làm |

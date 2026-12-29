@@ -3,7 +3,7 @@ import {
   QtTuChoi, tienDongBan, tongBan, tongNhieuBan, thuongDau, type TrangThaiBg,
 } from '@garapro/core';
 import { and, asc, desc, eq, inArray, max, ne } from 'drizzle-orm';
-import { baoGia, baoGiaBan, baoGiaDong, congTho, donBan, hoSoBaoHiem, khach, matHang, nhanVien, tepDinhKem, xe } from '../db/bang.ts';
+import { baoGia, baoGiaBan, baoGiaDong, congTho, donBan, hoSoBaoHiem, khach, matHang, nhanVien, xe } from '../db/bang.ts';
 import type { Db } from '../db/mo.ts';
 import { khongCo, LoiNghiepVu } from '../khung/loi.ts';
 import type { NguCanh } from '../khung/nguCanh.ts';
@@ -141,7 +141,6 @@ viec({
     } else db.delete(hoSoBaoHiem).where(eq(hoSoBaoHiem.baoGiaId, b.id)).run();
     ganTep(nc, dl.tepIds, 'bao_gia', b.id, 'hong');
     ganTep(nc, dl.chia.tepIds, 'bao_gia', b.id, 'bao_lanh');
-    if (laBaoHiem && !anhHong(db, b)) nc.loi('tepIds', 'Chưa có ảnh hư hỏng cho bảo hiểm');
     nc.dungNeuLoi();
     if (dl.nhapId) xoaNhap(nc, dl.nhapId);
     const { tong } = tongBan(dl.dong, dl.chietKhau);
@@ -149,11 +148,6 @@ viec({
     return { id: b.id, so: b.so, tong };
   },
 });
-
-/** Số ảnh hư hỏng của báo giá, tính cả ảnh chụp lúc nhận xe. */
-function anhHong(db: Db, b: BaoGia): number {
-  return db.select({ loai: tepDinhKem.loai, dt: tepDinhKem.doiTuongId }).from(tepDinhKem).where(eq(tepDinhKem.nhom, 'hong')).all().filter((t) => (t.loai === 'bao_gia' && t.dt === b.id) || (t.loai === 'tiep_nhan' && t.dt === b.tiepNhanId)).length;
-}
 
 const layBan = (db: Db, b: BaoGia, banId: number | null): Ban => {
   const ban = banId ? cacBan(db, b.id).find((x) => x.id === banId) : banChinh(db, b.id);

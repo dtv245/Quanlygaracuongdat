@@ -131,7 +131,7 @@ export function BaoGiaChiTiet() {
               </Vung>
             ))}
             {d.cacBan.some((b) => b.trangThai === 'thay_the') && <CacBanCu d={d} />}
-            <Vung ten="Ảnh hư hỏng">
+            <Vung ten="Ảnh tình trạng xe, không bắt buộc">
               {d.tep.hong.length ? <Flex gap={8} wrap>{d.tep.hong.map((x) => <XemTep key={x.id} tep={x} rong={110} />)}</Flex> : <Typography.Text type="secondary">Chưa có ảnh</Typography.Text>}
             </Vung>
           </>

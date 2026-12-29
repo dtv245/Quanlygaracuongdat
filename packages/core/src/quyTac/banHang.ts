@@ -84,7 +84,8 @@ export const QtNhanBaoHanh = z.object({
   donBanDongId: ma('Chọn việc hoặc món bị lỗi'),
   loiGi: chu('Ghi rõ hơn, ít nhất 5 chữ cái', 5, 300),
   aiChiu: z.enum(['gara', 'ncc', 'khach'], { error: 'Chọn gara, nhà cung cấp hoặc khách' }),
-  tepIds: z.array(z.number().int().positive()).min(1, 'Cần ít nhất 1 ảnh').max(20, 'Tối đa 20 ảnh'),
+  /** Ảnh tình trạng xe không bắt buộc ở mọi form. */
+  tepIds,
 });
 export const LY_DO_TRA_XE = ['Khách không sửa nữa', 'Khách chờ báo giá, mang xe về trước', 'Đã làm xong bảo hành', 'Khác'];
 export const QtTraXe = z.object({ id: ma('Chọn phiếu tiếp nhận'), lyDo: chu('Chọn lý do trả xe', 3, 200), ghiChu: chuTuyChon(300) });
@@ -226,7 +227,7 @@ export const QtPhatSinh = z.object({
   nguoiPhatHienId: ma('Chọn người phát hiện'),
   henXong: ngayGio('Chọn giờ hẹn mới'),
   moTa: chu('Ghi rõ vì sao phát sinh, ít nhất 10 chữ cái', 10, 500),
-  tepIds: z.array(z.number().int().positive()).min(1, 'Cần ít nhất 1 ảnh để khách tin và đồng ý').max(20, 'Tối đa 20 ảnh'),
+  tepIds,
 });
 
 export const QtDoiHang = z.object({ id: ma('Chọn báo giá'), dongId: ma('Chọn hàng cần đổi'), matHangId: ma('Chọn mã hàng') });
@@ -360,5 +361,5 @@ export const QtGiaoXe = z.object({
   luc: ngayGio('Nhập giờ giao xe'),
   phuTungCu: z.enum(['tra_khach', 'khach_bo', 'bao_hiem_thu'], { error: 'Chọn đã trả hay khách bỏ lại' }),
   kiemTra: z.array(z.string().max(80)).max(20).default([]),
-  tepIds: z.array(z.number().int().positive()).min(1, 'Cần chữ ký hoặc ảnh lúc giao').max(20, 'Tối đa 20 ảnh'),
+  tepIds,
 });

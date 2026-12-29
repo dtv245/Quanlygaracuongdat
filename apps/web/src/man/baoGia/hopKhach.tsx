@@ -118,7 +118,7 @@ export function NganGui({ d, ban, dong }: { d: ChiTietBg; ban: BanBg; dong: () =
         <Flex vertical gap={4}>
           <b>File gửi kèm</b>
           <span>{laPs ? 'Phần phát sinh' : `Báo giá ${d.so}`} dạng PDF: bấm Tải PDF rồi thả vào Zalo.</span>
-          {anh.length > 0 && <span>{anh.length} ảnh hư hỏng: mở ở khối Ảnh hư hỏng của phiếu.</span>}
+          {anh.length > 0 && <span>{anh.length} ảnh tình trạng xe: mở ở khối Ảnh tình trạng xe của phiếu.</span>}
           <Cau k="tot">Bản gửi khách không có giá vốn, tồn kho và ghi chú nội bộ.</Cau>
         </Flex>
         <Alert type="info" showIcon title="Gửi xong bấm Đã gửi để phiếu chuyển sang Chờ khách duyệt." description="Phần mềm chỉ mở Zalo với nội dung có sẵn, không tự gửi thay bạn." />

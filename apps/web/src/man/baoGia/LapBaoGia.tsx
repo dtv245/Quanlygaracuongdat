@@ -80,7 +80,6 @@ function Form({ dm, cu, sua, nhap, soTiep, bien: bienDau }: { dm: DanhMuc; cu?: 
       soKm: loiKm(tra, gt),
       hieuLuc: Boolean(gt.hieuLuc && gt.hieuLuc <= ngayLap) && CAU_BAN.sauNgayLap(ngayLap),
       henXong: Boolean(gt.henXong && lucTu(gt.henXong) <= bayGio()) && CAU_BAN.gioNayQua,
-      tepIds: gt.loaiKhach === 'bao_hiem' && !tep.length && !anhCu.length && 'Chưa có ảnh hư hỏng cho bảo hiểm',
       ...loiGia(dm, gia, boDongTrong(gt.dong as DongForm[])),
     }),
     canhBaoThem: (gt) => canhBaoGiaBan(dm, gia, gt.dong as DongForm[], gt.chietKhau ?? 0),
@@ -157,7 +156,7 @@ function Form({ dm, cu, sua, nhap, soTiep, bien: bienDau }: { dm: DanhMuc; cu?: 
         {phieu && <Typography.Paragraph type="secondary" style={{ margin: '12px 0 0' }}>Khách yêu cầu: {phieu.yeuCau}</Typography.Paragraph>}
       </Vung>
       <OCauAi ten="AI gợi ý hạng mục từ ảnh hoặc mô tả" vd={phieu?.yeuCau || 'va nhẹ phía trước, móp cản và tai xe bên lái, xước sơn cản'} nut="Gợi ý" gui={(c) => void goiYTu(c)} dang={ai.dang} loi={ai.loi}>
-        <Typography.Text type="secondary" style={{ fontSize: 13 }}>{anhCu.length + tep.length ? `Gửi kèm ${Math.min(5, anhCu.length + tep.length)} ảnh hư hỏng của phiếu này.` : 'Thêm ảnh hư hỏng ở dưới thì AI xem cả ảnh.'}</Typography.Text>
+        <Typography.Text type="secondary" style={{ fontSize: 13 }}>{anhCu.length + tep.length ? `Gửi kèm ${Math.min(5, anhCu.length + tep.length)} ảnh tình trạng xe của phiếu này.` : 'Thêm ảnh tình trạng xe ở dưới thì AI xem cả ảnh.'}</Typography.Text>
         {goiY && (
           <Flex vertical gap={4}>
             <span>{goiY.them ? `Đã thêm ${goiY.them} hạng mục theo giá các báo giá trước. Xem lại từng dòng.` : 'Không tìm thấy hạng mục nào mới trong bảng giá công và kho.'}{goiY.canThem.length > 0 && ` Có thể cần thêm: ${goiY.canThem.join(', ')}.`}</span>
@@ -188,9 +187,9 @@ function Form({ dm, cu, sua, nhap, soTiep, bien: bienDau }: { dm: DanhMuc; cu?: 
                 <O f={f} o="ghiChuKhach" nhan="Ghi chú in cho khách" kieu="dai" rong={3} />
               </Luoi>
             </Vung>
-            <Vung ten={anhPhieu.length ? 'Ảnh hư hỏng, lấy từ phiếu tiếp nhận' : 'Ảnh hư hỏng'}>
+            <Vung ten="Ảnh tình trạng xe, không bắt buộc">
               {anhCu.length > 0 && <Flex gap={8} wrap style={{ marginBottom: 12 }}>{anhCu.map((x) => <XemTep key={x.id} tep={x} rong={96} />)}</Flex>}
-              <O f={f} o="tepIds" nhan="Ảnh hư hỏng" anNhan con={(p) => <TaiTep id={p.id} ds={tep} doi={datTep} nhanFile="image/*" />} />
+              <O f={f} o="tepIds" nhan="Ảnh tình trạng xe" anNhan con={(p) => <TaiTep id={p.id} ds={tep} doi={datTep} nhanFile="image/*" />} />
             </Vung>
           </>
         }

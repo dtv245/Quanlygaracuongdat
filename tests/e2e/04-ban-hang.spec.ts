@@ -254,7 +254,7 @@ test('trọn xe 89C-112.99: nhận xe, báo giá, khách duyệt, mua đèn, là
   await page.keyboard.press('Escape');
   await o(page, 'Số km lúc giao').fill('42800');
   await bam(page, 'Xác nhận đã giao xe');
-  await cacLoi(page, ['Khác chủ xe thì phải có điện thoại người nhận', 'Nhỏ hơn lúc nhận 42.850 km', 'Chọn đã trả hay khách bỏ lại', 'Cần chữ ký hoặc ảnh lúc giao']);
+  await cacLoi(page, ['Khác chủ xe thì phải có điện thoại người nhận', 'Nhỏ hơn lúc nhận 42.850 km', 'Chọn đã trả hay khách bỏ lại']);
   await chup(page, 'giai-doan-4/giao-xe-loi');
   await o(page, 'Người nhận xe').fill('A. Dũng');
   await page.keyboard.press('Escape');
@@ -413,7 +413,7 @@ test('nhận cọc 500.000 đ, báo phát sinh, khách từ chối phần thêm,
 
   await bam(page, 'Báo phát sinh');
   await bam(page, 'Gửi khách duyệt phát sinh');
-  await cacLoi(page, ['Thêm ít nhất 1 việc hoặc hàng', 'Chọn người phát hiện', 'Ghi rõ vì sao phát sinh, ít nhất 10 chữ cái', 'Cần ít nhất 1 ảnh để khách tin và đồng ý']);
+  await cacLoi(page, ['Thêm ít nhất 1 việc hoặc hàng', 'Chọn người phát hiện', 'Ghi rõ vì sao phát sinh, ít nhất 10 chữ cái']);
   await chup(page, 'giai-doan-4/phat-sinh-loi');
   await themCong(page, 'Khác', 'Thay giá đỡ cản trước', '450000');
   await bam(page, 'Thêm vào báo giá');
@@ -565,7 +565,7 @@ test('nhận xe bảo hành nối với đơn cũ, trả xe khi khách không s�
   await page.goto('/tiep-nhan');
   await bam(page, 'Nhận xe bảo hành');
   await bam(page, 'Nhận bảo hành');
-  await cacLoi(page, ['Chọn xe', 'Chọn đơn gốc', 'Chọn việc hoặc món bị lỗi', 'Ghi rõ hơn, ít nhất 5 chữ cái', 'Cần ít nhất 1 ảnh', 'Chọn gara, nhà cung cấp hoặc khách']);
+  await cacLoi(page, ['Chọn xe', 'Chọn đơn gốc', 'Chọn việc hoặc món bị lỗi', 'Ghi rõ hơn, ít nhất 5 chữ cái', 'Chọn gara, nhà cung cấp hoặc khách']);
   await chup(page, 'giai-doan-4/bao-hanh-loi');
   await chon(page, 'Biển số', '89C-112.99');
   await chon(page, 'Đơn gốc', 'BH-001');
@@ -573,7 +573,6 @@ test('nhận xe bảo hành nối với đơn cũ, trả xe khi khách không s�
   await o(page, 'Lỗi thế nào').fill('Sơn phồng ở mép dưới');
   await hop(page).locator('input[type=file]').setInputFiles(ANH.hong);
   await chon(page, 'Ai chịu chi phí', 'Gara');
-  await chon(page, 'Thợ làm lại', 'Trần Văn Đạt');
   await ketQua(hop(page), 'Khách phải trả', '0 đ');
   await chup(page, 'giai-doan-4/bao-hanh');
   await bam(page, 'Nhận bảo hành');

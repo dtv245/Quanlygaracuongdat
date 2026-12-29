@@ -128,7 +128,6 @@ describe('Báo giá', () => {
     });
     const bh = BG142();
     expect(await loi('/bao-gia/luu', { ...bh, congTyBhId: null, soHoSo: '', dong: bh.dong.map((d) => ({ ...d, aiTra: null })) })).toMatchObject({ congTyBhId: 'Chọn công ty bảo hiểm', soHoSo: 'Khách bảo hiểm phải có số hồ sơ', 'dong.0.aiTra': 'Chọn ai trả' });
-    expect(await loi('/bao-gia/luu', { ...bh, tepIds: [] })).toEqual({ tepIds: 'Chưa có ảnh hư hỏng cho bảo hiểm' });
     expect(s.demDong().so_chung_tu).toMatchObject({ n: 1 }); // chỉ có TN-001, báo giá lỗi không tốn số
   });
 
@@ -185,7 +184,7 @@ describe('Báo giá', () => {
     await gui(g.id);
     await duyet(g.id, ['Kiểm tra, cân chỉnh đèn']);
     const ps = { id: g.id, dong: [cong('Thay giá đỡ cản trước', 450_000, { aiTra: 'khach' })], nguoiPhatHienId: nv.cuong, henXong: '2027-01-03T17:00', moTa: 'Tháo cản ra thấy giá đỡ bên trong bị gãy', tepIds: [anh()] };
-    expect(await loi('/bao-gia/phat-sinh', { ...ps, moTa: 'gãy', tepIds: [], henXong: '2026-12-30T09:30' })).toMatchObject({ moTa: 'Ghi rõ vì sao phát sinh, ít nhất 10 chữ cái', tepIds: 'Cần ít nhất 1 ảnh để khách tin và đồng ý' });
+    expect(await loi('/bao-gia/phat-sinh', { ...ps, moTa: 'gãy', tepIds: [], henXong: '2026-12-30T09:30' })).toEqual({ moTa: 'Ghi rõ vì sao phát sinh, ít nhất 10 chữ cái' });
     expect(await t.lam('ke_toan', '/bao-gia/phat-sinh', ps)).toMatchObject({ them: 450_000, tong: 5_300_000 });
     expect((await t.goi('ke_toan', '/don-ban/tu-bao-gia', { baoGiaId: g.id, ngay: '2026-12-30' })).nd.ma).toBe('CON_PHAT_SINH');
     expect((await bg(g.id)).tong).toBe(4_850_000);
@@ -469,7 +468,7 @@ describe('Trả hàng, bảo hành', () => {
     const xeId = (await don(o.id)).don.xeId;
     await quaNgay('2027-02-10');
     const dl = { xeId, donBanId: o.id, donBanDongId: o.son, loiGi: 'Sơn phồng một chỗ', aiChiu: 'gara', tepIds: [anh()] };
-    expect(await loi('/tiep-nhan/nhan-bao-hanh', { ...dl, loiGi: 'hỏng', tepIds: [], aiChiu: null })).toEqual({ loiGi: 'Ghi rõ hơn, ít nhất 5 chữ cái', tepIds: 'Cần ít nhất 1 ảnh', aiChiu: 'Chọn gara, nhà cung cấp hoặc khách' });
+    expect(await loi('/tiep-nhan/nhan-bao-hanh', { ...dl, loiGi: 'hỏng', tepIds: [], aiChiu: null })).toEqual({ loiGi: 'Ghi rõ hơn, ít nhất 5 chữ cái', aiChiu: 'Chọn gara, nhà cung cấp hoặc khách' });
     expect((await t.goi('ke_toan', '/tiep-nhan/nhan-bao-hanh', { ...dl, donBanDongId: o.can })).nd.canhBao[0].ngan).toBe('Món này không có bảo hành. Vẫn nhận được, khách trả tiền.');
     await t.lam('ke_toan', '/tiep-nhan/nhan-bao-hanh', dl);
     await t.lam('ke_toan', '/kho/xuat', { nguoiNhanId: nv.dat, dungCho: `xe:${xeId}`, ngay: '2027-02-10', dong: [{ matHangId: s.h.ba, soLuong: 1000 }] });

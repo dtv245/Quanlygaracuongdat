@@ -53,7 +53,7 @@ export function FormNhanBaoHanh({ dm, dong, bien }: { dm: DanhMuc; dong: () => v
         <O f={f} o="donBanId" nhan="Đơn gốc" batBuoc kieu="chon" luaChon={lichSu.map((l) => ({ value: l.id, label: `${l.so}, ${thuongDau(l.dong[0]?.ten ?? '')}, ${dinhDangNgay(l.ngay)}` }))} khiDoi={chonDon} tot={conHan && viec?.denNgay && `Còn bảo hành đến ${dinhDangNgay(viec.denNgay)}`} canhBao={hetHan} />
         <O f={f} o="donBanDongId" nhan="Hạng mục lỗi" batBuoc kieu="chon" luaChon={(don?.dong ?? []).map((d) => ({ value: d.id, label: d.ten }))} />
         <O f={f} o="loiGi" nhan="Lỗi thế nào" batBuoc />
-        <O f={f} o="tepIds" nhan="Ảnh chỗ lỗi" batBuoc rong={2} con={(p) => <TaiTep id={p.id} ds={tep} nhanFile="image/*" doi={(ds) => { datTep(ds); f.dat({ tepIds: ds.map((t) => t.id) }); }} />} />
+        <O f={f} o="tepIds" nhan="Ảnh chỗ lỗi" rong={2} con={(p) => <TaiTep id={p.id} ds={tep} nhanFile="image/*" doi={(ds) => { datTep(ds); f.dat({ tepIds: ds.map((t) => t.id) }); }} />} />
         <O f={f} o="aiChiu" nhan="Ai chịu chi phí" batBuoc kieu="chon" luaChon={tuBang(AI_CHIU)} />
       </Luoi>
       {f.gt.aiChiu && (

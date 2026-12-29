@@ -22,8 +22,8 @@ export async function taoBan(luc = '2026-12-30T09:00:00+07:00') {
   const baoGia = (dong: Dong[], tc: Dong = {}) => ({ ...XE, loaiKhach: 'le', dong, chietKhau: 0, hieuLuc: '2027-01-15', henXong: '2027-01-02T17:00', tepIds: [], ...tc });
   const lap = (dong: Dong[], tc: Dong = {}): Promise<{ id: number; so: string; tong: number }> => lam('/bao-gia/luu', baoGia(dong, tc));
   async function duyet(id: number) {
-    await lam('/bao-gia/gui', { id });
     const ban = (await bg(id)).cacBan.at(-1);
+    await lam('/bao-gia/gui', { id, banId: ban.id });
     return lam('/bao-gia/duyet', { id, banId: ban.id, dong: ban.dong.map((d: { id: number }) => ({ id: d.id, dongY: true })), cach: 'dien_thoai', nguoi: 'A. Dũng', luc: `${homNay()}T00:10`, henXong: '2027-01-05T17:00', tepIds: [] });
   }
   const taoDon = (baoGiaId: number): Promise<{ id: number; so: string; tong: number }> => lam('/don-ban/tu-bao-gia', { baoGiaId, ngay: homNay() });
