@@ -221,10 +221,10 @@ export async function hoiTroLy(nc: NguCanh, tin: readonly { vai: 'nguoi' | 'tro_
         if (!bia) return tra.chu;
         if (daNhac) break;
         daNhac = true;
-        chay.push({ role: 'assistant', content: tra.chu }, { role: 'user', content: 'Số đó chưa có trong sổ. Gọi hàm để xem số thật rồi trả lời lại. Không có hàm nào xem được thì nói là phần mềm chưa có số đó.' });
+        chay.push({ role: 'assistant', content: tra.chu, buoc: tra.buoc }, { role: 'user', content: 'Số đó chưa có trong sổ. Gọi hàm để xem số thật rồi trả lời lại. Không có hàm nào xem được thì nói là phần mềm chưa có số đó.' });
         continue;
       }
-      chay.push({ role: 'assistant', content: tra.chu, tool_calls: tra.ham }, ...tra.ham.map(({ function: f }): TinAi => ({ role: 'tool', tool_name: f.name, content: chayHam(f.name, f.arguments) })));
+      chay.push({ role: 'assistant', content: tra.chu, tool_calls: tra.ham, buoc: tra.buoc }, ...tra.ham.map(({ id, function: f }): TinAi => ({ role: 'tool', tool_name: f.name, tool_call_id: id, content: chayHam(f.name, f.arguments) })));
     }
     throw new LoiAi('khongDoc');
   }).catch((e) => {

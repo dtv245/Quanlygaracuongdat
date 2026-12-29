@@ -10,8 +10,8 @@ export type MucCaiDat = {
   gui_thu: { gmail: string; matKhauUngDung: string };
   /** Khóa mã hóa bản chụp sổ ngày. Nằm trong file dữ liệu đã mã hóa nên đi theo khi sao lưu. */
   khoa_ban_chup: string;
-  /** AI chạy bằng Ollama trên máy chính, không gửi gì ra ngoài. Bản cài cũ chỉ có `bat`, hai mục kia lấy mặc định. */
-  ai: { bat: boolean; diaChi?: string; moHinh?: string };
+  /** AI chạy bằng Ollama trên máy chính, hoặc Gemini của Google khi chủ gara chọn. Khóa nằm trong file dữ liệu đã mã hóa, không bao giờ gửi về trình duyệt. */
+  ai: { bat: boolean; nguon?: 'ollama' | 'gemini'; diaChi?: string; moHinh?: string; moHinhGemini?: string; khoaGemini?: string | null };
   /** Hai nơi để bản sao lưu tự động. Để trống nơi thứ nhất thì dùng thư mục mặc định của máy. */
   sao_luu: { noi1: string | null; noi2: string | null };
   /** Lần sao lưu gần nhất ở từng nơi, và vì sao lần cuối không được. */

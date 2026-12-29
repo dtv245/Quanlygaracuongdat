@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net';
 
 // oxlint-disable-next-line typescript/no-explicit-any -- thân yêu cầu gửi tới Ollama, kiểm thử tự đọc phần cần
 export type YeuCauAi = any;
-type TraLoi = { chu?: string; json?: unknown; ham?: { ten: string; dl: unknown }[]; dung?: { vao: number; ra: number }; dungVi?: string; loi?: number; cat?: true };
+type TraLoi = { chu?: string; json?: unknown; ham?: { ten: string; dl: unknown }[]; dung?: { vao: number; ra: number }; dungVi?: string; loi?: number; cat?: true; /** Lỗi nguyên văn của Google. */ loiGemini?: { ma: number; nd: unknown } };
 /** Tên mô hình mà máy giả coi là chưa tải. */
 export const CHUA_TAI = 'mo-hinh-chua-tai';
 
@@ -11,16 +11,34 @@ export const CHUA_TAI = 'mo-hinh-chua-tai';
 const nhuIn = (x: unknown): unknown => (typeof x === 'number' ? x.toLocaleString('vi-VN') : Array.isArray(x) ? x.map(nhuIn) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, nhuIn(v)])) : x);
 const chuTra = (json: unknown) => JSON.stringify(json && typeof json === 'object' && 'laHoaDon' in json ? nhuIn(json) : json);
 
-/** Máy AI giả, nói đúng giao thức /api/chat và /api/show của Ollama qua HTTP. `yeuCau` là nguyên văn những gì phần mềm gửi đi. */
+/** Google trả khóa sai như thế này, chép từ lần gọi thật bằng một khóa bịa. */
+export const LOI_KHOA_GEMINI = { ma: 400, nd: [{ error: { code: 400, message: 'API key not valid. Please pass a valid API key.', status: 'INVALID_ARGUMENT', details: [{ '@type': 'type.googleapis.com/google.rpc.ErrorInfo', reason: 'API_KEY_INVALID', domain: 'googleapis.com' }] } }] };
+/** Trả lời theo Interactions API của Google: có bước suy nghĩ kèm chữ ký, lần sau phải gửi lại nguyên văn. */
+function traGemini(yc: YeuCauAi, t: TraLoi, lan: number) {
+  const steps = [
+    { type: 'thought', signature: `chu-ky-${lan}` },
+    ...(t.ham ? t.ham.map((h, i) => ({ type: 'function_call', id: `goi-${lan}-${i}`, name: h.ten, arguments: h.dl })) : [{ type: 'model_output', content: [{ type: 'text', text: t.json !== undefined ? chuTra(t.json) : (t.chu ?? '') }] }]),
+  ];
+  return { id: '', object: 'interaction', model: yc.model, status: t.dungVi === 'length' ? 'incomplete' : t.ham ? 'requires_action' : 'completed', steps, usage: { total_input_tokens: t.dung?.vao ?? 1000, total_output_tokens: t.dung?.ra ?? 100, total_thought_tokens: 20 } };
+}
+
+/** Máy AI giả, nói đúng giao thức /api/chat, /api/show của Ollama và Interactions API của Gemini qua HTTP. `yeuCau` là nguyên văn những gì phần mềm gửi tới Ollama, `gemini` là gửi tới Google. */
 export async function batAiGia() {
   const yeuCau: YeuCauAi[] = [];
+  const gemini: { duong: string; khoa: string | undefined; than: YeuCauAi }[] = [];
   let traLoi: (yc: YeuCauAi, lan: number) => TraLoi | Promise<TraLoi> = () => ({ chu: 'Chưa dặn trả lời gì' });
   const may = createServer(async (req, tra) => {
     const manh: Buffer[] = [];
     for await (const m of req) manh.push(m as Buffer);
-    const nd = (ma: number, than: object) => void tra.writeHead(ma, { 'content-type': 'application/json' }).end(JSON.stringify(than));
+    const nd = (ma: number, than: unknown) => void tra.writeHead(ma, { 'content-type': 'application/json' }).end(JSON.stringify(than));
     const yc = JSON.parse(Buffer.concat(manh).toString('utf8')) as YeuCauAi;
     if (req.url === '/api/chat') yeuCau.push(yc);
+    if (req.url?.startsWith('/v1beta/')) {
+      gemini.push({ duong: req.url, khoa: req.headers['x-goog-api-key'] as string | undefined, than: yc });
+      const t = await traLoi(yc, gemini.length);
+      if (t.cat) return void req.socket.destroy();
+      return t.loiGemini ? nd(t.loiGemini.ma, t.loiGemini.nd) : nd(200, traGemini(yc, t, gemini.length));
+    }
     if (yc.model === CHUA_TAI) return nd(404, { error: `model '${CHUA_TAI}' not found` });
     if (req.url === '/api/show') return nd(200, { capabilities: ['completion', 'vision', 'tools'] });
     if (req.url !== '/api/chat') return nd(404, { error: 'not found' });
@@ -34,6 +52,7 @@ export async function batAiGia() {
   return {
     diaChi: `http://127.0.0.1:${(may.address() as AddressInfo).port}`,
     yeuCau,
+    gemini,
     dan: (f: typeof traLoi) => void (traLoi = f),
     tat: () => new Promise<void>((x) => { may.closeAllConnections(); may.close(() => x()); }),
   };

@@ -387,3 +387,19 @@ Thử với mô hình thật `qwen3-vl:4b-instruct`, ngày 29/12/2026, trên má
 | 1 ảnh tự vẽ, bùn che một số | Sai: AI đoán bừa số bị che. Phải so lại với xe |
 
 Chưa thử: ảnh chụp xe thật ở gara, chụp bằng iPhone và Android, thời gian đọc trên máy gara không có card đồ họa. Xem việc 36.
+
+## Thêm lựa chọn Google Gemini, theo yêu cầu của chủ gara
+
+Nhánh `them-gemini`. Quyết định 164 đến 168. Cài đặt, Trợ lý AI có ô **Nơi chạy AI**: Ollama trên máy chính (mặc định) hoặc Google Gemini. Mọi việc AI đang có đều dùng được cả hai. Ảnh ở `docs/anh/gemini/`.
+
+| Việc | Kiểm thử |
+| --- | --- |
+| Chưa chọn Gemini thì không gửi gì tới Google, kể cả khi đã lưu khóa | `tests/may-chu/gemini.test.ts` |
+| Đọc hóa đơn, biển số, trợ lý xem sổ qua Gemini. Số tiền AI bịa vẫn bị chặn | `tests/may-chu/gemini.test.ts` |
+| Khóa không về trình duyệt, không vào nhật ký. Chỉ chủ gara nhập và thử được | `tests/may-chu/gemini.test.ts` |
+| Khóa sai, hết tiền, hết lượt, sai mô hình, Google bận, mất mạng: báo đúng lý do, giữ ảnh, tự đọc lại | `tests/may-chu/gemini.test.ts` |
+| Cảnh báo dữ liệu gửi ra ngoài, thử kết nối, lưu, chọn lại Ollama | `tests/e2e/08-hoa-don-ai.spec.ts` |
+
+Đã gọi máy chủ thật của Google bằng một khóa bịa, ngày 29/12/2026: đúng địa chỉ, Google báo khóa sai, và kiểm thử dùng đúng câu trả lời đó.
+
+Chưa thử: một lần đọc thật bằng khóa thật. Kiểm thử dùng máy Gemini giả viết theo tài liệu của Google, nên chưa biết Gemini đọc hóa đơn và biển số đúng đến đâu, mất bao lâu, và mức miễn phí đủ dùng bao nhiêu tờ một ngày. Xem việc 37.
