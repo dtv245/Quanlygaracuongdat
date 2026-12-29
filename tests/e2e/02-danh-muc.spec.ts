@@ -118,7 +118,9 @@ test('khách và xe: form báo đủ lỗi, lưu đúng, đổi chủ xe, gộp 
   await chon(page, 'Nợ cũ của xe', 'A. Thắng vẫn trả');
   await expect(hop(page).getByText('Gửi cho C. Hạnh')).toBeVisible();
   await bam(page, 'Lưu chủ mới');
-  await expect(page.getByText('0900.000.518')).toBeVisible();
+  // Hộp đổi chủ đóng hẳn rồi mới xem hồ sơ, vì ô Chủ mới trong hộp cũng có số điện thoại này.
+  await expect(hop(page)).toHaveCount(0);
+  await expect(page.getByText('0900.000.518', { exact: true })).toBeVisible();
   await page.getByRole('tab', { name: 'Các đời chủ' }).click();
   await expect(page.getByRole('row').filter({ hasText: 'A. Thắng' })).toContainText('31/12/2026 đến 31/12/2026');
   await chup(page, 'giai-doan-2/ho-so-xe');
