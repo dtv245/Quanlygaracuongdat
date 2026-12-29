@@ -28,10 +28,15 @@ export async function voiCamera(ve: Phim | null, lam: (b: Browser) => Promise<vo
   }
 }
 
+/** Biểu tượng của trang do trình duyệt tự tải, máy chậm thì tải trễ, sau khi đã bắt đầu ghi. */
+const BIEU_TUONG = 'GET /bieu-tuong.svg';
 /** Ghi mọi yêu cầu trang gửi đi từ lúc gọi, để biết lúc đang dò có gửi gì không. */
 export function theoDoi(page: Page): string[] {
   const ds: string[] = [];
-  page.on('request', (r) => { if (/^https?:/.test(r.url())) ds.push(`${r.method()} ${new URL(r.url()).pathname}`); });
+  page.on('request', (r) => {
+    const goi = `${r.method()} ${new URL(r.url()).pathname}`;
+    if (/^https?:/.test(r.url()) && goi !== BIEU_TUONG) ds.push(goi);
+  });
   return ds;
 }
 
