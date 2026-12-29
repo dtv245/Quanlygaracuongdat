@@ -1,5 +1,4 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { networkInterfaces } from 'node:os';
 import { CAU, chuanBienSo, loiTheoO, ngayCua, QtKiemXe, THIEU_HOA_DON } from '@garapro/core';
 import { and, eq, inArray, isNull, lt } from 'drizzle-orm';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
@@ -8,6 +7,7 @@ import type { HeThong } from '../app.ts';
 import { hoaDonVao, maChup, nguoiDung, tepDinhKem } from '../db/bang.ts';
 import { tinhTrangAi } from '../khung/ai.ts';
 import { khongCo, LoiNghiepVu, LoiO } from '../khung/loi.ts';
+import { diaChiMang, trongMang } from '../khung/mang.ts';
 import { type Nguoi, NguCanh } from '../khung/nguCanh.ts';
 import { docCaiDat } from '../nghiepVu/caiDat.ts';
 import { docBienSo } from '../nghiepVu/docBienSo.ts';
@@ -24,18 +24,6 @@ const TEN_COOKIE = 'garapro_chup';
 const HAN_MA = 10 * 60_000;
 const HAN_NOI = 12 * 3_600_000;
 const bam = (ma: string) => createHash('sha256').update(ma).digest('hex');
-const ipGon = (ip: string) => ip.replace('::ffff:', '');
-/** Chỉ các dải địa chỉ của mạng trong nhà. */
-const trongMang = (ip: string) => /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|::1$|f[cd]|fe80:)/i.test(ipGon(ip));
-
-/** Địa chỉ của máy chính trong mạng gara. Bỏ các card mạng ảo, vì điện thoại không vào được. */
-function diaChiMang(): string[] {
-  return Object.entries(networkInterfaces())
-    .filter(([ten]) => !/virtual|vmware|vbox|docker|vethernet|wsl|tailscale|zerotier|^br-|^veth|^tun|^tap/i.test(ten))
-    .flatMap(([ten, cac]) => (cac ?? []).filter((x) => x.family === 'IPv4' && !x.internal && trongMang(x.address) && !x.address.startsWith('169.254.')).map((x) => ({ ten, ip: x.address })))
-    .toSorted((a, b) => Number(/wi-?fi|wlan|wlp|ethernet|^en|^eth/i.test(b.ten)) - Number(/wi-?fi|wlan|wlp|ethernet|^en|^eth/i.test(a.ten)))
-    .map((x) => x.ip);
-}
 
 const HET_NOI = 'Điện thoại chưa nối với phần mềm. Quét lại mã QR trên máy tính.';
 const VIEC_CHUP = ['hoa_don', 'kiem_xe'] as const;
@@ -74,6 +62,7 @@ export function duongChup(app: FastifyInstance, ht: HeThong): void {
     const ma = randomBytes(24).toString('base64url');
     db.delete(maChup).where(and(isNull(maChup.noiLuc), lt(maChup.hetHan, luc))).run();
     const m = db.insert(maChup).values({ bam: bam(ma), nguoiId: nguoi.id, viec, taoLuc: luc, hetHan: luc + HAN_MA }).returning().get();
+    ht.https?.xemDiaChi();
     const dc = app.server.address();
     const cong = typeof dc === 'object' && dc ? dc.port : ht.cauHinh.cong;
     // Đang mở phần mềm bằng địa chỉ mạng thì dùng luôn địa chỉ đó, chắc chắn đúng card mạng.
@@ -90,6 +79,15 @@ export function duongChup(app: FastifyInstance, ht: HeThong): void {
   });
 
   // ---------- Điện thoại
+  /** Cổng HTTPS để trang trên điện thoại thử chuyển sang. Chưa đăng nhập cũng xem được, vì phải biết trước khi dùng mã QR. */
+  app.get('/api/chup/https', async () => ({ cong: ht.https?.cong ?? null, tenChungChi: ht.https?.goc.ten ?? null }));
+  /** Chứng chỉ gốc của gara, chỉ có phần công khai. */
+  app.get('/chung-chi/garapro.crt', async (_req, tra) => {
+    if (!ht.https) throw khongCo('chứng chỉ của gara');
+    return tra.type('application/x-x509-ca-cert').header('Cache-Control', 'no-store').send(ht.https.goc.der);
+  });
+  app.get('/chung-chi/thu', async (_req, tra) => tra.code(204).header('Cache-Control', 'no-store').send());
+
   app.post<{ Body: { ma?: string } }>('/api/chup/noi', async (req, tra) => {
     if (!trongMang(req.ip)) throw new LoiNghiepVu('NGOAI_MANG', 'Điện thoại đang dùng 4G hoặc Wi-Fi khác. Chuyển về Wi-Fi của gara rồi quét lại.', {}, 403);
     const luc = ht.dongHo();

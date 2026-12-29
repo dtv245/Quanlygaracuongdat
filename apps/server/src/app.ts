@@ -8,6 +8,7 @@ import { duongAi } from './duong/ai.ts';
 import { duongChup } from './duong/chup.ts';
 import { duongCongKhai } from './duong/congKhai.ts';
 import { duongDuLieu } from './duong/duLieu.ts';
+import type { CongHttps } from './khung/https.ts';
 import type { HopThu } from './khung/thu.ts';
 import { dangKyDuong, traLoi } from './khung/viec.ts';
 import './nghiepVu/tatCa.ts';
@@ -16,7 +17,7 @@ import { batSaoLuu } from './nghiepVu/saoLuu.ts';
 import { docTep, luuTep, TEP_TOI_DA } from './nghiepVu/tep.ts';
 import { nguoiTuYeuCau } from './nghiepVu/phien.ts';
 
-export type HeThong = { cauHinh: CauHinh; duLieu: DuLieu; khoa: Buffer; dongHo: DongHo; guiThu: HopThu; /** Địa chỉ máy AI giả, chỉ dùng khi kiểm thử. */ aiDiaChi?: string | undefined; /** Tắt và bật lại máy chủ trong cùng tiến trình, sau khi đã chuẩn bị xong dữ liệu khôi phục. */ khoiDongLai?: () => void };
+export type HeThong = { cauHinh: CauHinh; duLieu: DuLieu; khoa: Buffer; dongHo: DongHo; guiThu: HopThu; /** Địa chỉ máy AI giả, chỉ dùng khi kiểm thử. */ aiDiaChi?: string | undefined; /** Tắt và bật lại máy chủ trong cùng tiến trình, sau khi đã chuẩn bị xong dữ liệu khôi phục. */ khoiDongLai?: () => void; /** Có khi cổng HTTPS đang chạy. */ https?: CongHttps };
 
 const CSP = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'self'";
 
@@ -29,7 +30,9 @@ export async function taoApp(ht: HeThong): Promise<FastifyInstance> {
     tra.header('X-Content-Type-Options', 'nosniff');
     tra.header('Referrer-Policy', 'same-origin');
     tra.header('X-Frame-Options', 'SAMEORIGIN');
-    tra.header('Content-Security-Policy', CSP);
+    // Trang ở cổng thường được hỏi thử cổng HTTPS của chính máy này, ngoài ra không gọi đi đâu.
+    const may = ht.https && /^[\w.-]+$/.test(req.hostname) ? ` https://${req.hostname}:${ht.https.cong}` : '';
+    tra.header('Content-Security-Policy', `${CSP}; connect-src 'self'${may}`);
     if (req.url.startsWith('/api/') && !tra.hasHeader('Cache-Control')) tra.header('Cache-Control', 'no-store');
   });
   // Trang web khác không gửi lệnh vào phần mềm được.
