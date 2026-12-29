@@ -313,7 +313,7 @@
 - Lập phiếu thu Nhập sai
 - Chưa lưu được, còn 6 chỗ cần sửa
 - Đơn bán Số tiền Thu vào quỹ Ngày thu Mã giao dịch Lý do
-- Thu về việc gì *
+- Thu về việc gì * Chọn loại thu
 - Khách trả tiền đơn
 - Đơn bán *
 - Chọn
@@ -331,7 +331,7 @@
 - Mã giao dịch *
 - [FT26360021]
 - Mã này đã ghi ở PT-212
-- Người nộp
+- Người nộp Không báo lỗi
 - [trống: Chưa nhập]
 - Lý do *
 - [trống: Chưa nhập]
@@ -339,7 +339,7 @@
 - Hủy
 - Lưu phiếu thu
 - Lập phiếu thu Nhập đúng
-- Thu về việc gì *
+- Thu về việc gì * Chọn loại thu
 - Khách trả tiền đơn
 - Đơn bán *
 - BH-141, còn 2.650.000 đ
@@ -354,7 +354,7 @@
 - Mã giao dịch *
 - [FT26365142]
 - Chưa dùng lần nào
-- Người nộp
+- Người nộp Không báo lỗi
 - [A. Hùng]
 - Lý do *
 - [Trả tiền đơn BH-141]
@@ -513,7 +513,7 @@
 - Trả từ quỹ *
 - Chọn
 - Chọn quỹ
-- Người nhận
+- Người nhận Không báo lỗi
 - [trống: Chưa nhập]
 - Hủy
 - Lưu khoản định kỳ
@@ -533,7 +533,7 @@
 - [5 ngày]
 - Trả từ quỹ *
 - Tiền mặt
-- Người nhận
+- Người nhận Không báo lỗi
 - [Tổ thu gom rác]
 - Kỳ đầu tiên 05/01/2027
 - Bắt đầu nhắc 31/12/2026
@@ -603,7 +603,7 @@
 - Trong báo cáo lãi lỗ *
 - Chọn
 - Chọn dòng báo cáo
-- Ví dụ hay gặp
+- Ví dụ hay gặp Không báo lỗi
 - [trống: Chưa nhập]
 - Hủy
 - Lưu nhóm
@@ -614,7 +614,7 @@
 - Chi
 - Trong báo cáo lãi lỗ *
 - Chi phí vận hành
-- Ví dụ hay gặp
+- Ví dụ hay gặp Không báo lỗi
 - [Biển hiệu, tờ rơi, chạy quảng cáo Facebook]
 - Hiện khi Lập phiếu chi
 - Phiếu cũ Không đổi

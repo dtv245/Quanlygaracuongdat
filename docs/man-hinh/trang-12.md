@@ -14,7 +14,7 @@
 - Từ nhận xe đến kho
 - Màn 6 đến 12
 - Tiền, người, báo cáo
-- Màn 13 đến 22
+- Màn 13 đến 21
 
 ## Sơ đồ chung
 
@@ -60,7 +60,7 @@
 - Không tính lại
 - Không đổi
 - Kho có đủ phụ tùng
-- Bỏ qua bước 3, giao việc cho thợ luôn.
+- Bỏ qua bước 3, làm xe luôn.
 - Khách trả sau
 - Giao xe trước. Khi khách trả thì mới có phiếu thu.
 - Mua phụ tùng ghi nợ
@@ -204,20 +204,20 @@
 
 | Nghiệp vụ | Làm thế nào | Phiếu thu, phiếu chi | Phần mềm tự đổi |
 |---|---|---|---|
-| Nhận xe | Nhập biển số, số km, yêu cầu của khách. Chụp 4 góc xe. Khách ký biên nhận. | Không có phiếu | Xe cũ thì tự hiện chủ xe và lịch sử sửa. |
-| Nhận xe bảo hành | Chọn đơn cũ, chọn chỗ bị lỗi, chụp ảnh, chọn ai chịu chi phí. | Không có phiếu | Đơn mới nối với đơn cũ. |
+| Nhận xe | Nhập biển số, loại xe, tên chủ xe, số điện thoại, số km. Số khung có thì nhập. | Không có phiếu | Xe cũ thì tự hiện chủ xe và lịch sử sửa. |
+| Nhận xe bảo hành | Chọn đơn cũ, chọn chỗ bị lỗi, chọn ai chịu chi phí. | Không có phiếu | Đơn mới nối với đơn cũ. |
 | Khách không sửa nữa | Mở phiếu, bấm Trả xe, ghi lý do. | Không có phiếu | Phiếu đóng lại, xe rời danh sách đang làm. |
 
 - Nếu gặp trường hợp khác
 
 | Tình huống | Cách xử lý |
 |---|---|
-| Xe có vết xước từ trước | Ghi và chụp vào biên nhận để tránh cãi nhau khi giao xe. |
+| Xe không có số khung | Để trống, vẫn nhận xe được. |
 | Số km nhỏ hơn lần trước | Phần mềm hỏi lại. Đúng là đã thay đồng hồ thì ghi chú. |
 | Xe đã đổi chủ | Bấm Đổi chủ xe ở màn Khách và xe. |
 
 - Ví dụ
-- TN-088, ngày 30/12, xe 89C-112.99, 42.850 km. Khách cần gò, sơn tai xe, thay cản trước và đèn sương mù.
+- TN-088, ngày 30/12, xe 89C-112.99, Toyota Vios, 42.850 km. Chủ xe A. Dũng. Việc cần sửa ghi ở báo giá.
 
 ## 8. Màn Báo giá
 
@@ -226,7 +226,7 @@
 - Ai làm Kế toán lập, chủ gara xem
 - Khi nào làm Sau khi thợ xem xe
 - Cần có trước Phiếu tiếp nhận
-- Làm xong thì sang Phân công việc và Mua hàng
+- Làm xong thì sang Mua hàng và Bán hàng
 - Từng nghiệp vụ trong màn này
 
 | Nghiệp vụ | Làm thế nào | Phiếu thu, phiếu chi | Phần mềm tự đổi |
@@ -317,7 +317,7 @@
 
 | Nghiệp vụ | Làm thế nào | Phiếu thu, phiếu chi | Phần mềm tự đổi |
 |---|---|---|---|
-| Chụp hóa đơn | Chụp bằng điện thoại hoặc chọn file. | Không có phiếu | Ảnh được lưu, AI đọc từng dòng. |
+| Chụp hóa đơn | Chụp bằng điện thoại, tự động hoặc tự bấm, hoặc chọn file. | Không có phiếu | Ảnh được lưu, AI đọc từng dòng. |
 | Kiểm tra số AI đọc | So với ảnh, sửa ô tô đỏ hoặc cam. | Không có phiếu | Ghi lại số nào đã sửa. |
 | Xác nhận, tạo phiếu mua | Chọn trả ngay hay ghi nợ, bấm lưu. | Phiếu chi Chỉ khi trả ngay | Kho tăng, quỹ giảm hoặc nợ tăng. |
 
@@ -430,7 +430,7 @@
 
 | Nghiệp vụ | Làm thế nào | Phiếu thu, phiếu chi | Phần mềm tự đổi |
 |---|---|---|---|
-| Thêm khách, xe | Nhập tên, điện thoại, biển số, dòng xe. | Không có phiếu | Lần sau gõ biển số là tự hiện. |
+| Thêm khách, xe | Nhập biển số, loại xe, tên chủ xe, số điện thoại, số km. | Không có phiếu | Lần sau gõ biển số là tự hiện. |
 | Xem lịch sử xe | Tìm biển số, mở tab Lịch sử sửa chữa. | Không có phiếu | Gom đơn, bảo hành, nợ của xe. |
 | Đổi chủ xe | Chọn chủ mới, chọn ai trả nợ cũ. | Không có phiếu | Lịch sử giữ theo xe. |
 | Gộp khách trùng | Chọn hồ sơ giữ lại và hồ sơ gộp vào. | Không có phiếu | Đơn và công nợ cộng lại. |
@@ -471,34 +471,9 @@
 - Ví dụ
 - Hùng Phát: nợ MH-102 2.400.000 đ và MH-120 3.740.000 đ. Tổng đang nợ 6.140.000 đ.
 
-## 17. Màn Phân công việc
+## 17. Màn Chấm công
 
-- 17. Màn Phân công việc
-- Biết ai đang làm xe nào, không dùng để tính lương
-- Ai làm Chủ gara hoặc kế toán
-- Khi nào làm Sau khi khách duyệt báo giá
-- Cần có trước Báo giá đã duyệt
-- Làm xong thì sang Bán hàng
-- Từng nghiệp vụ trong màn này
-
-| Nghiệp vụ | Làm thế nào | Phiếu thu, phiếu chi | Phần mềm tự đổi |
-|---|---|---|---|
-| Giao việc | Chọn tên thợ ở từng việc. | Không có phiếu | Hẹn xong và trạng thái hiện ở danh sách việc. |
-| Báo xong | Đổi trạng thái sang Đã xong. | Không có phiếu | Các việc đều xong thì tạo được đơn bán. |
-
-- Nếu gặp trường hợp khác
-
-| Tình huống | Cách xử lý |
-|---|---|
-| Thợ nghỉ | Chọn thợ khác ở ô Thợ làm. |
-| Phải làm lại | Đổi trạng thái về Đang làm. |
-
-- Ví dụ
-- Xe 89C-112.99: Cường gò, Đạt sơn, Minh lắp cản. Lương của ba người vẫn tính theo ngày công.
-
-## 18. Màn Chấm công
-
-- 18. Màn Chấm công
+- 17. Màn Chấm công
 - Mỗi ngày đánh dấu ai đi làm, để cuối tháng có số ngày công
 - Ai làm Kế toán hoặc chủ gara
 - Khi nào làm Hằng ngày
@@ -521,9 +496,9 @@
 - Ví dụ
 - Nam nghỉ nửa ngày 18/12. Tháng 12 Nam được 26,5 ngày công.
 
-## 19. Màn Ứng lương
+## 18. Màn Ứng lương
 
-- 19. Màn Ứng lương
+- 18. Màn Ứng lương
 - Ghi lại ai đã ứng bao nhiêu, cuối tháng tự trừ
 - Ai làm Kế toán hoặc chủ gara
 - Khi nào làm Khi thợ cần ứng tiền
@@ -546,9 +521,9 @@
 - Ví dụ
 - Ngày 28/12 Cường ứng 1.000.000 đ tiền mặt. Có phiếu chi PC-197. Cuối tháng Cường còn nhận 9.940.000 đ.
 
-## 20. Màn Bảng lương
+## 19. Màn Bảng lương
 
-- 20. Màn Bảng lương
+- 19. Màn Bảng lương
 - Lương tháng chia 26, nhân số ngày công, cộng các khoản tự thêm, trừ tiền đã ứng
 - Ai làm Kế toán, chủ gara xem
 - Khi nào làm Cuối tháng
@@ -572,9 +547,9 @@
 - Ví dụ
 - Cường: lương tháng 9.360.000 đ, đi làm đủ 26 công nên nhận đủ. Cộng ăn trưa, xăng xe, thưởng 1.580.000 đ, trừ đã ứng 1.000.000 đ. Còn nhận 9.940.000 đ.
 
-## 21. Màn Báo cáo
+## 20. Màn Báo cáo
 
-- 21. Màn Báo cáo
+- 20. Màn Báo cáo
 - Tháng này lãi hay lỗ, tiền vào ra bao nhiêu
 - Ai làm Chủ gara
 - Khi nào làm Cuối tháng, hoặc bất kỳ lúc nào
@@ -598,9 +573,9 @@
 - Ví dụ
 - Tháng 12 thu hơn chi 46.600.000 đ, còn lãi ròng 41.375.000 đ. Hai số này khác nghĩa: một bên là tiền thật, một bên là lãi.
 
-## 22. Màn Cài đặt
+## 21. Màn Cài đặt
 
-- 22. Màn Cài đặt
+- 21. Màn Cài đặt
 - Khai báo một lần để các màn khác dùng
 - Ai làm Chủ gara
 - Khi nào làm Lúc mới dùng, và khi có thay đổi

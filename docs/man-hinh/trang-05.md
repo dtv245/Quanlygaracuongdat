@@ -386,9 +386,9 @@
 - Đổi hạn trả Nhập sai
 - Chưa lưu được, còn 2 chỗ cần sửa
 - Hạn mới Lý do
-- Đơn nợ *
+- Đơn nợ * Đơn này đã trả đủ
 - BH-02, còn 1.800.000 đ
-- Hạn cũ
+- Hạn cũ Không sửa được
 - [19/12/2026]
 - Hạn mới *
 - [15/12/2026]
@@ -401,9 +401,9 @@
 - Hủy
 - Lưu hạn mới
 - Đổi hạn trả Nhập đúng
-- Đơn nợ *
+- Đơn nợ * Đơn này đã trả đủ
 - BH-02, còn 1.800.000 đ
-- Hạn cũ
+- Hạn cũ Không sửa được
 - [19/12/2026]
 - Hạn mới *
 - [10/01/2027]
@@ -430,13 +430,13 @@
 - Giảm số tiền khách nợ Nhập sai
 - Chưa lưu được, còn 4 chỗ cần sửa
 - Bảo hiểm duyệt trả Ai chịu phần chênh Lý do Văn bản kèm theo
-- Đơn nợ *
+- Đơn nợ * Đơn này đã trả đủ
 - BH-02, còn 1.800.000 đ
 - Bảo hiểm duyệt trả *
 - [1.950.000]
 - đ
 - Nhiều hơn số đang nợ 1.800.000 đ
-- Phần chênh
+- Phần chênh Không sửa tay được
 - [trống: Chưa nhập]
 - đ
 - Ai chịu phần chênh *
@@ -451,12 +451,12 @@
 - Hủy
 - Lưu điều chỉnh
 - Giảm số tiền khách nợ Nhập đúng
-- Đơn nợ *
+- Đơn nợ * Đơn này đã trả đủ
 - BH-02, còn 1.800.000 đ
 - Bảo hiểm duyệt trả *
 - [1.650.000]
 - đ
-- Phần chênh
+- Phần chênh Không sửa tay được
 - [150.000]
 - đ
 - Ai chịu phần chênh *
@@ -788,7 +788,7 @@ Nếu hồ sơ còn thiếu giấy tờ, anh chị báo giúp gara để bổ su
 - Thêm quỹ, tài khoản ngân hàng Nhập sai
 - Chưa lưu được, còn 6 chỗ cần sửa
 - Tên quỹ Ngân hàng Số tài khoản Tên chủ tài khoản Số dư ban đầu Tính từ ngày
-- Loại quỹ *
+- Loại quỹ * Chọn loại quỹ
 - Tài khoản ngân hàng
 - Tên quỹ *
 - [Vietcombank]
@@ -812,7 +812,7 @@ Nếu hồ sơ còn thiếu giấy tờ, anh chị báo giúp gara để bổ su
 - Hủy
 - Lưu quỹ
 - Thêm quỹ, tài khoản ngân hàng Nhập đúng
-- Loại quỹ *
+- Loại quỹ * Chọn loại quỹ
 - Tài khoản ngân hàng
 - Tên quỹ *
 - [Agribank]

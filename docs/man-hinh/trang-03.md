@@ -4,11 +4,11 @@
 
 - Báo giá đến thu tiền Ví dụ xuyên suốt: xe 89C-112.99 làm bảo hiểm Bảo Việt
 - Lập báo giá
-- Công thợ, phụ tùng, ảnh hư hỏng
+- Hạng mục, phương án, xuất xứ
 - Khách duyệt
 - Chọn từng hạng mục, đặt cọc
 - Làm xe
-- Giữ hàng, giao thợ làm
+- Giữ hàng, xuất phụ tùng
 - Tạo đơn bán
 - Trừ kho theo hạng mục đã duyệt
 - Thu tiền
@@ -28,8 +28,7 @@
 - Tất cả (7)
 - Nháp (1)
 - Chờ khách duyệt (2)
-- Khách đã duyệt (1)
-- Đang làm (1)
+- Khách đã duyệt (2)
 - Đã xong (1)
 - Khách từ chối (1)
 - [trống: Tìm biển số, khách, mã phiếu]
@@ -42,9 +41,9 @@
 | BG-142 | 30/12/2026 | 89C-112.99 | Bảo Việt Hưng Yên, Toyota Vios | Bảo hiểm | 5.200.000 đ | Chờ khách duyệt | Mở phiếu |
 | BG-141 | 29/12/2026 | 89A-118.36 | C. Thảo, Mazda CX-5 | Khách lẻ | 1.250.000 đ | Chờ khách duyệt | Mở phiếu |
 | BG-139 | 27/12/2026 | 99A-402.71 | A. Tuấn, Ford Ranger | Khách lẻ | 6.400.000 đ | Khách đã duyệt | Mở phiếu |
-| BG-138 | 26/12/2026 | 89A-204.55 | C. Lan, Honda City | Khách lẻ | 2.600.000 đ | Đang làm | Mở phiếu |
+| BG-138 | 26/12/2026 | 89A-204.55 | C. Lan, Honda City | Khách lẻ | 2.600.000 đ | Khách đã duyệt | Mở phiếu |
 | BG-135 | 22/12/2026 | 29D-560.18 | A. Quân, Hyundai Accent | Khách lẻ | 8.900.000 đ | Khách từ chối | Mở phiếu |
-| BG-001 | 03/12/2026 | 89A-345.67 | A. Thắng, Toyota Vios 2021 | Khách lẻ | 1.539.000 đ | Đã xong | Mở phiếu |
+| BG-001 | 03/12/2026 | 89A-345.67 | A. Thắng, Toyota Vios | Khách lẻ | 1.539.000 đ | Đã xong | Mở phiếu |
 
 ## Sơ đồ hoặc ghi chú
 
@@ -80,24 +79,24 @@
 - Giao xe
 - Hạng mục báo giá
 
-| Loại | Hạng mục | SL | Đơn giá | Thành tiền | Kho |
-|---|---|---|---|---|---|
-| Dịch vụ | Gò nắn tai xe trước | 1 | 900.000 | 900.000 |  |
-| Dịch vụ | Sơn tai xe trước | 1 | 1.200.000 | 1.200.000 |  |
-| Hàng hóa | Cản trước Toyota Vios PT-01 | 1 | 1.800.000 | 1.800.000 | Còn 1 |
-| Hàng hóa | Đèn sương mù trái Vios PT-11 | 1 | 950.000 | 950.000 | Hết hàng |
-| Dịch vụ | Kiểm tra, cân chỉnh đèn | 1 | 350.000 | 350.000 |  |
+| Hạng mục | Phương án | Xuất xứ | SL | Đơn giá | Thành tiền | Kho |
+|---|---|---|---|---|---|---|
+| Gò nắn tai xe trước | Sơn - Gò |  | 1 | 900.000 | 900.000 |  |
+| Sơn tai xe trước | Sơn - Gò |  | 1 | 1.200.000 | 1.200.000 |  |
+| Cản trước Toyota Vios PT-01 | Thay thế | Toyota | 1 | 1.800.000 | 1.800.000 | Còn 1 |
+| Đèn sương mù trái Vios PT-11 | Thay thế | Đài Loan | 1 | 950.000 | 950.000 | Hết hàng |
+| Kiểm tra, cân chỉnh đèn | Sửa chữa |  | 1 | 350.000 | 350.000 |  |
 
 - Cộng tiền hàng 5.200.000 đ
-- Chiết khấu 0% 0 đ
+- Giảm giá 0% 0 đ
 - Tổng báo giá 5.200.000 đ
-- Ảnh hư hỏng
+- Ảnh tình trạng xe, không bắt buộc
 - Tai xe trước bên lái
 - Cản trước nứt
 - Đèn sương mù vỡ
 - Khách và xe
 - 89C-112.99
-- Toyota Vios 2020
+- Toyota Vios
 - Bảo Việt Hưng Yên
 - Chủ xe: A. Dũng, 09xx.xxx.112
 - Mức khách tự trả theo hợp đồng: 500.000 đ
@@ -111,11 +110,11 @@
 - Ai làm, khi nào
 - Kế toán, khi đang chờ khách hoặc bảo hiểm trả lời.
 - Các bước
-- 1. Kiểm tra hạng mục, giá và ảnh.
+- 1. Kiểm tra hạng mục và giá.
 - 2. Gửi khách qua Zalo hoặc in phiếu.
 - 3. Bấm Khách đồng ý hoặc Khách từ chối.
 - Phần mềm tự làm
-- • Tính tiền hàng, trừ chiết khấu.
+- • Tính tiền hàng, trừ giảm giá.
 - • Báo tồn kho của từng phụ tùng.
 - • Lưu lịch sử sửa giá.
 - Chặn hoặc cảnh báo
@@ -142,24 +141,24 @@
 - Giao xe
 - Hạng mục báo giá
 
-| Loại | Hạng mục | SL | Đơn giá | Thành tiền | Kho |
-|---|---|---|---|---|---|
-| Dịch vụ | Gò nắn tai xe trước | 1 | 900.000 | 900.000 |  |
-| Dịch vụ | Sơn tai xe trước | 1 | 1.200.000 | 1.200.000 |  |
-| Hàng hóa | Cản trước Toyota Vios PT-01 | 1 | 1.800.000 | 1.800.000 | Còn 1 |
-| Hàng hóa | Đèn sương mù trái Vios PT-11 | 1 | 950.000 | 950.000 | Hết hàng |
-| Dịch vụ | Kiểm tra, cân chỉnh đèn | 1 | 350.000 | 350.000 |  |
+| Hạng mục | Phương án | Xuất xứ | SL | Đơn giá | Thành tiền | Kho |
+|---|---|---|---|---|---|---|
+| Gò nắn tai xe trước | Sơn - Gò |  | 1 | 900.000 | 900.000 |  |
+| Sơn tai xe trước | Sơn - Gò |  | 1 | 1.200.000 | 1.200.000 |  |
+| Cản trước Toyota Vios PT-01 | Thay thế | Toyota | 1 | 1.800.000 | 1.800.000 | Còn 1 |
+| Đèn sương mù trái Vios PT-11 | Thay thế | Đài Loan | 1 | 950.000 | 950.000 | Hết hàng |
+| Kiểm tra, cân chỉnh đèn | Sửa chữa |  | 1 | 350.000 | 350.000 |  |
 
 - Cộng tiền hàng 5.200.000 đ
-- Chiết khấu 0% 0 đ
+- Giảm giá 0% 0 đ
 - Tổng báo giá 5.200.000 đ
-- Ảnh hư hỏng
+- Ảnh tình trạng xe, không bắt buộc
 - Tai xe trước bên lái
 - Cản trước nứt
 - Đèn sương mù vỡ
 - Khách và xe
 - 89C-112.99
-- Toyota Vios 2020
+- Toyota Vios
 - Bảo Việt Hưng Yên
 - Chủ xe: A. Dũng, 09xx.xxx.112
 - Mức khách tự trả theo hợp đồng: 500.000 đ
@@ -186,9 +185,9 @@
 - [0]
 - đ
 - AI đề xuất bước tiếp theo
-- Đèn sương mù trái đang hết. Tạo phiếu mua từ Phụ Tùng Hùng Phát, đồng thời cho Cường gò tai xe trước để không phải chờ hàng.
+- Đèn sương mù trái đang hết. Tạo phiếu mua từ Phụ Tùng Hùng Phát, đồng thời gò, sơn tai xe trước để không phải chờ hàng.
 - Hủy
-- Xác nhận và giao thợ
+- Xác nhận khách đồng ý
 
 ## Sơ đồ hoặc ghi chú
 
@@ -197,7 +196,7 @@
 - Các bước
 - 1. Bỏ chọn hạng mục khách không làm.
 - 2. Chọn cách khách xác nhận, nhập tiền cọc nếu có.
-- 3. Xác nhận để chuyển sang giao thợ.
+- 3. Bấm Xác nhận khách đồng ý.
 - Phần mềm tự làm
 - • Tính lại giá trị được duyệt.
 - • Giữ phụ tùng còn trong kho cho phiếu này.
@@ -215,22 +214,22 @@
 - Lưu nháp
 - Lưu đơn và thu tiền
 
-| Biển số 89C-112.99 | Khách Bảo Việt Hưng Yên | Xe Toyota Vios 2020 | Loại khách Bảo hiểm |
+| Biển số 89C-112.99 | Khách Bảo Việt Hưng Yên | Xe Toyota Vios | Loại khách Bảo hiểm |
 |---|---|---|---|
 
 - Công thợ
 
-| Loại | Hạng mục | SL | Đơn giá | Thành tiền | Thợ làm | Kết quả |
-|---|---|---|---|---|---|---|
-| Dịch vụ | Gò nắn tai xe trước | 1 | 900.000 | 900.000 | Nguyễn Văn Cường | Đã xong |
-| Dịch vụ | Sơn tai xe trước | 1 | 1.200.000 | 1.200.000 | Trần Văn Đạt | Đã xong |
+| Hạng mục | Phương án | Xuất xứ | SL | Đơn giá | Thành tiền |
+|---|---|---|---|---|---|
+| Gò nắn tai xe trước | Sơn - Gò |  | 1 | 900.000 | 900.000 |
+| Sơn tai xe trước | Sơn - Gò |  | 1 | 1.200.000 | 1.200.000 |
 
 - Phụ tùng xuất kho
 
-| Loại | Hạng mục | SL | Đơn giá | Thành tiền | Tồn trước | Tồn sau | Giá vốn |
-|---|---|---|---|---|---|---|---|
-| Hàng hóa | Cản trước Toyota Vios PT-01 | 1 | 1.800.000 | 1.800.000 | 3 | 2 | 1.250.000 |
-| Hàng hóa | Đèn sương mù trái Vios PT-11 | 1 | 950.000 | 950.000 | 2 | 1 | 620.000 |
+| Hạng mục | Phương án | Xuất xứ | SL | Đơn giá | Thành tiền | Tồn trước | Tồn sau | Giá vốn |
+|---|---|---|---|---|---|---|---|---|
+| Cản trước Toyota Vios PT-01 | Thay thế | Toyota | 1 | 1.800.000 | 1.800.000 | 3 | 2 | 1.250.000 |
+| Đèn sương mù trái Vios PT-11 | Thay thế | Đài Loan | 1 | 950.000 | 950.000 | 2 | 1 | 620.000 |
 
 - AI kiểm tra đơn
 - Giá từng dòng khớp với báo giá khách đã duyệt.
@@ -253,8 +252,7 @@
 - • Tính tồn trước và tồn sau của từng phụ tùng.
 - • Lấy giá vốn để tính lãi.
 - Chặn hoặc cảnh báo
-- • Giá khác báo giá đã duyệt thì cảnh báo.
-- • Còn việc chưa xong thì chưa cho lưu đơn.
+- Giá khác báo giá đã duyệt thì cảnh báo.
 
 ## Màn 5. Không đủ hàng thì không cho bán
 
@@ -265,22 +263,22 @@
 - Lưu nháp
 - Lưu đơn và thu tiền
 
-| Biển số 89C-112.99 | Khách Bảo Việt Hưng Yên | Xe Toyota Vios 2020 | Loại khách Bảo hiểm |
+| Biển số 89C-112.99 | Khách Bảo Việt Hưng Yên | Xe Toyota Vios | Loại khách Bảo hiểm |
 |---|---|---|---|
 
 - Công thợ
 
-| Loại | Hạng mục | SL | Đơn giá | Thành tiền | Thợ làm | Kết quả |
-|---|---|---|---|---|---|---|
-| Dịch vụ | Gò nắn tai xe trước | 1 | 900.000 | 900.000 | Nguyễn Văn Cường | Đã xong |
-| Dịch vụ | Sơn tai xe trước | 1 | 1.200.000 | 1.200.000 | Trần Văn Đạt | Đã xong |
+| Hạng mục | Phương án | Xuất xứ | SL | Đơn giá | Thành tiền |
+|---|---|---|---|---|---|
+| Gò nắn tai xe trước | Sơn - Gò |  | 1 | 900.000 | 900.000 |
+| Sơn tai xe trước | Sơn - Gò |  | 1 | 1.200.000 | 1.200.000 |
 
 - Phụ tùng xuất kho
 
-| Loại | Hạng mục | SL | Đơn giá | Thành tiền | Tồn trước | Tồn sau | Giá vốn |
-|---|---|---|---|---|---|---|---|
-| Hàng hóa | Cản trước Toyota Vios PT-01 | 1 | 1.800.000 | 1.800.000 | 3 | 2 | 1.250.000 |
-| Hàng hóa | Đèn sương mù trái Vios PT-11 | 1 | 950.000 | 950.000 | 0 | Thiếu 1 | 620.000 |
+| Hạng mục | Phương án | Xuất xứ | SL | Đơn giá | Thành tiền | Tồn trước | Tồn sau | Giá vốn |
+|---|---|---|---|---|---|---|---|---|
+| Cản trước Toyota Vios PT-01 | Thay thế | Toyota | 1 | 1.800.000 | 1.800.000 | 3 | 2 | 1.250.000 |
+| Đèn sương mù trái Vios PT-11 | Thay thế | Đài Loan | 1 | 950.000 | 950.000 | 0 | Thiếu 1 | 620.000 |
 
 - AI kiểm tra đơn
 - Giá từng dòng khớp với báo giá khách đã duyệt.
@@ -322,22 +320,22 @@
 - Lưu nháp
 - Lưu đơn và thu tiền
 
-| Biển số 89C-112.99 | Khách Bảo Việt Hưng Yên | Xe Toyota Vios 2020 | Loại khách Bảo hiểm |
+| Biển số 89C-112.99 | Khách Bảo Việt Hưng Yên | Xe Toyota Vios | Loại khách Bảo hiểm |
 |---|---|---|---|
 
 - Công thợ
 
-| Loại | Hạng mục | SL | Đơn giá | Thành tiền | Thợ làm | Kết quả |
-|---|---|---|---|---|---|---|
-| Dịch vụ | Gò nắn tai xe trước | 1 | 900.000 | 900.000 | Nguyễn Văn Cường | Đã xong |
-| Dịch vụ | Sơn tai xe trước | 1 | 1.200.000 | 1.200.000 | Trần Văn Đạt | Đã xong |
+| Hạng mục | Phương án | Xuất xứ | SL | Đơn giá | Thành tiền |
+|---|---|---|---|---|---|
+| Gò nắn tai xe trước | Sơn - Gò |  | 1 | 900.000 | 900.000 |
+| Sơn tai xe trước | Sơn - Gò |  | 1 | 1.200.000 | 1.200.000 |
 
 - Phụ tùng xuất kho
 
-| Loại | Hạng mục | SL | Đơn giá | Thành tiền | Tồn trước | Tồn sau | Giá vốn |
-|---|---|---|---|---|---|---|---|
-| Hàng hóa | Cản trước Toyota Vios PT-01 | 1 | 1.800.000 | 1.800.000 | 3 | 2 | 1.250.000 |
-| Hàng hóa | Đèn sương mù trái Vios PT-11 | 1 | 950.000 | 950.000 | 2 | 1 | 620.000 |
+| Hạng mục | Phương án | Xuất xứ | SL | Đơn giá | Thành tiền | Tồn trước | Tồn sau | Giá vốn |
+|---|---|---|---|---|---|---|---|---|
+| Cản trước Toyota Vios PT-01 | Thay thế | Toyota | 1 | 1.800.000 | 1.800.000 | 3 | 2 | 1.250.000 |
+| Đèn sương mù trái Vios PT-11 | Thay thế | Đài Loan | 1 | 950.000 | 950.000 | 2 | 1 | 620.000 |
 
 - AI kiểm tra đơn
 - Giá từng dòng khớp với báo giá khách đã duyệt.
@@ -401,12 +399,12 @@
 - Giao xe
 - Nội dung đơn
 
-| Loại | Hạng mục | SL | Đơn giá | Thành tiền |
-|---|---|---|---|---|
-| Dịch vụ | Gò nắn tai xe trước | 1 | 900.000 | 900.000 |
-| Dịch vụ | Sơn tai xe trước | 1 | 1.200.000 | 1.200.000 |
-| Hàng hóa | Cản trước Toyota Vios PT-01 | 1 | 1.800.000 | 1.800.000 |
-| Hàng hóa | Đèn sương mù trái Vios PT-11 | 1 | 950.000 | 950.000 |
+| Hạng mục | Phương án | Xuất xứ | SL | Đơn giá | Thành tiền |
+|---|---|---|---|---|---|
+| Gò nắn tai xe trước | Sơn - Gò |  | 1 | 900.000 | 900.000 |
+| Sơn tai xe trước | Sơn - Gò |  | 1 | 1.200.000 | 1.200.000 |
+| Cản trước Toyota Vios PT-01 | Thay thế | Toyota | 1 | 1.800.000 | 1.800.000 |
+| Đèn sương mù trái Vios PT-11 | Thay thế | Đài Loan | 1 | 950.000 | 950.000 |
 
 - Thanh toán
 
@@ -467,7 +465,7 @@
 - Báo giá
 - Lập báo giá BG-142
 - Lập báo giá BG-142
-- Lấy khách, xe và yêu cầu từ phiếu tiếp nhận TN-088
+- Lấy khách và xe từ phiếu tiếp nhận TN-088
 - Hủy
 - Lưu nháp
 - Lưu và xem trước
@@ -478,7 +476,7 @@
 - Để trống nếu khách chỉ hỏi giá
 - Biển số *
 - [89C-112.99]
-- Toyota Vios 2020, vào lần thứ 3
+- Toyota Vios, vào lần thứ 3
 - Chủ xe *
 - [A. Dũng]
 - Điện thoại *
@@ -491,41 +489,47 @@
 - Bảo Việt Hưng Yên
 - Số hồ sơ bồi thường *
 - [BV-HY-2612-045]
+- Địa chỉ
+- [trống: Không bắt buộc]
+- Tình trạng xe
+- [Va chạm phía trước bên lái]
 - Hạng mục
 - Thêm công thợ
 - Thêm phụ tùng
 - Lấy từ gói mẫu
 
-| Loại | Việc hoặc hàng | ĐVT | SL | Đơn giá | Giảm | Thành tiền | Ai trả |  |
-|---|---|---|---|---|---|---|---|---|
-| Dịch vụ | [Gò nắn tai xe trước] Trong danh mục công, 4 giờ | [Lần] | [1] | [900.000] | [0] % | 900.000 | Bảo hiểm |  |
-| Dịch vụ | [Sơn tai xe trước] Trong danh mục công, 3 giờ | [Lần] | [1] | [1.200.000] | [0] % | 1.200.000 | Bảo hiểm |  |
-| Hàng hóa | [PT-01, cản trước Toyota Vios] Kho còn 1, đủ | [Cái] | [1] | [1.800.000] | [0] % | 1.800.000 | Bảo hiểm |  |
-| Hàng hóa | [PT-11, đèn sương mù trái Vios] Hết hàng. Vẫn báo giá được, cần mua thêm. | [Cái] | [1] | [950.000] | [0] % | 950.000 | Bảo hiểm |  |
-| Dịch vụ | [Kiểm tra, cân chỉnh đèn] | [Lần] | [1] | [350.000] | [0] % | 350.000 | Khách |  |
+| Hạng mục, tên phụ tùng | Phương án | Xuất xứ | ĐVT | SL | Đơn giá | Miễn phí | Thành tiền | Ai trả |  |
+|---|---|---|---|---|---|---|---|---|---|
+| [Gò nắn tai xe trước] Trong danh mục công | Sơn - Gò | [trống: Nếu có] | [Lần] | [1] | [900.000] | [ ] | 900.000 | Bảo hiểm |  |
+| [Sơn tai xe trước] Trong danh mục công | Sơn - Gò | [trống: Nếu có] | [Lần] | [1] | [1.200.000] | [ ] | 1.200.000 | Bảo hiểm |  |
+| [PT-01, cản trước Toyota Vios] Kho còn 1, đủ | Thay thế | [Toyota] | [Cái] | [1] | [1.800.000] | [ ] | 1.800.000 | Bảo hiểm |  |
+| [PT-11, đèn sương mù trái Vios] Hết hàng. Vẫn báo giá được, cần mua thêm. | Thay thế | [Đài Loan] | [Cái] | [1] | [950.000] | [ ] | 950.000 | Bảo hiểm |  |
+| [Kiểm tra, cân chỉnh đèn] | Sửa chữa | [trống: Nếu có] | [Lần] | [1] | [350.000] | [ ] | 350.000 | Khách |  |
 
 - Thời hạn và ghi chú
-- Có hiệu lực đến *
-- [15/01/2027]
+- Hiệu lực *
+- [15]
+- ngày
+- Đến hết 14/01/2027
 - Hẹn xong *
 - [31/12/2026, 17:00]
 - Ghi chú nội bộ
 - [Giám định viên hẹn 15:00.]
 - Ghi chú in cho khách
 - [Phụ tùng cũ trả lại khách khi giao xe.]
-- Ảnh hư hỏng, lấy từ phiếu tiếp nhận
+- Ảnh tình trạng xe, không bắt buộc
 - Thêm ảnh
 - Tai xe trước bên lái
 - Cản trước nứt
 - Đèn sương mù vỡ
-- AI đọc ảnh và yêu cầu của khách
+- AI đọc ảnh
 - Ảnh cản trước có thể kèm gãy giá đỡ cản. Nên cho thợ xem lại trước khi chốt giá.
 - Thêm vào hạng mục
 - Bỏ qua
 - Tổng báo giá
 - Công thợ, 3 dòng 2.450.000 đ
 - Phụ tùng, 2 dòng 2.750.000 đ
-- Chiết khấu 0% 0 đ
+- Giảm giá 0% 0 đ
 - Tổng báo giá 5.200.000 đ
 - Bảo hiểm trả 4.350.000 đ
 - Khách trả 850.000 đ
@@ -536,8 +540,8 @@
 - Ai làm, khi nào
 - Kế toán, sau khi thợ xem xe.
 - Các bước
-- 1. Chọn phiếu tiếp nhận để lấy khách, xe và ảnh.
-- 2. Thêm công thợ và phụ tùng.
+- 1. Chọn phiếu tiếp nhận để lấy khách và xe.
+- 2. Thêm công thợ và phụ tùng, chọn phương án.
 - 3. Kiểm tra ai trả từng dòng.
 - 4. Lưu và xem trước.
 - Phần mềm tự làm
@@ -553,12 +557,12 @@
 - Báo giá
 - Lập báo giá BG-142
 - Lập báo giá BG-142
-- Lấy khách, xe và yêu cầu từ phiếu tiếp nhận TN-088
+- Lấy khách và xe từ phiếu tiếp nhận TN-088
 - Hủy
 - Lưu nháp
 - Lưu và xem trước
-- Chưa lưu được, còn 9 chỗ cần sửa
-- Điện thoại Số km Số hồ sơ bồi thường Dòng 2, đơn giá Dòng 3, số lượng Dòng 5, tên việc Dòng 5, ai trả Có hiệu lực đến Hẹn xong
+- Chưa lưu được, còn 10 chỗ cần sửa
+- Điện thoại Số km Số hồ sơ bồi thường Dòng 2, đơn giá Dòng 3, số lượng Dòng 4, phương án Dòng 5, tên việc Dòng 5, ai trả Hiệu lực Hẹn xong
 - Khách và xe
 - Mở hồ sơ xe
 - Phiếu tiếp nhận
@@ -566,7 +570,7 @@
 - Để trống nếu khách chỉ hỏi giá
 - Biển số *
 - [89C-112.99]
-- Toyota Vios 2020, vào lần thứ 3
+- Toyota Vios, vào lần thứ 3
 - Chủ xe *
 - [A. Dũng]
 - Điện thoại *
@@ -582,23 +586,28 @@
 - Số hồ sơ bồi thường *
 - [trống: Chưa nhập]
 - Khách bảo hiểm phải có số hồ sơ
+- Địa chỉ
+- [trống: Không bắt buộc]
+- Tình trạng xe
+- [trống: Không bắt buộc]
 - Hạng mục
 - Thêm công thợ
 - Thêm phụ tùng
 - Lấy từ gói mẫu
 
-| Loại | Việc hoặc hàng | ĐVT | SL | Đơn giá | Giảm | Thành tiền | Ai trả |  |
-|---|---|---|---|---|---|---|---|---|
-| Dịch vụ | [Gò nắn tai xe trước] Trong danh mục công, 4 giờ | [Lần] | [1] | [900.000] | [0] % | 900.000 | Bảo hiểm |  |
-| Dịch vụ | [Sơn tai xe trước] | [Lần] | [1] | [0] Chưa có giá. Lần trước 1.200.000 đ. | [0] % | 0 | Bảo hiểm |  |
-| Hàng hóa | [PT-01, cản trước Toyota Vios] Kho còn 1, đủ | [Cái] | [1,5] Tính theo cái, nhập số tròn | [1.800.000] | [0] % | 2.700.000 | Bảo hiểm |  |
-| Hàng hóa | [PT-11, đèn sương mù trái Vios] | [Cái] | [1] | [500.000] Thấp hơn giá vốn 620.000 đ | [0] % | 500.000 | Bảo hiểm |  |
-| Dịch vụ | [trống: Chưa nhập] Nhập tên việc, hoặc xóa dòng này | [Lần] | [1] | [350.000] | [0] % | 350.000 | Chọn Chọn ai trả |  |
+| Hạng mục, tên phụ tùng | Phương án | Xuất xứ | ĐVT | SL | Đơn giá | Miễn phí | Thành tiền | Ai trả |  |
+|---|---|---|---|---|---|---|---|---|---|
+| [Gò nắn tai xe trước] Trong danh mục công | Sơn - Gò | [trống: Nếu có] | [Lần] | [1] | [900.000] | [ ] | 900.000 | Bảo hiểm |  |
+| [Sơn tai xe trước] | Sơn - Gò | [trống: Nếu có] | [Lần] | [1] | [0] Chưa có giá. Lần trước 1.200.000 đ. | [ ] | 0 | Bảo hiểm |  |
+| [PT-01, cản trước Toyota Vios] Kho còn 1, đủ | Thay thế | [Toyota] | [Cái] | [1,5] Nhập số tròn | [1.800.000] | [ ] | 2.700.000 | Bảo hiểm |  |
+| [PT-11, đèn sương mù trái Vios] | Chọn Chọn phương án | [Đài Loan] | [Cái] | [1] | [500.000] Thấp hơn giá vốn 620.000 đ | [ ] | 500.000 | Bảo hiểm |  |
+| [trống: Chưa nhập] Nhập tên việc, hoặc xóa dòng này | Sửa chữa | [trống: Nếu có] | [Lần] | [1] | [350.000] | [ ] | 350.000 | Chọn Chọn ai trả |  |
 
 - Thời hạn và ghi chú
-- Có hiệu lực đến *
-- [29/12/2026]
-- Phải sau ngày lập 30/12/2026
+- Hiệu lực *
+- [0]
+- ngày
+- Từ 1 ngày trở lên
 - Hẹn xong *
 - [30/12/2026, 09:00]
 - Giờ này đã qua
@@ -606,11 +615,11 @@
 - [Giám định viên hẹn 15:00.]
 - Ghi chú in cho khách
 - [Phụ tùng cũ trả lại khách khi giao xe.]
-- Ảnh hư hỏng, lấy từ phiếu tiếp nhận
+- Ảnh tình trạng xe, không bắt buộc
 - Thêm ảnh
-- Tai xe trước bên lái
-- Cản trước nứt
-- Đèn sương mù vỡ
+- Thêm ảnh
+- Thêm ảnh
+- Thêm ảnh
 - Tổng báo giá
 - Công thợ 1.250.000 đ
 - Phụ tùng 3.200.000 đ
@@ -636,7 +645,7 @@
 - Báo giá
 - Lập báo giá BG-142
 - Lập báo giá BG-142
-- Lấy khách, xe và yêu cầu từ phiếu tiếp nhận TN-088
+- Lấy khách và xe từ phiếu tiếp nhận TN-088
 - Hủy
 - Lưu nháp
 - Lưu và xem trước
@@ -647,7 +656,7 @@
 - Để trống nếu khách chỉ hỏi giá
 - Biển số *
 - [89C-112.99]
-- Toyota Vios 2020, vào lần thứ 3
+- Toyota Vios, vào lần thứ 3
 - Chủ xe *
 - [A. Dũng]
 - Điện thoại *
@@ -660,48 +669,54 @@
 - Bảo Việt Hưng Yên
 - Số hồ sơ bồi thường *
 - [BV-HY-2612-045]
+- Địa chỉ
+- [trống: Không bắt buộc]
+- Tình trạng xe
+- [Va chạm phía trước bên lái]
 - Hạng mục
 - Thêm công thợ
 - Thêm phụ tùng
 - Lấy từ gói mẫu
 
-| Loại | Việc hoặc hàng | ĐVT | SL | Đơn giá | Giảm | Thành tiền | Ai trả |  |
-|---|---|---|---|---|---|---|---|---|
-| Dịch vụ | [Gò nắn tai xe trước] Trong danh mục công, 4 giờ | [Lần] | [1] | [900.000] | [0] % | 900.000 | Bảo hiểm |  |
-| Dịch vụ | [Sơn tai xe trước] Trong danh mục công, 3 giờ | [Lần] | [1] | [1.200.000] | [0] % | 1.200.000 | Bảo hiểm |  |
-| Hàng hóa | [PT-01, cản trước Toyota Vios] Kho còn 1, đủ | [Cái] | [1] | [1.800.000] | [0] % | 1.800.000 | Bảo hiểm |  |
-| Hàng hóa | [PT-11, đèn sương mù trái Vios] Hết hàng. Vẫn báo giá được, cần mua thêm. | [Cái] | [1] | [950.000] | [0] % | 950.000 | Bảo hiểm |  |
-| Dịch vụ | [Kiểm tra, cân chỉnh đèn] | [Lần] | [1] | [350.000] | [0] % | 350.000 | Khách |  |
+| Hạng mục, tên phụ tùng | Phương án | Xuất xứ | ĐVT | SL | Đơn giá | Miễn phí | Thành tiền | Ai trả |  |
+|---|---|---|---|---|---|---|---|---|---|
+| [Gò nắn tai xe trước] Trong danh mục công | Sơn - Gò | [trống: Nếu có] | [Lần] | [1] | [900.000] | [ ] | 900.000 | Bảo hiểm |  |
+| [Sơn tai xe trước] Trong danh mục công | Sơn - Gò | [trống: Nếu có] | [Lần] | [1] | [1.200.000] | [ ] | 1.200.000 | Bảo hiểm |  |
+| [PT-01, cản trước Toyota Vios] Kho còn 1, đủ | Thay thế | [Toyota] | [Cái] | [1] | [1.800.000] | [ ] | 1.800.000 | Bảo hiểm |  |
+| [PT-11, đèn sương mù trái Vios] Hết hàng. Vẫn báo giá được, cần mua thêm. | Thay thế | [Đài Loan] | [Cái] | [1] | [950.000] | [ ] | 950.000 | Bảo hiểm |  |
+| [Kiểm tra, cân chỉnh đèn] | Sửa chữa | [trống: Nếu có] | [Lần] | [1] | [350.000] | [ ] | 350.000 | Khách |  |
 
 - Thời hạn và ghi chú
-- Có hiệu lực đến *
-- [15/01/2027]
+- Hiệu lực *
+- [15]
+- ngày
+- Đến hết 14/01/2027
 - Hẹn xong *
 - [31/12/2026, 17:00]
 - Ghi chú nội bộ
 - [Giám định viên hẹn 15:00.]
 - Ghi chú in cho khách
 - [Phụ tùng cũ trả lại khách khi giao xe.]
-- Ảnh hư hỏng, lấy từ phiếu tiếp nhận
+- Ảnh tình trạng xe, không bắt buộc
 - Thêm ảnh
 - Tai xe trước bên lái
 - Cản trước nứt
 - Đèn sương mù vỡ
-- AI đọc ảnh và yêu cầu của khách
+- AI đọc ảnh
 - Ảnh cản trước có thể kèm gãy giá đỡ cản. Nên cho thợ xem lại trước khi chốt giá.
 - Thêm vào hạng mục
 - Bỏ qua
 - Tổng báo giá
 - Công thợ, 3 dòng 2.450.000 đ
 - Phụ tùng, 2 dòng 2.750.000 đ
-- Chiết khấu 0% 0 đ
+- Giảm giá 0% 0 đ
 - Tổng báo giá 5.200.000 đ
 - Bảo hiểm trả 4.350.000 đ
 - Khách trả 850.000 đ
 - Khách trả 500.000 đ tự trả theo hợp đồng và 350.000 đ cân chỉnh đèn. Sửa cách chia
 - Chọn phụ tùng
 - [trống: Gõ mã, tên hoặc quét mã vạch]
-- Hợp Toyota Vios 2020
+- Hợp Toyota Vios
 - Mọi kho
 
 |  | Mã | Tên hàng | Trong kho | Giữ cho xe khác | Còn bán được | Giá bán | Số lượng |
@@ -736,10 +751,10 @@
 - Màn Lập báo giá, nút Thêm công thợ
 - Thêm công thợ Nhập sai
 - Chưa lưu được, còn 3 chỗ cần sửa
-- Nhóm việc Tên việc Bảo hành
-- Nhóm việc *
+- Phương án Tên việc Bảo hành
+- Phương án *
 - Chọn
-- Chọn nhóm việc
+- Chọn phương án
 - Tên việc *
 - [Sơn]
 - Ghi rõ sơn chỗ nào, từ 5 ký tự
@@ -747,19 +762,14 @@
 - [120.000]
 - đ
 - Lần trước 1.200.000 đ. Thiếu số 0?
-- Thợ dự kiến
-- Phạm Văn Hải
-- Hải nghỉ phép ngày 31/12
 - Bảo hành
 - [-6]
 - Nhập từ 0 đến 36 tháng
-- Ghi chú cho thợ
-- [trống: Chưa nhập]
 - Hủy
 - Thêm vào báo giá
 - Thêm công thợ Nhập đúng
-- Nhóm việc *
-- Sơn
+- Phương án *
+- Sơn - Gò
 - Tên việc *
 - [Sơn tai xe trước]
 - Có trong danh mục
@@ -767,23 +777,17 @@
 - [1.200.000]
 - đ
 - Bằng giá trong danh mục
-- Thợ dự kiến
-- Trần Văn Đạt
-- Rảnh từ 12:00
 - Bảo hành
 - [6 tháng]
-- Ghi chú cho thợ
-- [Pha đúng màu theo mã sơn trên xe.]
 - Cộng vào báo giá 1.200.000 đ
 - Hủy
 - Thêm vào báo giá
 
 | Ô nhập | Bắt buộc | Quy tắc kiểm tra | Thông báo khi sai |
 |---|---|---|---|
-| Nhóm việc | Có | Gò, sơn, máy, điện, khác. | Chọn nhóm việc |
+| Phương án | Có | Thay thế, Sửa chữa hoặc Sơn - Gò. | Chọn phương án |
 | Tên việc | Có | Từ 5 ký tự. Gợi ý từ danh mục khi gõ 2 chữ. | Ghi rõ sơn chỗ nào, từ 5 ký tự |
 | Đơn giá | Có | Lớn hơn 0. Lệch lần trước quá 30% thì hỏi lại. | Lần trước 1.200.000 đ. Thiếu số 0? |
-| Thợ dự kiến | Không | Không bắt buộc. Nghỉ phép hoặc bận thì cảnh báo. | Hải nghỉ phép ngày 31/12 |
 | Bảo hành | Không | Từ 0 đến 36 tháng. In lên phiếu giao xe. | Nhập từ 0 đến 36 tháng |
 
 ## Form 5. Chia tiền bảo hiểm và khách
@@ -793,7 +797,7 @@
 - Chia tiền bảo hiểm và khách Nhập sai
 - Chưa lưu được, còn 5 chỗ cần sửa
 - Phần bảo hiểm không trả Mức khách tự trả theo hợp đồng Bảo hiểm trả Giám định viên Điện thoại giám định viên
-- Tổng báo giá *
+- Tổng báo giá * Muốn đổi tổng thì sửa hạng mục
 - [5.200.000]
 - đ
 - Phần bảo hiểm không trả *
@@ -820,7 +824,7 @@
 - Hủy
 - Lưu cách chia
 - Chia tiền bảo hiểm và khách Nhập đúng
-- Tổng báo giá *
+- Tổng báo giá * Muốn đổi tổng thì sửa hạng mục
 - [5.200.000]
 - đ
 - Phần bảo hiểm không trả *
@@ -876,24 +880,24 @@
 - Giao xe
 - Hạng mục báo giá
 
-| Loại | Hạng mục | SL | Đơn giá | Thành tiền | Kho |
-|---|---|---|---|---|---|
-| Dịch vụ | Gò nắn tai xe trước | 1 | 900.000 | 900.000 |  |
-| Dịch vụ | Sơn tai xe trước | 1 | 1.200.000 | 1.200.000 |  |
-| Hàng hóa | Cản trước Toyota Vios PT-01 | 1 | 1.800.000 | 1.800.000 | Còn 1 |
-| Hàng hóa | Đèn sương mù trái Vios PT-11 | 1 | 950.000 | 950.000 | Hết hàng |
-| Dịch vụ | Kiểm tra, cân chỉnh đèn | 1 | 350.000 | 350.000 |  |
+| Hạng mục | Phương án | Xuất xứ | SL | Đơn giá | Thành tiền | Kho |
+|---|---|---|---|---|---|---|
+| Gò nắn tai xe trước | Sơn - Gò |  | 1 | 900.000 | 900.000 |  |
+| Sơn tai xe trước | Sơn - Gò |  | 1 | 1.200.000 | 1.200.000 |  |
+| Cản trước Toyota Vios PT-01 | Thay thế | Toyota | 1 | 1.800.000 | 1.800.000 | Còn 1 |
+| Đèn sương mù trái Vios PT-11 | Thay thế | Đài Loan | 1 | 950.000 | 950.000 | Hết hàng |
+| Kiểm tra, cân chỉnh đèn | Sửa chữa |  | 1 | 350.000 | 350.000 |  |
 
 - Cộng tiền hàng 5.200.000 đ
-- Chiết khấu 0% 0 đ
+- Giảm giá 0% 0 đ
 - Tổng báo giá 5.200.000 đ
-- Ảnh hư hỏng
+- Ảnh tình trạng xe, không bắt buộc
 - Tai xe trước bên lái
 - Cản trước nứt
 - Đèn sương mù vỡ
 - Khách và xe
 - 89C-112.99
-- Toyota Vios 2020
+- Toyota Vios
 - Bảo Việt Hưng Yên
 - Chủ xe: A. Dũng, 09xx.xxx.112
 - Mức khách tự trả theo hợp đồng: 500.000 đ
@@ -913,12 +917,12 @@
 - Nội dung tin AI soạn, sửa được
 - [Chào A. Dũng, gara Cường Đạt gửi báo giá BG-142 cho xe 89C-112.99.
 Tổng 5.200.000 đ, trong đó phần của anh là 850.000 đ.
-Báo giá có hiệu lực đến 15/01/2027. Anh trả lời giúp gara đồng ý hoặc cần đổi mục nào.]
+Báo giá có hiệu lực 15 ngày. Anh trả lời giúp gara đồng ý hoặc cần đổi mục nào.]
 - File gửi kèm
 - [x]
 - Báo giá BG-142 dạng PDF, 1 trang
 - [x]
-- 3 ảnh hư hỏng
+- 3 ảnh xe
 - Bản gửi khách không có giá vốn, tồn kho và ghi chú nội bộ.
 - Gửi xong bấm Đã gửi để phiếu chuyển sang Chờ khách duyệt.
 - Phần mềm chỉ mở Zalo với nội dung có sẵn, không tự gửi thay bạn.
@@ -1006,24 +1010,24 @@ Báo giá có hiệu lực đến 15/01/2027. Anh trả lời giúp gara đồng
 - Giao xe
 - Hạng mục báo giá
 
-| Loại | Hạng mục | SL | Đơn giá | Thành tiền | Kho |
-|---|---|---|---|---|---|
-| Dịch vụ | Gò nắn tai xe trước | 1 | 900.000 | 900.000 |  |
-| Dịch vụ | Sơn tai xe trước | 1 | 1.200.000 | 1.200.000 |  |
-| Hàng hóa | Cản trước Toyota Vios PT-01 | 1 | 1.800.000 | 1.800.000 | Còn 1 |
-| Hàng hóa | Đèn sương mù trái Vios PT-11 | 1 | 950.000 | 950.000 | Hết hàng |
-| Dịch vụ | Kiểm tra, cân chỉnh đèn | 1 | 350.000 | 350.000 |  |
+| Hạng mục | Phương án | Xuất xứ | SL | Đơn giá | Thành tiền | Kho |
+|---|---|---|---|---|---|---|
+| Gò nắn tai xe trước | Sơn - Gò |  | 1 | 900.000 | 900.000 |  |
+| Sơn tai xe trước | Sơn - Gò |  | 1 | 1.200.000 | 1.200.000 |  |
+| Cản trước Toyota Vios PT-01 | Thay thế | Toyota | 1 | 1.800.000 | 1.800.000 | Còn 1 |
+| Đèn sương mù trái Vios PT-11 | Thay thế | Đài Loan | 1 | 950.000 | 950.000 | Hết hàng |
+| Kiểm tra, cân chỉnh đèn | Sửa chữa |  | 1 | 350.000 | 350.000 |  |
 
 - Cộng tiền hàng 5.200.000 đ
-- Chiết khấu 0% 0 đ
+- Giảm giá 0% 0 đ
 - Tổng báo giá 5.200.000 đ
-- Ảnh hư hỏng
+- Ảnh tình trạng xe, không bắt buộc
 - Tai xe trước bên lái
 - Cản trước nứt
 - Đèn sương mù vỡ
 - Khách và xe
 - 89C-112.99
-- Toyota Vios 2020
+- Toyota Vios
 - Bảo Việt Hưng Yên
 - Chủ xe: A. Dũng, 09xx.xxx.112
 - Mức khách tự trả theo hợp đồng: 500.000 đ
@@ -1061,7 +1065,7 @@ Báo giá có hiệu lực đến 15/01/2027. Anh trả lời giúp gara đồng
 - Hẹn xong *
 - [31/12/2026, 17:00]
 - Hủy
-- Xác nhận và giao thợ
+- Xác nhận khách đồng ý
 
 ## Sơ đồ hoặc ghi chú
 
@@ -1085,7 +1089,7 @@ Báo giá có hiệu lực đến 15/01/2027. Anh trả lời giúp gara đồng
 - Nhận tiền đặt cọc Nhập sai
 - Chưa lưu được, còn 5 chỗ cần sửa
 - Số tiền cọc Vào quỹ Mã giao dịch Ngày nhận Khi khách bỏ không làm
-- Báo giá *
+- Báo giá * Khách chưa duyệt báo giá này
 - BG-139, 6.400.000 đ
 - Số tiền cọc *
 - [7.000.000]
@@ -1106,7 +1110,7 @@ Báo giá có hiệu lực đến 15/01/2027. Anh trả lời giúp gara đồng
 - Hủy
 - Nhận cọc và in phiếu thu
 - Nhận tiền đặt cọc Nhập đúng
-- Báo giá *
+- Báo giá * Khách chưa duyệt báo giá này
 - BG-139, 6.400.000 đ
 - Số tiền cọc *
 - [1.920.000]
@@ -1144,14 +1148,14 @@ Báo giá có hiệu lực đến 15/01/2027. Anh trả lời giúp gara đồng
 - C. Lan, Honda City, 89A-204.55. Khách đã duyệt 2.600.000 đ
 - Hủy
 - Gửi khách duyệt phát sinh
-- Chưa gửi được, còn 2 chỗ cần sửa
-- Ảnh chỗ hỏng Giờ hẹn mới
+- Chưa gửi được, còn 1 chỗ cần sửa
+- Giờ hẹn mới
 - Hạng mục phát sinh
 
-| Loại | Việc hoặc hàng | ĐVT | SL | Đơn giá | Giảm | Thành tiền | Ai trả |  |
-|---|---|---|---|---|---|---|---|---|
-| Hàng hóa | [PT-09, má phanh trước Honda City] Kho còn 2, đủ | [Bộ] | [1] | [780.000] | [0] % | 780.000 | Khách |  |
-| Dịch vụ | [Thay má phanh trước] Trong danh mục công, 1 giờ | [Lần] | [1] | [150.000] | [0] % | 150.000 | Khách |  |
+| Hạng mục, tên phụ tùng | Phương án | Xuất xứ | ĐVT | SL | Đơn giá | Miễn phí | Thành tiền | Ai trả |  |
+|---|---|---|---|---|---|---|---|---|---|
+| [PT-09, má phanh trước City] Kho còn 2, đủ | Thay thế | [Honda] | [Bộ] | [1] | [780.000] | [ ] | 780.000 | Khách |  |
+| [Thay má phanh trước] Trong danh mục công | Sửa chữa | [trống: Nếu có] | [Công] | [1] | [150.000] | [ ] | 150.000 | Khách |  |
 
 - Vì sao phát sinh
 - Người phát hiện *
@@ -1161,11 +1165,10 @@ Báo giá có hiệu lực đến 15/01/2027. Anh trả lời giúp gara đồng
 - Phải sau giờ hiện tại và đủ thêm 1 giờ làm
 - Mô tả cho khách *
 - [Tháo bánh thấy má phanh còn dưới 2 mm, nên thay để an toàn.]
-- Ảnh chỗ hỏng *
-- Chưa có ảnh
+- Ảnh chỗ hỏng, không bắt buộc
 - Thêm ảnh
 - Thêm ảnh
-- Cần ít nhất 1 ảnh để khách tin và đồng ý
+- Thêm ảnh
 - Tổng sau phát sinh
 - Đã duyệt 2.600.000 đ
 - Phát sinh 930.000 đ
@@ -1180,13 +1183,13 @@ Báo giá có hiệu lực đến 15/01/2027. Anh trả lời giúp gara đồng
 - Thợ phát hiện, kế toán báo khách.
 - Các bước
 - 1. Thêm việc hoặc phụ tùng.
-- 2. Chụp chỗ hỏng, ghi lý do dễ hiểu.
+- 2. Ghi lý do dễ hiểu, có ảnh thì thêm.
 - 3. Gửi khách, chờ đồng ý rồi mới làm.
 - Phần mềm tự làm
 - • Cộng vào tổng cũ, báo tổng mới.
 - • Đề xuất giờ hẹn mới.
 - Chặn hoặc cảnh báo
-- • Chưa được đồng ý thì không giao việc và không xuất hàng.
+- • Chưa được đồng ý thì không làm thêm và không xuất hàng.
 - • Khách từ chối thì vẫn lưu lại là đã báo.
 
 ## Form 11. Tạo đơn bán, còn lỗi
@@ -1197,8 +1200,8 @@ Báo giá có hiệu lực đến 15/01/2027. Anh trả lời giúp gara đồng
 - Lấy từ báo giá BG-142, chỉ gồm hạng mục khách đã duyệt
 - Lưu nháp
 - Lưu đơn và thu tiền
-- Chưa lưu được, còn 3 chỗ cần sửa
-- Ngày bán Sơn tai xe trước, chưa xong PT-11, số lượng xuất
+- Chưa lưu được, còn 2 chỗ cần sửa
+- Ngày bán PT-11, số lượng xuất
 - Báo giá *
 - BG-142, bản 1
 - Khách, xe
@@ -1210,10 +1213,10 @@ Báo giá có hiệu lực đến 15/01/2027. Anh trả lời giúp gara đồng
 - [Nguyễn Thị Hoa]
 - Công thợ
 
-| Việc | Thợ làm | Kết quả | Thành tiền |
-|---|---|---|---|
-| Gò nắn tai xe trước | Nguyễn Văn Cường | Đã xong | 900.000 |
-| Sơn tai xe trước | Trần Văn Đạt | Đang làm Việc phải xong mới đưa vào đơn. Đổi trạng thái ở màn Phân công việc. | 1.200.000 |
+| Việc | Phương án | Thành tiền |
+|---|---|---|
+| Gò nắn tai xe trước | Sơn - Gò | 900.000 |
+| Sơn tai xe trước | Sơn - Gò | 1.200.000 |
 
 - Phụ tùng xuất kho
 
@@ -1233,9 +1236,8 @@ Báo giá có hiệu lực đến 15/01/2027. Anh trả lời giúp gara đồng
 - Ai làm, khi nào
 - Kế toán, khi thợ làm xong.
 - Các bước
-- 1. Kiểm tra việc đã xong.
-- 2. Đúng số phụ tùng khách duyệt.
-- 3. Lưu đơn, chuyển sang thu tiền.
+- 1. Kiểm tra đúng số phụ tùng khách duyệt.
+- 2. Lưu đơn, chuyển sang thu tiền.
 - Phần mềm tự làm
 - • Lấy đủ dòng từ báo giá và phát sinh đã duyệt.
 - • Trừ kho và ghi giá vốn khi lưu.
@@ -1381,9 +1383,9 @@ Báo giá có hiệu lực đến 15/01/2027. Anh trả lời giúp gara đồng
 - Hoàn tiền cho khách Nhập sai
 - Chưa lưu được, còn 5 chỗ cần sửa
 - Khấu trừ Hoàn lại Trả từ quỹ Lý do Chủ gara duyệt
-- Hoàn cho *
+- Hoàn cho * Phiếu này đã hoàn hết tiền
 - A. Tuấn, cọc PT-211
-- Đã nhận *
+- Đã nhận * Không sửa tay được
 - [1.920.000]
 - đ
 - Khấu trừ
@@ -1406,9 +1408,9 @@ Báo giá có hiệu lực đến 15/01/2027. Anh trả lời giúp gara đồng
 - Hủy
 - Hoàn tiền và in phiếu chi
 - Hoàn tiền cho khách Nhập đúng
-- Hoàn cho *
+- Hoàn cho * Phiếu này đã hoàn hết tiền
 - A. Tuấn, cọc PT-211
-- Đã nhận *
+- Đã nhận * Không sửa tay được
 - [1.920.000]
 - đ
 - Khấu trừ
@@ -1445,8 +1447,8 @@ Báo giá có hiệu lực đến 15/01/2027. Anh trả lời giúp gara đồng
 - 15. Giao xe cho khách
 - Màn Đơn bán, nút Giao xe
 - Giao xe cho khách Nhập sai
-- Chưa lưu được, còn 6 chỗ cần sửa
-- Người nhận xe Số km lúc giao Thời điểm giao Phụ tùng cũ Thanh toán Chữ ký hoặc ảnh giao xe
+- Chưa lưu được, còn 5 chỗ cần sửa
+- Người nhận xe Số km lúc giao Thời điểm giao Phụ tùng cũ Thanh toán
 - Người nhận xe *
 - [trống: Chưa nhập]
 - Nhập tên người nhận
@@ -1462,9 +1464,8 @@ Báo giá có hiệu lực đến 15/01/2027. Anh trả lời giúp gara đồng
 - Thanh toán *
 - [Còn thiếu 100.000 đ]
 - Thu nốt hoặc ghi nợ có hạn trả rồi mới giao xe
-- Chữ ký hoặc ảnh giao xe *
+- Ảnh lúc giao xe
 - [trống: Chưa nhập]
-- Cần chữ ký hoặc ảnh lúc giao
 - Hủy
 - Xác nhận đã giao xe
 - Giao xe cho khách Nhập đúng
@@ -1479,8 +1480,8 @@ Báo giá có hiệu lực đến 15/01/2027. Anh trả lời giúp gara đồng
 - Đã trả khách
 - Thanh toán *
 - [Đã thu 500.000 đ, ghi nợ 4.350.000 đ]
-- Chữ ký hoặc ảnh giao xe *
-- [kygiao-bh142.jpg]
+- Ảnh lúc giao xe
+- [trống: Chưa nhập]
 - Bảo hành sơn tai xe đến 30/06/2027
 - Bảo hành đèn sương mù đến 31/03/2027
 - Nhắc bảo dưỡng khi xe đi đến 45.000 km
@@ -1494,39 +1495,69 @@ Báo giá có hiệu lực đến 15/01/2027. Anh trả lời giúp gara đồng
 | Thời điểm giao | Có | Sau khi thu tiền hoặc ghi nợ. | Trước giờ thu tiền 17:12 |
 | Phụ tùng cũ | Có | Trả khách, khách bỏ lại, hoặc bảo hiểm thu hồi. | Chọn đã trả hay khách bỏ lại |
 | Thanh toán | Có | Thu đủ, hoặc phần còn lại đã ghi nợ có hạn trả. | Thu nốt hoặc ghi nợ có hạn trả rồi mới giao xe |
-| Chữ ký hoặc ảnh giao xe | Có | Ký trên giấy rồi chụp, hoặc ký trên điện thoại. | Cần chữ ký hoặc ảnh lúc giao |
+| Ảnh lúc giao xe | Không | Không bắt buộc. Để trống vẫn giao xe được. |  |
 
 ## Form 16. Mẫu in báo giá và phiếu thu
 
 - 16. Mẫu in báo giá và phiếu thu
 - Bản cho khách không có giá vốn, tồn kho, ghi chú nội bộ
-- GARA CƯỜNG ĐẠT
-- Thôn Thổ Hoàng, Xã Ân Thi, Hưng Yên
-- 89C-112.99
-- BÁO GIÁ SỬA CHỮA
-- Số BG-142, ngày 30/12/2026, có hiệu lực đến 15/01/2027
+- GARA Ô TÔ CƯỜNG ĐẠT
+- Chuyên: Bảo dưỡng định kỳ – Sửa chữa Máy, Gầm, Điện – Đồng Sơn Ô tô
+- Địa chỉ: Dãn dân Thổ Hoàng, Xã Ân Thi, Tỉnh Hưng Yên / ĐT / Zalo: 0386.xxx.366
 
-| Chủ xe A. Dũng, 09xx.xxx.112 | Xe Toyota Vios 2020, 42.850 km |
+| Số báo giá: | BG-142 |
 |---|---|
-| Bảo hiểm Bảo Việt Hưng Yên | Số hồ sơ BV-HY-2612-045 |
+| Ngày lập: | 30/12/2026 |
+| Hiệu lực: | 15 ngày |
 
-| STT | Nội dung | ĐVT | SL | Đơn giá | Thành tiền | Ai trả |
-|---|---|---|---|---|---|---|
-| 1 | Gò nắn tai xe trước | Lần | 1 | 900.000 | 900.000 | Bảo hiểm |
-| 2 | Sơn tai xe trước | Lần | 1 | 1.200.000 | 1.200.000 | Bảo hiểm |
-| 3 | Cản trước Toyota Vios | Cái | 1 | 1.800.000 | 1.800.000 | Bảo hiểm |
-| 4 | Đèn sương mù trái Vios | Cái | 1 | 950.000 | 950.000 | Bảo hiểm |
-| 5 | Kiểm tra, cân chỉnh đèn | Lần | 1 | 350.000 | 350.000 | Khách |
+- BẢNG BÁO GIÁ SỬA CHỮA Ô TÔ
+- 1. THÔNG TIN KHÁCH HÀNG VÀ PHƯƠNG TIỆN
 
-- Tổng cộng 5.200.000 đ
-- Bảo hiểm trả 4.350.000 đ
-- Khách trả 850.000 đ
-- Bằng chữ: Năm triệu hai trăm nghìn đồng.
-- Phụ tùng cũ trả lại khách khi giao xe. Phát sinh thêm gara sẽ báo và chờ khách đồng ý.
-- Khách hàng Ký, ghi rõ họ tên
-- Người lập Ký, ghi rõ họ tên
-- GARA CƯỜNG ĐẠT
-- Thôn Thổ Hoàng, Xã Ân Thi, Hưng Yên
+| Khách hàng: | A. Dũng (Bảo Việt Hưng Yên) | Biển kiểm soát: | 89C-112.99 |
+|---|---|---|---|
+| Số điện thoại: | 09xx.xxx.112 | Hãng / Dòng xe: | Toyota Vios |
+| Địa chỉ: |  | Số km: | 42.850 km |
+| Tình trạng: | Va chạm phía trước bên lái | Số khung: |  |
+
+- 2. CHI TIẾT HẠNG MỤC BÁO GIÁ (Đơn vị tính: VNĐ)
+
+| STT | Hạng mục công việc / Tên phụ tùng | Phương án | Xuất xứ | ĐVT | SL | Đơn giá | Thành tiền |
+|---|---|---|---|---|---|---|---|
+| 1 | Gò nắn tai xe trước | Sơn - Gò |  | Lần | 1 | 900.000 | 900.000 |
+| 2 | Sơn tai xe trước | Sơn - Gò |  | Lần | 1 | 1.200.000 | 1.200.000 |
+| 3 | Cản trước Toyota Vios | Thay thế | Toyota | Cái | 1 | 1.800.000 | 1.800.000 |
+| 4 | Đèn sương mù trái Vios | Thay thế | Đài Loan | Cái | 1 | 950.000 | 950.000 |
+| 5 | Kiểm tra, cân chỉnh đèn | Sửa chữa |  | Lần | 1 | 350.000 | 350.000 |
+|  |  |  |  |  |  |  |  |
+|  |  |  |  |  |  |  |  |
+|  |  |  |  |  |  |  |  |
+|  |  |  |  |  |  |  |  |
+|  |  |  |  |  |  |  |  |
+|  |  |  |  |  |  |  |  |
+|  |  |  |  |  |  |  |  |
+|  |  |  |  |  |  |  |  |
+|  |  |  |  |  |  |  |  |
+|  |  |  |  |  |  |  |  |
+|  |  |  |  |  |  |  |  |
+|  |  |  |  |  |  |  |  |
+| Cộng tiền hàng | 5.200.000 |
+| Giảm giá | 0% | - |
+| TỔNG CỘNG THANH TOÁN | 5.200.000 |
+| Bảo hiểm trả | 4.350.000 |
+| Khách trả | 850.000 |
+| Bằng chữ: Năm triệu hai trăm nghìn đồng chẵn. |
+
+- 3. ĐIỀU KHOẢN THỰC HIỆN & BẢO HÀNH
+- • Chi phí phát sinh: Báo giá lập theo kiểm tra bên ngoài. Nếu quá trình tháo lắp phát hiện hư hỏng ẩn, gara sẽ chụp ảnh, báo trước.
+- • Bảo hành phụ tùng: Theo tiêu chuẩn nhà cung cấp (từ 06 tháng hoặc 10.000 km tùy hạng mục).
+- • Bảo hành sơn: 12 tháng đối với lỗi bong tróc, phồng rộp do kỹ thuật thi công (không bao gồm va quệt vật lý).
+- • Ghi chú: Phụ tùng cũ trả lại khách khi giao xe.
+- XÁC NHẬN CỦA KHÁCH HÀNG
+- (Ký, ghi rõ họ tên)
+- ĐẠI DIỆN GARA / NGƯỜI LẬP BÁO GIÁ
+- (Ký, ghi rõ họ tên)
+- GARA Ô TÔ CƯỜNG ĐẠT
+- Dãn dân Thổ Hoàng, Xã Ân Thi, Tỉnh Hưng Yên
 - 89C-112.99
 - PHIẾU THU
 - Số PT-215, 17:12 ngày 31/12/2026
@@ -1539,6 +1570,11 @@ Báo giá có hiệu lực đến 15/01/2027. Anh trả lời giúp gara đồng
 - Người nộp Ký, ghi rõ họ tên
 - Người thu Ký, ghi rõ họ tên
 - Quy tắc khi in
+- Báo giá in khổ A4, thêm dòng trống cho đầy trang. Dài hơn thì sang trang 2.
+- Tên gara, địa chỉ, điều khoản lấy từ Cài đặt.
+- Ô không có thông tin thì để trống, không in chữ "Chưa nhập".
+- Dòng miễn phí vẫn in đơn giá, không cộng vào tổng.
+- Hai dòng Bảo hiểm trả, Khách trả chỉ in khi là khách bảo hiểm.
 - Phiếu đã in được đếm số lần. In lại có chữ "Bản in lại lần 2".
 - Phiếu đã hủy in ra có chữ "Đã hủy" chéo trang.
 - Bản nháp có chữ "Nháp", không có số chính thức.
@@ -1552,7 +1588,7 @@ Báo giá có hiệu lực đến 15/01/2027. Anh trả lời giúp gara đồng
 
 | Ô nhập | Bắt buộc | Quy tắc kiểm tra | Thông báo khi sai |
 |---|---|---|---|
-| Biển số | Có | 2 số, 1 đến 2 chữ, 4 hoặc 5 số. Xe đã có hồ sơ thì tự điền chủ xe, điện thoại, dòng xe. | Thiếu số. Ví dụ đúng: 89C-112.99 |
+| Biển số | Có | 2 số, 1 đến 2 chữ, 4 hoặc 5 số. Xe đã có hồ sơ thì tự điền chủ xe, điện thoại, loại xe. | Thiếu số. Ví dụ đúng: 89C-112.99 |
 | Chủ xe | Có | Từ 2 ký tự. | Nhập tên chủ xe |
 | Điện thoại | Có | Đủ 10 số, bắt đầu bằng 0. | Mới có 9 số, cần đủ 10 số |
 | Số km | Có | Không nhỏ hơn lần vào trước. | Lần trước là 41.200 km. Kiểm tra lại. |
@@ -1561,11 +1597,16 @@ Báo giá có hiệu lực đến 15/01/2027. Anh trả lời giúp gara đồng
 | Việc hoặc hàng | Có | Ít nhất 1 dòng. Cùng mã hàng, cùng giá thì hỏi gộp lại. | Nhập tên việc, hoặc xóa dòng này |
 | Số lượng | Có | Lớn hơn 0. Cái, bộ thì số tròn. Lít, kg, giờ cho số lẻ. | Tính theo cái, nhập số tròn |
 | Đơn giá | Có | Lớn hơn 0. Thấp hơn giá vốn thì cảnh báo, chủ gara mới cho lưu. | Chưa có giá. Lần trước 1.200.000 đ. |
-| Giảm từng dòng | Không | Từ 0 đến 100%. | Chỉ từ 0 đến 100% |
+| Phương án | Có | Thay thế, Sửa chữa hoặc Sơn - Gò. Chọn từ kho thì tự điền Thay thế. | Chọn phương án |
+| Xuất xứ | Không | Gõ tự do, ví dụ Toyota, Nhật Bản. Nhớ theo từng mặt hàng. |  |
+| Miễn phí | Không | Đánh dấu thì vẫn giữ đơn giá, thành tiền ghi Miễn phí và không cộng vào tổng. |  |
+| Địa chỉ, tình trạng xe | Không | Chỉ in trên báo giá, để trống được. |  |
+| Giảm giá | Không | Giảm trên tổng, từ 0 đến 100%. | Chỉ từ 0 đến 100% |
 | Ai trả | Khi là khách bảo hiểm | Bảo hiểm hoặc Khách. Khách lẻ tự điền là Khách. | Chọn ai trả |
-| Có hiệu lực đến | Có | Sau ngày lập, tự điền 15 ngày. Quá hạn thì phải xem lại giá trước khi khách duyệt. | Phải sau ngày lập 30/12/2026 |
+| Hiệu lực | Có | Số ngày, tự điền 15. Quá hạn thì phải xem lại giá trước khi khách duyệt. | Từ 1 ngày trở lên |
+| Số báo giá | Tự tính | BG, năm tháng ngày, số thứ tự trong ngày. Ví dụ BG-261220-04. | Không sửa tay được |
 | Hẹn xong | Có | Sau giờ hiện tại. | Giờ này đã qua |
-| Ảnh hư hỏng | Khi là khách bảo hiểm | Ít nhất 1 ảnh cho mỗi chỗ hỏng. | Chưa có ảnh hư hỏng cho bảo hiểm |
+| Ảnh tình trạng xe | Không | Có thì thêm, không có vẫn lưu và gửi được. |  |
 | Tổng tiền | Tự tính | Không gõ tay được. Làm tròn đến đồng. | Không sửa tay được |
 
 ## Form 18. Nút nào hiện ở trạng thái nào
@@ -1577,9 +1618,8 @@ Báo giá có hiệu lực đến 15/01/2027. Anh trả lời giúp gara đồng
 |---|---|---|---|
 | Nháp | Sửa Xóa Lưu và gửi khách | Khách đồng ý | Khách chưa nhận được báo giá. |
 | Chờ khách duyệt | Sửa thành bản mới Gửi lại Khách đồng ý Khách từ chối | Tạo đơn bán | Chưa biết khách làm hạng mục nào. |
-| Khách đã duyệt | Nhận cọc Giao thợ Tạo phiếu mua | Sửa giá, Xóa | Giá đã chốt với khách. |
+| Khách đã duyệt | Nhận cọc Tạo phiếu mua Báo phát sinh Tạo đơn bán | Sửa giá, Xóa | Giá đã chốt với khách. |
 | Chờ hàng | Tạo phiếu mua Đổi hàng khác | Tạo đơn bán | Thiếu phụ tùng để xuất. |
-| Đang làm | Báo phát sinh Xem tiến độ | Tạo đơn bán | Còn việc chưa xong. |
 | Chờ thu tiền | Tạo đơn bán Thu tiền | Giao xe | Chưa thu tiền hoặc chưa ghi nợ có hạn trả. |
 | Còn nợ | Thu nợ Nhắc nợ Giao xe Trả hàng | Sửa đơn | Đơn đã ghi sổ. Sai thì hủy đơn trong ngày hoặc trả hàng. |
 | Đã thu đủ | In phiếu thu Giao xe Trả hàng | Sửa đơn, Thu tiền | Không còn khoản nào phải thu. |

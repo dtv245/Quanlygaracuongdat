@@ -1,6 +1,6 @@
 import React from 'react';
 import {Layout,Menu,Button,Input,Avatar,Badge,Breadcrumb,Typography,Flex,Card,Tag,Space,Statistic} from 'antd';
-import {HomeOutlined,WalletOutlined,ShoppingCartOutlined,FileTextOutlined,ShopOutlined,InboxOutlined,AuditOutlined,TeamOutlined,BarChartOutlined,BellOutlined,RobotOutlined,FileExcelOutlined,CloudDownloadOutlined,CloudUploadOutlined,ToolOutlined,CameraOutlined,CarOutlined,ShopFilled,SettingOutlined,ContactsOutlined} from '@ant-design/icons';
+import {HomeOutlined,WalletOutlined,ShoppingCartOutlined,FileTextOutlined,ShopOutlined,InboxOutlined,AuditOutlined,TeamOutlined,BarChartOutlined,BellOutlined,RobotOutlined,FileExcelOutlined,CloudDownloadOutlined,CloudUploadOutlined,ToolOutlined,CameraOutlined,CarOutlined,CarFilled,ShopFilled,SettingOutlined,ContactsOutlined} from '@ant-design/icons';
 export const {Text,Title,Paragraph}=Typography;
 export const fmt=n=>Math.round(n).toLocaleString('vi-VN');
 export const vnd=n=>fmt(n)+' đ';
@@ -30,16 +30,16 @@ export const Ai=({title='Trợ lý AI',children,actions,style,extra})=><div data
 export const AiTag=({children='AI điền'})=><Tag color="geekblue" icon={<RobotOutlined/>} style={{margin:0}}>{children}</Tag>;
 export const Stats=({items})=><div style={{display:'grid',gridTemplateColumns:`repeat(${items.length},1fr)`,gap:16}}>{items.map((s,i)=><Card key={i} size="small" styles={{body:{padding:'16px 20px'}}}><Statistic title={s.t} value={s.v} suffix={s.s} styles={{content:{fontSize:24,fontWeight:600,color:s.c}}}/><Text type="secondary" style={{fontSize:13}}>{s.d}</Text></Card>)}</div>;
 const I=(key,icon,label,children)=>({key,icon,label,children});
-const menu=[I('tq',<HomeOutlined/>,'Tổng quan'),I('tn',<CarOutlined/>,'Tiếp nhận xe'),I('bg',<FileTextOutlined/>,'Báo giá'),I('ban',<ShopOutlined/>,'Bán hàng, xuất kho'),I('mua',<ShoppingCartOutlined/>,'Mua hàng'),I('hd',<CameraOutlined/>,'Hóa đơn mua vào'),I('kho',<InboxOutlined/>,'Kho'),I('quy',<WalletOutlined/>,'Quỹ tiền'),I('no',<AuditOutlined/>,'Công nợ'),I('kh',<ContactsOutlined/>,'Khách và xe'),I('ncc',<ShopFilled/>,'Nhà cung cấp'),
- I('nv',<TeamOutlined/>,'Nhân viên',[I('nv1',null,'Danh sách'),I('nv3',null,'Chấm công'),I('nv4',null,'Ứng lương'),I('nv5',null,'Bảng lương'),I('nv2',null,'Phân công việc')]),I('bc',<BarChartOutlined/>,'Báo cáo'),I('cd',<SettingOutlined/>,'Cài đặt')];
+const menu=[I('tq',<HomeOutlined/>,'Tổng quan'),I('tn',<CarOutlined/>,'Tiếp nhận xe'),I('xg',<CarFilled/>,'Xe trong gara'),I('bg',<FileTextOutlined/>,'Báo giá'),I('ban',<ShopOutlined/>,'Bán hàng, xuất kho'),I('mua',<ShoppingCartOutlined/>,'Mua hàng'),I('hd',<CameraOutlined/>,'Hóa đơn mua vào'),I('kho',<InboxOutlined/>,'Kho'),I('quy',<WalletOutlined/>,'Quỹ tiền'),I('no',<AuditOutlined/>,'Công nợ'),I('kh',<ContactsOutlined/>,'Khách và xe'),I('ncc',<ShopFilled/>,'Nhà cung cấp'),
+ I('nv',<TeamOutlined/>,'Nhân viên',[I('nv1',null,'Danh sách'),I('nv3',null,'Chấm công'),I('nv4',null,'Ứng lương'),I('nv5',null,'Bảng lương')]),I('bc',<BarChartOutlined/>,'Báo cáo'),I('cd',<SettingOutlined/>,'Cài đặt')];
 export const Side=({active})=><Flex vertical style={{minHeight:900,height:'100%'}}>
     <Flex gap={10} align="center" style={{height:64,padding:'0 20px',flex:'none'}}><div style={{width:32,height:32,borderRadius:8,background:'#1677ff',color:'#fff',display:'grid',placeItems:'center',fontSize:18}}><ToolOutlined/></div><Flex vertical><Text strong style={{lineHeight:'20px'}}>Gara Cường Đạt</Text><Text type="secondary" style={{fontSize:12,lineHeight:'16px'}}>Ân Thi, Hưng Yên</Text></Flex></Flex>
     <Menu mode="inline" selectedKeys={[active]} openKeys={active.startsWith('nv')?['nv']:[]} items={menu} style={{border:0,flex:1}}/>
     <Flex vertical gap={8} style={{padding:12,borderTop:'1px solid #f0f0f0'}}><Button icon={<FileExcelOutlined/>} block>Xuất Excel</Button><Flex gap={8}><Button size="small" icon={<CloudDownloadOutlined/>} style={{flex:1}}>Sao lưu</Button><Button size="small" icon={<CloudUploadOutlined/>} style={{flex:1}}>Khôi phục</Button></Flex></Flex>
    </Flex>;
-export function Shell({id,name,active,title,sub,crumbs=[],extra,children,overlay,user,day="Thứ Năm, 31/12/2026"}){
+export function Shell({id,name,active,title,sub,crumbs=[],extra,children,overlay,user,day="Thứ Năm, 31/12/2026",h=900}){
  return <div className="screen" id={id} data-title={name} style={{width:1440,position:'relative',overflow:'hidden',background:'#f5f5f5'}}>
- <Layout style={{minHeight:900}}>
+ <Layout style={{minHeight:h}}>
   <Layout.Sider width={232} theme="light" style={{borderRight:'1px solid #f0f0f0'}}>
    <Side active={active}/>
   </Layout.Sider>

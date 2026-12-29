@@ -88,6 +88,7 @@
 - 1. Nối điện thoại vào Wi-Fi của gara.
 - 2. Mở máy ảnh, quét mã này.
 - 3. Chụp hóa đơn, ảnh sẽ hiện trên máy tính.
+- Lần đầu muốn chụp tự động thì cài một lần cho điện thoại .
 - Mã có hiệu lực 10 phút, chỉ dùng trong mạng của gara.
 - Đã nối: điện thoại của Hoa
 - Quét mã mà điện thoại không mở được trang
@@ -108,7 +109,7 @@
 - Hôm nay đã gửi 2 hóa đơn
 - Chụp hóa đơn
 - Chọn ảnh có sẵn
-- Có thể chụp nhiều trang cho một hóa đơn.
+- Tự động chụp hoặc tự bấm, xem màn 10. Chụp được nhiều trang cho một hóa đơn.
 - Bước 2. Ảnh chưa đạt
 - 09:41
 - HÓA ĐƠN BÁN HÀNG
@@ -567,3 +568,100 @@
 - Ảnh gốc không sửa hay xóa được sau khi đã nhập kho. Khi thay ảnh rõ hơn, ảnh cũ vẫn được giữ.
 - Thay ảnh rõ hơn
 - Mở phiếu mua
+
+## Màn 10. Chụp tự động hoặc thủ công
+
+- Chụp tự động hoặc chụp thủ công
+- Dùng chung cho hóa đơn, biển số và ảnh xe. Đổi qua lại bằng một nút, máy nhớ cách chọn lần trước.
+- Hóa đơn, tự động
+- HÓA ĐƠN BÁN HÀNG
+- Ngày 31 tháng 12 năm 2026
+- Ký hiệu 1C26TPG, số 0002841
+- Bên bán: NPP Sơn PPG Chính Hãng
+- Mã số thuế: 0900000009
+- Bên mua: Gara Cường Đạt
+- Địa chỉ: Thôn Thổ Hoàng, Xã Ân Thi, Hưng Yên
+- Tên hàng
+- SL
+- Đơn giá
+- Thành tiền
+- Sơn lót 2K Sikkens
+- 5
+- 302.400
+- 1.512.000
+- Bả Matit trét Autowave
+- 8
+- 162.000
+- 1.296.000
+- Giấy ráp P240, hộp 100 tờ
+- 102.600
+- 307.800
+- Tổng thanh toán 3.115.800
+- Người mua hàng Người bán hàng
+- Đủ 4 góc, giữ yên
+- [x]
+- Tự động
+- [ ]
+- Thủ công
+- Ảnh có sẵn
+- Đóng
+- Thấy đủ 4 góc và ảnh rõ thì máy tự chụp. Vẫn bấm tay được.
+- Hóa đơn, thủ công
+- HÓA ĐƠN BÁN HÀNG
+- Ngày 31 tháng 12 năm 2026
+- Ký hiệu 1C26TPG, số 0002841
+- Bên bán: NPP Sơn PPG Chính Hãng
+- Mã số thuế: 0900000009
+- Bên mua: Gara Cường Đạt
+- Địa chỉ: Thôn Thổ Hoàng, Xã Ân Thi, Hưng Yên
+- Tên hàng
+- SL
+- Đơn giá
+- Thành tiền
+- Sơn lót 2K Sikkens
+- 5
+- 302.400
+- 1.512.000
+- Bả Matit trét Autowave
+- 8
+- 162.000
+- 1.296.000
+- Giấy ráp P240, hộp 100 tờ
+- 102.600
+- 307.800
+- Tổng thanh toán 3.115.800
+- Người mua hàng Người bán hàng
+- Bấm nút tròn để chụp
+- [ ]
+- Tự động
+- [x]
+- Thủ công
+- Ảnh có sẵn
+- Đóng
+- Người chụp tự bấm. Dùng khi hóa đơn nhàu, chữ mờ, máy không nhận ra.
+- Biển số, tự động
+- 89C-112.99
+- Thấy biển số, giữ yên
+- [x]
+- Tự động
+- [ ]
+- Thủ công
+- Ảnh có sẵn
+- Đóng
+- Chụp xong tự điền vào ô Biển số. Người dùng xem lại rồi mới lưu.
+- Ảnh xe, thủ công
+- Đã chụp 2 ảnh
+- [ ]
+- Tự động
+- [x]
+- Thủ công
+- Ảnh có sẵn
+- Xong
+- Ảnh xe không bắt buộc. Để Tự động thì giữ yên máy là chụp.
+- Khi máy không tự chụp được
+- Quá 10 giây chưa chụp được: nhắc đổi sang Thủ công.
+- Không mở được camera trong trang: mở máy ảnh của điện thoại để chụp như trước.
+- Chụp cách nào cũng xem lại ảnh được, rồi mới gửi hoặc lưu.
+- Cài một lần cho mỗi điện thoại, chỉ cần cho chụp tự động
+- iPhone 1 . Quét mã, tải chứng chỉ của gara. 2 . Mở Cài đặt, bấm Đã tải về hồ sơ, bấm Cài đặt. 3 . Cài đặt chung, Giới thiệu, Cài đặt tin cậy chứng nhận, bật cho gara.
+- Android 1 . Quét mã, tải chứng chỉ của gara. 2 . Mở Cài đặt, tìm "chứng chỉ CA", chọn file vừa tải. 3 . Mở lại trang chụp, bấm Cho phép dùng camera.

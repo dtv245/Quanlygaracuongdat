@@ -84,7 +84,7 @@
 - Số ngày cho nợ *
 - [-5]
 - Nhập từ 0 đến 180 ngày
-- Hạn mức nợ
+- Hạn mức nợ Vượt hạn mức 1.500.000 đ, vẫn mua nợ?
 - [20.000.000]
 - đ
 - Ngân hàng
@@ -108,7 +108,7 @@
 - Sơn, vật tư sơn
 - Số ngày cho nợ *
 - [30]
-- Hạn mức nợ
+- Hạn mức nợ Vượt hạn mức 1.500.000 đ, vẫn mua nợ?
 - [20.000.000]
 - đ
 - Ngân hàng
@@ -134,120 +134,106 @@
 - 3. Khách hàng và xe
 - Màn Khách và xe, nút Thêm. Một khách có thể có nhiều xe
 - Khách hàng và xe Nhập sai
-- Chưa lưu được, còn 7 chỗ cần sửa
-- Tên khách Điện thoại Biển số Hãng, dòng xe Năm sản xuất Số khung Công ty bảo hiểm
-- Tên khách *
-- [trống: Chưa nhập]
-- Nhập tên khách
-- Điện thoại *
-- [0988111]
-- Số điện thoại cần đủ 10 số
+- Chưa lưu được, còn 6 chỗ cần sửa
+- Biển số Loại xe Tên chủ xe Số điện thoại Số km Số khung
 - Biển số *
 - [89A-345.67]
 - Biển này đang thuộc A. Thắng. Mở hồ sơ hoặc đổi chủ xe.
-- Hãng, dòng xe *
+- Loại xe *
 - Chọn
-- Chọn dòng xe
-- Năm sản xuất
-- [2062]
-- Từ 1980 đến 2027
+- Chọn loại xe
+- Tên chủ xe *
+- [trống: Chưa nhập]
+- Nhập tên chủ xe
+- Số điện thoại *
+- [0988111]
+- Số điện thoại cần đủ 10 số
+- Số km *
+- [trống: Chưa nhập]
+- Nhập số km
 - Số khung
 - [RL4BT9F3]
 - Số khung có 17 ký tự, mới nhập 8
-- Loại khách *
-- Bảo hiểm
-- Công ty bảo hiểm *
-- Chọn
-- Khách bảo hiểm thì phải chọn công ty
 - Hủy
 - Lưu khách và xe
 - Khách hàng và xe Nhập đúng
-- Tên khách *
-- [A. Dũng]
-- Điện thoại *
-- [09xx xxx 112]
-- Chưa có trong danh sách
 - Biển số *
 - [89C-112.99]
-- Hãng, dòng xe *
+- Loại xe *
 - Toyota Vios
-- Năm sản xuất
-- [2020]
+- Tên chủ xe *
+- [A. Dũng]
+- Số điện thoại *
+- [09xx xxx 112]
+- Chưa có trong danh sách
+- Số km *
+- [42.850]
 - Số khung
 - [RL4XXXXXXXXXXX001]
-- Loại khách *
-- Bảo hiểm
-- Công ty bảo hiểm *
-- Bảo Việt Hưng Yên
 - Hủy
 - Lưu khách và xe
 
 | Ô nhập | Bắt buộc | Quy tắc kiểm tra | Thông báo khi sai |
 |---|---|---|---|
-| Tên khách | Có | Từ 2 ký tự. | Nhập tên khách |
-| Điện thoại | Có | 10 số. Trùng thì mở hồ sơ đã có. | Số điện thoại cần đủ 10 số |
 | Biển số | Có | Đúng dạng biển, mỗi biển chỉ một hồ sơ. | Biển này đang thuộc A. Thắng. Mở hồ sơ hoặc đổi chủ xe. |
-| Hãng, dòng xe | Có | Chọn từ danh mục, có thể thêm. | Chọn dòng xe |
-| Năm sản xuất | Không | Từ 1980 đến năm sau. | Từ 1980 đến 2027 |
-| Số khung | Không | 17 ký tự, không có chữ I, O, Q. | Số khung có 17 ký tự, mới nhập 8 |
-| Công ty bảo hiểm | Có | Bắt buộc khi loại khách là Bảo hiểm. | Khách bảo hiểm thì phải chọn công ty |
+| Loại xe | Có | Chọn từ danh mục, có thể thêm. | Chọn loại xe |
+| Tên chủ xe | Có | Từ 2 ký tự. | Nhập tên chủ xe |
+| Số điện thoại | Có | 10 số. Trùng thì mở hồ sơ đã có. | Số điện thoại cần đủ 10 số |
+| Số km | Có | Số tròn, từ 0 trở lên. | Nhập số km |
+| Số khung | Không | Có thì nhập, không có thì để trống. 17 ký tự, không có chữ I, O, Q. | Số khung có 17 ký tự, mới nhập 8 |
 
 ## Form 4. Tiếp nhận xe
 
 - 4. Tiếp nhận xe
-- Màn Tiếp nhận xe, làm lúc khách giao xe
+- Màn Tiếp nhận xe. Xe đã có hồ sơ thì gõ biển số, các ô khác tự điền, chỉ cần nhập số km
 - Tiếp nhận xe Nhập sai
 - Chưa lưu được, còn 6 chỗ cần sửa
-- Biển số Số km Mức xăng Hẹn trả xe Yêu cầu của khách Ảnh xe lúc nhận
-- Biển số *
+- Biển số Loại xe Tên chủ xe Số điện thoại Số km Số khung
+- Biển số * Chụp biển số
 - [89C-112.99]
 - Xe này đang ở xưởng, phiếu TN-088
+- Loại xe *
+- Chọn
+- Chọn loại xe
+- Tên chủ xe *
+- [trống: Chưa nhập]
+- Nhập tên chủ xe
+- Số điện thoại *
+- [0988111]
+- Số điện thoại cần đủ 10 số
 - Số km *
 - [4.100]
 - Lần trước là 41.200 km. Kiểm tra lại.
-- Mức xăng *
-- Chọn
-- Chọn mức xăng khi nhận
-- Hẹn trả xe *
-- [30/12/2026, 17:00]
-- Giờ hẹn đã qua
-- Yêu cầu của khách *
-- [trống: Chưa nhập]
-- Ghi khách muốn sửa gì
-- Ảnh xe lúc nhận *
-- [1 ảnh]
-- Cần ít nhất 4 ảnh: trước, sau, trái, phải
-- Đồ khách để lại
-- [trống: Chưa nhập]
+- Số khung
+- [RL4BT9F3]
+- Số khung có 17 ký tự, mới nhập 8
 - Hủy
-- Nhận xe, in biên nhận
+- Nhận xe
 - Tiếp nhận xe Nhập đúng
-- Biển số *
+- Biển số * Chụp biển số
 - [89C-112.99]
-- Toyota Vios, A. Dũng
+- Đã có hồ sơ, tự điền các ô dưới
+- Loại xe *
+- Toyota Vios
+- Tên chủ xe *
+- [A. Dũng]
+- Số điện thoại *
+- [09xx xxx 112]
 - Số km *
 - [42.850]
-- Mức xăng *
-- Nửa bình
-- Hẹn trả xe *
-- [31/12/2026, 17:00]
-- Yêu cầu của khách *
-- [Gò, sơn tai xe trước. Thay cản trước.]
-- Ảnh xe lúc nhận *
-- [4 ảnh]
-- Đồ khách để lại
-- [Ghế trẻ em ở hàng sau]
+- Số khung
+- [RL4XXXXXXXXXXX001]
 - Hủy
-- Nhận xe, in biên nhận
+- Nhận xe
 
 | Ô nhập | Bắt buộc | Quy tắc kiểm tra | Thông báo khi sai |
 |---|---|---|---|
 | Biển số | Có | Một xe chỉ có một phiếu đang mở. | Xe này đang ở xưởng, phiếu TN-088 |
+| Loại xe | Có | Chọn từ danh mục, có thể thêm. | Chọn loại xe |
+| Tên chủ xe | Có | Từ 2 ký tự. | Nhập tên chủ xe |
+| Số điện thoại | Có | 10 số. | Số điện thoại cần đủ 10 số |
 | Số km | Có | Không nhỏ hơn lần vào trước. | Lần trước là 41.200 km. Kiểm tra lại. |
-| Mức xăng | Có | Chọn 1 trong 5 mức. | Chọn mức xăng khi nhận |
-| Hẹn trả xe | Có | Sau giờ nhận xe. | Giờ hẹn đã qua |
-| Yêu cầu của khách | Có | Từ 5 ký tự. | Ghi khách muốn sửa gì |
-| Ảnh xe lúc nhận | Có | Ít nhất 4 ảnh để tránh tranh cãi vết xước. | Cần ít nhất 4 ảnh: trước, sau, trái, phải |
+| Số khung | Không | Có thì nhập, không có thì để trống. 17 ký tự, không có chữ I, O, Q. | Số khung có 17 ký tự, mới nhập 8 |
 
 ## Form 5. Báo giá
 
@@ -255,7 +241,7 @@
 - Màn Báo giá, nút Lập báo giá
 - Lập báo giá Nhập sai
 - Chưa lưu được, còn 4 chỗ cần sửa
-- Biển số Dòng 1, tên hạng mục Dòng 2, số lượng Chiết khấu
+- Biển số Dòng 1, tên hạng mục Dòng 2, số lượng Giảm giá
 - Khách hàng *
 - [A. Dũng]
 - Biển số *
@@ -263,16 +249,17 @@
 - Thiếu số. Ví dụ đúng: 89C-112.99
 - Loại khách *
 - Bảo hiểm
-- Có hiệu lực đến *
-- [15/01/2027]
+- Hiệu lực *
+- [15]
+- ngày
 
-| Loại | Hạng mục hoặc hàng | SL | Đơn giá | Thành tiền |
-|---|---|---|---|---|
-| Dịch vụ | [trống: Chưa nhập] Nhập tên công việc | [1] | [900.000] | 900.000 |
-| Hàng hóa | [PT-01, cản trước Toyota Vios] | [0] Phải từ 1 trở lên | [1.800.000] | 0 |
-| Hàng hóa | [PT-11, đèn sương mù trái] | [1] | [500.000] Thấp hơn giá vốn 620.000 đ | 500.000 |
+| Hạng mục, tên phụ tùng | Phương án | Xuất xứ | SL | Đơn giá | Thành tiền |
+|---|---|---|---|---|---|
+| [trống: Chưa nhập] Nhập tên công việc | Sơn - Gò | [trống: Chưa nhập] | [1] | [900.000] | 900.000 |
+| [PT-01, cản trước Toyota Vios] | Thay thế | [Toyota] | [0] Từ 1 trở lên | [1.800.000] | 0 |
+| [PT-11, đèn sương mù trái] | Thay thế | [Đài Loan] | [1] | [500.000] Thấp hơn giá vốn 620.000 đ | 500.000 |
 
-- Chiết khấu
+- Giảm giá
 - [120]
 - %
 - Chỉ từ 0 đến 100%
@@ -283,20 +270,20 @@
 - [A. Dũng]
 - Biển số *
 - [89C-112.99]
-- Xe đã có hồ sơ, Toyota Vios 2020
+- Xe đã có hồ sơ, Toyota Vios
 - Loại khách *
 - Bảo hiểm
 - Công ty bảo hiểm *
 - Bảo Việt Hưng Yên
 
-| Loại | Hạng mục hoặc hàng | SL | Đơn giá | Thành tiền |
-|---|---|---|---|---|
-| Dịch vụ | [Gò nắn tai xe trước] | [1] | [900.000] | 900.000 |
-| Hàng hóa | [PT-01, cản trước Toyota Vios] | [1] | [1.800.000] | 1.800.000 |
-| Hàng hóa | [PT-11, đèn sương mù trái] | [1] | [950.000] | 950.000 |
+| Hạng mục, tên phụ tùng | Phương án | Xuất xứ | SL | Đơn giá | Thành tiền |
+|---|---|---|---|---|---|
+| [Gò nắn tai xe trước] | Sơn - Gò | [trống: Chưa nhập] | [1] | [900.000] | 900.000 |
+| [PT-01, cản trước Toyota Vios] | Thay thế | [Toyota] | [1] | [1.800.000] | 1.800.000 |
+| [PT-11, đèn sương mù trái] | Thay thế | [Đài Loan] | [1] | [950.000] | 950.000 |
 
 - Cộng tiền hàng 3.650.000 đ
-- Chiết khấu 5% -182.500 đ
+- Giảm giá 5% -182.500 đ
 - Tổng báo giá 3.467.500 đ
 - Lưu nháp
 - Lưu và gửi khách
@@ -305,9 +292,11 @@
 |---|---|---|---|
 | Biển số | Có | 2 số, 1 đến 2 chữ, 4 hoặc 5 số. Tự viết hoa và thêm dấu. | Thiếu số. Ví dụ đúng: 89C-112.99 |
 | Hạng mục | Có | Phải có ít nhất 1 dòng. Dòng trống hoàn toàn thì tự bỏ qua. | Báo giá chưa có hạng mục nào |
+| Phương án | Có | Thay thế, Sửa chữa hoặc Sơn - Gò. | Chọn phương án |
+| Xuất xứ | Không | Gõ tự do, nhớ theo từng mặt hàng. |  |
 | Đơn giá | Có | Lớn hơn 0. Thấp hơn giá vốn thì cảnh báo, chủ gara mới được duyệt. | Thấp hơn giá vốn 620.000 đ |
 | Công ty bảo hiểm | Khi là khách bảo hiểm | Chọn từ danh mục. | Chọn công ty bảo hiểm |
-| Tổng tiền | Tự tính | Tiền hàng trừ chiết khấu. Làm tròn đến đồng. | Không sửa tay được |
+| Tổng tiền | Tự tính | Tiền hàng trừ giảm giá, không cộng dòng miễn phí. Làm tròn đến đồng. | Không sửa tay được |
 
 ## Form 6. Đơn bán hàng
 
@@ -507,7 +496,7 @@
 - Trả từ quỹ *
 - BIDV
 - BIDV còn 12.000.000 đ, không đủ
-- Ngày trả *
+- Ngày trả * Ngày này chưa tới
 - [31/12/2026]
 - Ảnh ủy nhiệm chi
 - [unc.docx]
@@ -523,7 +512,7 @@
 - đ
 - Trả từ quỹ *
 - Vietcombank
-- Ngày trả *
+- Ngày trả * Ngày này chưa tới
 - [31/12/2026]
 - Ảnh ủy nhiệm chi
 - [unc-3112.jpg]
@@ -566,7 +555,7 @@
 - [600.000]
 - đ
 - Thấp hơn giá vốn, bán sẽ lỗ
-- Tồn tối thiểu
+- Tồn tối thiểu Không được âm
 - [2]
 - Vị trí
 - [trống: Chưa nhập]
@@ -588,7 +577,7 @@
 - Giá bán *
 - [810.000]
 - đ
-- Tồn tối thiểu
+- Tồn tối thiểu Không được âm
 - [2]
 - Vị trí
 - [Kệ A3]
@@ -670,7 +659,7 @@
 - [30.000.000]
 - đ
 - Tiền mặt còn 27.850.000 đ, thiếu 2.150.000 đ
-- Phí ngân hàng
+- Phí ngân hàng Phí không được âm
 - [0]
 - đ
 - Lý do *
@@ -686,7 +675,7 @@
 - Số tiền *
 - [20.000.000]
 - đ
-- Phí ngân hàng
+- Phí ngân hàng Phí không được âm
 - [0]
 - đ
 - Lý do *
