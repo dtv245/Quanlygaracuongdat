@@ -365,3 +365,25 @@ Thử với mô hình thật `qwen3-vl:4b-instruct`, ngày 29/12/2026, trên má
 | Gợi ý báo giá từ lời mô tả, soạn tin nhắc nợ | Dùng được, 3 đến 8 giây |
 
 Chưa thử: Ollama trên Windows; máy gara không có card đồ họa; hóa đơn thật, chữ viết tay, ảnh mờ; gợi ý báo giá từ ảnh xe. Xem việc 22 và 23.
+
+## Nhận diện biển số, thêm theo yêu cầu của chủ gara
+
+Nhánh `doc-bien-so`. Quyết định 161 đến 163. Form Tiếp nhận xe có nút **Chụp biển số** cạnh ô Biển số, ảnh ở `docs/anh/doc-bien-so/`.
+
+| Việc | Kiểm thử |
+| --- | --- |
+| Đọc xong viết đúng dạng, không ghi sổ, không lưu ảnh, không gửi tên khách cho AI | `tests/may-chu/bien-so.test.ts` |
+| Không thấy biển, thiếu số, file không phải ảnh thì báo gõ tay | `tests/may-chu/bien-so.test.ts` |
+| Xe quen tự điền chủ xe, biển gần giống thì nhắc, đang đọc mà gõ tay thì giữ chữ đã gõ | `tests/e2e/08-hoa-don-ai.spec.ts` |
+
+Thử với mô hình thật `qwen3-vl:4b-instruct`, ngày 29/12/2026, trên máy viết phần mềm (có card đồ họa), 13 ảnh, mỗi ảnh 3 đến 6 giây:
+
+| Ảnh | Kết quả |
+| --- | --- |
+| 2 ảnh chụp cận biển thật, một dòng và hai dòng | Đúng cả hai |
+| 1 ảnh thật chụp ngang xe, không thấy biển, có nhiều số điện thoại xung quanh | Báo không đọc được, không điền bừa |
+| 8 ảnh tự vẽ: biển dài, vuông, vàng, nghiêng, mờ, tối, rất nhỏ | Đúng cả tám |
+| 1 ảnh tự vẽ, mất nửa biển | Báo không đọc được |
+| 1 ảnh tự vẽ, bùn che một số | Sai: AI đoán bừa số bị che. Phải so lại với xe |
+
+Chưa thử: ảnh chụp xe thật ở gara, chụp bằng iPhone và Android, thời gian đọc trên máy gara không có card đồ họa. Xem việc 36.

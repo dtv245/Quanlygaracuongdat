@@ -34,7 +34,7 @@ Trên màn hình có biểu tượng **GaraPro**. Phần mềm tự chạy mỗi
 3. **Ghi mật khẩu chủ gara ra giấy và cất ở nhà.** Bản sao lưu chỉ mở được bằng mật khẩu này. Quên thì không ai mở được.
 4. Vào **Cài đặt**, **Sao lưu**: nơi lưu thứ hai gõ đường dẫn USB, ví dụ `E:\GaraPro`, rồi bấm **Lưu nơi sao lưu**. Bấm **Sao lưu ngay**, cả hai nơi phải hiện dòng xanh.
 
-### Cài AI đọc hóa đơn, không bắt buộc
+### Cài AI đọc hóa đơn và biển số, không bắt buộc
 
 Không cài thì mọi việc vẫn nhập tay được, file XML vẫn đọc được. AI chạy ngay trên máy chính nên không mất tiền và không gửi ảnh ra ngoài. Máy cần Windows 10 bản 22H2 trở lên, 16 GB RAM và trống 10 GB ổ đĩa.
 
@@ -44,12 +44,15 @@ Không cài thì mọi việc vẫn nhập tay được, file XML vẫn đọc �
 
 AI đọc hóa đơn mất từ một đến nhiều phút mỗi tờ, trong lúc đó vẫn làm việc khác được. AI có thể đọc sai mà không biết, nên luôn so lại với ảnh trước khi lưu.
 
+Khi nhận xe, bấm **Chụp biển số** cạnh ô Biển số để AI điền giúp. Xe đã có hồ sơ thì tự hiện chủ xe. Luôn so lại với biển trên xe, nhất là biển bẩn. Muốn chụp thẳng bằng điện thoại thì mở phần mềm trên điện thoại theo mục 4.
+
 ## 4. Mở bằng điện thoại và máy khác
 
 Máy khác phải dùng chung Wi-Fi với máy chính.
 
 1. Trên máy chính: Windows **Settings**, **Network & internet**, bấm vào mạng đang dùng, chọn **Private network**. Để Public thì máy khác không vào được.
-2. Trong phần mềm: **Hóa đơn mua vào**, **Hiện mã QR**. Quét bằng điện thoại, hoặc gõ địa chỉ hiện dưới mã.
+2. Trong phần mềm: **Hóa đơn mua vào**, **Hiện mã QR**. Quét bằng điện thoại, hoặc gõ địa chỉ hiện dưới mã. Trang này chỉ để chụp hóa đơn.
+3. Muốn mở cả phần mềm trên điện thoại hoặc máy khác, ví dụ để chụp biển số lúc nhận xe: gõ phần đầu của địa chỉ dưới mã, bỏ đoạn từ `/chup`, ví dụ `http://192.168.1.10:8088`, rồi đăng nhập.
 
 Phần mềm chỉ mở cho mạng của gara, không mở ra internet. Wi-Fi cho khách nên là một mạng riêng, khác mạng của máy chính.
 

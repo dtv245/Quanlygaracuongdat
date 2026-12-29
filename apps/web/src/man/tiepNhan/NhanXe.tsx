@@ -12,7 +12,7 @@ import { bayGio, usePhien } from '../../chung/phien.tsx';
 import { DA_LUU, RoiTrang } from '../../chung/roiTrang.tsx';
 import { TaiTep } from '../../chung/TaiTep.tsx';
 import { Trang } from '../../khung/Trang.tsx';
-import { LichSuXe, loiKm, OXeKhach, TheNhac, type TraBien, useDienXe, useTraBien } from './chung.tsx';
+import { LichSuXe, loiKm, OXeKhach, TheNhac, type TraBien, useChupBien, useDienXe, useTraBien } from './chung.tsx';
 
 const GOC = Object.keys(GOC_CHUP) as GocChup[];
 
@@ -69,6 +69,7 @@ function Form({ dm, nhap, soTiep, bien: bienDau }: { dm: DanhMuc; nhap?: BanNhap
     },
   });
   useDienXe(f, tra);
+  const chupBien = useChupBien(f, datBien);
   const luuNhap = useLuuNhap({ f, loai: 'tiep_nhan', xong, ten: `Nhận xe ${f.gt.bienSo || 'chưa có biển số'}`, duLieu: { form: { ...f.gt, anh: undefined, anhHong: undefined }, anh, hong } });
   const datGoc = (g: GocChup, t: Tep | undefined) => {
     datAnh((a) => ({ ...a, [g]: t }));
@@ -93,7 +94,7 @@ function Form({ dm, nhap, soTiep, bien: bienDau }: { dm: DanhMuc; nhap?: BanNhap
           <>
             <Vung ten="Xe và khách">
               <Luoi cot={3}>
-                <OXeKhach f={f} dm={dm} tra={tra} doiBien={(v) => datBien(v ?? '')} thu={(n) => `${xe?.dongXe}${xe?.namSx ? ` ${xe.namSx}` : ''}. Đã có hồ sơ, vào lần thứ ${n + 1}`} />
+                <OXeKhach f={f} dm={dm} tra={tra} doiBien={(v) => datBien(v ?? '')} chupBien={chupBien} thu={(n) => `${xe?.dongXe}${xe?.namSx ? ` ${xe.namSx}` : ''}. Đã có hồ sơ, vào lần thứ ${n + 1}`} />
                 <O f={f} o="mucXang" nhan="Mức xăng" batBuoc kieu="chon" luaChon={tuBang(MUC_XANG)} />
                 <O f={f} o="henTra" nhan="Hẹn trả xe" batBuoc kieu="ngayGio" />
                 <O f={f} o="yeuCau" nhan="Yêu cầu của khách" batBuoc kieu="dai" rong={3} />

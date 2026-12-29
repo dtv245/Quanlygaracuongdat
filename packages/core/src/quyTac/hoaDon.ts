@@ -38,6 +38,10 @@ export const CAU_AI = {
   pdfHong: 'Không mở được file PDF này. Chụp ảnh hóa đơn, dùng file XML, hoặc nhập tay.',
   nhieuTrang: `Hóa đơn dài quá ${TRANG_AI_TOI_DA} trang nên AI không đọc được. Dùng file XML, hoặc nhập tay.`,
   khongPhaiHoaDon: 'Ảnh này không giống hóa đơn mua hàng. Chụp lại, hoặc nhập tay.',
+  khongBien: 'Không đọc được biển số trong ảnh này. Chụp gần và thẳng hơn, hoặc gõ biển số.',
+  soLaiBien: 'AI đọc từ ảnh, xe này chưa có hồ sơ. So lại với biển trên xe.',
+  bienGan: (g: { bienSo: string; khach: string }) => `Gần giống ${g.bienSo} của ${g.khach}. So lại với biển trên xe.`,
+  heicBien: 'Ảnh HEIC của iPhone chưa đọc được trên máy này. Dùng ảnh JPG, hoặc gõ biển số.',
   heic: 'Ảnh HEIC của iPhone chưa đọc được trên máy này. Gửi bằng mã QR từ điện thoại, hoặc nhập tay.',
 };
 
