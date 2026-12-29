@@ -36,13 +36,21 @@ Trên màn hình có biểu tượng **GaraPro**. Phần mềm tự chạy mỗi
 
 ### Cài AI đọc hóa đơn và biển số, không bắt buộc
 
-Không cài thì mọi việc vẫn nhập tay được, file XML vẫn đọc được. AI chạy ngay trên máy chính nên không mất tiền và không gửi ảnh ra ngoài. Máy cần Windows 10 bản 22H2 trở lên, 16 GB RAM và trống 10 GB ổ đĩa.
+Không cài thì mọi việc vẫn nhập tay được, file XML vẫn đọc được. Cách để sẵn là Ollama: AI chạy ngay trên máy chính nên không mất tiền và không gửi ảnh ra ngoài. Máy cần Windows 10 bản 22H2 trở lên, 16 GB RAM và trống 10 GB ổ đĩa.
 
 1. Vào `ollama.com`, tải bản Windows và cài.
 2. Bấm nút Start, gõ `cmd`, mở **Command Prompt**, chạy lệnh `ollama pull qwen3-vl:4b-instruct`. Lệnh này tải khoảng 3,3 GB, chỉ làm một lần.
 3. Mở phần mềm bằng tài khoản chủ gara, vào **Cài đặt**, **Trợ lý AI**, bấm **Thử kết nối**. Phải hiện **AI đã sẵn sàng**.
 
 AI đọc hóa đơn mất từ một đến nhiều phút mỗi tờ, trong lúc đó vẫn làm việc khác được. AI có thể đọc sai mà không biết, nên luôn so lại với ảnh trước khi lưu.
+
+**Không muốn cài Ollama, hoặc Ollama chạy chậm quá:** dùng Google Gemini. Cần internet và một khóa API.
+
+1. Vào `aistudio.google.com/apikey`, đăng nhập Google, tạo khóa rồi chép lại.
+2. Mở phần mềm bằng tài khoản chủ gara, vào **Cài đặt**, **Trợ lý AI**. Ô **Nơi chạy AI** chọn **Google Gemini, cần internet**, dán khóa vào ô **Khóa API Gemini**.
+3. Bấm **Thử kết nối**, phải hiện **AI đã sẵn sàng**, rồi bấm **Lưu**.
+
+Dùng Gemini thì ảnh, câu hỏi, tên khách, số nợ và lương được gửi tới Google. Khóa miễn phí có giới hạn số lần, Google được dùng dữ liệu đó và có thể có người đọc. Khóa đã bật trả tiền thì không. Muốn thôi thì chọn lại Ollama hoặc tắt AI, và xóa khóa ở trang trên.
 
 Khi nhận xe, bấm **Chụp biển số** cạnh ô Biển số để AI điền giúp. Xe đã có hồ sơ thì tự hiện chủ xe. Luôn so lại với biển trên xe, nhất là biển bẩn. Muốn chụp thẳng bằng điện thoại thì mở phần mềm trên điện thoại theo mục 4.
 
@@ -88,6 +96,7 @@ Phiếu cũ nằm ở cuối màn **Dữ liệu bản cũ**, chỉ để tra c�
 | Vẫn không mở được | Gửi cho người cài hai file: `C:\ProgramData\GaraPro\loi-khoi-dong.txt` và `D:\GaraPro\DuLieu\nhat-ky-may-chu.txt` |
 | Máy chính mở được, điện thoại không | Xem lại mục 4. Điện thoại đang dùng 4G thì cũng không vào được |
 | Báo Ollama chưa chạy, hoặc chưa tải mô hình AI | Mở **Ollama** trong menu Start. Vẫn báo thì chạy lại lệnh ở mục 3, phần Cài AI |
+| Báo khóa API Gemini không đúng, hết lượt hoặc hết tiền | Chủ gara vào **Cài đặt**, **Trợ lý AI**, xem lại khóa, hoặc chọn lại Ollama. Trong lúc đó vẫn nhập tay được |
 | Quên mật khẩu | Bấm **Quên mật khẩu**, mã gửi về Gmail. Phải khai Gmail gửi mã trước, xem `VIEC_CHU_GARA.md` việc 2 |
 | Mất điện lúc đang nhập | Bật máy, mở lại. Phiếu nào đã báo **Đã lưu** thì còn, phiếu đang gõ dở thì nhập lại |
 

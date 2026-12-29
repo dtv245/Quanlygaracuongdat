@@ -1,4 +1,5 @@
 import { RobotOutlined } from '@ant-design/icons';
+import type { NGUON_AI } from '@garapro/core';
 import { useQuery } from '@tanstack/react-query';
 import { Button, Flex, Input, Typography } from 'antd';
 import { type ReactNode, useState } from 'react';
@@ -6,7 +7,10 @@ import { guiTho, lay, LoiApi } from './api.ts';
 import { Cau } from './hienThi.tsx';
 
 export type TinhTrangAi = 'san_sang' | 'tat';
-export const useTinhTrangAi = () => useQuery({ queryKey: ['ai', 'tinh-trang'], queryFn: () => lay<{ tinhTrang: TinhTrangAi }>('/ai/tinh-trang') }).data?.tinhTrang;
+export type NguonAi = keyof typeof NGUON_AI;
+const useAiDangDung = () => useQuery({ queryKey: ['ai', 'tinh-trang'], queryFn: () => lay<{ tinhTrang: TinhTrangAi; nguon: NguonAi }>('/ai/tinh-trang') }).data;
+export const useTinhTrangAi = () => useAiDangDung()?.tinhTrang;
+export const useNguonAi = () => useAiDangDung()?.nguon;
 
 /** Gọi một việc của AI, có đang chờ và câu báo lỗi. AI hỏng thì chỉ hiện câu báo, form vẫn dùng bình thường. */
 export function useAi<T>(duong: string) {

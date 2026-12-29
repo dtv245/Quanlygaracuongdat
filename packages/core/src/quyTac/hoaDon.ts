@@ -18,6 +18,10 @@ export const CAU_HOA_DON = {
 /** AI chạy bằng phần mềm Ollama trên máy chính. Bản instruct trả lời ngay, bản thường suy nghĩ dài dòng nên chậm hơn nhiều khi không có card đồ họa. */
 export const DIA_CHI_AI = 'http://127.0.0.1:11434';
 export const MO_HINH_AI = 'qwen3-vl:4b-instruct';
+/** Gemini của Google, chỉ dùng khi chủ gara chọn và nhập khóa. Bản Flash-Lite có mức dùng miễn phí và rẻ nhất trong các bản đọc được ảnh. */
+export const MO_HINH_GEMINI = 'gemini-3.5-flash-lite';
+export const NGUON_AI = { ollama: 'Ollama trên máy chính', gemini: 'Google Gemini, cần internet' } as const;
+export const CAU_THIEU_KHOA = 'Nhập khóa API của Gemini';
 /** Nhiều trang hơn thì tràn bộ nhớ của mô hình. */
 export const TRANG_AI_TOI_DA = 4;
 /** Địa chỉ có nằm ngay trên máy này không. Ảnh hóa đơn và số liệu của gara không được gửi đi máy khác. */
@@ -32,6 +36,13 @@ export const CAU_AI = {
   matMang: 'Phần mềm Ollama trên máy chính chưa chạy, AI tạm dừng. Vẫn nhập tay, bán hàng, thu tiền bình thường.',
   matMangAnh: 'Phần mềm Ollama trên máy chính chưa chạy, AI tạm dừng. Ảnh hóa đơn đã lưu, AI sẽ đọc khi Ollama chạy lại.',
   thieuMoHinh: 'Máy chính chưa tải mô hình AI. Vẫn nhập tay bình thường. Chủ gara xem cách tải ở Cài đặt, mục Trợ lý AI.',
+  matInternet: 'Không có internet, AI tạm dừng. Vẫn nhập tay, bán hàng, thu tiền bình thường.',
+  matInternetAnh: 'Không có internet, AI tạm dừng. Ảnh hóa đơn đã lưu, AI sẽ đọc khi có mạng lại.',
+  saiKhoa: 'Khóa API Gemini không đúng, hết hạn hoặc bị Google chặn. Vẫn nhập tay bình thường. Chủ gara xem lại ở Cài đặt, mục Trợ lý AI.',
+  hetTien: 'Tài khoản Google hết tiền. Nạp thêm rồi thử lại. Trong lúc đó vẫn nhập tay bình thường.',
+  hetLuot: 'Đã hết lượt dùng Gemini, hoặc gọi quá nhanh. Thử lại sau ít phút hoặc sang ngày mai, trong lúc đó vẫn nhập tay.',
+  saiMoHinh: 'Google không có mô hình Gemini này. Vẫn nhập tay bình thường. Chủ gara xem lại tên mô hình ở Cài đặt, mục Trợ lý AI.',
+  tuChoi: 'Gemini không nhận yêu cầu này. Thử lại, hoặc nhập tay. Bị nhiều lần thì chủ gara đổi mô hình ở Cài đặt, mục Trợ lý AI.',
   banQua: 'AI đang bận. Thử lại sau ít phút, hoặc nhập tay.',
   quaLau: 'AI làm lâu quá nên phần mềm đã dừng. Thử lại sau, hoặc nhập tay.',
   khongDoc: 'Không đọc được ảnh này. Chụp lại, hoặc nhập tay.',
@@ -100,6 +111,10 @@ export const QtCaiDatAi = z.object({
   bat: z.boolean(),
   diaChi: z.string().trim().refine(laMayNay, 'Chỉ dùng được Ollama trên máy chính, ví dụ http://127.0.0.1:11434').default(DIA_CHI_AI),
   moHinh: z.string().trim().min(1, 'Nhập tên mô hình').max(120, 'Tối đa 120 chữ cái').default(MO_HINH_AI),
+  nguon: z.enum(['ollama', 'gemini'], { error: 'Chọn nơi chạy AI' }).default('ollama'),
+  moHinhGemini: z.string().trim().regex(/^gemini-[a-z0-9.-]{1,80}$/, `Tên mô hình bắt đầu bằng gemini-, ví dụ ${MO_HINH_GEMINI}`).default(MO_HINH_GEMINI),
+  /** Để trống là giữ khóa đang có. */
+  khoaGemini: z.string().nullish().transform((s) => s?.replace(/\s/g, '') || null).pipe(z.string().regex(/^[\w.-]{20,200}$/, 'Khóa chưa đúng. Chép nguyên khóa từ trang của Google').nullable()),
 });
 
 // ---------- Nhờ AI điền, soạn

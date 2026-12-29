@@ -1,5 +1,5 @@
-import { cuoiThang, dauThang, DIA_CHI_AI, dinhDangSo, QtCaiDatAi, QtGuiThu, QtQuyTac, QtThongTinGara, type QuyTac, thang, thangCua } from '@garapro/core';
-import { and, count, desc, eq, gte, like, lte, or } from 'drizzle-orm';
+import { CAU_THIEU_KHOA, cuoiThang, dauThang, DIA_CHI_AI, dinhDangSo, MO_HINH_AI, MO_HINH_GEMINI, QtCaiDatAi, QtGuiThu, QtQuyTac, QtThongTinGara, type QuyTac, thang, thangCua } from '@garapro/core';
+import { and, count, desc, eq, gte, like, lte, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { aiGoi, nguoiDung, nhatKy, tepDinhKem, yeuCauDuyet } from '../db/bang.ts';
 import { cauHinhAi, tinhTrangAi } from '../khung/ai.ts';
@@ -69,8 +69,13 @@ viec({
   schema: QtCaiDatAi,
   lam: (nc, dl) => {
     const cu = cauHinhAi(nc.ht);
-    ghiCaiDat(nc.db, 'ai', { bat: dl.bat, diaChi: dl.diaChi, moHinh: dl.moHinh }, nc.luc);
-    nc.ghi('Sửa cài đặt trợ lý AI', { loai: 'cai_dat', truocSau: [dl.bat ? 'Bật AI' : 'Tắt AI', cu.moHinh !== dl.moHinh && `mô hình ${dl.moHinh}`].filter(Boolean).join(', ') });
+    const khoaGemini = dl.khoaGemini ?? cu.khoa;
+    if (dl.nguon === 'gemini' && !khoaGemini) nc.loi('khoaGemini', CAU_THIEU_KHOA);
+    nc.dungNeuLoi();
+    ghiCaiDat(nc.db, 'ai', { bat: dl.bat, nguon: dl.nguon, diaChi: dl.diaChi, moHinh: dl.moHinh, moHinhGemini: dl.moHinhGemini, khoaGemini }, nc.luc);
+    const moHinh = dl.nguon === 'gemini' ? dl.moHinhGemini : dl.moHinh;
+    // Nhật ký chỉ ghi có đổi khóa, không ghi khóa.
+    nc.ghi('Sửa cài đặt trợ lý AI', { loai: 'cai_dat', truocSau: [dl.bat ? 'Bật AI' : 'Tắt AI', cu.nguon !== dl.nguon && (dl.nguon === 'gemini' ? 'dùng Google Gemini' : 'dùng Ollama trên máy chính'), cu.moHinh !== moHinh && `mô hình ${moHinh}`, dl.khoaGemini && 'đổi khóa API Gemini'].filter(Boolean).join(', ') });
   },
   sau: docHangCho,
 });
@@ -84,8 +89,9 @@ xem({
     const viecAi = db.select({ viec: aiGoi.viec, soLan: count() }).from(aiGoi).where(trong).groupBy(aiGoi.viec).all();
     const hoaDon = db.$client.prepare(`SELECT h.id, h.luc, h.nguon, json_extract(h.doc, '$.soHoaDon.giaTri') soHoaDon, json_extract(h.doc, '$.nhaCungCap.giaTri') ncc, p.so phieu, count(g.id) soLan, max(g.mat_ms) matMs
       FROM ai_goi g JOIN hoa_don_vao h ON h.id = g.hoa_don_id LEFT JOIN phieu_mua p ON p.id = h.phieu_mua_id WHERE g.ngay BETWEEN ? AND ? GROUP BY h.id ORDER BY h.id DESC LIMIT 200`).all(dauThang(h.thang), cuoiThang(h.thang)) as { id: number; luc: number; nguon: string; soHoaDon: string | null; ncc: string | null; phieu: string | null; soLan: number; matMs: number }[];
+    const gemini = db.select({ soLan: count(), token: sql<number>`coalesce(sum(${aiGoi.vao} + ${aiGoi.ra}), 0)` }).from(aiGoi).where(and(trong, like(aiGoi.moHinh, 'gemini%'))).get() ?? { soLan: 0, token: 0 };
     const c = docCaiDat(db, 'ai');
-    return { bat: tinhTrangAi(db) === 'san_sang', diaChi: c?.diaChi ?? DIA_CHI_AI, moHinh: cauHinhAi(ht).moHinh, viec: viecAi, hoaDon };
+    return { bat: tinhTrangAi(db) === 'san_sang', nguon: cauHinhAi(ht).nguon, diaChi: c?.diaChi ?? DIA_CHI_AI, moHinh: c?.moHinh ?? MO_HINH_AI, moHinhGemini: c?.moHinhGemini ?? MO_HINH_GEMINI, cuoiKhoa: c?.khoaGemini?.slice(-4) ?? null, gemini, viec: viecAi, hoaDon };
   },
 });
 

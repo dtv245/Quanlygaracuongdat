@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router';
 import { guiTho, LoiApi } from '../chung/api.ts';
 import { useGui } from '../chung/gui.tsx';
 import { Cau, Dong, KhoiKq } from '../chung/hienThi.tsx';
-import { useTinhTrangAi } from '../chung/oAi.tsx';
+import { useNguonAi, useTinhTrangAi } from '../chung/oAi.tsx';
 import { usePhien } from '../chung/phien.tsx';
 import { duongDienPhieu } from '../man/thuChi/chung.tsx';
 
@@ -30,6 +30,7 @@ export function TroLyProvider({ children }: { children: ReactNode }) {
   const [go, datGo] = useState('');
   const [dang, datDang] = useState(false);
   const tinh = useTinhTrangAi();
+  const nguon = useNguonAi();
   const { laChu } = usePhien();
   const di = useNavigate();
 
@@ -68,7 +69,7 @@ export function TroLyProvider({ children }: { children: ReactNode }) {
               <Input.TextArea autoSize={{ minRows: 1, maxRows: 4 }} aria-label="Hỏi trợ lý" placeholder="Hỏi hoặc nhờ trợ lý ghi sổ" value={go} disabled={tat} maxLength={2000} onChange={(e) => datGo(e.target.value)} onPressEnter={(e) => { if (!e.shiftKey) { e.preventDefault(); void gui(go); } }} />
               <Button type="primary" icon={<SendOutlined aria-hidden />} aria-label="Gửi câu hỏi" disabled={tat || !go.trim()} loading={dang} onClick={() => void gui(go)} />
             </Flex>
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>AI chỉ xem số và điền sẵn, không tự ghi sổ. Câu hỏi được trả lời ngay trên máy chính, có thể mất vài phút.</Typography.Text>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>AI chỉ xem số và điền sẵn, không tự ghi sổ. {nguon === 'gemini' ? 'Câu hỏi và số liệu cần để trả lời được gửi tới Google Gemini.' : 'Câu hỏi được trả lời ngay trên máy chính, có thể mất vài phút.'}</Typography.Text>
           </Flex>
         }>
         <Flex vertical gap={16}>

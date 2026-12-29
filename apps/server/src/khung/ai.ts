@@ -1,13 +1,17 @@
 import { request } from 'node:http';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CAU_AI, DIA_CHI_AI, type DungAi, laMayNay, MO_HINH_AI, ngayCua, TRANG_AI_TOI_DA } from '@garapro/core';
+import { DIA_CHI_AI, type DungAi, laMayNay, MO_HINH_AI, MO_HINH_GEMINI, ngayCua, TRANG_AI_TOI_DA } from '@garapro/core';
 import { z } from 'zod';
 import type { HeThong } from '../app.ts';
 import { aiGoi } from '../db/bang.ts';
 import type { Db } from '../db/mo.ts';
 import { docCaiDat } from '../nghiepVu/caiDat.ts';
+import { type CachHoi, type GoiHam, LoiAi, type TinAi, type TraAi } from './aiChung.ts';
+import { hoiGemini, thuGemini } from './gemini.ts';
 import { LoiNghiepVu } from './loi.ts';
+
+export { LoiAi, type TinAi } from './aiChung.ts';
 
 /**
  * Bộ nhớ của mô hình cho một lần hỏi, tính bằng token: lời dặn, ảnh và câu trả lời cộng lại. Mọi việc dùng chung một mức,
@@ -22,31 +26,14 @@ export const CANH_ANH_XE = 1000;
 export const CANH_ANH_BIEN = 1400;
 const PHUT = 60_000;
 
-type MaLoiAi = 'tat' | 'matMang' | 'banQua' | 'quaLau' | 'khongDoc' | 'thieuMoHinh' | 'pdfHong' | 'nhieuTrang';
-/** AI không dùng được. Câu báo luôn nói rõ vẫn nhập tay được. */
-export class LoiAi extends LoiNghiepVu {
-  readonly loai: MaLoiAi;
-  constructor(loai: MaLoiAi) {
-    super('AI', CAU_AI[loai], { loaiAi: loai }, 503);
-    this.loai = loai;
-  }
-  /** Lỗi sẽ tự hết, nên giữ ảnh lại và đọc sau. Đọc quá lâu thì đọc lại cũng lâu như vậy, nên không tự thử lại. */
-  get docSau(): boolean {
-    return ['tat', 'matMang', 'banQua', 'thieuMoHinh'].includes(this.loai);
-  }
-}
-
 export const tinhTrangAi = (db: Db): 'san_sang' | 'tat' => (docCaiDat(db, 'ai')?.bat === false ? 'tat' : 'san_sang');
 
 export type NoiDungAi = { type: 'text'; text: string } | { type: 'pdf'; nd: Buffer } | { type: 'image'; nd: Buffer; canh: number };
-type GoiHam = { function: { name: string; arguments: unknown } };
-export type TinAi = { role: 'system' | 'user' | 'assistant' | 'tool'; content: string; images?: string[]; tool_name?: string; tool_calls?: GoiHam[] };
-type SoToken = { vao: number; ra: number };
-export type TraAi = { chu: string; /** Dài quá nên bị cắt giữa chừng. */ cut: boolean; ham: GoiHam[]; dung: SoToken; moHinh: string };
 
 export function cauHinhAi(ht: HeThong) {
   const c = docCaiDat(ht.duLieu.db, 'ai');
-  return { diaChi: ht.aiDiaChi ?? c?.diaChi ?? DIA_CHI_AI, moHinh: c?.moHinh ?? MO_HINH_AI };
+  const nguon = c?.nguon ?? 'ollama';
+  return { nguon, khoa: c?.khoaGemini ?? null, diaChi: ht.aiDiaChi ?? c?.diaChi ?? DIA_CHI_AI, moHinh: nguon === 'gemini' ? (c?.moHinhGemini ?? MO_HINH_GEMINI) : (c?.moHinh ?? MO_HINH_AI) };
 }
 
 /**
@@ -76,9 +63,13 @@ function kiemMa(ma: number, nd: Record<string, unknown>) {
   throw new LoiAi(ma === 404 ? 'thieuMoHinh' : ma === 429 || ma >= 500 ? 'banQua' : 'khongDoc');
 }
 
-export async function goiChat(ht: HeThong, messages: TinAi[], c: { tools?: unknown[]; format?: unknown; toiDa: number; han?: number; nhietDo?: number }): Promise<TraAi> {
+export async function goiChat(ht: HeThong, messages: TinAi[], c: CachHoi): Promise<TraAi> {
   if (tinhTrangAi(ht.duLieu.db) !== 'san_sang') throw new LoiAi('tat');
-  const { diaChi, moHinh } = cauHinhAi(ht);
+  const { nguon, khoa, diaChi, moHinh } = cauHinhAi(ht);
+  if (nguon === 'gemini') {
+    if (!khoa) throw new LoiAi('saiKhoa');
+    return hoiGemini({ khoa, moHinh, diaChi: ht.aiDiaChi }, messages, c);
+  }
   const { ma, nd } = await gui(diaChi, '/api/chat', {
     model: moHinh, messages, stream: false, think: false, keep_alive: '10m',
     ...(c.tools ? { tools: c.tools } : {}), ...(c.format ? { format: c.format } : {}),
@@ -87,6 +78,13 @@ export async function goiChat(ht: HeThong, messages: TinAi[], c: { tools?: unkno
   kiemMa(ma, nd);
   const t = nd as { model?: string; done_reason?: string; message?: { content?: string; tool_calls?: GoiHam[] }; prompt_eval_count?: number; eval_count?: number };
   return { chu: t.message?.content?.trim() ?? '', cut: t.done_reason === 'length', ham: t.message?.tool_calls ?? [], dung: { vao: t.prompt_eval_count ?? 0, ra: t.eval_count ?? 0 }, moHinh: t.model ?? moHinh };
+}
+
+/** Khóa để trống thì thử khóa đã lưu. */
+export async function thuKhoaGemini(ht: HeThong, moHinh: string, khoaMoi: string | null): Promise<void> {
+  const khoa = khoaMoi ?? cauHinhAi(ht).khoa;
+  if (!khoa) throw new LoiAi('saiKhoa');
+  await thuGemini({ khoa, moHinh, diaChi: ht.aiDiaChi });
 }
 
 /** Hỏi Ollama xem đã có mô hình chưa. Việc này không chạy mô hình nên trả lời ngay. */
@@ -102,10 +100,10 @@ export function doiLoiAi(e: unknown): LoiNghiepVu {
 }
 
 export const TRONG: DungAi = { vao: 0, ra: 0, ghiNho: 0, docNho: 0 };
-const congDung = (a: DungAi, u: SoToken): DungAi => ({ ...a, vao: a.vao + u.vao, ra: a.ra + u.ra });
+const congDung = (a: DungAi, u: TraAi['dung']): DungAi => ({ ...a, vao: a.vao + u.vao, ra: a.ra + u.ra });
 
 export type LanGoi = { viec: 'doc_hoa_don' | 'doc_bien_so' | 'tro_ly' | 'dien_phieu' | 'goi_y_bao_gia' | 'soan_tin'; nguoiId: number | null; hoaDonId?: number };
-/** Ghi lại mỗi lần dùng AI: mô hình nào, bao nhiêu token, mất bao lâu. Chạy trên máy gara nên không có chi phí. */
+/** Ghi lại mỗi lần dùng AI: mô hình nào, bao nhiêu token, mất bao lâu. Không ghi tiền: Ollama thì miễn phí, Gemini thì xem ở trang của Google vì giá hay đổi. */
 export async function ghiLanGoi<T>(ht: HeThong, l: LanGoi, lam: (ghi: (t: TraAi) => void) => Promise<T>): Promise<T> {
   const [luc, dau] = [ht.dongHo(), performance.now()];
   let dung = TRONG;

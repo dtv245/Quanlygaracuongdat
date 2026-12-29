@@ -1,6 +1,6 @@
-import { CAU_AI, MO_HINH_AI } from '@garapro/core';
+import { CAU_AI, CAU_THIEU_KHOA, DIA_CHI_AI, MO_HINH_AI, MO_HINH_GEMINI, NGUON_AI } from '@garapro/core';
 import type { Browser, Page } from '@playwright/test';
-import { CHUA_TAI, HOA_DON_PPG, HOA_DON_PPG_SAI, xmlHoaDon } from '../aiGia.ts';
+import { CHUA_TAI, HOA_DON_PPG, HOA_DON_PPG_SAI, LOI_KHOA_GEMINI, xmlHoaDon } from '../aiGia.ts';
 import { anhMau, chon, chup, expect, lamApi, nhanXe, taoTaiKhoan, test, vaiTro } from './nen.ts';
 
 const hop = (page: Page) => page.getByRole('dialog');
@@ -380,6 +380,62 @@ test('chụp biển số để nhận xe: xe quen tự điền chủ xe, xe lạ
   await page.goto('/tiep-nhan/nhan');
   await expect(o(page, 'Biển số')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Chụp biển số' })).toHaveCount(0);
+});
+
+test('chủ gara chọn Gemini: cảnh báo dữ liệu gửi ra ngoài, thử khóa, lưu, rồi chọn lại Ollama', async ({ page, mayChu }) => {
+  const KHOA = 'AQ.khoa-gia-de-thu-0123456789-WXYZ';
+  await vaiTro(page, 'chu');
+  await page.goto('/cai-dat/ai');
+  await expect(o(page, 'Địa chỉ Ollama')).toBeVisible();
+  await expect(o(page, 'Khóa API Gemini')).toHaveCount(0);
+  // Ô đang gõ dở mà bị ẩn đi thì không được chặn nút Lưu.
+  await o(page, 'Địa chỉ Ollama').fill('http://192.168.1.5:11434');
+  await chon(page, 'Nơi chạy AI', NGUON_AI.gemini);
+  await expect(page.getByText('sẽ được gửi tới Google', { exact: false })).toBeVisible();
+  await expect(o(page, 'Địa chỉ Ollama')).toHaveCount(0);
+  await expect(o(page, 'Mô hình Gemini')).toHaveValue(MO_HINH_GEMINI);
+  await expect(page.getByRole('button', { name: 'Thử kết nối' })).toBeDisabled();
+  await bam(page, 'Lưu');
+  await expect(page.getByText(CAU_THIEU_KHOA).first()).toBeVisible();
+
+  await o(page, 'Khóa API Gemini').fill(KHOA);
+  mayChu.ai.dan(() => ({ loiGemini: LOI_KHOA_GEMINI }));
+  await bam(page, 'Thử kết nối');
+  await expect(page.getByText(CAU_AI.saiKhoa)).toBeVisible();
+  mayChu.ai.dan(() => ({ json: { duoc: true } }));
+  await bam(page, 'Thử kết nối');
+  await expect(page.getByText('AI đã sẵn sàng')).toBeVisible();
+  await bam(page, 'Lưu');
+  await expect(page.getByText('Đã lưu cài đặt trợ lý AI')).toBeVisible();
+  await expect(page.getByText('Đã lưu khóa có đuôi WXYZ. Để trống là giữ nguyên.')).toBeVisible();
+  await expect(o(page, 'Khóa API Gemini')).toHaveValue('');
+  expect(await page.content()).not.toContain('khoa-gia-de-thu');
+
+  // Hỏi trợ lý thì đi qua Gemini, và khung trợ lý nói rõ điều đó.
+  mayChu.ai.dan((_, lan) => (lan % 2 ? { ham: [{ ten: 'so_quy', dl: {} }] } : { chu: 'Trong két có 27.850.000 đ.' }));
+  await o(page, 'Tìm kiếm').fill('trong két còn bao nhiêu');
+  await page.locator('.ant-select-item-option').filter({ hasText: 'Hỏi trợ lý AI' }).click();
+  await expect(page.getByText('được gửi tới Google Gemini', { exact: false })).toBeVisible();
+  await expect(page.getByText('Trong két có 27.850.000 đ.')).toBeVisible();
+  await chup(page, 'gemini/tro-ly');
+  expect(mayChu.ai.yeuCau).toEqual([]);
+  await page.goto('/cai-dat/ai');
+  await expect(page.getByText(/^1 lần qua Gemini, [\d.]+ token$/)).toBeVisible();
+  await chup(page, 'gemini/cai-dat');
+
+  // Kế toán xem được nơi chạy, không sửa được.
+  await vaiTro(page, 'keToan');
+  await page.goto('/cai-dat/ai');
+  await expect(o(page, 'Khóa API Gemini')).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Thử kết nối' })).toHaveCount(0);
+
+  await vaiTro(page, 'chu');
+  await page.goto('/cai-dat/ai');
+  await chon(page, 'Nơi chạy AI', NGUON_AI.ollama);
+  await expect(o(page, 'Địa chỉ Ollama')).toHaveValue(DIA_CHI_AI);
+  await bam(page, 'Lưu');
+  await expect(page.getByText('Đã lưu cài đặt trợ lý AI')).toBeVisible();
+  expect(await xem(page, '/cai-dat/ai?thang=2026-12')).toMatchObject({ nguon: 'ollama', cuoiKhoa: 'WXYZ' });
 });
 
 test('dự báo hàng sắp hết và tạo phiếu nhập từ dự báo, không cần AI', async ({ page }) => {

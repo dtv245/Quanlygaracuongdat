@@ -2,7 +2,7 @@ import { boDau, dinhDangNgayNgan, dinhDangTien, loiTheoO, QtCaiDatAi, QtCauPhieu
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { HeThong } from '../app.ts';
-import { thuMayAi, tinhTrangAi } from '../khung/ai.ts';
+import { cauHinhAi, thuKhoaGemini, thuMayAi, tinhTrangAi } from '../khung/ai.ts';
 import { LoiO } from '../khung/loi.ts';
 import { NguCanh } from '../khung/nguCanh.ts';
 import { kiemQuyen, xem } from '../khung/viec.ts';
@@ -11,7 +11,7 @@ import { dienPhieu, goiYBaoGia, soanTin } from '../nghiepVu/nhoAi.ts';
 import { nguoiTuYeuCau } from '../nghiepVu/phien.ts';
 import { hoiTroLy } from '../nghiepVu/troLy.ts';
 
-xem({ duong: '/ai/tinh-trang', quyen: 'ca_hai', hoi: z.object({}), lam: ({ db }) => ({ tinhTrang: tinhTrangAi(db) }) });
+xem({ duong: '/ai/tinh-trang', quyen: 'ca_hai', hoi: z.object({}), lam: ({ db, ht }) => ({ tinhTrang: tinhTrangAi(db), nguon: cauHinhAi(ht).nguon }) });
 
 /** Tìm nhanh ở đầu trang: biển số, khách, điện thoại, mã phiếu, số hóa đơn, mã hàng. Không cần AI, không cần mạng. */
 xem({
@@ -63,13 +63,14 @@ export function duongAi(app: FastifyInstance, ht: HeThong): void {
     const { nguoi } = nguoiTuYeuCau(ht, req);
     return docBienSo(new NguCanh({ ht, nguoi }), req.body);
   });
-  /** Thử xem Ollama đã chạy và đã có mô hình chưa. Không chạy mô hình nên trả lời ngay. */
+  /** Thử xem Ollama đã chạy và đã có mô hình chưa, hoặc khóa Gemini có dùng được không. */
   app.post('/api/ai/thu-may', async (req) => {
     const { nguoi } = nguoiTuYeuCau(ht, req);
     kiemQuyen(nguoi, 'chu_gara');
-    const kq = QtCaiDatAi.pick({ diaChi: true, moHinh: true }).safeParse(req.body);
+    const kq = QtCaiDatAi.omit({ bat: true }).safeParse(req.body);
     if (!kq.success) throw new LoiO(loiTheoO(kq.error));
-    await thuMayAi(ht.aiDiaChi ?? kq.data.diaChi, kq.data.moHinh);
+    if (kq.data.nguon === 'gemini') await thuKhoaGemini(ht, kq.data.moHinhGemini, kq.data.khoaGemini);
+    else await thuMayAi(ht.aiDiaChi ?? kq.data.diaChi, kq.data.moHinh);
     return { duoc: true };
   });
 }

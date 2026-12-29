@@ -92,11 +92,11 @@ Sổ sách · File SQLite, · đã mã hóa\
 Ảnh và file · Hóa đơn, xe, · chữ ký\
 Sao lưu 18:00, ổ D và USB\
 Máy tính khác · Trình duyệt web · Điện thoại · Chụp hóa đơn, xem\
-Gmail · Gửi mã 6 số · Ollama trên máy chính · Đọc ảnh, trả lời\
+Gmail · Gửi mã 6 số · Ollama trên máy chính, hoặc Google Gemini nếu chủ gara chọn · Đọc ảnh, trả lời\
 Qua Wi-Fi của gara\
 Qua internet
 
-Mất internet thì vẫn bán hàng, thu tiền, chốt sổ bình thường. AI cũng chạy được, vì mô hình nằm trên máy chính. Chỉ có gửi mã qua Gmail phải chờ có mạng lại.
+Mất internet thì vẫn bán hàng, thu tiền, chốt sổ bình thường. AI cũng chạy được, vì mô hình nằm trên máy chính. Chỉ có gửi mã qua Gmail phải chờ có mạng lại. Chủ gara chọn Gemini thì AI cũng phải chờ có mạng.
 
 ### Bộ công nghệ
 
@@ -112,7 +112,7 @@ Phiên bản dưới đây là bản mới nhất trên npm và nodejs.org ngày
 | Gửi thư | Nodemailer 11 | Gmail cần mật khẩu ứng dụng, tài khoản gửi phải bật xác minh 2 bước ([Nodemailer](https://nodemailer.com/guides/using-gmail)) |
 | Excel | ExcelJS 4.4 | Xuất và nhập file |
 | In, PDF | Trang in HTML và Microsoft Edge có sẵn trong Windows | A4, A5, giấy cuộn 80 mm |
-| AI | Ollama trên máy chính, mô hình `qwen3-vl:4b-instruct` | Gọi từ máy chủ qua `127.0.0.1`, không gửi gì ra ngoài. Cài Ollama và tải mô hình 3,3 GB một lần. File PDF được vẽ thành ảnh bằng pdfjs-dist trước khi đọc |
+| AI | Ollama trên máy chính, mô hình `qwen3-vl:4b-instruct` | Gọi từ máy chủ qua `127.0.0.1`, không gửi gì ra ngoài. Cài Ollama và tải mô hình 3,3 GB một lần. File PDF được vẽ thành ảnh bằng pdfjs-dist trước khi đọc. Có lựa chọn Google Gemini, mặc định không dùng, chủ gara tự nhập khóa |
 | Kiểm thử | Vitest 5, Playwright 1.66 | GitHub Actions chạy trên cả Linux và Windows |
 
 ### Cấu trúc kho mã
@@ -373,7 +373,7 @@ Mọi giai đoạn đều đọc trang 12 (giải thích nghiệp vụ) và tran
 3. Ghép tên hàng trên hóa đơn với mã trong kho và nhớ cho lần sau. Lưu ảnh gốc theo phiếu mua.
 4. Trợ lý trả lời bằng các hàm chỉ đọc viết sẵn, như công nợ, doanh thu, tồn kho. Không cho AI viết câu truy vấn. Nhờ ghi sổ thì AI chỉ điền sẵn phiếu.
 5. Điền phiếu chi từ một câu nói, gợi ý hạng mục báo giá, soạn tin nhắc nợ, giải thích báo cáo.
-6. Nút tắt AI trong Cài đặt. Tắt AI hoặc Ollama chưa chạy thì mọi việc vẫn nhập tay được.
+6. Nút tắt AI trong Cài đặt. Tắt AI, Ollama chưa chạy, mất mạng hoặc hết lượt Gemini thì mọi việc vẫn nhập tay được.
 
 **Xong khi:** thử với ít nhất 20 hóa đơn thật của gara, tổng tiền AI đọc sai thì phần mềm phải phát hiện và không cho lưu. Ghi lại thời gian đọc của mỗi hóa đơn.
 
@@ -485,4 +485,4 @@ Agent chỉ làm được phần mềm. Cài lên máy gara, rút điện thử 
 
 Mật khẩu ứng dụng Gmail nhập trong màn Cài đặt của phần mềm. Không gửi vào khung chat, không đưa vào kho mã.
 
-Ảnh hóa đơn và câu hỏi cho trợ lý AI chỉ gửi tới Ollama trên chính máy chính, không ra ngoài và không mất tiền theo lượt. Cần internet một lần để cài Ollama và tải mô hình.
+Ảnh hóa đơn và câu hỏi cho trợ lý AI chỉ gửi tới Ollama trên chính máy chính, không ra ngoài và không mất tiền theo lượt. Cần internet một lần để cài Ollama và tải mô hình. Chỉ khi chủ gara chọn Gemini và nhập khóa thì mới gửi tới Google, xem quyết định 164.

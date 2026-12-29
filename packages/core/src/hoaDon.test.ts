@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dienTuHoaDon, docNgayIn, docSoIn, gopDong, hangGanGiong, type HoaDonDoc, maTiepTheo, soDaSua, soTienTrongCau, timNcc } from './hoaDon.ts';
-import { DIA_CHI_AI, laMayNay, MO_HINH_AI, QtCaiDatAi } from './quyTac/hoaDon.ts';
+import { DIA_CHI_AI, laMayNay, MO_HINH_AI, MO_HINH_GEMINI, QtCaiDatAi } from './quyTac/hoaDon.ts';
 import { loiTheoO } from './quyTac/chung.ts';
 import { lechTongHoaDon, QtHoaDonVao } from './quyTac/hoaDon.ts';
 
@@ -140,8 +140,17 @@ it('đổi ngày in trên giấy, ngày không có thật thì bỏ', () => {
 it('địa chỉ AI chỉ nhận đúng máy này, không nhận địa chỉ nào gửi được dữ liệu ra ngoài', () => {
   for (const d of ['http://127.0.0.1:11434', 'http://localhost:11434/', 'http://[::1]:11434', DIA_CHI_AI]) expect(laMayNay(d), d).toBe(true);
   for (const d of ['', 'http://192.168.1.5:11434', 'https://ollama.com', 'http://localhost.vi-du.com', 'http://localhost@vi-du.com', 'http://127.0.0.1:11434@vi-du.com', 'http://127.0.0.1:99999', 'http://127.0.0.1:11434/api', 'file:///C:/']) expect(laMayNay(d), d).toBe(false);
-  expect(QtCaiDatAi.parse({ bat: true })).toEqual({ bat: true, diaChi: DIA_CHI_AI, moHinh: MO_HINH_AI });
+  expect(QtCaiDatAi.parse({ bat: true })).toEqual({ bat: true, nguon: 'ollama', diaChi: DIA_CHI_AI, moHinh: MO_HINH_AI, moHinhGemini: MO_HINH_GEMINI, khoaGemini: null });
   expect(QtCaiDatAi.safeParse({ bat: true, diaChi: 'http://192.168.1.5:11434' }).success).toBe(false);
+});
+
+it('khóa và mô hình Gemini: chép dính khoảng trắng thì tự bỏ, để trống là giữ khóa cũ, chữ lạ thì báo', () => {
+  const doc = (dl: object) => QtCaiDatAi.safeParse({ bat: true, nguon: 'gemini', ...dl });
+  expect(doc({ khoaGemini: ' AQ.Ab8RN6-khoa_gia 0123456789\n' }).data?.khoaGemini).toBe('AQ.Ab8RN6-khoa_gia0123456789');
+  for (const k of ['', '   ', null, undefined]) expect(doc({ khoaGemini: k }).data?.khoaGemini).toBeNull();
+  for (const k of ['ngan', 'https://aistudio.google.com/apikey', 'khóa-có-dấu-0123456789-abc']) expect(doc({ khoaGemini: k }).success, k).toBe(false);
+  for (const m of ['', 'gpt-5', 'gemini-', 'gemini-3/../khac', 'gemini-3?key=1']) expect(doc({ moHinhGemini: m }).success, m).toBe(false);
+  expect(doc({ moHinhGemini: 'gemini-helium' }).success).toBe(true);
 });
 
 it('ghi lại số nào đã sửa so với số AI đọc', () => {

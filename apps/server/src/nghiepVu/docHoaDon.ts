@@ -68,7 +68,7 @@ async function docMot(ht: HeThong, hd: typeof hoaDonVao.$inferSelect): Promise<b
       return true;
     }
     dat({ trangThai: 'cho_doc' });
-    ghiVuong(ht, l.loai === 'matMang' ? CAU_AI.matMangAnh : l.message);
+    ghiVuong(ht, l.loai === 'matMang' ? CAU_AI.matMangAnh : l.loai === 'matInternet' ? CAU_AI.matInternetAnh : l.message);
     return false;
   }
 }
