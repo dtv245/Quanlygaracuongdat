@@ -1,8 +1,8 @@
-import { dinhDangNgay, dinhDangNgayNgan, dinhDangSo, dinhDangTien, MENH_GIA, tongDem } from '@garapro/core';
+import { dinhDangNgay, dinhDangNgayNgan, dinhDangSo, dinhDangTien, gioCua, MENH_GIA, tongDem } from '@garapro/core';
 import { CheckCircleFilled, ExclamationCircleFilled, LockOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Card, Flex, Result, Typography } from 'antd';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { hoi, lay } from '../../chung/api.ts';
 import { useChuSo } from '../../chung/bieuMau.tsx';
@@ -14,7 +14,7 @@ import { HopChot, HopDatMatKhau, HopGhiThieu, type KhoanQuen } from './formChot.
 
 const { Text } = Typography;
 type MucKiem = { ma: string; ten: string; khop: boolean; ketQua: string; chiTiet: string; chan: boolean };
-type Du = SoCuaNgay & { ket: Ket; daDat: boolean; nhap: { id: number; loai: string; ten: string }[]; khoanQuen: KhoanQuen | null; chuaChot: string[]; kiemTra: MucKiem[]; nguoiDemGoiY: number | null };
+type Du = SoCuaNgay & { ket: Ket; daDat: boolean; nhap: { id: number; loai: string; ten: string }[]; khoanQuen: KhoanQuen | null; chuaChot: string[]; kiemTra: MucKiem[]; nguoiDemGoiY: number | null; kiemXe: { luc: number; nguoi: string; khop: number; lech: number; chuaXuLy: number } | null };
 type SoTo = Record<number, number | null>;
 
 /** Chốt sổ cuối ngày: đếm két, tìm khoản bị quên, xem lại số liệu rồi khóa. */
@@ -78,6 +78,7 @@ export function ChotSo() {
         <Vung ten="Phần mềm đã kiểm tra" phai={<Link to="/bao-cao/kiem-tra">Xem cả bảng</Link>}>
           <Muc tot={lech === 0} ten={lech === null ? 'Chưa đếm tiền trong két' : lech === 0 ? 'Tiền đếm trong két khớp với sổ' : 'Tiền đếm trong két lệch với sổ'} so={dem === null ? '' : dinhDangTien(dem)} />
           <Muc tot={!d.nhap.length} ten={d.nhap.length ? 'Còn phiếu nháp' : 'Không còn phiếu nháp'} so={`${d.nhap.length} phiếu`} />
+          <MucKiemXe k={d.kiemXe} />
           {d.kiemTra.filter((m) => m.ma !== 'ket').map((m) => <Muc key={m.ma} tot={m.khop} ten={m.khop ? `${m.ten} khớp nhau`.replace('liên tục khớp nhau', 'liên tục').replace('đã chốt khớp nhau', 'đã chốt không bị sửa') : `${m.ten}: ${m.ketQua.toLowerCase()}`} so={m.chiTiet} />)}
         </Vung>
       </Luoi>
@@ -99,7 +100,14 @@ function DongTo({ menhGia, so, doi }: { menhGia: number; so: number | null; doi:
     </tr>
   );
 }
-const Muc = ({ tot, ten, so }: { tot: boolean; ten: string; so: string }) => (
+/** Kết quả kiểm xe trong ngày. Còn lệch vẫn chốt được. */
+function MucKiemXe({ k }: { k: Du['kiemXe'] }) {
+  if (!k) return <Muc tot={false} ten="Chưa kiểm xe trong ngày" so={<Link to="/xe-trong-gara/kiem-xe">Kiểm xe</Link>} />;
+  const ke = `${gioCua(k.luc)}, ${k.khop} xe khớp`;
+  if (k.chuaXuLy) return <Muc tot={false} ten="Kiểm xe còn lệch" so={<Link to="/xe-trong-gara?muc=kiem">{ke}, lệch {k.chuaXuLy} xe</Link>} />;
+  return <Muc tot ten={k.lech ? 'Kiểm xe, chỗ lệch đã xử lý xong' : 'Kiểm xe khớp với sổ'} so={ke} />;
+}
+const Muc = ({ tot, ten, so }: { tot: boolean; ten: string; so: ReactNode }) => (
   <Flex gap={10} style={{ padding: '8px 0', borderBottom: '1px solid #f0f0f0' }}>
     {tot ? <CheckCircleFilled aria-label="Đạt" style={{ color: '#389e0d', marginTop: 4, alignSelf: 'flex-start' }} /> : <ExclamationCircleFilled aria-label="Cần xem lại" style={{ color: MAU.cam, marginTop: 4, alignSelf: 'flex-start' }} />}
     <Text style={{ flex: 1 }}>{ten}</Text><Text strong style={{ textAlign: 'right', maxWidth: '55%' }}>{so}</Text>

@@ -76,8 +76,6 @@ export const QtNhanBaoHanh = z.object({
   /** Ảnh tình trạng xe không bắt buộc ở mọi form. */
   tepIds,
 });
-export const LY_DO_TRA_XE = ['Khách không sửa nữa', 'Khách chờ báo giá, mang xe về trước', 'Đã làm xong bảo hành', 'Khác'];
-export const QtTraXe = z.object({ id: ma('Chọn phiếu tiếp nhận'), lyDo: chu('Chọn lý do trả xe', 3, 200), ghiChu: chuTuyChon(300) });
 
 // ---------- Báo giá
 export const LOAI_KHACH_BAN = ['le', 'cong_ty', 'bao_hiem'] as const;

@@ -1,18 +1,22 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { networkInterfaces } from 'node:os';
-import { ngayCua, THIEU_HOA_DON } from '@garapro/core';
+import { CAU, chuanBienSo, loiTheoO, ngayCua, QtKiemXe, THIEU_HOA_DON } from '@garapro/core';
 import { and, eq, inArray, isNull, lt } from 'drizzle-orm';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { HeThong } from '../app.ts';
 import { hoaDonVao, maChup, nguoiDung, tepDinhKem } from '../db/bang.ts';
-import { khongCo, LoiNghiepVu } from '../khung/loi.ts';
+import { tinhTrangAi } from '../khung/ai.ts';
+import { khongCo, LoiNghiepVu, LoiO } from '../khung/loi.ts';
 import { type Nguoi, NguCanh } from '../khung/nguCanh.ts';
 import { docCaiDat } from '../nghiepVu/caiDat.ts';
+import { docBienSo } from '../nghiepVu/docBienSo.ts';
 import { docHangCho } from '../nghiepVu/docHoaDon.ts';
 import { nhanTep } from '../nghiepVu/hoaDonVao.ts';
+import { doiChieuBien, luuKiemXe } from '../nghiepVu/kiemXe.ts';
 import { nguoiTuYeuCau } from '../nghiepVu/phien.ts';
 import { ganTep, luuTep } from '../nghiepVu/tep.ts';
+import { xeTrongGara } from '../nghiepVu/xeChung.ts';
 import { tenMay } from './congKhai.ts';
 
 const TEN_COOKIE = 'garapro_chup';
@@ -34,6 +38,9 @@ function diaChiMang(): string[] {
 }
 
 const HET_NOI = 'Điện thoại chưa nối với phần mềm. Quét lại mã QR trên máy tính.';
+const VIEC_CHUP = ['hoa_don', 'kiem_xe'] as const;
+type ViecChup = (typeof VIEC_CHUP)[number];
+const TaoMa = z.object({ viec: z.enum(VIEC_CHUP).default('hoa_don') });
 const TaoTu = z.object({ id: z.number().int().positive().nullish(), tepIds: z.array(z.number().int().positive()).min(1).max(10) });
 
 export function duongChup(app: FastifyInstance, ht: HeThong): void {
@@ -42,12 +49,15 @@ export function duongChup(app: FastifyInstance, ht: HeThong): void {
     const n = db.select().from(nguoiDung).where(and(eq(nguoiDung.id, id), eq(nguoiDung.hoatDong, true))).get();
     return n ? { id: n.id, ten: n.ten, vaiTro: n.vaiTro } : null;
   };
-  /** Điện thoại đã nối. Nó chỉ gửi được ảnh hóa đơn và xem kết quả đọc của chính tờ nó gửi, không vào được phần khác. */
-  const dienThoai = (req: FastifyRequest) => {
+  /**
+   * Điện thoại đã nối, chỉ làm được đúng việc của mã nó đã quét. Mã chụp hóa đơn thì gửi ảnh và xem kết quả đọc của chính tờ nó gửi.
+   * Mã kiểm xe thì xem danh sách xe trong gara và lưu lần kiểm. Không vào được phần khác.
+   */
+  const dienThoai = (req: FastifyRequest, viec?: ViecChup) => {
     const ma = req.cookies[TEN_COOKIE];
     const m = ma ? db.select().from(maChup).where(eq(maChup.phienBam, bam(ma))).get() : undefined;
     const nguoi = m && layNguoi(m.nguoiId);
-    if (!m || !nguoi || (m.noiLuc ?? 0) < ht.dongHo() - HAN_NOI || !trongMang(req.ip)) throw new LoiNghiepVu('CHUA_NOI', HET_NOI, {}, 401);
+    if (!m || !nguoi || (m.noiLuc ?? 0) < ht.dongHo() - HAN_NOI || !trongMang(req.ip) || (viec && m.viec !== viec)) throw new LoiNghiepVu('CHUA_NOI', HET_NOI, {}, 401);
     return { m, nguoi };
   };
   const cuaMay = (maChupId: number, id: number) => {
@@ -59,10 +69,11 @@ export function duongChup(app: FastifyInstance, ht: HeThong): void {
   // ---------- Máy tính
   app.post('/api/chup/tao-ma', async (req) => {
     const { nguoi } = nguoiTuYeuCau(ht, req);
+    const { viec } = TaoMa.parse(req.body ?? {});
     const luc = ht.dongHo();
     const ma = randomBytes(24).toString('base64url');
     db.delete(maChup).where(and(isNull(maChup.noiLuc), lt(maChup.hetHan, luc))).run();
-    const m = db.insert(maChup).values({ bam: bam(ma), nguoiId: nguoi.id, taoLuc: luc, hetHan: luc + HAN_MA }).returning().get();
+    const m = db.insert(maChup).values({ bam: bam(ma), nguoiId: nguoi.id, viec, taoLuc: luc, hetHan: luc + HAN_MA }).returning().get();
     const dc = app.server.address();
     const cong = typeof dc === 'object' && dc ? dc.port : ht.cauHinh.cong;
     // Đang mở phần mềm bằng địa chỉ mạng thì dùng luôn địa chỉ đó, chắc chắn đúng card mạng.
@@ -98,16 +109,16 @@ export function duongChup(app: FastifyInstance, ht: HeThong): void {
   app.get('/api/chup/toi', async (req) => {
     const { m, nguoi } = dienThoai(req);
     const daGui = db.select({ luc: hoaDonVao.luc }).from(hoaDonVao).where(eq(hoaDonVao.maChupId, m.id)).all().filter((h) => ngayCua(h.luc) === ngayCua(ht.dongHo())).length;
-    return { nguoi: nguoi.ten, gara: docCaiDat(db, 'gara')?.ten ?? null, daGui, luc: ht.dongHo() };
+    return { viec: m.viec, nguoi: nguoi.ten, gara: docCaiDat(db, 'gara')?.ten ?? null, daGui, luc: ht.dongHo(), docBien: tinhTrangAi(db) === 'san_sang' };
   });
   app.post('/api/chup/tep', async (req) => {
-    const { nguoi } = dienThoai(req);
+    const { nguoi } = dienThoai(req, 'hoa_don');
     const t = luuTep(ht, nguoi, decodeURIComponent(String(req.headers['x-ten-tep'] ?? 'hoa-don.jpg')), req.body as Buffer);
     return { id: t.id };
   });
   /** Gửi một tờ hóa đơn gồm một hay nhiều trang. Có id là chụp lại hoặc chụp thêm trang cho tờ vừa gửi. */
   app.post('/api/chup/hoa-don', async (req) => {
-    const { m, nguoi } = dienThoai(req);
+    const { m, nguoi } = dienThoai(req, 'hoa_don');
     const { id, tepIds } = TaoTu.parse(req.body);
     const nc = new NguCanh({ ht, nguoi });
     const kq = sqlite.transaction(() => {
@@ -129,7 +140,7 @@ export function duongChup(app: FastifyInstance, ht: HeThong): void {
     return { id: kq };
   });
   app.get<{ Params: { id: string } }>('/api/chup/hoa-don/:id', async (req) => {
-    const { m } = dienThoai(req);
+    const { m } = dienThoai(req, 'hoa_don');
     const h = cuaMay(m.id, Number(req.params.id));
     const d = h.doc;
     const oDau = d ? ([['Tên nhà cung cấp', d.nhaCungCap], ['Mã số thuế', d.maSoThue], ['Ký hiệu', d.kyHieu], ['Số hóa đơn', d.soHoaDon], ['Ngày hóa đơn', d.ngayHoaDon], ['Tổng thanh toán', d.tongThanhToan]] as const) : [];
@@ -138,5 +149,28 @@ export function duongChup(app: FastifyInstance, ht: HeThong): void {
       trangThai: h.trangThai, loi: h.loi, luc: h.luc,
       doc: d && { ncc: d.nhaCungCap.giaTri, soHoaDon: d.soHoaDon.giaTri, ngay: d.ngayHoaDon.giaTri, soDong: d.dong.length, tong: d.tongThanhToan.giaTri, chuaChac, thieu: d.thieu.map((t) => THIEU_HOA_DON[t]) },
     };
+  });
+
+  // ---------- Kiểm xe
+  app.get('/api/chup/kiem-xe', async (req) => {
+    dienThoai(req, 'kiem_xe');
+    return xeTrongGara(db).map((x) => ({ tiepNhanId: x.tiepNhanId, bienSo: x.bienSo, khach: x.khach, dongXe: x.dongXe, raTam: x.raTam !== null }));
+  });
+  app.post('/api/chup/kiem-xe', async (req) => {
+    const { nguoi } = dienThoai(req, 'kiem_xe');
+    const kq = QtKiemXe.safeParse(req.body);
+    if (!kq.success) throw new LoiO(loiTheoO(kq.error));
+    return sqlite.transaction(() => luuKiemXe(new NguCanh({ ht, nguoi }), kq.data, 'dien_thoai')).immediate();
+  });
+  app.get<{ Querystring: { bien?: string } }>('/api/chup/doi-bien', async (req) => {
+    dienThoai(req, 'kiem_xe');
+    const bien = chuanBienSo(String(req.query.bien ?? ''));
+    if (!bien) throw new LoiNghiepVu('SAI_BIEN', CAU.bienSo, {}, 422);
+    return doiChieuBien(db, bien);
+  });
+  /** Ảnh biển số gửi lên để đọc rồi bỏ, không lưu thành file. */
+  app.post('/api/chup/bien-so', async (req) => {
+    const { nguoi } = dienThoai(req, 'kiem_xe');
+    return docBienSo(new NguCanh({ ht, nguoi }), req.body);
   });
 }

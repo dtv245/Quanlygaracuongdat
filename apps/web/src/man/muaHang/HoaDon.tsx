@@ -1,15 +1,14 @@
 import { CAU_HOA_DON, dinhDangNgay, dinhDangNgayNgan, dinhDangTien, gioCua, ngayCua } from '@garapro/core';
 import { FileTextOutlined, MobileOutlined, PictureOutlined, TableOutlined } from '@ant-design/icons';
-import { useQuery } from '@tanstack/react-query';
-import { Alert, App, Button, Card, Flex, Modal, QRCode, Select, Typography } from 'antd';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { Alert, App, Button, Card, Flex, Modal, Typography } from 'antd';
+import { type ReactNode, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { guiTho, lay, LoiApi, taiLen } from '../../chung/api.ts';
+import { LoiApi, taiLen } from '../../chung/api.ts';
 import { useGui } from '../../chung/gui.tsx';
-import { Bang, Cau, cotTien, Luoi, Vung } from '../../chung/hienThi.tsx';
+import { Bang, cotTien, Luoi, Vung } from '../../chung/hienThi.tsx';
 import { useTinhTrangAi } from '../../chung/oAi.tsx';
-import { bayGio } from '../../chung/phien.tsx';
 import { Trang } from '../../khung/Trang.tsx';
+import { HopMaQr } from '../chup/HopMaQr.tsx';
 import { CACH_NHAP, type HoaDonCho, TheTinhTrang, useHoaDon, useHoaDonCho } from './chungHoaDon.tsx';
 
 const { Text } = Typography;
@@ -126,7 +125,7 @@ export function HoaDon() {
             },
           ]} />
       </Vung>
-      {qr && <HopMaQr dong={() => datQr(false)} />}
+      {qr && <HopMaQr viec="hoa_don" ten="Chụp hóa đơn bằng điện thoại" buoc={['Nối điện thoại vào Wi-Fi của gara.', 'Mở máy ảnh, quét mã này.', 'Chụp hóa đơn, ảnh sẽ hiện trên máy tính.']} dong={() => datQr(false)} />}
       {so !== null && <HopSoSanh id={so} dong={() => datSo(null)} />}
     </Trang>
   );
@@ -138,43 +137,6 @@ function NutBo({ h }: { h: HoaDonCho }) {
   return (
     <Button size="small" type="text" aria-label={`Bỏ hóa đơn ${h.soHoaDon ?? lucNgan(h.luc)}`}
       onClick={() => modal.confirm({ title: `Bỏ hóa đơn ${h.soHoaDon ?? 'này'}?`, content: 'Hóa đơn ra khỏi danh sách chờ. Kho, quỹ và công nợ không đổi.', okText: 'Bỏ hóa đơn', okButtonProps: { danger: true }, cancelText: 'Giữ lại', onOk: () => gui('/hoa-don/bo', { id: h.id }) })}>Bỏ</Button>
-  );
-}
-
-// ---------- Mã QR nối điện thoại
-type MaQr = { id: number; hetHan: number; diaChi: string[]; chiMayNay: boolean };
-function HopMaQr({ dong }: { dong: () => void }) {
-  const [lan, datLan] = useState(0);
-  const [chon, datChon] = useState(0);
-  const { data: m, error } = useQuery({ queryKey: ['chup', 'tao-ma', lan], queryFn: () => guiTho<MaQr>('/chup/tao-ma', {}), staleTime: Number.POSITIVE_INFINITY, gcTime: 0 });
-  const { data: tt } = useQuery({ queryKey: ['chup', 'ma', m?.id], queryFn: () => lay<{ noi: string | null; hetHan: number }>(`/chup/ma/${m?.id}`), enabled: Boolean(m), refetchInterval: 2000 });
-  const [luc, datLuc] = useState(bayGio());
-  useEffect(() => { const h = setInterval(() => datLuc(bayGio()), 1000); return () => clearInterval(h); }, []);
-  const con = m ? Math.max(0, m.hetHan - luc) : 0;
-  const het = Boolean(m) && con === 0 && !tt?.noi;
-  const diaChi = m?.diaChi[chon] ?? m?.diaChi[0];
-  const ten = (s: string) => new URL(s).host;
-  return (
-    <Modal open width={480} title="Chụp hóa đơn bằng điện thoại" onCancel={dong} footer={<Button type="primary" onClick={dong}>Đóng</Button>}>
-      <Flex vertical gap={16} align="center">
-        <Flex vertical gap={4} style={{ alignSelf: 'stretch' }}>
-          <span>1. Nối điện thoại vào Wi-Fi của gara.</span>
-          <span>2. Mở máy ảnh, quét mã này.</span>
-          <span>3. Chụp hóa đơn, ảnh sẽ hiện trên máy tính.</span>
-        </Flex>
-        {error ? <Cau>{error.message}</Cau> : diaChi && <QRCode value={diaChi} size={220} errorLevel="M" status={het ? 'expired' : tt?.noi ? 'scanned' : 'active'} onRefresh={() => datLan((x) => x + 1)} />}
-        {diaChi && <Text copyable={{ text: diaChi }} type="secondary" style={{ fontSize: 13 }}>{ten(diaChi)}</Text>}
-        {(m?.diaChi.length ?? 0) > 1 && <Select aria-label="Địa chỉ máy chính" value={chon} onChange={datChon} style={{ width: 240 }} options={m?.diaChi.map((d, i) => ({ value: i, label: `Mạng ${ten(d)}` }))} />}
-        {tt?.noi
-          ? <Alert type="success" showIcon title={`Đã nối: điện thoại của ${tt.noi.split(' ').at(-1)}`} action={<Button size="small" onClick={() => datLan((x) => x + 1)}>Nối máy khác</Button>} style={{ alignSelf: 'stretch' }} />
-          : <Text type="secondary">Mã có hiệu lực 10 phút, chỉ dùng trong mạng của gara.{m && !het && ` Còn ${Math.ceil(con / 60_000)} phút.`}</Text>}
-        {m?.chiMayNay && <Alert type="warning" showIcon title="Máy chính chưa mở cho máy khác trong mạng" description="Điện thoại chưa vào được. Cài phần mềm bằng bộ cài trên máy Windows của gara thì tự mở." style={{ alignSelf: 'stretch' }} />}
-        <div style={{ alignSelf: 'stretch', background: '#fafafa', borderRadius: 8, padding: '10px 14px' }}>
-          <Text strong>Quét mã mà điện thoại không mở được trang</Text>
-          <div>Điện thoại đang dùng 4G hoặc Wi-Fi khác. Chuyển về Wi-Fi của gara rồi quét lại.</div>
-        </div>
-      </Flex>
-    </Modal>
   );
 }
 

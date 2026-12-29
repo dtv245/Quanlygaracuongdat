@@ -541,7 +541,7 @@ test('khách trả đèn lỗi đổi cái mới, trả lọc dầu hoàn tiền
   expect((await xem(page, `/ncc/chi-tiet?id=${n.hungPhat}`)).dangNo).toBe(620_000);
 });
 
-test('nhận xe bảo hành nối với đơn cũ, trả xe khi khách không sửa nữa', async ({ page }) => {
+test('nhận xe bảo hành nối với đơn cũ, gara chịu tiền thì giao xe được khi không có đơn bán', async ({ page }) => {
   const donBanId = await donDaThu(page, [{ loai: 'dich_vu', ten: 'Sơn tai xe trước', donGia: 1_200_000, baoHanhThang: 6 }]);
   await lamApi(page, '/don-ban/giao-xe', { donBanId, nguoiNhan: 'A. Dũng', soKm: 42_853, luc: '2026-12-30T14:30', phuTungCu: 'khach_bo', kiemTra: [], tepIds: [await taiAnh(page, ANH.nhanTin)] });
   await page.goto('/tiep-nhan');
@@ -561,12 +561,16 @@ test('nhận xe bảo hành nối với đơn cũ, trả xe khi khách không s�
   await expect(page.getByText('Đã nhận bảo hành, phiếu TN-001')).toBeVisible();
   const dong = page.getByRole('row').filter({ hasText: 'TN-001' });
   await expect(dong).toContainText('Bảo hành');
-  await dong.getByRole('button', { name: 'Trả xe' }).click();
-  await hop(page).getByRole('button', { name: 'Trả xe', exact: true }).click();
-  await cacLoi(page, ['Chọn lý do trả xe']);
-  await chon(page, 'Lý do trả xe', 'Đã làm xong bảo hành');
-  await chup(page, 'giai-doan-4/tra-xe');
-  await hop(page).getByRole('button', { name: 'Trả xe', exact: true }).click();
-  await expect(page.getByText('Đã trả xe 89C-112.99')).toBeVisible();
+  await dong.getByRole('button', { name: 'Cho xe ra' }).click();
+  await expect(hop(page).getByRole('radio', { name: /Giao xe cho khách/ })).toBeChecked();
+  await expect(hop(page).getByText('Xe làm bảo hành, khách không phải trả tiền nên không cần đơn bán.')).toBeVisible();
+  await bam(page, 'Tiếp, ghi giao xe');
+  await bam(page, 'Xác nhận đã giao xe');
+  await cacLoi(page, ['Nhập tên người nhận', 'Nhập số km trên đồng hồ']);
+  await o(page, 'Người nhận xe').fill('A. Dũng');
+  await o(page, 'Số km lúc giao').fill('42860');
+  await chup(page, 'giai-doan-10/giao-xe-bao-hanh');
+  await bam(page, 'Xác nhận đã giao xe');
+  await expect(page.getByText('Đã giao xe 89C-112.99')).toBeVisible();
   await expect(page.getByText('Không có xe nào ở xưởng')).toBeVisible();
 });

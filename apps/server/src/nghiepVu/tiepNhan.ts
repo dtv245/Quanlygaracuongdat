@@ -1,16 +1,17 @@
 import {
-  boDau, CAU_BAN, chuanBienSo, cong, dinhDangNgay, dinhDangSo, QtIdHoi, QtNhanBaoHanh, QtTiepNhan, QtTraXe,
+  boDau, CAU_BAN, chuanBienSo, cong, dinhDangNgay, dinhDangSo, QtIdHoi, QtNhanBaoHanh, QtTiepNhan,
 } from '@garapro/core';
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { baoGia, baoGiaBan, baoGiaDong, baoHanh, donBan, donBanDong, giaoXe, hoSoBaoHiem, khach, nhanBaoHanh, tepDinhKem, tiepNhan, xe } from '../db/bang.ts';
 import type { Db } from '../db/mo.ts';
-import { khongCo, LoiNghiepVu } from '../khung/loi.ts';
+import { khongCo } from '../khung/loi.ts';
 import { viec, xem } from '../khung/viec.ts';
 import { khoanPhaiThu, xeVaKhach } from './khachXe.ts';
 import { xoaNhap } from './nhap.ts';
 import { capSo } from './soChungTu.ts';
 import { ganTep, tepCua } from './tep.ts';
+import { xuLyLech } from './xeChung.ts';
 
 export const layTiepNhan = (db: Db, id: number) => {
   const t = db.select().from(tiepNhan).where(eq(tiepNhan.id, id)).get();
@@ -40,6 +41,7 @@ viec({
     const so = capSo(db, 'TN');
     const t = db.insert(tiepNhan).values({ so, ngay: nc.homNay, xeId: x.id, khachId: k.id, soKm: dl.soKm, yeuCau: '', kiemTra: [], luc: nc.luc, nguoiId: nc.nguoi.id }).returning().get();
     if (dl.nhapId) xoaNhap(nc, dl.nhapId);
+    xuLyLech(nc, { bienSo: x.bienSo }, 'đã nhận xe');
     nc.ghi('Nhận xe', { loai: 'tiep_nhan', id: t.id, truocSau: `${so}, xe ${x.bienSo}, ${k.ten}, ${dinhDangSo(dl.soKm)} km` });
     return { id: t.id, so };
   },
@@ -71,22 +73,9 @@ viec({
     const t = db.insert(tiepNhan).values({ so, ngay: nc.homNay, xeId: x.id, khachId: x.khachId, soKm: x.soKm ?? 0, yeuCau: `Bảo hành ${d.ten}: ${dl.loiGi}`, kiemTra: [], luc: nc.luc, nguoiId: nc.nguoi.id }).returning().get();
     db.insert(nhanBaoHanh).values({ tiepNhanId: t.id, donBanId: don.id, donBanDongId: d.id, loiGi: dl.loiGi, aiChiu: dl.aiChiu }).run();
     ganTep(nc, dl.tepIds, 'tiep_nhan', t.id, 'hong');
+    xuLyLech(nc, { bienSo: x.bienSo }, 'đã nhận xe');
     nc.ghi('Nhận xe bảo hành', { loai: 'tiep_nhan', id: t.id, truocSau: `${so}, xe ${x.bienSo}, đơn gốc ${don.so}, ${d.ten}: ${dl.loiGi}. ${dl.aiChiu === 'khach' ? 'Khách trả tiền' : dl.aiChiu === 'ncc' ? 'Nhà cung cấp chịu chi phí' : 'Gara chịu chi phí'}` });
     return { id: t.id, so };
-  },
-});
-
-viec({
-  duong: '/tiep-nhan/tra-xe',
-  ten: 'Trả xe',
-  quyen: 'ca_hai',
-  schema: QtTraXe,
-  lam: (nc, dl) => {
-    const t = layTiepNhan(nc.db, dl.id);
-    if (t.trangThai !== 'dang_o_xuong') throw new LoiNghiepVu('DA_DONG', `${t.so} đã đóng rồi`);
-    nc.db.update(tiepNhan).set({ trangThai: 'da_tra', dongLuc: nc.luc, lyDoTra: dl.lyDo }).where(eq(tiepNhan.id, t.id)).run();
-    nc.ghi('Trả xe', { loai: 'tiep_nhan', id: t.id, truocSau: `${t.so} đóng lại, xe rời danh sách đang làm`, lyDo: [dl.lyDo, dl.ghiChu].filter(Boolean).join('. ') });
-    return { so: t.so };
   },
 });
 

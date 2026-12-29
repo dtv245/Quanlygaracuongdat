@@ -685,10 +685,54 @@ export const tiepNhan = sqliteTable(
     trangThai: text('trang_thai', { enum: ['dang_o_xuong', 'da_giao', 'da_tra'] }).notNull().default('dang_o_xuong'),
     dongLuc: integer('dong_luc'),
     lyDoTra: text('ly_do_tra'),
+    /** Người nhận xe bảo hành không có đơn bán. Xe có đơn thì người nhận nằm ở lần giao xe. */
+    nguoiLay: text('nguoi_lay'),
+    dienThoaiLay: text('dien_thoai_lay'),
+    kmRa: integer('km_ra'),
     ...cotGhi(),
   },
   // Một xe chỉ có một phiếu đang mở.
   (t) => [uniqueIndex('tiep_nhan_dang_mo').on(t.xeId).where(sql`trang_thai = 'dang_o_xuong'`), index('tiep_nhan_ngay').on(t.ngay)],
+);
+
+/** Xe ra tạm rồi quay lại: chạy thử, đưa sang xưởng khác, đi đăng kiểm. Xe vẫn tính là còn trong gara. */
+export const xeRaTam = sqliteTable(
+  'xe_ra_tam',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    tiepNhanId: integer('tiep_nhan_id').notNull().references(() => tiepNhan.id),
+    nguoiLai: text('nguoi_lai').notNull(),
+    raLuc: integer('ra_luc').notNull(),
+    /** Ngày và giờ hẹn: "2026-12-31T17:00" */
+    henVe: text('hen_ve').notNull(),
+    veLuc: integer('ve_luc'),
+    ...cotGhi(),
+  },
+  // Một xe chỉ có một lần đang ở ngoài.
+  (t) => [uniqueIndex('xe_ra_tam_dang_mo').on(t.tiepNhanId).where(sql`ve_luc IS NULL`), index('xe_ra_tam_ra_luc').on(t.raLuc)],
+);
+
+/** Một lần đi quanh bãi đếm xe. Không đụng đến tiền, kho, công nợ. */
+export const kiemXe = sqliteTable(
+  'kiem_xe',
+  { id: integer().primaryKey({ autoIncrement: true }), ngay: text().notNull(), nguoi: text().notNull(), may: text({ enum: ['may_tinh', 'dien_thoai'] }).notNull(), ...cotGhi() },
+  (t) => [index('kiem_xe_ngay').on(t.ngay)],
+);
+export const kiemXeDong = sqliteTable(
+  'kiem_xe_dong',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    kiemXeId: integer('kiem_xe_id').notNull().references(() => kiemXe.id),
+    /** Xe lạ ngoài bãi thì chưa có phiếu nhận. */
+    tiepNhanId: integer('tiep_nhan_id').references(() => tiepNhan.id),
+    bienSo: text('bien_so').notNull(),
+    ketQua: text('ket_qua', { enum: ['co_xe', 'khong_thay', 'ra_tam', 'xe_la'] }).notNull(),
+    /** Chỗ lệch đã xử lý ra sao: "đã nhận xe", "ra tạm". */
+    xuLy: text('xu_ly'),
+    xuLyLuc: integer('xu_ly_luc'),
+    xuLyNguoi: text('xu_ly_nguoi'),
+  },
+  (t) => [index('kiem_xe_dong_lan').on(t.kiemXeId)],
 );
 
 // ---------- Báo giá
@@ -1199,6 +1243,8 @@ export const maChup = sqliteTable('ma_chup', {
   nguoiId: integer('nguoi_id').notNull().references(() => nguoiDung.id),
   taoLuc: integer('tao_luc').notNull(),
   hetHan: integer('het_han').notNull(),
+  /** Mã mở để làm gì. Điện thoại nối bằng mã nào thì chỉ làm được việc đó. */
+  viec: text({ enum: ['hoa_don', 'kiem_xe'] }).notNull().default('hoa_don'),
   noiLuc: integer('noi_luc'),
   may: text(),
   phienBam: text('phien_bam').unique(),

@@ -1,15 +1,19 @@
-import { cachNgay, congThang, cuoiThang, dinhDangNgayNgan, dinhDangSoLuong, dinhDangTien as tien, gioCua, quaHaiNgay, thangCua, vietThang } from '@garapro/core';
+import { cachNgay, congThang, cuoiThang, dinhDangHen, dinhDangNgayNgan, dinhDangSoLuong, dinhDangTien as tien, gioCua, quaHaiNgay, thangCua, vietThang } from '@garapro/core';
 import { sql } from 'drizzle-orm';
 import { baoGia, soNgay } from '../db/bang.ts';
 import type { Db } from '../db/mo.ts';
 import { KHONG_CO_DL, xem } from '../khung/viec.ts';
 import { ngayChuaChot } from './chotSo.ts';
+import { kiemXeTrongNgay } from './kiemXe.ts';
 import { bangLuong } from './luongTinh.ts';
 import { daChot } from './ngaySo.ts';
 import { nhacSaoLuu } from './saoLuu.ts';
+import { xeTrongGara } from './xeChung.ts';
 
 /** Giờ nhắc chốt sổ cuối ngày. */
 export const GIO_NHAC_CHOT = '17:30';
+/** Giờ nhắc kiểm xe, khi trong ngày chưa kiểm lần nào. */
+export const GIO_NHAC_KIEM = '17:30';
 export type Nhac = { ma: string; cau: string; nut: string; duong: string };
 const all = <T>(db: Db, cau: string, ...ts: unknown[]) => db.$client.prepare(cau).all(...ts) as T[];
 
@@ -25,6 +29,10 @@ export function nhacViec(db: Db, homNay: string, gio: string): Nhac[] {
   const chua = ngayChuaChot(db, homNay);
   if (chua[0]) ds.push({ ma: 'chua_chot', cau: chua.length === 1 ? `Ngày ${dinhDangNgayNgan(chua[0])} chưa chốt sổ` : `${chua.length} ngày chưa chốt sổ, cũ nhất ${dinhDangNgayNgan(chua[0])}`, nut: 'Chốt sổ', duong: `/chot-so?ngay=${chua[0]}` });
   for (const d of db.select({ ngay: soNgay.ngay }).from(soNgay).where(sql`${soNgay.trangThai} = 'dang_sua'`).all()) ds.push({ ma: `dang_sua_${d.ngay}`, cau: `Sổ ngày ${dinhDangNgayNgan(d.ngay)} đang mở để sửa`, nut: 'Xem sổ ngày', duong: `/so-ngay/${d.ngay}` });
+
+  const trong = xeTrongGara(db);
+  cat('ra_tam', trong.filter((x) => x.raTam && x.raTam.henVe <= `${homNay}T${gio}`).map((x) => ({ cau: `Xe ${x.bienSo} ra tạm, hẹn về ${dinhDangHen(x.raTam?.henVe ?? '', homNay)}, đã trễ`, nut: 'Mở Xe trong gara', duong: '/xe-trong-gara' })), (n) => ({ cau: `${n} xe khác ra tạm quá giờ hẹn về`, nut: 'Mở Xe trong gara', duong: '/xe-trong-gara' }));
+  if (gio >= GIO_NHAC_KIEM && trong.length && !kiemXeTrongNgay(db, homNay)) ds.push({ ma: 'kiem_xe', cau: 'Hôm nay chưa kiểm xe', nut: 'Kiểm xe', duong: '/xe-trong-gara/kiem-xe' });
 
   const no = all<{ id: number; ten: string; con: number; ngay: string }>(db, `SELECT kh.id, kh.ten, sum(t.con) con, min(t.ngay) ngay FROM (SELECT k.khach_id, k.ngay, sum(c.so_tien) con FROM khoan_no k JOIN cong_no c ON c.khoan_id = k.id WHERE k.so = 'phai_thu' AND k.han_tra < ? GROUP BY k.id HAVING con > 0) t JOIN khach kh ON kh.id = t.khach_id GROUP BY kh.id ORDER BY ngay`, homNay);
   cat('no', no.map((k) => ({ cau: `${k.ten} nợ ${tien(k.con)} đã ${cachNgay(k.ngay, homNay)} ngày`, nut: 'Soạn tin nhắc', duong: `/cong-no/khach/${k.id}?mo=nhac` })), (n) => ({ cau: `${n} khách khác nợ quá hạn`, nut: 'Xem công nợ', duong: '/cong-no' }));

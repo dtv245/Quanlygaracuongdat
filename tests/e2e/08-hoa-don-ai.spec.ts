@@ -1,7 +1,7 @@
 import { CAU_AI, CAU_THIEU_KHOA, DIA_CHI_AI, MO_HINH_AI, MO_HINH_GEMINI, NGUON_AI } from '@garapro/core';
 import type { Browser, Page } from '@playwright/test';
 import { CHUA_TAI, HOA_DON_PPG, HOA_DON_PPG_SAI, LOI_KHOA_GEMINI, xmlHoaDon } from '../aiGia.ts';
-import { anhMau, chon, chup, expect, lamApi, nhanXe, taoTaiKhoan, test, vaiTro } from './nen.ts';
+import { anhMau, chon, chup, expect, lamApi, moDienThoai, nhanXe, taoTaiKhoan, test, vaiTro } from './nen.ts';
 
 const hop = (page: Page) => page.getByRole('dialog');
 const bam = (page: Page, ten: string) => page.getByRole('button', { name: ten, exact: true }).click();
@@ -48,30 +48,18 @@ async function anhHoaDon(browser: Browser, { thieuCuoi = false, so = '0002841' }
   return { name: `hoa-don-${so}.jpg`, mimeType: 'image/jpeg', buffer };
 }
 
-/** Bấm Hiện mã QR trên máy tính rồi mở đúng đường dẫn đó trên một điện thoại riêng, không đăng nhập. */
-async function moDienThoai(page: Page, browser: Browser) {
+/** Bấm Hiện mã QR ở màn Hóa đơn rồi mở trang chụp trên điện thoại. */
+async function moChup(page: Page, browser: Browser) {
   await page.goto('/hoa-don');
-  // Máy chủ trả về địa chỉ mạng thật của máy đang chạy. Màn hình hiện địa chỉ mẫu, để ảnh chụp không lộ mạng của ai.
-  let diaChi: string[] = [];
-  await page.route('**/api/chup/tao-ma', async (r) => {
-    const tra = await r.fetch();
-    const nd = await tra.json();
-    diaChi = nd.diaChi;
-    await r.fulfill({ response: tra, json: { ...nd, chiMayNay: false, diaChi: [(diaChi.at(-1) as string).replace(/\/\/[^/]+/, '//192.168.1.10:8088')] } });
-  });
-  await bam(page, 'Hiện mã QR');
-  await expect(hop(page).getByText('192.168.1.10:8088')).toBeVisible();
-  const nc = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: 'vi-VN', timezoneId: 'Asia/Ho_Chi_Minh', reducedMotion: 'reduce', userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X)' });
-  const dt = await nc.newPage();
-  await dt.goto(diaChi.at(-1) as string);
-  await expect(dt.getByRole('button', { name: 'Chụp hóa đơn', exact: true })).toBeVisible();
-  return { dt, nc, duong: diaChi.at(-1) as string };
+  const kq = await moDienThoai(page, browser, () => bam(page, 'Hiện mã QR'));
+  await expect(kq.dt.getByRole('button', { name: 'Chụp hóa đơn', exact: true })).toBeVisible();
+  return kq;
 }
 
 test('chụp bằng điện thoại, sửa chỗ AI đọc nhầm, tạo mã mới, lưu một lần: kho và công nợ khớp hóa đơn 3.115.800 đ', async ({ page, browser, mayChu }) => {
   await lamApi(page, '/cong-no/no-dau', { ben: 'ncc', nccId: n.ppg, ngay: '2026-12-26', soTien: 5_600_000, hanTra: '2027-01-25', ghiChu: 'Sơn màu, dầu bóng 2K' });
   mayChu.ai.dan(() => ({ json: { ...HOA_DON_PPG, tongThanhToan: { giaTri: null, chac: false }, thieu: ['tong_thanh_toan'] } }));
-  const { dt, nc, duong } = await moDienThoai(page, browser);
+  const { dt, nc, duong } = await moChup(page, browser);
   await expect(hop(page).getByText('Đã nối: điện thoại của Hoa')).toBeVisible();
   await chup(page, 'giai-doan-8/ma-qr');
   await chup(dt, 'giai-doan-8/dien-thoai-1-chup');
@@ -141,7 +129,7 @@ test('chụp bằng điện thoại, sửa chỗ AI đọc nhầm, tạo mã m�
 
 test('điện thoại mất Wi-Fi thì giữ ảnh, có mạng lại thì tự gửi', async ({ page, browser, mayChu }) => {
   mayChu.ai.dan(() => ({ json: HOA_DON_PPG }));
-  const { dt, nc } = await moDienThoai(page, browser);
+  const { dt, nc } = await moChup(page, browser);
   await nc.setOffline(true);
   await dt.getByLabel('Chụp hóa đơn', { exact: true }).last().setInputFiles(await anhHoaDon(browser));
   await expect(dt.getByText('Mất Wi-Fi, ảnh đang giữ trên điện thoại')).toBeVisible();

@@ -1,16 +1,17 @@
-import { AI_CHIU, CAU_BAN, dinhDangDienThoai, dinhDangLuc, dinhDangNgay, dinhDangNgayGio, dinhDangSo, LY_DO_TRA_XE, QtNhanBaoHanh, QtTraXe, thuongDau } from '@garapro/core';
+import { AI_CHIU, CAU_BAN, dinhDangDienThoai, dinhDangLuc, dinhDangNgay, dinhDangNgayGio, dinhDangSo, KHOA_XE, QtNhanBaoHanh, thuongDau } from '@garapro/core';
 import { useQuery } from '@tanstack/react-query';
-import { App, Button, Descriptions, Drawer, Flex, Typography } from 'antd';
+import { App, Button, Descriptions, Drawer, Flex } from 'antd';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { lay, type Tep } from '../../chung/api.ts';
 import { O, useBieuMau } from '../../chung/bieuMau.tsx';
-import { chonXe, type DanhMuc, tuBang, tuDs } from '../../chung/danhMuc.ts';
-import { BienSo, Dong, KhoiKq, Luoi, MAU } from '../../chung/hienThi.tsx';
+import { chonXe, type DanhMuc, tuBang } from '../../chung/danhMuc.ts';
+import { BienSo, Dong, KhoiKq, Luoi } from '../../chung/hienThi.tsx';
 import { HopForm } from '../../chung/hopForm.tsx';
 import { usePhien } from '../../chung/phien.tsx';
 import { TaiTep, XemTep } from '../../chung/TaiTep.tsx';
-import type { LichSuSua, TiepNhanDayDu, TiepNhanXem, TraBien } from './chung.tsx';
+import { NutKhoa } from '../muaHang/chung.tsx';
+import type { LichSuSua, TiepNhanDayDu, TraBien } from './chung.tsx';
 import { useTraBien } from './chung.tsx';
 
 const lichSuCua = (tra: TraBien | undefined): LichSuSua[] => (tra?.xe ? tra.lichSu : []);
@@ -67,27 +68,8 @@ export function FormNhanBaoHanh({ dm, dong, bien }: { dm: DanhMuc; dong: () => v
   );
 }
 
-export function FormTraXe({ t, dong }: { t: Pick<TiepNhanXem, 'id' | 'so' | 'bienSo' | 'baoGia'>; dong: () => void }) {
-  const { notification } = App.useApp();
-  const f = useBieuMau({
-    schema: QtTraXe,
-    dau: { id: t.id, lyDo: null as never, ghiChu: '' },
-    duong: '/tiep-nhan/tra-xe',
-    xong: () => { notification.success({ title: `Đã trả xe ${t.bienSo}`, description: `Phiếu ${t.so} đóng lại.` }); dong(); },
-  });
-  const dangLam = t.baoGia.filter((b) => b.trangThai === 'da_duyet');
-  return (
-    <HopForm f={f} ten={`Trả xe ${t.bienSo}, phiếu ${t.so}`} nut="Trả xe" lam="trả" dong={dong} rong={520}>
-      <Typography.Text>Dùng khi khách lấy xe về mà không có đơn bán. Xe đã sửa xong thì giao xe từ đơn bán.</Typography.Text>
-      {dangLam.length > 0 && <Typography.Text style={{ color: MAU.cam }}>Báo giá {dangLam.map((b) => b.so).join(', ')} khách đã duyệt. Trả xe không hủy báo giá này.</Typography.Text>}
-      <O f={f} o="lyDo" nhan="Lý do trả xe" batBuoc kieu="chon" luaChon={tuDs(LY_DO_TRA_XE)} />
-      <O f={f} o="ghiChu" nhan="Ghi rõ thêm" />
-    </HopForm>
-  );
-}
-
 const TEN_TT = { dang_o_xuong: 'Đang ở xưởng', da_giao: 'Đã giao xe', da_tra: 'Đã trả xe' };
-export function NganTiepNhan({ id, dong, traXe }: { id: number; dong: () => void; traXe: (t: TiepNhanXem) => void }) {
+export function NganTiepNhan({ id, dong, choRa }: { id: number; dong: () => void; choRa: (id: number) => void }) {
   const { data: t } = useQuery({ queryKey: ['tiep-nhan', 'chi-tiet', id], queryFn: () => lay<TiepNhanDayDu>(`/tiep-nhan/chi-tiet?id=${id}`) });
   const di = useNavigate();
   const mo = t?.trangThai === 'dang_o_xuong';
@@ -95,7 +77,7 @@ export function NganTiepNhan({ id, dong, traXe }: { id: number; dong: () => void
     <Drawer open size={620} title={t ? `Phiếu tiếp nhận ${t.so}` : 'Phiếu tiếp nhận'} loading={!t} onClose={dong}
       footer={t && (
         <Flex gap={8} justify="flex-end" wrap>
-          {mo && <Button onClick={() => traXe(t)}>Trả xe</Button>}
+          <NutKhoa khoa={!mo && KHOA_XE.daRa} onClick={() => choRa(t.id)}>Cho xe ra</NutKhoa>
           {mo && <Button type="primary" onClick={() => void di(`/bao-gia/lap?bien=${t.bienSo}`)}>Lập báo giá</Button>}
         </Flex>
       )}>

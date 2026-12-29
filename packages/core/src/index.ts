@@ -14,6 +14,8 @@ export * from './docSo.ts';
 export * from './quyTac/muaKho.ts';
 export * from './banHang.ts';
 export * from './quyTac/banHang.ts';
+export * from './xeTrongGara.ts';
+export * from './quyTac/xeTrongGara.ts';
 export * from './thuChi.ts';
 export * from './quyTac/thuChi.ts';
 export * from './quyTac/luong.ts';

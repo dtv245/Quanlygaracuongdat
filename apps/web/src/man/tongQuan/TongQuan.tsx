@@ -16,6 +16,7 @@ import { usePhien } from '../../chung/phien.tsx';
 import { Trang } from '../../khung/Trang.tsx';
 import { ChoDuyet } from '../ChoDuyet.tsx';
 import { NhacDinhKy } from '../thuChi/DinhKy.tsx';
+import { useSoXe } from '../xeTrongGara/chung.tsx';
 import { BangDon, BangPhieu, type DonKy, type SoCuaNgay, TheTrangThai, type Tong, type TrangThaiSo, useNhacViec } from './chung.tsx';
 
 const { Text } = Typography;
@@ -130,6 +131,7 @@ function TheoNgay({ ngay, mo }: { ngay: string; mo: (ngay: string) => void }) {
           ))}
         </div>
       </Card>
+      {nay && <TheXeTrongGara />}
       <div className="hai-cot" style={{ '--rong': '400px', alignItems: 'stretch' } as React.CSSProperties}>
         <Card title="Doanh thu 14 ngày gần nhất" extra={<Text type="secondary">Bấm vào cột để xem ngày đó</Text>} style={{ minWidth: 0 }}>
           <BieuDoCot ten="Doanh thu 14 ngày gần nhất" dangXem={ngay} bam={mo} cot={(d?.bieuDo ?? []).map((x) => ({ ma: x.ngay, nhan: dinhDangNgayNgan(x.ngay), day: `${tenThu(x.ngay)}, ${dinhDangNgayNgan(x.ngay)}`, gia: x.doanhThu }))} />
@@ -139,6 +141,23 @@ function TheoNgay({ ngay, mo }: { ngay: string; mo: (ngay: string) => void }) {
       <Vung ten="Đơn bán trong ngày"><BangDon don={d?.don} traHang={d?.traHang} trong="Ngày này chưa có đơn bán nào" /></Vung>
       <Vung ten="Thu chi trong ngày" phai={<Link to="/quy-tien/thu-chi">Mở sổ thu chi</Link>}><BangPhieu phieu={d?.phieu} /></Vung>
     </>
+  );
+}
+/** Bấm vào số nào thì mở đúng danh sách đó. */
+function TheXeTrongGara() {
+  const { data: d } = useSoXe();
+  const o: [string, string, string, string, string?][] = [
+    ['Còn trong gara', `${d?.con ?? 0} xe`, d?.raTam ? `${d.raTam} xe ra tạm` : '', '/xe-trong-gara'],
+    ['Vào hôm nay', `${d?.vao ?? 0} xe`, '', '/xe-trong-gara?muc=vao-ra'],
+    ['Ra hôm nay', `${d?.ra ?? 0} xe`, '', '/xe-trong-gara?muc=vao-ra'],
+    ['Đã ra, chưa trả tiền', dinhDangTien(d?.chuaTra.tien ?? 0), d?.chuaTra.xe ? `${d.chuaTra.xe} xe` : '', '/xe-trong-gara?muc=chua-tra', MAU.cam],
+  ];
+  return (
+    <Card size="small" title="Xe trong gara" styles={{ body: { padding: '12px 0' } }}>
+      <div className="dai-so">
+        {o.map(([ten, so, phu, duong, mau]) => <Link key={ten} to={duong} className="o-bam"><Text type="secondary">{ten}</Text><b style={{ fontSize: 18, color: mau }}>{so}{phu && <Text type="secondary" style={{ fontSize: 13, fontWeight: 400, marginLeft: 8 }}>{phu}</Text>}</b></Link>)}
+      </div>
+    </Card>
   );
 }
 function NhacHomNay() {

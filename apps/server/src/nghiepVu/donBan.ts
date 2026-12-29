@@ -2,7 +2,7 @@ import {
   boDau, cachNgay, CAU_BAN, CAU_MUA, chiaNhieuBan, cong, congThangNgay, dinhDangNgay, dinhDangNgayNgan, dinhDangSo, dinhDangSoLuong, dinhDangTien, giaSauGiam, gioCua, lucTu, ngayCua, ngayGioCua, phanTram, QtDonLe,
   QtDonTuBaoGia, QtGiaoXe, QtHuy, QtThuDon, thanhTien, thuongDau, tongNhieuBan, VI_SAO_KHOA,
 } from '@garapro/core';
-import { and, eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import { baoHanh, datCoc, donBan, donBanDong, giaoXe, khach, khoanNo, matHang, soNgay, soQuy, tiepNhan, traHang, xe } from '../db/bang.ts';
 import type { Db } from '../db/mo.ts';
 import { khongCo, LoiNghiepVu } from '../khung/loi.ts';
@@ -10,6 +10,7 @@ import type { NguCanh } from '../khung/nguCanh.ts';
 import { viec } from '../khung/viec.ts';
 import { banDaDuyet, choTraLoi, donCuaBaoGia, giuTheoDuyet, hoSoCua, kiemDongBan, layBaoGia } from './baoGia.ts';
 import { quyTac } from './caiDat.ts';
+import { donChuaGiao, kiemGiaoXe } from './choXeRa.ts';
 import { kiemCocCuaDon } from './coc.ts';
 import { chuaThuXong, ctDon, type DonBan, khoanCuaDon, layDon, noQuaHan, quyThe } from './donBanChung.ts';
 import { conNo, type DongKho, type DongNo, type DongQuy, ghiSo, huySo, moKhoan, soDuQuy } from './ghiSo.ts';
@@ -21,6 +22,7 @@ import { layQuy } from './quy.ts';
 import { capSo } from './soChungTu.ts';
 import { ganTep } from './tep.ts';
 import { phieuDangMo } from './tiepNhan.ts';
+import { xuLyLech } from './xeChung.ts';
 
 const tien = dinhDangTien;
 const sl = dinhDangSoLuong;
@@ -332,10 +334,11 @@ viec({
     db.update(donBan).set({ trangThai: 'da_huy', huyLuc: nc.luc, huyNguoi: nc.nguoi.ten, huyLyDo: lyDo }).where(eq(donBan.id, id)).run();
     if (don.baoGiaId) giuTheoDuyet(nc, don.baoGiaId);
     const giao = db.select().from(giaoXe).where(eq(giaoXe.donBanId, id)).get();
-    if (giao && don.baoGiaId) {
+    if (giao && don.xeId && !phieuDangMo(db, don.xeId)) {
       // Đơn hủy thì lần giao xe đó cũng không còn, phiếu tiếp nhận mở lại nếu xe chưa vào lần khác.
-      const tn = layBaoGia(db, don.baoGiaId).tiepNhanId;
-      if (tn && don.xeId && !phieuDangMo(db, don.xeId)) db.update(tiepNhan).set({ trangThai: 'dang_o_xuong', dongLuc: null }).where(eq(tiepNhan.id, tn)).run();
+      const goc = don.baoGiaId ? layBaoGia(db, don.baoGiaId).tiepNhanId : null;
+      const tn = db.select().from(tiepNhan).where(and(eq(tiepNhan.xeId, don.xeId), eq(tiepNhan.trangThai, 'da_giao'))).orderBy(desc(tiepNhan.id)).all().find((t) => t.id === goc || t.dongLuc === giao.giaoLuc);
+      if (tn) db.update(tiepNhan).set({ trangThai: 'dang_o_xuong', dongLuc: null }).where(eq(tiepNhan.id, tn.id)).run();
     }
     nc.canDuyet(`Hủy đơn ${don.so}, ${tien(don.tong)}. Lý do: ${lyDo}.`);
     nc.ghi(`Hủy đơn ${don.so}`, {
@@ -365,6 +368,10 @@ viec({
     if (dl.soKm === null) nc.loi('soKm', 'Nhập số km trên đồng hồ');
     else if (dl.soKm < lucNhan) nc.loi('soKm', CAU_BAN.kmGiao(dinhDangSo(lucNhan)));
     else if (dl.soKm - lucNhan > 50) nc.canhBao({ ma: 'KM_TANG', o: 'soKm', tieuDe: 'Số km tăng nhiều', ngan: `Tăng ${dinhDangSo(dl.soKm - lucNhan)} km so với lúc nhận. Kiểm tra lại.`, noiDung: `Lúc nhận ${dinhDangSo(lucNhan)} km, lúc giao ${dinhDangSo(dl.soKm)} km, tăng ${dinhDangSo(dl.soKm - lucNhan)} km. Kiểm tra lại đồng hồ.`, nutTiep: 'Số này đúng', nutLui: 'Sửa số km' });
+    const b = don.baoGiaId ? layBaoGia(db, don.baoGiaId) : undefined;
+    const mo = phieuDangMo(db, x.id);
+    const tn = mo && donChuaGiao(db, mo).some((d) => d.id === don.id) ? mo : undefined;
+    kiemGiaoXe(db, tn, don.id);
     if (chuaThuXong(db, don.id)) nc.loi('thanhToan', CAU_BAN.chuaGiaoDuoc);
     else if (don.thuLuc && lucTu(dl.luc) < lucTu(ngayGioCua(don.thuLuc))) nc.loi('luc', CAU_BAN.truocGioThu(gioCua(don.thuLuc)));
     if (lucTu(dl.luc) > nc.luc) nc.loi('luc', CAU_BAN.chuaToiGio);
@@ -374,10 +381,12 @@ viec({
     const tuNgay = ngayCua(g.giaoLuc);
     const coBh = dongCuaDon(db, don.id).filter((d) => d.baoHanhThang > 0);
     for (const d of coBh) db.insert(baoHanh).values({ donBanId: don.id, donBanDongId: d.id, xeId: x.id, ten: d.ten, tuNgay, denNgay: congThangNgay(tuNgay, d.baoHanhThang) }).run();
-    const b = don.baoGiaId ? layBaoGia(db, don.baoGiaId) : undefined;
     db.update(xe).set({ soKm: dl.soKm, ...(b?.nhacKm ? { baoDuongKm: b.nhacKm } : {}) }).where(eq(xe.id, x.id)).run();
-    const tn = b?.tiepNhanId ? db.select().from(tiepNhan).where(eq(tiepNhan.id, b.tiepNhanId)).get() : phieuDangMo(db, x.id);
-    if (tn?.trangThai === 'dang_o_xuong') db.update(tiepNhan).set({ trangThai: 'da_giao', dongLuc: g.giaoLuc }).where(eq(tiepNhan.id, tn.id)).run();
+    if (tn) {
+      // Gõ giờ giao sớm hơn giờ nhận thì lấy giờ nhận, để số xe còn trong gara theo ngày không bị âm.
+      db.update(tiepNhan).set({ trangThai: 'da_giao', dongLuc: Math.max(g.giaoLuc, tn.luc) }).where(eq(tiepNhan.id, tn.id)).run();
+      xuLyLech(nc, { tiepNhanId: tn.id }, 'đã giao xe');
+    }
     nc.ghi('Giao xe', { loai: 'don_ban', id: don.id, truocSau: `${don.so}, xe ${x.bienSo} giao ${dl.nguoiNhan} lúc ${gioCua(g.giaoLuc)} ngày ${dinhDangNgay(tuNgay)}, ${dinhDangSo(dl.soKm ?? 0)} km${coBh.length ? `. Bảo hành ${coBh.map((d) => `${thuongDau(d.ten)} đến ${dinhDangNgay(congThangNgay(tuNgay, d.baoHanhThang))}`).join(', ')}` : ''}` });
     return { id: g.id, so: don.so };
   },

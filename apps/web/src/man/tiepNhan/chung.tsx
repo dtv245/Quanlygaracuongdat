@@ -1,13 +1,13 @@
 import { CAU_AI, CAU_BAN, chuanBienSo, dinhDangDienThoai, dinhDangSo } from '@garapro/core';
 import { CameraOutlined, RobotOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { App, Button, Checkbox, Flex } from 'antd';
+import { Button, Checkbox, Flex } from 'antd';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { guiAnh, hoi, lay, LoiApi, type Tep } from '../../chung/api.ts';
+import { hoi, lay, type Tep } from '../../chung/api.ts';
 import { type BieuMau, O } from '../../chung/bieuMau.tsx';
 import type { DanhMuc, Khach, Xe } from '../../chung/danhMuc.ts';
 import { useTinhTrangAi } from '../../chung/oAi.tsx';
-import { thuNho } from '../chup/khoAnh.ts';
+import { type BienDoc, useDocBien } from '../chup/docBien.tsx';
 import { OLoaiXe, vietBien } from '../khachXe/form.tsx';
 
 export type LichSuSua = { id: number; so: string; ngay: string; tong: number; giao: { luc: number; soKm: number | null } | null; dong: { id: number; ten: string; loai: 'dich_vu' | 'hang_hoa'; baoHanhThang: number; denNgay: string | null }[] };
@@ -60,40 +60,26 @@ export function useDienXe(f: BieuMau, tra: TraBien | undefined, them?: (x: XeTra
   }, [xeId]);
 }
 
-type BienDoc = { bienSo: string; gan: { bienSo: string; khach: string } | null };
 type ChupBien = { nut: ReactNode; nhac: (tra: TraBien | undefined) => string | undefined };
 /** Chụp biển số để AI đọc rồi điền vào ô. Người dùng so lại rồi mới lưu, AI không tự nhận xe. */
 export function useChupBien(f: BieuMau, dien: (bien: string) => void): ChupBien {
-  const { message } = App.useApp();
   const san = useTinhTrangAi() === 'san_sang';
-  const [dang, datDang] = useState(false);
-  const o = useRef<HTMLInputElement>(null);
   const [doc, datDoc] = useState<BienDoc | null>(null);
   // AI đọc mất một lúc. Trong lúc đó người dùng gõ biển khác thì giữ cái họ gõ.
   const dangCo = useRef('');
+  const lucChup = useRef('');
   useEffect(() => void (dangCo.current = f.gt.bienSo ?? ''));
-  const docAnh = async (tep: File) => {
-    const luc = dangCo.current;
-    datDang(true);
-    try {
-      const kq = await guiAnh<BienDoc>('/ai/doc-bien-so', await thuNho(tep));
-      if (dangCo.current !== luc) return;
+  const { dang, mo, o } = useDocBien({
+    truoc: () => void (lucChup.current = dangCo.current),
+    xong: (kq) => {
+      if (dangCo.current !== lucChup.current) return;
       datDoc(kq);
       f.datO('bienSo', kq.bienSo);
       dien(kq.bienSo);
-    } catch (e) {
-      void message.error(e instanceof LoiApi ? e.message : CAU_AI.khongBien, 8);
-    } finally {
-      datDang(false);
-    }
-  };
+    },
+  });
   return {
-    nut: san && (
-      <>
-        <Button type="link" size="small" icon={<CameraOutlined aria-hidden />} loading={dang} onClick={() => o.current?.click()} style={{ padding: 0, height: 22 }}>{dang ? 'Đang đọc biển số' : 'Chụp biển số'}</Button>
-        <input ref={o} type="file" hidden accept="image/*" aria-label="Ảnh biển số" onChange={(e) => { const t = e.target.files?.[0]; e.target.value = ''; if (t) void docAnh(t); }} />
-      </>
-    ),
+    nut: san && <><Button type="link" size="small" icon={<CameraOutlined aria-hidden />} loading={dang} onClick={mo} style={{ padding: 0, height: 22 }}>{dang ? 'Đang đọc biển số' : 'Chụp biển số'}</Button>{o}</>,
     nhac: (tra) => {
       if (!doc || f.gt.bienSo !== doc.bienSo) return undefined;
       return doc.gan ? CAU_AI.bienGan(doc.gan) : tra && !tra.xe ? CAU_AI.soLaiBien : undefined;
