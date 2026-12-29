@@ -85,3 +85,20 @@ export function timHang(ten: string, hang: readonly HangTim[]): number | null {
   const [nhat, nhi] = diem;
   return nhat && !(nhi && nhi.d === nhat.d && nhi.dai === nhat.dai) ? nhat.id : null;
 }
+
+/** Hàng dùng trong bao nhiêu ngày gần nhất để đoán tốc độ bán. */
+export const NGAY_DU_BAO = 30;
+/** Còn dưới số ngày này thì coi là sắp hết. */
+export const SAP_HET = 14;
+export type HangDuBao = { con: number; /** Bán và xuất cho xưởng trong 30 ngày qua, đã trừ hàng trả lại. */ dung: number; toiThieu: number; /** Xe đang chờ món này. */ cho: number; /** Đã đặt mua, chưa về. */ dangVe: number };
+/**
+ * Đoán bao giờ hết hàng và nên nhập bao nhiêu. Số nên nhập đủ cho xe đang chờ, và đủ dùng 30 ngày tới hoặc đủ mức tối thiểu, lấy số lớn hơn.
+ * Chỉ là phép chia, không cần AI: 30 ngày dùng 10 lít, còn 2 lít thì đủ khoảng 6 ngày.
+ */
+export function duBaoHang(h: HangDuBao): { ngayCon: number | null; sapHet: boolean; nenNhap: number } {
+  const sanSang = Math.max(0, h.con - h.cho);
+  const ngayCon = h.dung > 0 ? Math.floor((sanSang * NGAY_DU_BAO) / h.dung) : null;
+  const sapHet = h.con < h.cho || h.con < h.toiThieu || (ngayCon !== null && ngayCon < SAP_HET);
+  const thieu = Math.max(0, h.cho + Math.max(h.dung, h.toiThieu) - h.con - h.dangVe);
+  return { ngayCon, sapHet, nenNhap: sapHet ? Math.ceil(thieu / HE_SO_SL) * HE_SO_SL : 0 };
+}

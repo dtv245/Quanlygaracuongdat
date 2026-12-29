@@ -1,5 +1,5 @@
 import {
-  AI_CHIU_CHENH, CAU, CAU_THU, chiaTien, chiSo, cong, congNgay, dinhDangDienThoai, dinhDangNgay, dinhDangTien, GIAY_TO_BH, LY_DO_DOI_HAN, LY_DO_GIAM_NO, ngayCua, QtDoiHan, QtGiamNo, QtGiayToBh, QtHenNhac, QtHoSoBh, QtNhacNo, QtThuNo, thuongDau, tinNhacNo, XU_LY_THUA,
+  AI_CHIU_CHENH, CAU, CAU_THU, chiaTien, chiSo, cong, congNgay, dinhDangDienThoai, dinhDangNgay, dinhDangTien, GIAY_TO_BH, GIONG_TIN, type GiongTin, LY_DO_DOI_HAN, LY_DO_GIAM_NO, ngayCua, QtDoiHan, QtGiamNo, QtGiayToBh, QtHenNhac, QtHoSoBh, QtNhacNo, QtThuNo, thuongDau, tinNhacNo, XU_LY_THUA,
 } from '@garapro/core';
 import { DeleteOutlined, PlusOutlined, SendOutlined } from '@ant-design/icons';
 import { Alert, App, Button, Checkbox, Flex, Input, Radio, Tag, Typography } from 'antd';
@@ -10,6 +10,7 @@ import { O, useBieuMau } from '../../chung/bieuMau.tsx';
 import { chonQuySoDu, type DanhMuc, tuDs } from '../../chung/danhMuc.ts';
 import { Cau, Dong, KhoiKq, Luoi, MAU } from '../../chung/hienThi.tsx';
 import { HopForm } from '../../chung/hopForm.tsx';
+import { useAi, useTinhTrangAi } from '../../chung/oAi.tsx';
 import { usePhien } from '../../chung/phien.tsx';
 import { TaiTep } from '../../chung/TaiTep.tsx';
 import { quyThu } from '../banHang/chung.tsx';
@@ -199,7 +200,14 @@ export function FormNhacNo({ d, dau, dong }: Chung & { dau?: KhoanKhach | undefi
   const [hen, datHen] = useState(false);
   const laBh = d.khach.loai === 'cong_ty_bh';
   const macDinh = dau ? [dau.id] : (d.khoan.some((k) => (k.quaHan ?? 0) > 0) ? d.khoan.filter((k) => (k.quaHan ?? 0) > 0) : d.khoan.slice(0, 1)).map((k) => k.id);
-  const soan = (ids: number[]) => (ids.length ? tinNhacNo({ don: d.khoan.filter((k) => ids.includes(k.id)), tenGara: d.tenGara, baoHiem: laBh }) : '');
+  const [giong, datGiong] = useState<GiongTin>('lich_su');
+  const ai = useAi<{ tin: string }>('soan-tin');
+  const coAi = useTinhTrangAi() === 'san_sang';
+  const soan = (ids: number[], g: GiongTin = giong) => (ids.length ? tinNhacNo({ don: d.khoan.filter((k) => ids.includes(k.id)), tenGara: d.tenGara, baoHiem: laBh, giong: g }) : '');
+  const nhoAi = async (nganHon: boolean) => {
+    const kq = await ai.goi({ khoanIds: f.gt.khoanIds, giong, nganHon, hienTai: f.gt.noiDung });
+    if (kq) f.dat({ noiDung: kq.tin });
+  };
   const giamDinh = d.khoan.find((k) => macDinh.includes(k.id))?.hoSo;
   const f = useBieuMau({
     schema: QtNhacNo,
@@ -237,6 +245,11 @@ export function FormNhacNo({ d, dau, dong }: Chung & { dau?: KhoanKhach | undefi
             {d.khoan.map((k) => <Checkbox key={k.id} checked={chon.includes(k.id)} onChange={(e) => { const ids = e.target.checked ? [...chon, k.id] : chon.filter((x) => x !== k.id); f.dat({ khoanIds: ids, noiDung: soan(ids) }); }}>{keDon(k)}, {khoaNgay(k)}</Checkbox>)}
           </Flex>
         )} />
+      <Flex gap={12} align="center" wrap>
+        <Radio.Group aria-label="Giọng của tin" value={giong} onChange={(e) => { datGiong(e.target.value as GiongTin); f.dat({ noiDung: soan(chon, e.target.value as GiongTin) }); }} options={Object.entries(GIONG_TIN).map(([value, label]) => ({ value, label }))} />
+        {coAi && <><Button size="small" loading={ai.dang} disabled={!chon.length} onClick={() => void nhoAi(false)}>Nhờ AI viết lại</Button><Button size="small" disabled={ai.dang || !chon.length} onClick={() => void nhoAi(true)}>Viết lại ngắn hơn</Button></>}
+      </Flex>
+      {ai.loi && <Cau k="canhBao">{ai.loi}</Cau>}
       <O f={f} o="noiDung" nhan="Nội dung tin" batBuoc goiY="Soạn sẵn theo số nợ, sửa được" con={(p) => <Input.TextArea id={p.id} rows={5} status={p.status} value={p.value} onChange={(e) => p.onChange(e.target.value)} onBlur={p.onBlur} />} />
       {luuY.length > 0 && <Alert type="warning" showIcon title={luuY.join(' ')} />}
       <Typography.Text type="secondary">Phần mềm chỉ mở Zalo với nội dung có sẵn, không tự gửi. Gửi xong bấm Đã nhắc để lưu vào lịch sử.</Typography.Text>

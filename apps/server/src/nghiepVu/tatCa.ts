@@ -36,3 +36,5 @@ import './tongQuan.ts';
 import './baoCao.ts';
 import './nhacViec.ts';
 import './xuatExcel.ts';
+import './hoaDonVao.ts';
+import './duBao.ts';

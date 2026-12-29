@@ -4,10 +4,11 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test as goc, type Page } from '@playwright/test';
+import { type AiGia, batAiGia } from '../aiGia.ts';
 
 export { expect } from '@playwright/test';
 
-export type MayChu = { diaChi: string; thuMuc: string; datGio(ngay: string, gio: string): void; thuCuoi(): { den: string; noiDung: string } };
+export type MayChu = { diaChi: string; thuMuc: string; /** Máy AI giả của riêng kiểm thử này. */ ai: AiGia; datGio(ngay: string, gio: string): void; thuCuoi(): { den: string; noiDung: string } };
 
 const GOC = new URL('../..', import.meta.url);
 
@@ -18,22 +19,24 @@ export const test = goc.extend<{ mayChu: MayChu }>({
     const tepGio = join(thuMuc, 'gio.txt');
     const datGio = (ngay: string, gio: string) => writeFileSync(tepGio, `${ngay}T${gio}:00+07:00`);
     datGio('2026-12-31', '17:15');
-    const { tienTrinh, diaChi } = await batMayChu(thuMuc, tepGio);
+    const ai = await batAiGia();
+    const { tienTrinh, diaChi } = await batMayChu(thuMuc, tepGio, ai.diaChi);
     const thuCuoi = () => {
       const hop = join(thuMuc, 'thu');
       return JSON.parse(readFileSync(join(hop, readdirSync(hop).toSorted().at(-1) as string), 'utf8'));
     };
-    await dung({ diaChi, thuMuc, datGio, thuCuoi });
+    await dung({ diaChi, thuMuc, ai, datGio, thuCuoi });
     await tatMayChu(tienTrinh);
+    await ai.tat();
     rmSync(thuMuc, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   },
   baseURL: async ({ mayChu }, dung) => dung(mayChu.diaChi),
 });
 
-function batMayChu(thuMuc: string, tepGio: string): Promise<{ tienTrinh: ChildProcess; diaChi: string }> {
+function batMayChu(thuMuc: string, tepGio: string, aiDiaChi: string): Promise<{ tienTrinh: ChildProcess; diaChi: string }> {
   const tienTrinh = spawn(process.execPath, ['apps/server/src/main.ts'], {
     cwd: GOC,
-    env: { ...process.env, NODE_ENV: 'test', GARAPRO_DU_LIEU: thuMuc, GARAPRO_CONG: '0', GARAPRO_TEP_GIO: tepGio, GARAPRO_THU_GIA: join(thuMuc, 'thu') },
+    env: { ...process.env, NODE_ENV: 'test', GARAPRO_DU_LIEU: thuMuc, GARAPRO_CONG: '0', GARAPRO_TEP_GIO: tepGio, GARAPRO_THU_GIA: join(thuMuc, 'thu'), GARAPRO_AI_DIA_CHI: aiDiaChi },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   return new Promise((xong, loi) => {

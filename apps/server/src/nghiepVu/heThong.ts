@@ -1,11 +1,12 @@
-import { cuoiThang, dauThang, dinhDangSo, QtGuiThu, QtQuyTac, QtThongTinGara, type QuyTac, thangCua } from '@garapro/core';
-import { and, count, desc, eq, gte, like, lte, or } from 'drizzle-orm';
+import { cong, cuoiThang, dauThang, dinhDangSo, QtCaiDatAi, QtGuiThu, QtQuyTac, QtThongTinGara, type QuyTac, thang, thangCua } from '@garapro/core';
+import { and, count, desc, eq, gte, like, lte, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { nguoiDung, nhatKy, tepDinhKem, yeuCauDuyet } from '../db/bang.ts';
+import { aiGoi, nguoiDung, nhatKy, tepDinhKem, yeuCauDuyet } from '../db/bang.ts';
 import { khongCo, LoiNghiepVu } from '../khung/loi.ts';
 import { NguCanh } from '../khung/nguCanh.ts';
 import { chayViec, dsViec, KHONG_CO_DL, viec, xem } from '../khung/viec.ts';
 import { docCaiDat, ghiCaiDat, quyTac } from './caiDat.ts';
+import { docHangCho } from './docHoaDon.ts';
 import { soTiepTheo } from './soChungTu.ts';
 
 // ---------- Cài đặt
@@ -57,6 +58,35 @@ viec({
     const doi = (Object.keys(TEN_QUY_TAC) as (keyof QuyTac)[]).filter((k) => String(cu[k]) !== String(dl[k])).map((k) => `${TEN_QUY_TAC[k]}: ${viet(cu[k])} thành ${viet(dl[k])}`);
     ghiCaiDat(nc.db, 'quy_tac', dl, nc.luc);
     nc.ghi('Sửa quy tắc', { loai: 'cai_dat', truocSau: doi.join(', ') || 'Không đổi gì' });
+  },
+});
+
+viec({
+  duong: '/cai-dat/ai',
+  ten: 'Sửa cài đặt trợ lý AI',
+  quyen: 'chu_gara',
+  schema: QtCaiDatAi,
+  lam: (nc, dl) => {
+    const cu = docCaiDat(nc.db, 'ai');
+    const khoa = dl.khoa?.replace(/\s/g, '') ?? cu?.khoa ?? null;
+    ghiCaiDat(nc.db, 'ai', { bat: dl.bat, khoa }, nc.luc);
+    // Nhật ký chỉ ghi có đổi khóa, không ghi khóa.
+    nc.ghi('Sửa cài đặt trợ lý AI', { loai: 'cai_dat', truocSau: [dl.bat ? 'Bật AI' : 'Tắt AI', dl.khoa && 'đổi khóa API'].filter(Boolean).join(', ') });
+  },
+  sau: docHangCho,
+});
+/** Chi phí AI của một tháng, và từng tờ hóa đơn đã đọc. Khóa API không bao giờ gửi về trình duyệt, chỉ gửi 4 chữ cuối. */
+xem({
+  duong: '/cai-dat/ai',
+  quyen: 'ca_hai',
+  hoi: z.object({ thang: thang() }),
+  lam: ({ db }, h) => {
+    const c = docCaiDat(db, 'ai');
+    const trong = and(gte(aiGoi.ngay, dauThang(h.thang)), lte(aiGoi.ngay, cuoiThang(h.thang)));
+    const viecAi = db.select({ viec: aiGoi.viec, soLan: count(), chiPhi: sql<number>`sum(${aiGoi.chiPhi})` }).from(aiGoi).where(trong).groupBy(aiGoi.viec).all();
+    const hoaDon = db.$client.prepare(`SELECT h.id, h.luc, h.nguon, json_extract(h.doc, '$.soHoaDon.giaTri') soHoaDon, json_extract(h.doc, '$.nhaCungCap.giaTri') ncc, p.so phieu, count(g.id) soLan, sum(g.chi_phi) chiPhi, sum(g.vao + g.ghi_nho + g.doc_nho) vao, sum(g.ra) ra, max(g.mat_ms) matMs
+      FROM ai_goi g JOIN hoa_don_vao h ON h.id = g.hoa_don_id LEFT JOIN phieu_mua p ON p.id = h.phieu_mua_id WHERE g.ngay BETWEEN ? AND ? GROUP BY h.id ORDER BY h.id DESC LIMIT 200`).all(dauThang(h.thang), cuoiThang(h.thang)) as { id: number; luc: number; nguon: string; soHoaDon: string | null; ncc: string | null; phieu: string | null; soLan: number; chiPhi: number; vao: number; ra: number; matMs: number }[];
+    return { bat: c?.bat !== false, cuoiKhoa: c?.khoa ? c.khoa.slice(-4) : null, tong: cong(viecAi, (v) => v.chiPhi), viec: viecAi, hoaDon };
   },
 });
 

@@ -14,6 +14,7 @@ import { Trang } from '../../khung/Trang.tsx';
 import { CaiDatChotSo } from './ChotSo.tsx';
 import { BangGiaCong, GoiMauDs } from './GiaCong.tsx';
 import { FormGara } from './ThongTinGara.tsx';
+import { CaiDatAi } from './TroLyAi.tsx';
 
 const { Text } = Typography;
 
@@ -27,6 +28,7 @@ const MUC = [
   { key: 'goi-mau', label: 'Gói mẫu' },
   { key: 'nguoi-dung', label: 'Người dùng và quyền' },
   { key: 'chot-so', label: 'Chốt sổ' },
+  { key: 'ai', label: 'Trợ lý AI' },
   { key: 'gmail', label: 'Gmail gửi mã' },
   { key: 'nhat-ky', label: 'Nhật ký thay đổi' },
 ];
@@ -45,6 +47,7 @@ export function CaiDat() {
       {muc === 'goi-mau' && <GoiMauDs />}
       {muc === 'nguoi-dung' && <NguoiDung />}
       {muc === 'chot-so' && <CaiDatChotSo />}
+      {muc === 'ai' && <CaiDatAi />}
       {data && muc === 'gmail' && <FormGmail d={data} />}
       {muc === 'nhat-ky' && <NhatKy />}
     </Trang>

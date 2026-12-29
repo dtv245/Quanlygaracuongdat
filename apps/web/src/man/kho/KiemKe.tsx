@@ -1,7 +1,7 @@
 import { CAU_MUA, choSoLe, cong, dinhDangNgay, dinhDangSo, dinhDangSoLuong, dinhDangTien, type Kho, laSoTron, QtDem, TEN_KHO, thanhTien, thuongDau } from '@garapro/core';
 import { PlusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { App, Button, Card, Modal, Result, Tag, Typography } from 'antd';
+import { App, Button, Card, Flex, Modal, Result, Tag, Typography } from 'antd';
 import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { guiTho, lay, LoiApi } from '../../chung/api.ts';
@@ -18,7 +18,7 @@ type TrangThaiKK = 'dang_dem' | 'cho_duyet' | 'da_chinh' | 'da_huy';
 type Dot = { id: number; so: string; kho: Kho | 'ca_hai'; ngay: string; trangThai: TrangThaiKK; anSo: boolean; nguoiDuyet: string | null };
 type DotTom = Dot & { nguoiDem: string; soMon: number; daDem: number; soLech: number; giaTri: number };
 export type DongKK = { id: number; matHangId: number; ma: string; ten: string; dvt: string; viTri: string | null; kho: Kho; trenSo: number | null; demDuoc: number | null; lyDo: string | null; giaVon: number; lech: number | null; giaTriLech: number | null };
-export type ChiTietKK = { dot: Dot; nguoiDem: string; dong: DongKK[] };
+export type ChiTietKK = { dot: Dot; nguoiDem: string; dong: DongKK[]; /** Phiếu có thể đã quên ghi, giải thích vì sao lệch. */ quenGhi: string[] };
 
 const TT: Record<TrangThaiKK, [string, string]> = { dang_dem: ['Đang đếm', 'blue'], cho_duyet: ['Chờ chủ gara duyệt', 'gold'], da_chinh: ['Đã chỉnh kho', 'green'], da_huy: ['Đã hủy', 'default'] };
 const TheTT = ({ t }: { t: TrangThaiKK }) => <Tag color={TT[t][1]} style={{ margin: 0 }}>{TT[t][0]}</Tag>;
@@ -161,6 +161,7 @@ function Form({ d }: { d: ChiTietKK }) {
             { ten: 'Lý do', rong: 240, o: (i) => !moSua ? dong[i]?.lyDo : <div onBlur={() => setTimeout(() => luuDong(i))}><O {...o(i, 'lyDo', 'lý do lệch')} cho="Chưa nhập" /></div> },
           ]} />
       </Vung>
+      {d.quenGhi.length > 0 && <Vung ten="Có thể vì sao lệch"><Flex vertical gap={6}>{d.quenGhi.map((c) => <span key={c}>{c}</span>)}</Flex></Vung>}
       {hoi === 'duyet' && (
         <Modal open width={520} title={`Chỉnh kho theo phiếu kiểm kê ${k.so}?`} onCancel={() => datHoi(null)} mask={{ closable: false }} cancelText="Xem lại" okText="Chỉnh kho" confirmLoading={dang} onOk={() => void duyet()}>
           <Typography.Text>

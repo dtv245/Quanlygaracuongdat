@@ -19,6 +19,8 @@ export type Viec<S extends z.ZodType = z.ZodType> = {
   /** Chạy trước và ngoài giao dịch, để số lần nhập sai mật khẩu vẫn được đếm khi việc bị trả lại. Kết quả nằm ở nc.truoc. */
   truoc?: (ht: HeThong, dl: unknown) => unknown;
   lam: (nc: NguCanh, dl: z.output<S>) => unknown;
+  /** Chạy sau khi đã ghi xong, ví dụ cho AI đọc ảnh vừa nhận. Không chờ kết quả. */
+  sau?: (ht: HeThong) => void;
 };
 export type Xem<S extends z.ZodType = z.ZodType> = {
   duong: string;
@@ -123,6 +125,7 @@ function xuLyViec(ht: HeThong, v: Viec, req: FastifyRequest): unknown {
     if (e instanceof LoiNghiepVu && e.ma === 'CAN_DUYET' && pb.duyet?.cho) return guiChoDuyet(nc, v, pb.dl, pb.xacNhan, e.message, typeof khoa === 'string' ? khoa : null);
     throw e;
   }
+  v.sau?.(ht);
   return ketQua ?? {};
 }
 

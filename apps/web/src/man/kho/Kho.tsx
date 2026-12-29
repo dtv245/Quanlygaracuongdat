@@ -1,8 +1,10 @@
 import { cong, dinhDangSoLuong, dinhDangTien, khopTim, TEN_KHO } from '@garapro/core';
 import { DeleteOutlined, DownOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
-import { Button, Card, Dropdown, Flex, Input, Tabs, Tag, Typography } from 'antd';
+import { useQuery } from '@tanstack/react-query';
+import { Button, Card, Dropdown, Flex, Input, Modal, Tabs, Tag, Typography } from 'antd';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
+import { lay } from '../../chung/api.ts';
 import { type MatHang, useDanhMuc } from '../../chung/danhMuc.ts';
 import { useGui } from '../../chung/gui.tsx';
 import { Bang, cotTien, Luoi, MAU, The } from '../../chung/hienThi.tsx';
@@ -11,6 +13,8 @@ import { Trang } from '../../khung/Trang.tsx';
 import { FormMatHang, FormQuyDoi } from './form.tsx';
 import { FormChuyenKho, FormGiaBan, FormXuatKho } from './formKho.tsx';
 import { HopTheKho } from './TheKho.tsx';
+
+type DuBao = { matHangId: number; ma: string; ten: string; dvt: string; con: number; dung: number; toiThieu: number; cho: number; dangVe: number; ngayCon: number | null; nenNhap: number; soBaoGiaCho: number; nccId: number | null; dvtMua: string; soLuongMua: number };
 
 export const TheKhoTen = ({ kho }: { kho: MatHang['kho'] }) => <Tag color={kho === 'son_go' ? 'purple' : 'blue'} style={{ margin: 0 }}>{TEN_KHO[kho]}</Tag>;
 const cotSl = (title: string, lay: (m: MatHang) => number, dam?: boolean) => ({ title, align: 'right' as const, key: title, render: (_: unknown, m: MatHang) => (dam ? <b>{dinhDangSoLuong(lay(m))}</b> : dinhDangSoLuong(lay(m))) });
@@ -27,6 +31,8 @@ export function Kho() {
   const [xoa, popup] = useXoa();
   const gui = useGui();
   const di = useNavigate();
+  const { data: duBao } = useQuery({ queryKey: ['kho', 'du-bao'], queryFn: () => lay<DuBao[]>('/kho/du-bao') });
+  const deXuat = new Map((duBao ?? []).map((d) => [d.matHangId, d]));
   const hang = dm?.matHang ?? [];
   const cua = (kho: MatHang['kho']) => hang.filter((m) => m.tonKho[kho] !== 0 || m.kho === kho);
   const giaTri = (kho: MatHang['kho']) => cong(hang, (m) => Math.round((m.tonKho[kho] * m.giaVon) / 1000));
@@ -57,6 +63,7 @@ export function Kho() {
         <The ten="Kho sơn gò" so={dinhDangTien(giaTri('son_go'))} phu={`${cua('son_go').length} mặt hàng`} />
         <The ten="Tổng giá trị tồn" so={dinhDangTien(cong(hang, (m) => m.giaTri))} phu="Tính theo giá vốn" />
       </Luoi>
+      {(duBao?.length ?? 0) > 0 && <KhungDuBao ds={duBao ?? []} />}
       <Card styles={{ body: { paddingTop: 8 } }}>
         <Tabs activeKey={muc} onChange={datMuc} items={([['tat-ca', 'Tất cả'], ['phu_tung', 'Kho phụ tùng'], ['son_go', 'Kho sơn gò'], ['sap-het', 'Dưới mức tối thiểu']] as const).map(([key, ten]) => ({ key, label: `${ten} (${theo[key]?.length ?? 0})` }))} />
         <Input allowClear prefix={<SearchOutlined />} placeholder="Tìm tên hoặc mã hàng" aria-label="Tìm mặt hàng" value={tim} onChange={(e) => datTim(e.target.value)} style={{ maxWidth: 320, marginBottom: 16 }} />
@@ -75,6 +82,7 @@ export function Kho() {
             cotTien('Giá vốn', (m) => m.giaVon),
             cotTien('Giá bán', (m) => m.giaBan),
             cotTien('Giá trị tồn', (m) => m.giaTri),
+            { title: 'Đề xuất', render: (_, m) => { const d = deXuat.get(m.id); return d && d.nenNhap > 0 && <span style={{ color: MAU.cam, whiteSpace: 'nowrap' }}>Nhập {dinhDangSoLuong(d.nenNhap)} {m.dvt.toLowerCase()}</span>; } },
             {
               title: '', align: 'right',
               render: (_, m) => (
@@ -98,5 +106,38 @@ export function Kho() {
       {the && <HopTheKho id={the} dong={() => datQ({}, { replace: true })} />}
       {popup}
     </Trang>
+  );
+}
+
+const keDuBao = (d: DuBao) => {
+  const dvt = d.dvt.toLowerCase();
+  const sl = dinhDangSoLuong;
+  return {
+    con: `Còn ${sl(d.con)} ${dvt}, ${d.dung ? `30 ngày qua dùng ${sl(d.dung)} ${dvt}` : '30 ngày qua chưa dùng'}`,
+    het: d.con < d.cho ? `Thiếu cho ${d.soBaoGiaCho} báo giá đang chờ` : d.cho > 0 && d.con === d.cho ? `Hết sau ${d.soBaoGiaCho} báo giá đang chờ` : d.ngayCon !== null ? `Đủ khoảng ${d.ngayCon} ngày` : `Dưới mức tối thiểu ${sl(d.toiThieu)} ${dvt}`,
+  };
+};
+/** Hàng sắp hết, tính từ số đã dùng trong 30 ngày. */
+function KhungDuBao({ ds }: { ds: DuBao[] }) {
+  const [cach, datCach] = useState(false);
+  const di = useNavigate();
+  const mua = ds.filter((d) => d.nenNhap > 0);
+  return (
+    <Card title={`Dự báo ${ds.length} mặt hàng sắp hết`} extra={<Button type="link" size="small" onClick={() => datCach(true)}>Xem cách tính</Button>}>
+      <Flex vertical gap={16}>
+        <Luoi cot={3}>
+          {ds.slice(0, 6).map((d) => <Flex vertical key={d.matHangId}><b>{d.ten}</b><span>{keDuBao(d).con}</span><Typography.Text style={{ color: MAU.cam }}>{keDuBao(d).het}</Typography.Text></Flex>)}
+        </Luoi>
+        {ds.length > 6 && <Typography.Text type="secondary">Và {ds.length - 6} món khác, xem cột Đề xuất ở bảng dưới.</Typography.Text>}
+        {mua.length > 0 && <Button type="primary" ghost style={{ alignSelf: 'flex-start' }} onClick={() => void di(`/mua-hang/tao?mua=${mua.map((d) => `${d.matHangId}:${d.soLuongMua}:${d.dvtMua}`).join(',')}`)}>Tạo phiếu nhập cho {mua.length} mặt hàng</Button>}
+      </Flex>
+      <Modal open={cach} title="Cách tính hàng sắp hết" onCancel={() => datCach(false)} footer={<Button type="primary" onClick={() => datCach(false)}>Đóng</Button>}>
+        <Flex vertical gap={8}>
+          <span>Đủ mấy ngày: số đang có, trừ phần giữ cho xe chờ, chia cho số dùng mỗi ngày của 30 ngày qua. Số dùng gồm bán và xuất cho xưởng, đã trừ hàng trả lại.</span>
+          <span>Sắp hết: đủ dưới 14 ngày, hoặc dưới mức tối thiểu, hoặc không đủ cho xe đang chờ.</span>
+          <span>Nên nhập: đủ cho xe chờ và đủ dùng 30 ngày tới, hoặc đủ mức tối thiểu, lấy số lớn hơn. Hàng đã đặt mua mà chưa về thì trừ ra.</span>
+        </Flex>
+      </Modal>
+    </Card>
   );
 }

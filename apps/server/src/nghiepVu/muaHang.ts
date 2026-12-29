@@ -160,7 +160,7 @@ function canhBaoHanMuc(nc: NguCanh, nccId: number, them: number, o: string): voi
 // ---------- Tạo, sửa phiếu mua. Kho và quỹ chưa đổi.
 type PhieuVao = Omit<z.output<typeof QtPhieuMua>, 'id' | 'nhapId'>;
 
-function ghiPhieu(nc: NguCanh, id: number | null, dl: PhieuVao): Phieu {
+export function ghiPhieu(nc: NguCanh, id: number | null, dl: PhieuVao): Phieu {
   const { db } = nc;
   const { dong, tepIds, cachTra, ...cot } = dl;
   const n = layNcc(db, dl.nccId);
@@ -266,9 +266,10 @@ viec({
 });
 
 // ---------- Nhận hàng
-type NhanVao = Omit<z.output<typeof QtNhanHang>, 'phieuMuaId' | 'nhapId' | 'nguoiNhanId'> & { nguoiNhanId: number | null };
+type DongNhan = z.output<typeof QtNhanHang>['dong'][number] & { /** Tiền đúng như trên hóa đơn, khi đơn giá đã phải làm tròn. */ thanhTien?: number };
+type NhanVao = Omit<z.output<typeof QtNhanHang>, 'phieuMuaId' | 'nhapId' | 'nguoiNhanId' | 'dong'> & { nguoiNhanId: number | null; dong: DongNhan[] };
 
-function nhan(nc: NguCanh, p: Phieu, dl: NhanVao) {
+export function nhan(nc: NguCanh, p: Phieu, dl: NhanVao) {
   const { db } = nc;
   const n = layNcc(db, p.nccId);
   if (p.trangThai !== 'cho_giao' && p.trangThai !== 'nhan_mot_phan') throw new LoiNghiepVu('DA_NHAP', p.trangThai === 'da_huy' ? `${p.so} đã hủy rồi` : `${p.so} đã nhập kho đủ.`);
@@ -289,7 +290,7 @@ function nhan(nc: NguCanh, p: Phieu, dl: NhanVao) {
     const vaoKho = x.thucNhan - x.loi;
     // Hàng nhà cung cấp đổi cho món đã trả thì không tính tiền lần nữa.
     const hangDoi = Math.min(vaoKho, d.choDoi);
-    return { ...x, d, m, vaoKho, hangDoi, thanhTien: thanhTien(vaoKho - hangDoi, x.donGia, d.giam) };
+    return { ...x, d, m, vaoKho, hangDoi, thanhTien: x.thanhTien ?? thanhTien(vaoKho - hangDoi, x.donGia, d.giam) };
   });
   if (day.every((d) => d.thucNhan === 0)) nc.loi('dong.0.thucNhan', 'Nhập số thực nhận');
   nc.dungNeuLoi();
@@ -420,7 +421,9 @@ viec({
     const m = db.select().from(matHang).where(eq(matHang.id, d.matHangId)).get();
     if (!m) throw khongCo('mặt hàng này');
     const phan = lieuKho(nc, m, sangDonViKho(dl.soLuong, d.heSo), 'soLuong');
-    const soTien = thanhTien(dl.soLuong, d.donGia, d.giam);
+    // Trả hết phần còn lại thì trả đúng số tiền còn lại của dòng, để không lệch vài đồng do làm tròn đơn giá.
+    const daTra = db.select().from(traNcc).where(and(eq(traNcc.phieuMuaDongId, d.id), eq(traNcc.trangThai, 'da_ghi'))).all();
+    const soTien = dl.soLuong === d.daNhan - d.daTra && daTra.every((x) => x.cachXuLy !== 'doi') ? d.tienDaNhan - cong(daTra, (x) => x.soTien) : thanhTien(dl.soLuong, d.donGia, d.giam);
     const k = khoanCuaPhieu(db, p.id);
     if (dl.cachXuLy === 'tru_no' && !nc.loiO.soLuong && (!k || conNo(db, k.id) < soTien)) nc.loi('cachXuLy', CAU_MUA.hetNo(k ? conNo(db, k.id) : 0));
     const q = dl.cachXuLy === 'nhan_tien' && dl.quyId ? db.select().from(quy).where(eq(quy.id, dl.quyId)).get() : undefined;

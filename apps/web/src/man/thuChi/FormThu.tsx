@@ -13,13 +13,13 @@ import { quyThu } from '../banHang/chung.tsx';
 import { useBaoGia } from '../baoGia/chung.tsx';
 import { HopNhanCoc } from '../baoGia/hopKhach.tsx';
 import type { Khoan } from '../congNo/CongNo.tsx';
-import { chonNhomTay } from './chung.tsx';
+import { chonNhomTay, type docDien } from './chung.tsx';
 
-type Chung = { dm: DanhMuc; dong: () => void; chonLoai: ReactNode; /** Ngày thu chọn sẵn, khi đang sửa sổ của một ngày cũ. */ ngay?: string | undefined };
+type Chung = { dm: DanhMuc; dong: () => void; chonLoai: ReactNode; /** Các ô AI đã điền sẵn. */ dien?: ReturnType<typeof docDien> | undefined; /** Ngày thu chọn sẵn, khi đang sửa sổ của một ngày cũ. */ ngay?: string | undefined };
 const TEN = 'Lập phiếu thu';
 
 /** Lập phiếu thu: tiền của đơn phải gắn vào đơn, tiền cọc gắn vào báo giá, chỉ thu khác mới tự chọn nhóm. */
-export function FormThu({ dm, dong, dau = 'don', ngay }: { dm: DanhMuc; dong: () => void; dau?: LoaiThu; ngay?: string }) {
+export function FormThu({ dm, dong, dau = 'don', ngay, dien }: { dm: DanhMuc; dong: () => void; dau?: LoaiThu; ngay?: string; dien?: ReturnType<typeof docDien> }) {
   const [loai, datLoai] = useState<LoaiThu>(dau);
   const chonLoai = (
     <div>
@@ -29,7 +29,7 @@ export function FormThu({ dm, dong, dau = 'don', ngay }: { dm: DanhMuc; dong: ()
   );
   if (loai === 'don') return <ThuDon dm={dm} dong={dong} chonLoai={chonLoai} ngay={ngay} />;
   if (loai === 'dat_coc') return <ThuCoc dm={dm} dong={dong} chonLoai={chonLoai} />;
-  return <ThuKhac dm={dm} dong={dong} chonLoai={chonLoai} ngay={ngay} />;
+  return <ThuKhac dm={dm} dong={dong} chonLoai={chonLoai} ngay={dien?.ngay ?? ngay} dien={dien} />;
 }
 
 /** Các ô giống nhau của mọi phiếu thu: quỹ, ngày, mã giao dịch. */
@@ -104,13 +104,13 @@ function ThuDon({ dm, dong, chonLoai, ngay }: Chung) {
   );
 }
 
-function ThuKhac({ dm, dong, chonLoai, ngay }: Chung) {
+function ThuKhac({ dm, dong, chonLoai, ngay, dien }: Chung) {
   const { homNay } = usePhien();
   const bao = useBaoThu();
   const [tep, datTep] = useState<Tep[]>([]);
   const f = useBieuMau<typeof QtThuKhac, { id: number; so: string; quy: { ten: string; con: number } }>({
     schema: QtThuKhac,
-    dau: { nhomId: null as never, ngay: ngay ?? homNay, soTien: null as never, quyId: null as never, maGiaoDich: '', nguoiNop: '', lyDo: '', tepIds: [] },
+    dau: { nhomId: (dien?.nhomId ?? null) as never, ngay: ngay ?? homNay, soTien: (dien?.soTien ?? null) as never, quyId: (dien?.quyId ?? null) as never, maGiaoDich: '', nguoiNop: dien?.nguoiNhan ?? '', lyDo: dien?.lyDo ?? '', tepIds: [] },
     duong: '/thu-chi/thu',
     hoiMayChu: true,
     kiemThem: loiQuyThu(dm, homNay),

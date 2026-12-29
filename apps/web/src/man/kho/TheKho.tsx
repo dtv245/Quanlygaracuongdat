@@ -1,10 +1,11 @@
-import { dinhDangNgay, dinhDangSoLuong, dinhDangTien, type Kho, TEN_KHO } from '@garapro/core';
+import { cong, congNgay, dinhDangNgay, dinhDangSoLuong, dinhDangTien, duBaoHang, type Kho, NGAY_DU_BAO, SAP_HET, TEN_KHO } from '@garapro/core';
 import { useQuery } from '@tanstack/react-query';
 import { Button, Drawer, Flex, Typography } from 'antd';
 import { Link, useNavigate } from 'react-router';
 import { lay } from '../../chung/api.ts';
 import type { MatHang } from '../../chung/danhMuc.ts';
-import { Bang, Luoi, MAU } from '../../chung/hienThi.tsx';
+import { Bang, KhoiKq, Luoi, MAU } from '../../chung/hienThi.tsx';
+import { usePhien } from '../../chung/phien.tsx';
 
 export type DongThe = { ngay: string; ctLoai: string; ctId: number; gocId: number; so: string; loai: string; dienGiai: string; nhap: number; xuat: number; soLuong: number; ton: number };
 export type TheKhoDl = {
@@ -28,9 +29,23 @@ const O = ({ ten, so, phu }: { ten: string; so: string; phu?: string | undefined
   </div>
 );
 
+const DUNG = ['ban', 'xuat_xuong', 'bao_hanh', 'khach_tra', 'tra_xuong'];
+/** Nên giữ bao nhiêu trong kho, tính từ số đã dùng trong 30 ngày qua. */
+function deXuatTon(t: TheKhoDl, homNay: string): string {
+  const tu = congNgay(homNay, -NGAY_DU_BAO);
+  const dung = Math.max(0, -cong(t.dong.filter((d) => d.ngay > tu && DUNG.includes(d.loai)), (d) => d.soLuong));
+  const dvt = t.matHang.dvt.toLowerCase();
+  const sl = (n: number) => `${dinhDangSoLuong(n)} ${dvt}`;
+  if (!dung) return `30 ngày qua chưa dùng món này. ${t.ton > 0 ? 'Chưa cần mua thêm.' : 'Có xe cần thì mới mua.'}`;
+  const giu = Math.ceil((dung * SAP_HET) / NGAY_DU_BAO / 1000) * 1000;
+  const { nenNhap } = duBaoHang({ con: t.ton, dung, toiThieu: t.matHang.tonToiThieu ?? 0, cho: t.giu, dangVe: 0 });
+  return `30 ngày qua dùng ${sl(dung)}. Giữ ${sl(giu)} là đủ dùng ${SAP_HET} ngày, ${nenNhap > 0 ? `nên mua thêm ${sl(nenNhap)}` : 'chưa cần mua thêm'}.`;
+}
+
 export function HopTheKho({ id, dong }: { id: number; dong: () => void }) {
   const { data: t } = useTheKho(id);
   const di = useNavigate();
+  const { homNay } = usePhien();
   const m = t?.matHang;
   const sl = (n: number) => `${dinhDangSoLuong(n)} ${m?.dvt.toLowerCase()}`;
   const haiKho = t && t.tonKho.phu_tung !== 0 && t.tonKho.son_go !== 0;
@@ -56,6 +71,7 @@ export function HopTheKho({ id, dong }: { id: number; dong: () => void }) {
               { title: 'Xuất', align: 'right', render: (_, d) => d.xuat > 0 && <span style={{ color: MAU.do }}>-{dinhDangSoLuong(d.xuat)}</span> },
               { title: 'Tồn', align: 'right', render: (_, d) => <b>{dinhDangSoLuong(d.ton)}</b> },
             ]} />
+          {t.dong.length > 0 && <KhoiKq><b>Đề xuất mức tồn</b><div>{deXuatTon(t, homNay)}</div></KhoiKq>}
         </Flex>
       )}
     </Drawer>

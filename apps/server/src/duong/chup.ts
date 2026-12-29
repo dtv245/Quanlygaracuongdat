@@ -1,0 +1,142 @@
+import { createHash, randomBytes } from 'node:crypto';
+import { networkInterfaces } from 'node:os';
+import { ngayCua, THIEU_HOA_DON } from '@garapro/core';
+import { and, eq, inArray, isNull, lt } from 'drizzle-orm';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { z } from 'zod';
+import type { HeThong } from '../app.ts';
+import { hoaDonVao, maChup, nguoiDung, tepDinhKem } from '../db/bang.ts';
+import { khongCo, LoiNghiepVu } from '../khung/loi.ts';
+import { type Nguoi, NguCanh } from '../khung/nguCanh.ts';
+import { docCaiDat } from '../nghiepVu/caiDat.ts';
+import { docHangCho } from '../nghiepVu/docHoaDon.ts';
+import { nhanTep } from '../nghiepVu/hoaDonVao.ts';
+import { nguoiTuYeuCau } from '../nghiepVu/phien.ts';
+import { ganTep, luuTep } from '../nghiepVu/tep.ts';
+import { tenMay } from './congKhai.ts';
+
+const TEN_COOKIE = 'garapro_chup';
+/** Mã QR sống 10 phút. Nối rồi thì điện thoại chụp được đến hết 12 giờ, không phải quét lại từng tờ. */
+const HAN_MA = 10 * 60_000;
+const HAN_NOI = 12 * 3_600_000;
+const bam = (ma: string) => createHash('sha256').update(ma).digest('hex');
+const ipGon = (ip: string) => ip.replace('::ffff:', '');
+/** Chỉ các dải địa chỉ của mạng trong nhà. */
+const trongMang = (ip: string) => /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|::1$|f[cd]|fe80:)/i.test(ipGon(ip));
+
+/** Địa chỉ của máy chính trong mạng gara. Bỏ các card mạng ảo, vì điện thoại không vào được. */
+function diaChiMang(): string[] {
+  return Object.entries(networkInterfaces())
+    .filter(([ten]) => !/virtual|vmware|vbox|docker|vethernet|wsl|tailscale|zerotier|^br-|^veth|^tun|^tap/i.test(ten))
+    .flatMap(([ten, cac]) => (cac ?? []).filter((x) => x.family === 'IPv4' && !x.internal && trongMang(x.address) && !x.address.startsWith('169.254.')).map((x) => ({ ten, ip: x.address })))
+    .toSorted((a, b) => Number(/wi-?fi|wlan|wlp|ethernet|^en|^eth/i.test(b.ten)) - Number(/wi-?fi|wlan|wlp|ethernet|^en|^eth/i.test(a.ten)))
+    .map((x) => x.ip);
+}
+
+const HET_NOI = 'Điện thoại chưa nối với phần mềm. Quét lại mã QR trên máy tính.';
+const TaoTu = z.object({ id: z.number().int().positive().nullish(), tepIds: z.array(z.number().int().positive()).min(1).max(10) });
+
+export function duongChup(app: FastifyInstance, ht: HeThong): void {
+  const { db, sqlite } = ht.duLieu;
+  const layNguoi = (id: number): Nguoi | null => {
+    const n = db.select().from(nguoiDung).where(and(eq(nguoiDung.id, id), eq(nguoiDung.hoatDong, true))).get();
+    return n ? { id: n.id, ten: n.ten, vaiTro: n.vaiTro } : null;
+  };
+  /** Điện thoại đã nối. Nó chỉ gửi được ảnh hóa đơn và xem kết quả đọc của chính tờ nó gửi, không vào được phần khác. */
+  const dienThoai = (req: FastifyRequest) => {
+    const ma = req.cookies[TEN_COOKIE];
+    const m = ma ? db.select().from(maChup).where(eq(maChup.phienBam, bam(ma))).get() : undefined;
+    const nguoi = m && layNguoi(m.nguoiId);
+    if (!m || !nguoi || (m.noiLuc ?? 0) < ht.dongHo() - HAN_NOI || !trongMang(req.ip)) throw new LoiNghiepVu('CHUA_NOI', HET_NOI, {}, 401);
+    return { m, nguoi };
+  };
+  const cuaMay = (maChupId: number, id: number) => {
+    const h = db.select().from(hoaDonVao).where(and(eq(hoaDonVao.id, id), eq(hoaDonVao.maChupId, maChupId))).get();
+    if (!h) throw khongCo('hóa đơn này');
+    return h;
+  };
+
+  // ---------- Máy tính
+  app.post('/api/chup/tao-ma', async (req) => {
+    const { nguoi } = nguoiTuYeuCau(ht, req);
+    const luc = ht.dongHo();
+    const ma = randomBytes(24).toString('base64url');
+    db.delete(maChup).where(and(isNull(maChup.noiLuc), lt(maChup.hetHan, luc))).run();
+    const m = db.insert(maChup).values({ bam: bam(ma), nguoiId: nguoi.id, taoLuc: luc, hetHan: luc + HAN_MA }).returning().get();
+    const dc = app.server.address();
+    const cong = typeof dc === 'object' && dc ? dc.port : ht.cauHinh.cong;
+    // Đang mở phần mềm bằng địa chỉ mạng thì dùng luôn địa chỉ đó, chắc chắn đúng card mạng.
+    const dangDung = trongMang(req.hostname) && !req.hostname.startsWith('127.') ? [req.hostname] : [];
+    const chiMayNay = /^(127\.|localhost$|::1$)/.test(ht.cauHinh.diaChi);
+    const diaChi = [...new Set([...dangDung, ...diaChiMang(), ...(chiMayNay ? ['127.0.0.1'] : [])])].map((ip) => `http://${ip}:${cong}/chup/${ma}`);
+    return { id: m.id, hetHan: m.hetHan, diaChi, chiMayNay };
+  });
+  app.get<{ Params: { id: string } }>('/api/chup/ma/:id', async (req) => {
+    nguoiTuYeuCau(ht, req);
+    const m = db.select().from(maChup).where(eq(maChup.id, Number(req.params.id))).get();
+    const nguoi = m?.noiLuc ? layNguoi(m.nguoiId) : null;
+    return { hetHan: m?.hetHan ?? 0, noi: nguoi ? nguoi.ten : null, may: m?.may ?? null };
+  });
+
+  // ---------- Điện thoại
+  app.post<{ Body: { ma?: string } }>('/api/chup/noi', async (req, tra) => {
+    if (!trongMang(req.ip)) throw new LoiNghiepVu('NGOAI_MANG', 'Điện thoại đang dùng 4G hoặc Wi-Fi khác. Chuyển về Wi-Fi của gara rồi quét lại.', {}, 403);
+    const luc = ht.dongHo();
+    const m = db.select().from(maChup).where(eq(maChup.bam, bam(String(req.body?.ma ?? '')))).get();
+    // Tải lại trang trên đúng điện thoại đã nối thì vẫn dùng tiếp được.
+    const cu = req.cookies[TEN_COOKIE];
+    if (m?.phienBam && cu && m.phienBam === bam(cu)) return { nguoi: dienThoai(req).nguoi.ten };
+    if (!m || !layNguoi(m.nguoiId)) throw new LoiNghiepVu('SAI_MA', 'Mã này không đúng. Quét lại mã QR trên máy tính.', {}, 403);
+    if (m.noiLuc) throw new LoiNghiepVu('DA_DUNG', 'Mã này đã dùng rồi. Bấm Hiện mã QR trên máy tính để lấy mã mới.', {}, 403);
+    if (m.hetHan < luc) throw new LoiNghiepVu('HET_HAN', 'Mã đã quá 10 phút. Bấm Hiện mã QR trên máy tính để lấy mã mới.', {}, 403);
+    const ma = randomBytes(32).toString('base64url');
+    const doi = db.update(maChup).set({ noiLuc: luc, phienBam: bam(ma), may: tenMay(req).slice(0, 200) }).where(and(eq(maChup.id, m.id), isNull(maChup.noiLuc))).run();
+    if (!doi.changes) throw new LoiNghiepVu('DA_DUNG', 'Mã này đã dùng rồi. Bấm Hiện mã QR trên máy tính để lấy mã mới.', {}, 403);
+    tra.setCookie(TEN_COOKIE, ma, { path: '/api/chup', httpOnly: true, sameSite: 'strict', maxAge: HAN_NOI / 1000 });
+    return { nguoi: layNguoi(m.nguoiId)?.ten };
+  });
+  app.get('/api/chup/toi', async (req) => {
+    const { m, nguoi } = dienThoai(req);
+    const daGui = db.select({ luc: hoaDonVao.luc }).from(hoaDonVao).where(eq(hoaDonVao.maChupId, m.id)).all().filter((h) => ngayCua(h.luc) === ngayCua(ht.dongHo())).length;
+    return { nguoi: nguoi.ten, gara: docCaiDat(db, 'gara')?.ten ?? null, daGui, luc: ht.dongHo() };
+  });
+  app.post('/api/chup/tep', async (req) => {
+    const { nguoi } = dienThoai(req);
+    const t = luuTep(ht, nguoi, decodeURIComponent(String(req.headers['x-ten-tep'] ?? 'hoa-don.jpg')), req.body as Buffer);
+    return { id: t.id };
+  });
+  /** Gửi một tờ hóa đơn gồm một hay nhiều trang. Có id là chụp lại hoặc chụp thêm trang cho tờ vừa gửi. */
+  app.post('/api/chup/hoa-don', async (req) => {
+    const { m, nguoi } = dienThoai(req);
+    const { id, tepIds } = TaoTu.parse(req.body);
+    const nc = new NguCanh({ ht, nguoi });
+    const kq = sqlite.transaction(() => {
+      if (!id) {
+        const moi = nhanTep(nc, 'dien_thoai', [tepIds], m.id)[0] as number;
+        nc.ghi('Chụp hóa đơn bằng điện thoại', { loai: 'hoa_don_vao', id: moi, truocSau: `${tepIds.length} trang` });
+        return moi;
+      }
+      const h = cuaMay(m.id, id);
+      if (h.trangThai === 'da_luu' || h.trangThai === 'da_bo') throw new LoiNghiepVu('DA_XU_LY', 'Máy tính đã xử lý hóa đơn này rồi. Bấm Chụp hóa đơn khác.');
+      const cu = db.select({ id: tepDinhKem.id }).from(tepDinhKem).where(and(eq(tepDinhKem.loai, 'hoa_don_vao'), eq(tepDinhKem.doiTuongId, id))).all().map((x) => x.id);
+      const bo = cu.filter((x) => !tepIds.includes(x));
+      if (bo.length) db.update(tepDinhKem).set({ loai: null, doiTuongId: null, nhom: null }).where(inArray(tepDinhKem.id, bo)).run();
+      ganTep(nc, tepIds.filter((x) => !cu.includes(x)), 'hoa_don_vao', id, 'hoa_don');
+      db.update(hoaDonVao).set({ trangThai: 'cho_doc', doc: null, form: null, loi: null }).where(eq(hoaDonVao.id, id)).run();
+      return id;
+    })();
+    docHangCho(ht);
+    return { id: kq };
+  });
+  app.get<{ Params: { id: string } }>('/api/chup/hoa-don/:id', async (req) => {
+    const { m } = dienThoai(req);
+    const h = cuaMay(m.id, Number(req.params.id));
+    const d = h.doc;
+    const oDau = d ? ([['Tên nhà cung cấp', d.nhaCungCap], ['Mã số thuế', d.maSoThue], ['Ký hiệu', d.kyHieu], ['Số hóa đơn', d.soHoaDon], ['Ngày hóa đơn', d.ngayHoaDon], ['Tổng thanh toán', d.tongThanhToan]] as const) : [];
+    const chuaChac: string[] = [...oDau.filter(([, o]) => !o.chac).map(([ten]) => ten), ...(d?.dong ?? []).filter((x) => !x.chac).map((x) => `Dòng ${x.ten}`)];
+    return {
+      trangThai: h.trangThai, loi: h.loi, luc: h.luc,
+      doc: d && { ncc: d.nhaCungCap.giaTri, soHoaDon: d.soHoaDon.giaTri, ngay: d.ngayHoaDon.giaTri, soDong: d.dong.length, tong: d.tongThanhToan.giaTri, chuaChac, thieu: d.thieu.map((t) => THIEU_HOA_DON[t]) },
+    };
+  });
+}

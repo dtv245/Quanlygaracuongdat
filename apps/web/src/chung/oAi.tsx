@@ -1,0 +1,48 @@
+import { RobotOutlined } from '@ant-design/icons';
+import { useQuery } from '@tanstack/react-query';
+import { Button, Flex, Input, Typography } from 'antd';
+import { type ReactNode, useState } from 'react';
+import { guiTho, lay, LoiApi } from './api.ts';
+import { Cau } from './hienThi.tsx';
+
+export type TinhTrangAi = 'san_sang' | 'tat' | 'thieuKhoa';
+export const useTinhTrangAi = () => useQuery({ queryKey: ['ai', 'tinh-trang'], queryFn: () => lay<{ tinhTrang: TinhTrangAi }>('/ai/tinh-trang') }).data?.tinhTrang;
+
+/** Gọi một việc của AI, có đang chờ và câu báo lỗi. AI hỏng thì chỉ hiện câu báo, form vẫn dùng bình thường. */
+export function useAi<T>(duong: string) {
+  const [dang, datDang] = useState(false);
+  const [loi, datLoi] = useState<string | null>(null);
+  const goi = async (dl: unknown): Promise<T | undefined> => {
+    datDang(true);
+    datLoi(null);
+    try {
+      return await guiTho<T>(`/ai/${duong}`, dl);
+    } catch (e) {
+      datLoi(e instanceof LoiApi ? e.message : 'AI chưa trả lời được. Thử lại, hoặc nhập tay.');
+      return undefined;
+    } finally {
+      datDang(false);
+    }
+  };
+  return { goi, dang, loi };
+}
+
+/** Một ô viết câu cho AI. Tắt AI thì ô này không hiện, để màn hình gọn cho người nhập tay. */
+export function OCauAi({ ten, vd, nut, gui, dang, loi, children, phai }: { ten: string; vd: string; nut: string; gui: (cau: string) => void; dang: boolean; loi: string | null; children?: ReactNode; phai?: ReactNode }) {
+  const [cau, datCau] = useState('');
+  if (useTinhTrangAi() !== 'san_sang') return null;
+  return (
+    <div style={{ background: '#f0f5ff', border: '1px solid #adc6ff', borderRadius: 8, padding: '12px 16px' }}>
+      <Flex vertical gap={8}>
+        <Typography.Text strong><RobotOutlined style={{ color: '#1d39c4', marginRight: 8 }} />{ten}</Typography.Text>
+        <Flex gap={8} wrap>
+          <Input value={cau} aria-label={ten} placeholder={vd} maxLength={500} onChange={(e) => datCau(e.target.value)} onPressEnter={(e) => { e.preventDefault(); gui(cau); }} style={{ flex: '1 1 280px' }} />
+          {phai}
+          <Button loading={dang} onClick={() => gui(cau)}>{nut}</Button>
+        </Flex>
+        {loi && <Cau k="canhBao">{loi}</Cau>}
+        {children}
+      </Flex>
+    </div>
+  );
+}

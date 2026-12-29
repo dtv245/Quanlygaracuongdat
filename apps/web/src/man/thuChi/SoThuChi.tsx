@@ -11,7 +11,7 @@ import { usePhien } from '../../chung/phien.tsx';
 import { Trang } from '../../khung/Trang.tsx';
 import { FormChuyen } from '../quy/form.tsx';
 import { TheQuy } from '../quy/QuyTien.tsx';
-import { DUONG_CHI, lucPhieu, type PhieuTom, useSoThuChi } from './chung.tsx';
+import { DUONG_CHI, lucPhieu, type PhieuTom, useSoThuChi, docDien } from './chung.tsx';
 import { FormThu } from './FormThu.tsx';
 import { NganPhieu } from './NganPhieu.tsx';
 
@@ -90,7 +90,7 @@ export function SoThuChi() {
         </Flex>
       </Card>
       {mo && <NganPhieu id={Number(mo)} dong={() => doiQ('phieu', null)} />}
-      {q.get('thu') && <FormThu dm={dm} dong={() => doiQ('thu', null)} />}
+      {q.get('thu') && <FormThu dm={dm} {...(q.get('thu') === 'khac' ? { dau: 'khac' as const, dien: docDien(q) } : {})} dong={() => datQ({}, { replace: true })} />}
       {chuyen && <FormChuyen dm={dm} dong={() => datChuyen(false)} />}
     </Trang>
   );

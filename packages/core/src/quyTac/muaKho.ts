@@ -46,7 +46,7 @@ export const cachTra = z.union([z.number().int().positive(), z.enum(['ghi_no', '
 export type CachTra = z.output<typeof cachTra>;
 
 // ---------- Phiếu mua
-const DongMua = z
+export const DongMua = z
   .object({
     matHangId: ma('Chọn mã hàng'),
     dvt: chu('Chọn đơn vị', 1, 20),
@@ -62,7 +62,7 @@ const DongMua = z
     if (cau) nc.addIssue({ code: 'custom', path: ['soLuong'], message: cau });
   }, KIEM_LUON);
 
-const hanTraTuNgay = (d: { cachTra?: unknown; hanTra?: string | null; ngayHoaDon?: string | null; ngayDat?: string }, nc: z.RefinementCtx) => {
+export const hanTraTuNgay = (d: { cachTra?: unknown; hanTra?: string | null; ngayHoaDon?: string | null; ngayDat?: string }, nc: z.RefinementCtx) => {
   if (d.cachTra !== 'ghi_no') return;
   if (!d.hanTra) nc.addIssue({ code: 'custom', path: ['hanTra'], message: 'Ghi nợ phải có hạn trả' });
   else if (d.ngayHoaDon && d.hanTra < d.ngayHoaDon) nc.addIssue({ code: 'custom', path: ['hanTra'], message: 'Hạn trả đang trước ngày hóa đơn' });

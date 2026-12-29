@@ -1,5 +1,5 @@
 import { congThang, cuoiThang, dauThang, dinhDangLuc, dinhDangNgayNgan, dinhDangSo, dinhDangThang, dinhDangTien, thangCua, vietThang } from '@garapro/core';
-import { CheckCircleFilled, CloseCircleFilled, PrinterOutlined, ReloadOutlined } from '@ant-design/icons';
+import { CheckCircleFilled, CloseCircleFilled, PrinterOutlined, ReloadOutlined, RobotOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Card, Select, Table, Tabs, Typography } from 'antd';
 import type { ReactNode } from 'react';
@@ -7,8 +7,10 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { hoi, lay } from '../../chung/api.ts';
 import { chonQuy, useDanhMuc } from '../../chung/danhMuc.ts';
 import { Bang, Luoi, MAU, The, Vung } from '../../chung/hienThi.tsx';
+import { useTinhTrangAi } from '../../chung/oAi.tsx';
 import { usePhien } from '../../chung/phien.tsx';
 import { Trang } from '../../khung/Trang.tsx';
+import { useTroLy } from '../../khung/troLy.tsx';
 import { ChonThang } from '../quy/QuyTien.tsx';
 
 const { Text } = Typography;
@@ -23,6 +25,12 @@ function useThangChon(): [string, (t: string) => void] {
   const { homNay } = usePhien();
   const [q, datQ] = useSearchParams();
   return [q.get('thang') ?? thangCua(homNay), (t) => datQ((cu) => { const m = new URLSearchParams(cu); m.set('thang', t); return m; }, { replace: true })];
+}
+
+/** Mở trợ lý với câu hỏi sẵn. Tắt AI thì không hiện nút. */
+function HoiThem({ cau, nut }: { cau: string; nut: string }) {
+  const { hoi: hoiTroLy } = useTroLy();
+  return useTinhTrangAi() === 'san_sang' ? <div style={{ marginTop: 12 }}><Button icon={<RobotOutlined aria-hidden />} onClick={() => hoiTroLy(cau)}>{nut}</Button></div> : null;
 }
 
 // ---------- Lãi lỗ
@@ -51,7 +59,7 @@ export function BaoCaoLaiLo() {
             { title: 'Thay đổi', align: 'right', render: (_, x) => <MauDoi doi={x.doi} /> },
           ]} />
       </Vung>
-      <Card title="Vì sao lãi thay đổi"><Text>{d?.giaiThich}{(d?.khachNo ?? 0) > 0 && ` Cần chú ý: ${so(d?.khachNo)} khách còn nợ đã tính vào doanh thu nhưng chưa thu được tiền.`}</Text></Card>
+      <Card title="Vì sao lãi thay đổi"><Text>{d?.giaiThich}{(d?.khachNo ?? 0) > 0 && ` Cần chú ý: ${so(d?.khachNo)} khách còn nợ đã tính vào doanh thu nhưng chưa thu được tiền.`}</Text><HoiThem cau={`Vì sao lãi ${vietThang(thang)} thay đổi so với ${truoc}?`} nut="Hỏi thêm về báo cáo" /></Card>
     </TrangBaoCao>
   );
 }
@@ -106,7 +114,7 @@ export function BaoCaoThuChi() {
       </Luoi>
       {bang('Tiền thu theo nhóm', d?.thu, d?.tongThu)}
       {bang('Tiền chi theo nhóm', d?.chi, d?.tongChi)}
-      <Card title="Vì sao tiền chi thay đổi"><Text>{d?.giaiThich}</Text></Card>
+      <Card title="Vì sao tiền chi thay đổi"><Text>{d?.giaiThich}</Text><HoiThem cau={`Tiền chi ${vietThang(thang)} thay đổi vì những khoản nào?`} nut="Hỏi thêm về thu chi" /></Card>
     </TrangBaoCao>
   );
 }

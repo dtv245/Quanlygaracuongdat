@@ -70,6 +70,8 @@ type ThietLap<S extends z.ZodType, KQ> = {
   hoiMayChu?: boolean;
   kiemThem?: (gt: z.input<S>) => Record<string, string | undefined | false>;
   canhBaoThem?: (gt: z.input<S>) => Record<string, string | undefined | false>;
+  /** Form đã điền sẵn từ hóa đơn thì hiện hết chỗ sai ngay khi mở, không chờ bấm Lưu. */
+  hienLoiNgay?: boolean;
   /** Đổi giá trị trước khi gửi. */
   doi?: (dl: z.input<S>) => unknown;
 };
@@ -89,7 +91,7 @@ export function useBieuMau<S extends z.ZodType, KQ extends object = Record<strin
   const [goc, datGt] = useState<T>(tl.dau);
   const gt = useMemo(() => boNgaySai(goc), [goc]);
   const [daCham, datCham] = useState<ReadonlySet<string>>(new Set());
-  const [daBam, datBam] = useState(false);
+  const [daBam, datBam] = useState(tl.hienLoiNgay ?? false);
   const [dangGui, datDangGui] = useState(false);
   const [lanTaiXong, datLanTaiXong] = useState(0);
   const [loiMay, datLoiMay] = useState<Record<string, string>>({});
@@ -235,6 +237,13 @@ export function nhayDen(ma: string, o: string): void {
 
 /** Khung đỏ đầu form, gom mọi lỗi, bấm để nhảy đến ô sai. */
 export function KhungLoi({ f, lam = 'lưu' }: { f: BieuMau; lam?: string }) {
+  // Khung này vẽ trước các ô, nên tên ô vừa đổi thì vẽ lại một lần cho đúng tên mới.
+  const [, datTen] = useState('');
+  const { loi, nhan } = f;
+  useEffect(() => {
+    const h = requestAnimationFrame(() => datTen(Object.keys(loi).map((o) => nhan.get(o)).join('|')));
+    return () => cancelAnimationFrame(h);
+  }, [loi, nhan]);
   if (!f.daBam && !f.loi['']) return null;
   const ds = Object.entries(f.loi);
   if (!ds.length) return null;
@@ -315,6 +324,8 @@ type OProps = {
   cho?: string;
   khoa?: boolean;
   rong?: number;
+  /** Cột quá hẹp thì chỉ tô đỏ ô, câu báo do cột bên cạnh hiện. */
+  giauCau?: boolean;
   /** Giấu nhãn khi ô nằm trong bảng. */
   anNhan?: boolean;
   phai?: ReactNode;
@@ -374,7 +385,7 @@ export function O(p: OProps) {
         </Flex>
       )}
       {oNhap}
-      {loi ? <Cau id={`${id}-cau`}>{loi}</Cau> : cb ? <Cau k="canhBao" id={`${id}-cau`}>{cb}</Cau> : p.tot ? <Cau k="tot">{p.tot}</Cau> : p.goiY ? <Text type="secondary" style={{ fontSize: 13, display: 'block', marginTop: 4 }}>{p.goiY}</Text> : null}
+      {loi && p.giauCau ? <span id={`${id}-cau`} hidden>{loi}</span> : loi ? <Cau id={`${id}-cau`}>{loi}</Cau> : cb ? <Cau k="canhBao" id={`${id}-cau`}>{cb}</Cau> : p.tot ? <Cau k="tot">{p.tot}</Cau> : p.goiY ? <Text type="secondary" style={{ fontSize: 13, display: 'block', marginTop: 4 }}>{p.goiY}</Text> : null}
     </div>
   );
 }

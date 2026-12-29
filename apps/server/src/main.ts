@@ -8,7 +8,7 @@ const cauHinh = docCauHinh();
 const khoa = layKhoa(cauHinh.tepKhoa, cauHinh.tepDuLieu);
 const duLieu = moDuLieu(cauHinh.tepDuLieu, khoa);
 const thuGia = process.env.NODE_ENV === 'test' ? process.env.GARAPRO_THU_GIA : undefined;
-const app = await taoApp({ cauHinh, duLieu, khoa, dongHo: taoDongHo(), guiThu: thuGia ? hopThuGia(thuGia) : guiQuaGmail });
+const app = await taoApp({ cauHinh, duLieu, khoa, dongHo: taoDongHo(), guiThu: thuGia ? hopThuGia(thuGia) : guiQuaGmail, aiDiaChi: process.env.NODE_ENV === 'test' ? process.env.GARAPRO_AI_DIA_CHI : undefined });
 const diaChi = await app.listen({ port: cauHinh.cong, host: cauHinh.diaChi });
 console.log(`GaraPro đang chạy ở ${diaChi}`);
 

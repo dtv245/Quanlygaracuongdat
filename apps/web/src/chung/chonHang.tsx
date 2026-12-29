@@ -27,7 +27,7 @@ export function maGan(ds: MatHang[], go: string): string | undefined {
   return gan && gan.k <= 2 && gan.k < g.length - 1 ? gan.ma : undefined;
 }
 
-type Props = { f: BieuMau; o: string; nhan: string; ds: MatHang[]; anNhan?: boolean; khiDoi?: (m: MatHang | undefined) => void; batBuoc?: boolean; goiY?: React.ReactNode; tot?: React.ReactNode; cho?: string; /** Hiện khi gõ mã hoặc tên không có trong kho. */ khongCo?: (go: string) => React.ReactNode };
+type Props = { f: BieuMau; o: string; nhan: string; nhanLoi?: string; ds: MatHang[]; anNhan?: boolean; khiDoi?: (m: MatHang | undefined) => void; batBuoc?: boolean; goiY?: React.ReactNode; tot?: React.ReactNode; cho?: string; /** Hiện khi gõ mã hoặc tên không có trong kho. */ khongCo?: (go: string) => React.ReactNode };
 
 /** Ô chọn hàng theo mã hoặc tên. Gõ mã không có thì chỉ ra mã gần giống. */
 export function OChonHang({ ds, khiDoi, khongCo, cho = 'Gõ mã hoặc tên hàng', ...p }: Props) {

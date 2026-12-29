@@ -59,6 +59,16 @@ const dongThieu = (dm: DanhMuc, d: ChiTietBg, nccId: number | null): DongMuaForm
     return m ? [dongCua(m, { soLuong: h.thieu, baoGiaId: d.id })] : [];
   });
 
+/** Danh sách mở từ phần dự báo kho: "mã hàng:số lượng:đơn vị", cách nhau bằng dấu phẩy. */
+const dongMua = (dm: DanhMuc, mua: string | null): DongMuaForm[] | undefined =>
+  mua?.split(',').flatMap((x) => {
+    const [id, sl, dvt] = x.split(':');
+    const m = dm.matHang.find((y) => y.id === Number(id) && y.hoatDong);
+    if (!m) return [];
+    const d = dongCua(m, { soLuong: Number(sl) || 1000, dvt: dvt ?? m.dvt });
+    return [{ ...d, donGia: giaLanTruoc(dm, d) }];
+  });
+
 export function TaoPhieu() {
   const { id } = useParams();
   const [q] = useSearchParams();
@@ -73,7 +83,7 @@ export function TaoPhieu() {
   if (!dm || !ncc || (id && !phieu) || (maNhap && !nhap) || (q.get('bao-gia') && !bg)) return null;
   const n = nhap?.find((x) => x.id === Number(maNhap));
   const nccId = Number(q.get('ncc')) || (bg?.hangThieu.find((h) => h.ncc)?.ncc?.nccId ?? null);
-  return <Form key={`${id ?? ''}-${n?.id ?? ''}`} dm={dm} dsNcc={ncc} cu={phieu} nhap={n} soTiep={soTiep?.MH} nccId={nccId} san={bg && dongThieu(dm, bg, Number(q.get('ncc')) || null)} hang={dm.matHang.find((m) => m.id === Number(q.get('hang')))} />;
+  return <Form key={`${id ?? ''}-${n?.id ?? ''}`} dm={dm} dsNcc={ncc} cu={phieu} nhap={n} soTiep={soTiep?.MH} nccId={nccId} san={bg ? dongThieu(dm, bg, Number(q.get('ncc')) || null) : dongMua(dm, q.get('mua'))} hang={dm.matHang.find((m) => m.id === Number(q.get('hang')))} />;
 }
 
 function Form({ dm, dsNcc, cu, nhap, soTiep, nccId, san, hang }: { dm: DanhMuc; dsNcc: NccNo[]; cu?: ChiTietMua | undefined; nhap?: Nhap | undefined; soTiep?: string | undefined; nccId: number | null; san?: DongMuaForm[] | undefined; hang?: MatHang | undefined }) {
