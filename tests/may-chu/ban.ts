@@ -5,8 +5,8 @@ import { MAT_KHAU, type MayThu, taoThu } from './thu.ts';
 
 type Dong = Record<string, unknown>;
 export const XE = { bienSo: '89C-112.99', tenKhach: 'A. Dũng', dienThoai: '0900000112', dongXe: 'Toyota Vios', soKm: 42_850 };
-export const cong = (ten: string, donGia: number, tc: Dong = {}): Dong => ({ loai: 'dich_vu', ten, dvt: 'Lần', soLuong: 1000, donGia, ...tc });
-export const hang = (matHangId: number, donGia: number, tc: Dong = {}): Dong => ({ loai: 'hang_hoa', matHangId, dvt: 'Cái', soLuong: 1000, donGia, ...tc });
+export const cong = (ten: string, donGia: number, tc: Dong = {}): Dong => ({ loai: 'dich_vu', phuongAn: 'sua_chua', ten, dvt: 'Lần', soLuong: 1000, donGia, ...tc });
+export const hang = (matHangId: number, donGia: number, tc: Dong = {}): Dong => ({ loai: 'hang_hoa', phuongAn: 'thay_the', matHangId, dvt: 'Cái', soLuong: 1000, donGia, ...tc });
 
 /** Máy chủ thật với dữ liệu nền, cộng các bước hay dùng của một lần sửa xe. */
 export async function taoBan(luc = '2026-12-30T09:00:00+07:00') {
@@ -19,7 +19,7 @@ export async function taoBan(luc = '2026-12-30T09:00:00+07:00') {
   const xem = (duong: string) => t.xem('ke_toan', duong);
   const loi = async (duong: string, dl: unknown) => (await t.goi('ke_toan', duong, dl)).nd.loi;
   const bg = (id: number) => xem(`/bao-gia/chi-tiet?id=${id}`);
-  const baoGia = (dong: Dong[], tc: Dong = {}) => ({ ...XE, loaiKhach: 'le', dong, chietKhau: 0, hieuLuc: '2027-01-15', henXong: '2027-01-02T17:00', tepIds: [], ...tc });
+  const baoGia = (dong: Dong[], tc: Dong = {}) => ({ ...XE, loaiKhach: 'le', dong, chietKhau: 0, hieuLucNgay: 15, henXong: '2027-01-02T17:00', tepIds: [], ...tc });
   const lap = (dong: Dong[], tc: Dong = {}): Promise<{ id: number; so: string; tong: number }> => lam('/bao-gia/luu', baoGia(dong, tc));
   async function duyet(id: number) {
     const ban = (await bg(id)).cacBan.at(-1);

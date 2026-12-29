@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chamSoLe, chiaBaoHiem, congThangNgay, crc16, type DongBan, giaSauGiam, maVietQr, noiDungChuyenKhoan, quaHaiNgay, tienTraLai, tinGuiBaoGia, tongBan } from './index.ts';
+import { chamSoLe, chiaBaoHiem, congThangNgay, crc16, type DongBan, giaSauGiam, maVietQr, noiDungChuyenKhoan, PHUONG_AN, quaHaiNgay, tienBangChuChan, tienTraLai, tinGuiBaoGia, tongBan, vietSoBaoGia } from './index.ts';
 
 const dv = (donGia: number, aiTra: 'bao_hiem' | 'khach' = 'khach'): DongBan => ({ loai: 'dich_vu', soLuong: 1000, donGia, aiTra });
 const hh = (donGia: number, aiTra: 'bao_hiem' | 'khach' = 'khach', soLuong = 1000): DongBan => ({ loai: 'hang_hoa', soLuong, donGia, aiTra });
@@ -18,6 +18,38 @@ describe('Tổng báo giá, đơn bán', () => {
   });
   it('giảm từng dòng rồi mới chiết khấu cả phiếu', () => {
     expect(tongBan([{ ...hh(120_000, 'khach', 3000), giam: 1000 }], 500)).toMatchObject({ tienHang: 324_000, chietKhau: 16_200, tong: 307_800 });
+  });
+});
+
+/** Tờ báo giá mẫu của gara, docs/man-hinh/mau-bao-gia.png: số lượng, đơn giá. */
+const TO_MAU: DongBan[] = [
+  ...([[4, 160_000], [1, 750_000], [2, 170_000], [2, 170_000], [1, 1_350_000], [4, 2_450_000], [1, 400_000], [1, 400_000]] as const).map(([sl, gia]) => hh(gia, 'khach', sl * 1000)),
+  { ...dv(150_000), soLuong: 2000 }, dv(400_000), { ...dv(8_000_000), mienPhi: true },
+];
+describe('Báo giá theo mẫu của gara', () => {
+  it('11 dòng, dòng cuối miễn phí 8.000.000 đ: tổng 14.720.000 đ', () => {
+    expect(TO_MAU).toHaveLength(11);
+    expect(tongBan(TO_MAU)).toEqual({ congTho: 700_000, phuTung: 14_020_000, tienHang: 14_720_000, chietKhau: 0, tong: 14_720_000 });
+    expect(tienBangChuChan(14_720_000)).toBe('Mười bốn triệu bảy trăm hai mươi nghìn đồng chẵn');
+  });
+  it('giảm giá trên tổng không tính vào dòng miễn phí', () => {
+    expect(tongBan(TO_MAU, 1000)).toMatchObject({ tienHang: 14_720_000, chietKhau: 1_472_000, tong: 13_248_000 });
+  });
+  it('dòng miễn phí không tính cho bảo hiểm, cũng không tính cho khách', () => {
+    const dong = [dv(900_000, 'bao_hiem'), { ...hh(500_000, 'bao_hiem'), mienPhi: true }, { ...dv(300_000), mienPhi: true }, dv(350_000)];
+    expect(chiaBaoHiem(dong, 0, 100_000)).toEqual({ tong: 1_250_000, khongTra: 350_000, phanBaoHiem: 900_000, tuTra: 100_000, baoHiem: 800_000, khach: 450_000 });
+  });
+  it('khách trả lại món đã tặng thì không có tiền trả lại', () => {
+    expect(tienTraLai({ soLuong: 2000, donGia: 170_000, mienPhi: true }, 0, 0, 2000)).toBe(0);
+  });
+  it('số báo giá gồm năm, tháng, ngày và số thứ tự trong ngày', () => {
+    expect([vietSoBaoGia('2026-12-20', 4), vietSoBaoGia('2027-01-05', 12), vietSoBaoGia('2027-01-05', 100)]).toEqual(['BG-261220-04', 'BG-270105-12', 'BG-270105-100']);
+  });
+  it('ba phương án đúng chữ trên tờ mẫu', () => {
+    expect(Object.values(PHUONG_AN)).toEqual(['Thay thế', 'Sửa chữa', 'Sơn - Gò']);
+  });
+  it('0 đồng thì không thêm chữ chẵn', () => {
+    expect(tienBangChuChan(0)).toBe('Không đồng');
   });
 });
 
@@ -67,8 +99,8 @@ describe('Chuyển khoản, lời nhắn', () => {
   });
   it('nội dung chuyển khoản', () => expect(noiDungChuyenKhoan('BH-142', '89C-112.99')).toBe('BH142 89C11299'));
   it('lời nhắn không có giá vốn, có phần khách trả', () => {
-    expect(tinGuiBaoGia({ ten: 'A. Dũng', so: 'BG-142', bienSo: '89C-112.99', tong: 5_200_000, phanKhach: 850_000, hieuLuc: '2027-01-15', tenGara: 'Gara Cường Đạt' })).toBe(
-      'Chào A. Dũng, gara Cường Đạt gửi báo giá BG-142 cho xe 89C-112.99.\nTổng 5.200.000 đ, trong đó phần của anh/chị là 850.000 đ.\nBáo giá có hiệu lực đến 15/01/2027. Anh/chị trả lời giúp gara đồng ý hoặc cần đổi mục nào.',
+    expect(tinGuiBaoGia({ ten: 'A. Dũng', so: 'BG-142', bienSo: '89C-112.99', tong: 5_200_000, phanKhach: 850_000, soNgay: 15, tenGara: 'Gara Cường Đạt' })).toBe(
+      'Chào A. Dũng, gara Cường Đạt gửi báo giá BG-142 cho xe 89C-112.99.\nTổng 5.200.000 đ, trong đó phần của anh/chị là 850.000 đ.\nBáo giá có hiệu lực 15 ngày. Anh/chị trả lời giúp gara đồng ý hoặc cần đổi mục nào.',
     );
   });
   it('gửi ngày 29/12 thì ngày 31/12 nhắc', () => expect([quaHaiNgay('2026-12-29', '2026-12-31'), quaHaiNgay('2026-12-30', '2026-12-31')]).toEqual([true, false]));

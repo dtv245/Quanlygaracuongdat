@@ -11,7 +11,6 @@ export const CAU_BAN = {
   lanTruocKm: (km: string) => `Lần trước là ${km} km. Kiểm tra lại.`,
   gioQua: 'Giờ hẹn đã qua',
   gioNayQua: 'Giờ này đã qua',
-  sauNgayLap: (n: string) => `Phải sau ngày lập ${dinhDangNgay(n)}`,
   thieuGia: (lanTruoc?: number | null) => `Chưa có giá.${lanTruoc ? ` Lần trước ${dinhDangTien(lanTruoc)}.` : ''}`,
   duoiVon: (von: number) => `Thấp hơn giá vốn ${dinhDangTien(von)}`,
   thieuViec: 'Nhập tên việc, hoặc xóa dòng này',
@@ -90,7 +89,11 @@ const DongBaoGia = z
     dvt: chu('Chọn đơn vị', 1, 20),
     soLuong: z.number({ error: 'Nhập số lượng' }).int('Nhập số lượng').max(1e10, 'Số lượng quá lớn'),
     donGia: tien('Chưa có giá.', 'Giá không được âm'),
+    /** Giảm từng dòng đã bỏ. Máy chủ chỉ nhận khi dòng đó có sẵn trong phiếu cũ, để số tiền cũ không đổi. */
     giam: z.number({ error: 'Chỉ từ 0 đến 100%' }).int('Chỉ từ 0 đến 100%').min(0, 'Chỉ từ 0 đến 100%').max(10_000, 'Chỉ từ 0 đến 100%').nullish().transform((v) => v ?? 0),
+    phuongAn: z.enum(['thay_the', 'sua_chua', 'son_go'], { error: 'Chọn phương án' }),
+    xuatXu: chuTuyChon(60),
+    mienPhi: dungSai,
     aiTra: z.enum(['bao_hiem', 'khach'], { error: 'Chọn ai trả' }).nullish().transform((v) => v ?? null),
     baoHanhThang: thang,
   })
@@ -124,7 +127,11 @@ export const QtBaoGia = z
     soHoSo: chuTuyChon(60),
     dong: z.array(DongBaoGia).min(1, 'Báo giá chưa có hạng mục nào').max(200),
     chietKhau,
-    hieuLuc: ngay('Chọn ngày hết hiệu lực'),
+    /** Báo giá có hiệu lực mấy ngày, tính từ ngày lập. */
+    hieuLucNgay: z.number({ error: 'Từ 1 ngày trở lên' }).int('Từ 1 ngày trở lên').min(1, 'Từ 1 ngày trở lên').max(365, 'Nhập từ 1 đến 365 ngày'),
+    /** Hai ô này chỉ in trên báo giá, không ghi vào hồ sơ xe. */
+    diaChi: chuTuyChon(200),
+    tinhTrang: chuTuyChon(200),
     henXong: ngayGio('Chọn giờ hẹn xong'),
     ghiChuNoiBo: chuTuyChon(500),
     ghiChuKhach: chuTuyChon(500),
@@ -162,12 +169,12 @@ export const QtChiaBaoHiem = z
 
 /** Popup Thêm công thợ trong màn Lập báo giá. */
 export const QtThemCong = z.object({
-  nhomCong: z.enum(['go', 'son', 'may', 'dien', 'khac'], { error: 'Chọn nhóm việc' }),
+  phuongAn: z.enum(['thay_the', 'sua_chua', 'son_go'], { error: 'Chọn phương án' }),
   ten: z.string({ error: 'Nhập tên việc' }).trim(),
   donGia: tienDuong('Phải lớn hơn 0'),
   baoHanhThang: thang,
 }).superRefine((d, nc) => {
-  if (typeof d.ten === 'string' && d.ten.length < 5) nc.addIssue({ code: 'custom', path: ['ten'], message: d.nhomCong === 'go' ? 'Ghi rõ gò chỗ nào, từ 5 ký tự' : d.nhomCong === 'son' ? 'Ghi rõ sơn chỗ nào, từ 5 ký tự' : 'Ghi rõ hơn, từ 5 ký tự' });
+  if (typeof d.ten === 'string' && d.ten.length < 5) nc.addIssue({ code: 'custom', path: ['ten'], message: d.phuongAn === 'son_go' ? 'Ghi rõ sơn chỗ nào, từ 5 ký tự' : 'Ghi rõ hơn, từ 5 ký tự' });
 }, KIEM_LUON);
 
 export const LY_DO_SUA_BG = ['Khách xin bớt giá', 'Khách đổi hạng mục', 'Gara tính nhầm giá', 'Giá phụ tùng thay đổi', 'Khác'];

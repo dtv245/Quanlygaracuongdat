@@ -1,4 +1,4 @@
-import { dinhDangDienThoai, dinhDangLuc, dinhDangNgay, dinhDangNgayGio, dinhDangPhanTram, dinhDangSo, dinhDangSoLuong, dinhDangTien, LOAI_KHACH, LY_DO_HUY_BG, TEN_AI_TRA, TEN_LOAI_DONG, tienDongBan, VI_SAO_KHOA } from '@garapro/core';
+import { cachNgay, dinhDangDienThoai, dinhDangLuc, dinhDangNgay, dinhDangNgayGio, dinhDangPhanTram, dinhDangSo, dinhDangSoLuong, dinhDangTien, LOAI_KHACH, LY_DO_HUY_BG, TEN_AI_TRA, tienDongBan, VI_SAO_KHOA } from '@garapro/core';
 import { Alert, Button, Descriptions, Flex, Result, Steps, Timeline, Typography } from 'antd';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -8,7 +8,7 @@ import { XemTep } from '../../chung/TaiTep.tsx';
 import { Trang } from '../../khung/Trang.tsx';
 import { NutKhoa } from '../muaHang/chung.tsx';
 import { HopHuy } from '../quy/form.tsx';
-import { type BanBg, banChinh, banCho, type ChiTietBg, type DongBg, dongDuyet, type NhatKyDong, TheBg, useBaoGia } from './chung.tsx';
+import { type BanBg, banChinh, banCho, type ChiTietBg, cotPhuongAn, type DongBg, dongDuyet, GiamCu, type NhatKyDong, TheBg, useBaoGia, vietTienDong } from './chung.tsx';
 import { HopDoiHang, HopDongY, HopHoanCoc, HopNhanCoc, HopTuChoi, NganGui } from './hopKhach.tsx';
 
 type Mo = { k: 'gui' | 'dong-y' | 'tu-choi'; ban: BanBg } | { k: 'coc' | 'hoan-coc' | 'doi-hang' | 'huy' } | null;
@@ -27,11 +27,11 @@ function BangDong({ ds, baoHiem }: { ds: DongBg[]; baoHiem: boolean }) {
   return (
     <Bang<DongBg> dataSource={ds} rowClassName={(d) => (d.dongY === false ? 'da-huy' : '')}
       columns={[
-        { title: 'Loại', render: (_, d) => TEN_LOAI_DONG[d.loai] },
         { title: 'Hạng mục', render: (_, d) => <Flex vertical><span>{d.ten}{d.ma && <Typography.Text type="secondary"> {d.ma}</Typography.Text>}</span>{d.dongY === false && <Typography.Text type="secondary" style={{ fontSize: 13 }}>Khách không làm: {d.lyDoBo}</Typography.Text>}</Flex> },
+        ...cotPhuongAn<DongBg>(),
         { title: 'SL', align: 'right', render: (_, d) => dinhDangSoLuong(d.soLuong) },
-        { title: 'Đơn giá', align: 'right', render: (_, d) => <span>{dinhDangSo(d.donGia)}{d.giam > 0 && <Typography.Text type="secondary" style={{ display: 'block', fontSize: 13 }}>giảm {dinhDangPhanTram(d.giam)}%</Typography.Text>}</span> },
-        { title: 'Thành tiền', align: 'right', render: (_, d) => dinhDangSo(tienDongBan(d)) },
+        { title: 'Đơn giá', align: 'right', render: (_, d) => <span>{dinhDangSo(d.donGia)}<GiamCu giam={d.giam} /></span> },
+        { title: 'Thành tiền', align: 'right', render: (_, d) => <span style={{ whiteSpace: 'nowrap' }}>{vietTienDong(d, tienDongBan(d))}</span> },
         ...(baoHiem ? [{ title: 'Ai trả', render: (_: unknown, d: DongBg) => TEN_AI_TRA[d.aiTra] }] : []),
         { title: 'Kho', render: (_, d) => conKho(d) },
       ]} />
@@ -118,7 +118,7 @@ export function BaoGiaChiTiet() {
               <div style={{ maxWidth: 360, marginLeft: 'auto', marginTop: 12 }}>
                 {chinh.dong.some((x) => x.dongY === false) && <Dong a="Khách đồng ý" b={`${chinh.dong.filter((x) => x.dongY).length} trên ${chinh.dong.length} hạng mục`} />}
                 <Dong a="Cộng tiền hàng" tien={d.tien.tienHang} />
-                <Dong a={`Chiết khấu ${dinhDangPhanTram(chinh.chietKhau)}%`} tien={-d.tien.chietKhau} />
+                <Dong a={`Giảm giá ${dinhDangPhanTram(chinh.chietKhau)}%`} tien={-d.tien.chietKhau} />
                 <Dong a={d.cacBan.some((b) => b.loai === 'phat_sinh' && b.trangThai === 'da_duyet') ? 'Tổng cả phát sinh' : 'Tổng báo giá'} tien={d.tien.tong} dam mau={MAU.lam} />
                 {d.tien.chia && <><Dong a="Bảo hiểm trả" tien={d.tien.chia.baoHiem} /><Dong a="Khách trả" tien={d.tien.chia.khach} /></>}
               </div>
@@ -150,7 +150,9 @@ export function BaoGiaChiTiet() {
                 ...(d.hoSo ? [{ key: 'hs', label: 'Số hồ sơ', children: d.hoSo.soHoSo }, { key: 'gd', label: 'Giám định viên', children: d.hoSo.giamDinh ? `${d.hoSo.giamDinh}, ${dinhDangDienThoai(d.hoSo.dienThoaiGiamDinh)}` : 'Chưa ghi' }] : []),
                 { key: 'km', label: 'Số km', children: `${dinhDangSo(d.baoGia.soKm)} km` },
                 { key: 'tn', label: 'Phiếu tiếp nhận', children: d.tiepNhan?.so ?? 'Khách chỉ hỏi giá' },
-                { key: 'hl', label: 'Có hiệu lực đến', children: <span style={{ color: d.hetHan ? MAU.do : undefined }}>{dinhDangNgay(d.hieuLuc)}</span> },
+                { key: 'hl', label: 'Hiệu lực', children: <span style={{ color: d.hetHan ? MAU.do : undefined }}>{cachNgay(d.ngay, d.hieuLuc)} ngày, đến hết {dinhDangNgay(d.hieuLuc)}</span> },
+                ...(d.baoGia.diaChi ? [{ key: 'dc', label: 'Địa chỉ', children: d.baoGia.diaChi }] : []),
+                ...(d.baoGia.tinhTrang ? [{ key: 'tt', label: 'Tình trạng xe', children: d.baoGia.tinhTrang }] : []),
                 { key: 'hen', label: 'Hẹn xong', children: dinhDangNgayGio(d.henXong) },
                 ...(d.baoGia.nhacKm ? [{ key: 'nhac', label: 'Nhắc bảo dưỡng', children: `Khi xe đi đến ${dinhDangSo(d.baoGia.nhacKm)} km` }] : []),
                 ...(d.baoGia.ghiChuNoiBo ? [{ key: 'gc', label: 'Ghi chú nội bộ', children: d.baoGia.ghiChuNoiBo }] : []),

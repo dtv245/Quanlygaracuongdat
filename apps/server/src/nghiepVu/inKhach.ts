@@ -1,4 +1,4 @@
-import { chiaNhieuBan, QtIdHoi, tienDongBan, tongBan } from '@garapro/core';
+import { cachNgay, chiaNhieuBan, QtIdHoi, tienDongBan, tongBan } from '@garapro/core';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { baoHanh, donBan, giaoXe, khach, lanIn, nguoiDung, nhomThuChi, phieuThuChi, quy, xe } from '../db/bang.ts';
@@ -51,10 +51,10 @@ xem({
     // Bản phát sinh chỉ in phần thêm, tiền chia với bảo hiểm tính ở bản chính.
     const chia = hs && ban.loai === 'chinh' ? chiaNhieuBan([{ chietKhau: ban.chietKhau, dong }], hs.mucTuTra) : null;
     return {
-      so: b.so, ngay: b.ngay, hieuLuc: b.hieuLuc, soKm: b.soKm, loai: ban.loai, ban: ban.ban, trangThai: b.trangThai === 'da_huy' ? 'da_huy' : ban.trangThai, moTa: ban.moTa, ghiChuKhach: ban.ghiChuKhach, chietKhau: ban.chietKhau,
+      so: b.so, ngay: b.ngay, hieuLucNgay: cachNgay(b.ngay, b.hieuLuc), soKm: b.soKm, diaChi: b.diaChi, tinhTrang: b.tinhTrang, soKhung: db.select({ soKhung: xe.soKhung }).from(xe).where(eq(xe.id, b.xeId)).get()?.soKhung ?? null, loai: ban.loai, ban: ban.ban, trangThai: b.trangThai === 'da_huy' ? 'da_huy' : ban.trangThai, moTa: ban.moTa, ghiChuKhach: ban.ghiChuKhach, chietKhau: ban.chietKhau,
       ...xeVaChu(nc, b.xeId, b.khachId),
-      baoHiem: hs ? { congTy: db.select().from(khach).where(eq(khach.id, hs.congTyId)).get()?.ten ?? '', soHoSo: hs.soHoSo } : null,
-      dong: dong.map((d) => ({ ten: d.ten, dvt: d.dvt, soLuong: d.soLuong, donGia: d.donGia, giam: d.giam, thanhTien: tienDongBan(d), aiTra: d.aiTra, baoHanhThang: d.baoHanhThang })),
+      baoHiem: hs ? (db.select().from(khach).where(eq(khach.id, hs.congTyId)).get()?.ten ?? '') : null,
+      dong: dong.map((d) => ({ ten: d.ten, phuongAn: d.phuongAn, xuatXu: d.xuatXu, dvt: d.dvt, soLuong: d.soLuong, donGia: d.donGia, giam: d.giam, mienPhi: d.mienPhi, thanhTien: tienDongBan(d) })),
       tien: tongBan(dong, ban.chietKhau), chia: chia && { baoHiem: chia.baoHiem, khach: chia.khach }, tongMoi: ban.loai === 'phat_sinh' ? tongDaDuyet(db, id) + (ban.trangThai === 'da_duyet' ? 0 : tongBan(dong, ban.chietKhau).tong) : null,
       nguoiLap: tenNguoi(db, ban.nguoiId), soLan: soLanIn(db, 'bao_gia', ban.id), banId: ban.id,
     };

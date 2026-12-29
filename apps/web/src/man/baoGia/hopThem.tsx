@@ -1,4 +1,4 @@
-import { cong, dinhDangDienThoai, dinhDangSoLuong, dinhDangTien, boDau, khopTim, NHOM_CONG, QtChiaBaoHiem, QtThemCong, thanhTien, thuongDau } from '@garapro/core';
+import { cong, dinhDangDienThoai, dinhDangSoLuong, dinhDangTien, boDau, khopTim, PHUONG_AN, phuongAnCuaNhom, QtChiaBaoHiem, QtThemCong, thanhTien, thuongDau } from '@garapro/core';
 import { AutoComplete, Button, Checkbox, Flex, Input, Modal, Select, Typography } from 'antd';
 import { useState } from 'react';
 import type { Tep } from '../../chung/api.ts';
@@ -79,7 +79,7 @@ export function HopThemCong({ dm, noi = 'báo giá', dong, them }: { dm: DanhMuc
   const cong1 = (ten: unknown) => dm.congTho.find((c) => c.hoatDong && typeof ten === 'string' && boDau(c.ten) === boDau(ten.trim()));
   const f = useBieuMau({
     schema: QtThemCong,
-    dau: { nhomCong: null as never, ten: '', donGia: null as never, baoHanhThang: 0 },
+    dau: { phuongAn: null as never, ten: '', donGia: null as never, baoHanhThang: 0 },
     canhBaoThem: (gt) => {
       const c = cong1(gt.ten);
       return { donGia: gt.donGia ? cauLech(dm, gt.donGia, giaTruoc(dm, gia, { congThoId: c?.id ?? null, matHangId: null })) : undefined };
@@ -87,7 +87,7 @@ export function HopThemCong({ dm, noi = 'báo giá', dong, them }: { dm: DanhMuc
     khiGui: async () => ({}),
     xong: (_, dl) => {
       const c = cong1(dl.ten);
-      them(dongCong(c ?? { ten: dl.ten }, { donGia: dl.donGia, baoHanhThang: dl.baoHanhThang }));
+      them(dongCong(c ?? { ten: dl.ten }, { phuongAn: dl.phuongAn, donGia: dl.donGia, baoHanhThang: dl.baoHanhThang }));
       dong();
     },
   });
@@ -95,12 +95,12 @@ export function HopThemCong({ dm, noi = 'báo giá', dong, them }: { dm: DanhMuc
   return (
     <HopForm f={f} ten="Thêm công thợ" nut={`Thêm vào ${noi}`} dong={dong}>
       <Luoi>
-        <O f={f} o="nhomCong" nhan="Nhóm việc" batBuoc kieu="chon" luaChon={tuBang(NHOM_CONG)} />
+        <O f={f} o="phuongAn" nhan="Phương án" batBuoc kieu="chon" luaChon={tuBang(PHUONG_AN)} />
         <O f={f} o="ten" nhan="Tên việc" batBuoc tot={c && 'Có trong danh mục'}
           con={(p) => (
             <AutoComplete id={p.id} style={{ width: '100%' }} status={p.status} value={p.value ?? ''} placeholder="Chưa nhập" onBlur={p.onBlur}
-              options={dm.congTho.filter((x) => x.hoatDong && (!f.gt.nhomCong || x.nhom === f.gt.nhomCong)).map((x) => ({ value: x.ten }))} showSearch={{ filterOption: (t, d) => t.trim().length >= 2 && khopTim(String(d?.value), t) }}
-              onChange={(v) => { p.onChange(v); const x = cong1(v); if (x) f.dat({ nhomCong: x.nhom, donGia: x.donGia, baoHanhThang: x.baoHanhThang }); }} />
+              options={dm.congTho.filter((x) => x.hoatDong && (!f.gt.phuongAn || phuongAnCuaNhom(x.nhom) === f.gt.phuongAn)).map((x) => ({ value: x.ten }))} showSearch={{ filterOption: (t, d) => t.trim().length >= 2 && khopTim(String(d?.value), t) }}
+              onChange={(v) => { p.onChange(v); const x = cong1(v); if (x) f.dat({ phuongAn: phuongAnCuaNhom(x.nhom), donGia: x.donGia, baoHanhThang: x.baoHanhThang }); }} />
           )} />
         <O f={f} o="donGia" nhan="Đơn giá" batBuoc kieu="tien" tot={c && f.gt.donGia === c.donGia && 'Bằng giá trong danh mục'} />
         <O f={f} o="baoHanhThang" nhan="Bảo hành" kieu="so" hauTo="tháng" />

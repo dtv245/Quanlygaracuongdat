@@ -1,5 +1,5 @@
 import {
-  type BanTien, CACH_XAC_NHAN, CAU_BAN, chiaNhieuBan, congNgay, dinhDangNgayGio, dinhDangSoLuong, dinhDangTien, giaSauGiam, type KhiBo, lucTu, QtBanMoi, QtBaoGia, QtDoiHang, QtDuyet, QtGuiBaoGia, QtHuy, QtPhatSinh,
+  type BanTien, CACH_XAC_NHAN, CAU_BAN, chiaNhieuBan, congNgay, dinhDangNgayGio, dinhDangSoLuong, dinhDangTien, giaSauGiam, type KhiBo, lucTu, type PhuongAn, QtBanMoi, QtBaoGia, QtDoiHang, QtDuyet, QtGuiBaoGia, QtHuy, QtPhatSinh,
   QtTuChoi, tienDongBan, tongBan, tongNhieuBan, thuongDau, type TrangThaiBg,
 } from '@garapro/core';
 import { and, asc, desc, eq, inArray, max, ne } from 'drizzle-orm';
@@ -13,7 +13,7 @@ import { chuaThuXong } from './donBanChung.ts';
 import { boGiu, giuCho, thieuHang } from './giuHang.ts';
 import { xeVaKhach } from './khachXe.ts';
 import { xoaNhap } from './nhap.ts';
-import { capSo } from './soChungTu.ts';
+import { soBaoGiaTiep } from './soChungTu.ts';
 import { ganTep } from './tep.ts';
 import { layTiepNhan, phieuDangMo } from './tiepNhan.ts';
 
@@ -61,12 +61,14 @@ export function trangThaiBaoGia(db: Db, b: BaoGia): TrangThaiBg {
 }
 
 // ---------- Kiểm từng dòng, dùng chung cho báo giá, bản mới, phát sinh và bán lẻ
-export type DongVao = { loai: 'dich_vu' | 'hang_hoa'; congThoId: number | null; matHangId: number | null; ten: string; dvt: string; soLuong: number; donGia: number; giam?: number; aiTra?: 'bao_hiem' | 'khach' | null; baoHanhThang?: number; gocId?: number | null };
+export type DongVao = { loai: 'dich_vu' | 'hang_hoa'; congThoId: number | null; matHangId: number | null; ten: string; dvt: string; soLuong: number; donGia: number; giam?: number; phuongAn?: PhuongAn; xuatXu?: string | null; mienPhi?: boolean; aiTra?: 'bao_hiem' | 'khach' | null; baoHanhThang?: number; gocId?: number | null };
 
-export function kiemDongBan(nc: NguCanh, dong: readonly DongVao[], chietKhau: number, daChoLo: readonly DongBg[] = []) {
+/** cu là các dòng đang có của phiếu đang sửa: món đã được phép bán lỗ thì không hỏi lại, dòng đã giảm từ trước thì giữ mức giảm. */
+export function kiemDongBan(nc: NguCanh, dong: readonly DongVao[], chietKhau: number, cu: readonly DongBg[] = []) {
   const { db } = nc;
   const day = dong.map((d, i) => {
-    const chung = { loai: d.loai, soLuong: d.soLuong, donGia: d.donGia, giam: d.giam ?? 0, aiTra: d.aiTra ?? ('khach' as const), baoHanhThang: d.baoHanhThang ?? 0, gocId: d.gocId ?? null };
+    const giam = cu.some((c) => c.giam === d.giam) ? (d.giam ?? 0) : 0;
+    const chung = { loai: d.loai, soLuong: d.soLuong, donGia: d.donGia, giam, phuongAn: d.phuongAn ?? null, xuatXu: d.xuatXu ?? null, mienPhi: d.mienPhi ?? false, aiTra: d.aiTra ?? ('khach' as const), baoHanhThang: d.baoHanhThang ?? 0, gocId: d.gocId ?? null };
     if (d.loai === 'dich_vu') {
       const c = d.congThoId ? db.select().from(congTho).where(eq(congTho.id, d.congThoId)).get() : undefined;
       return { ...chung, congThoId: c?.id ?? null, matHangId: null, ten: d.ten, dvt: d.dvt, choBanLo: false, m: undefined };
@@ -74,9 +76,10 @@ export function kiemDongBan(nc: NguCanh, dong: readonly DongVao[], chietKhau: nu
     const m = db.select().from(matHang).where(eq(matHang.id, d.matHangId as number)).get();
     if (!m) throw khongCo('mặt hàng này');
     const that = giaSauGiam(d.donGia, chung.giam, chietKhau);
-    const lo = that < m.giaVon;
+    // Tặng món này là chủ ý, không phải bán nhầm giá.
+    const lo = !chung.mienPhi && that < m.giaVon;
     // Chủ gara đã đồng ý món này ở mức giá thấp hơn hoặc bằng rồi thì không hỏi lại.
-    const daCho = lo && daChoLo.some((c) => c.choBanLo && c.matHangId === m.id && giaSauGiam(c.donGia, c.giam) <= giaSauGiam(d.donGia, chung.giam));
+    const daCho = lo && cu.some((c) => c.choBanLo && c.matHangId === m.id && giaSauGiam(c.donGia, c.giam) <= giaSauGiam(d.donGia, chung.giam));
     if (lo && !daCho && d.donGia > 0) {
       nc.canhBao({
         ma: `BAN_LO_${m.ma}`, o: `dong.${i}.donGia`, ngan: CAU_BAN.duoiVon(m.giaVon), tieuDe: 'Giá bán thấp hơn giá vốn',
@@ -87,13 +90,16 @@ export function kiemDongBan(nc: NguCanh, dong: readonly DongVao[], chietKhau: nu
     return { ...chung, congThoId: null, matHangId: m.id, ten: m.ten, dvt: m.dvt, choBanLo: lo, m };
   });
   day.forEach((d, i) => {
-    const j = d.m ? day.findIndex((x, k) => k > i && x.matHangId === d.matHangId && x.donGia === d.donGia) : -1;
+    const j = d.m ? day.findIndex((x, k) => k > i && x.matHangId === d.matHangId && x.donGia === d.donGia && x.mienPhi === d.mienPhi) : -1;
     if (d.m && j > 0) nc.canhBao({ ma: `GOP_${d.m.ma}`, o: `dong.${j}.matHangId`, ngan: `${d.m.ma} đã có ở dòng ${i + 1}, gộp lại`, tieuDe: 'Hai dòng cùng một món', noiDung: `${d.m.ten} có ở dòng ${i + 1} và dòng ${j + 1}, cùng giá. Nên gộp lại thành một dòng.`, nutTiep: 'Vẫn để hai dòng', nutLui: 'Gộp lại' });
   });
   return day;
 }
 const luuDong = (db: Db, banId: number, day: ReturnType<typeof kiemDongBan>) => {
-  for (const { m: _m, ...d } of day) db.insert(baoGiaDong).values({ ...d, banId }).run();
+  for (const { m, ...d } of day) {
+    db.insert(baoGiaDong).values({ ...d, banId }).run();
+    if (m && d.xuatXu && d.xuatXu !== m.xuatXu) db.update(matHang).set({ xuatXu: d.xuatXu }).where(eq(matHang.id, m.id)).run();
+  }
 };
 
 const kiemHenXong = (nc: NguCanh, hen: string, o = 'henXong') => void (lucTu(hen) <= nc.luc && nc.loi(o, CAU_BAN.gioNayQua));
@@ -110,7 +116,6 @@ viec({
     if (cu && cu.trangThai !== 'nhap') throw new LoiNghiepVu('KHONG_SUA_DUOC', cu.trangThai === 'da_duyet' ? 'Giá đã chốt với khách. Muốn thêm việc thì báo phát sinh.' : 'Báo giá đã gửi khách, sửa thì tạo bản mới.', { tieuDe: `${cu.so} không sửa thẳng được` });
     const laBaoHiem = dl.loaiKhach === 'bao_hiem';
     const ngayLap = cu?.ngay ?? nc.homNay;
-    if (dl.hieuLuc <= ngayLap) nc.loi('hieuLuc', CAU_BAN.sauNgayLap(ngayLap));
     kiemHenXong(nc, dl.henXong);
     const bh = laBaoHiem ? db.select().from(khach).where(eq(khach.id, dl.congTyBhId ?? 0)).get() : undefined;
     if (laBaoHiem && bh?.loai !== 'cong_ty_bh') nc.loi('congTyBhId', 'Chọn công ty bảo hiểm');
@@ -125,8 +130,8 @@ viec({
     const day = kiemDongBan(nc, dl.dong, dl.chietKhau, cu ? dongCuaBan(db, banChinh(db, cu.id).id) : []);
     nc.dungNeuLoi();
 
-    const cot = { tiepNhanId: tn?.id ?? null, xeId: x.id, khachId: k.id, loaiKhach: dl.loaiKhach, soKm: dl.soKm, hieuLuc: dl.hieuLuc, henXong: dl.henXong, ghiChuNoiBo: dl.ghiChuNoiBo, nhacKm: dl.nhacKm };
-    const b = cu ? db.update(baoGia).set(cot).where(eq(baoGia.id, cu.id)).returning().get() : db.insert(baoGia).values({ ...cot, so: capSo(db, 'BG'), ngay: nc.homNay, luc: nc.luc, nguoiId: nc.nguoi.id }).returning().get();
+    const cot = { tiepNhanId: tn?.id ?? null, xeId: x.id, khachId: k.id, loaiKhach: dl.loaiKhach, soKm: dl.soKm, diaChi: dl.diaChi, tinhTrang: dl.tinhTrang, hieuLuc: congNgay(ngayLap, dl.hieuLucNgay), henXong: dl.henXong, ghiChuNoiBo: dl.ghiChuNoiBo, nhacKm: dl.nhacKm };
+    const b = cu ? db.update(baoGia).set(cot).where(eq(baoGia.id, cu.id)).returning().get() : db.insert(baoGia).values({ ...cot, so: soBaoGiaTiep(db, nc.homNay), ngay: nc.homNay, luc: nc.luc, nguoiId: nc.nguoi.id }).returning().get();
     let ban: Ban;
     if (cu) {
       ban = banChinh(db, cu.id);
@@ -143,7 +148,7 @@ viec({
     ganTep(nc, dl.chia.tepIds, 'bao_gia', b.id, 'bao_lanh');
     nc.dungNeuLoi();
     if (dl.nhapId) xoaNhap(nc, dl.nhapId);
-    const { tong } = tongBan(dl.dong, dl.chietKhau);
+    const { tong } = tongBan(day, dl.chietKhau);
     nc.ghi(cu ? 'Sửa báo giá' : 'Lập báo giá', { loai: 'bao_gia', id: b.id, truocSau: `${b.so}, xe ${x.bienSo}, ${dl.dong.length} hạng mục, ${tien(tong)}` });
     return { id: b.id, so: b.so, tong };
   },
@@ -193,10 +198,10 @@ viec({
     luuDong(db, ban.id, day);
     // Bản cũ hết hạn thì bản mới có hạn mới, vì giá vừa được xem lại.
     db.update(baoGia).set({ trangThai: 'nhap', lyDoTuChoi: null, ...(b.hieuLuc < nc.homNay ? { hieuLuc: congNgay(nc.homNay, 15) } : {}) }).where(eq(baoGia.id, b.id)).run();
-    const [tCu, tMoi] = [tongBan(dongCu, truoc.chietKhau).tong, tongBan(dl.dong, dl.chietKhau).tong];
+    const [tCu, tMoi] = [tongBan(dongCu, truoc.chietKhau).tong, tongBan(day, dl.chietKhau).tong];
     const doi = day.flatMap((d) => {
       const c = dongCu.find((x) => x.id === d.gocId);
-      return !c ? [`thêm ${thuongDau(d.ten)}`] : c.donGia !== d.donGia || c.soLuong !== d.soLuong || c.giam !== d.giam ? [`${thuongDau(d.ten)} ${tien(tienDongBan(c))} thành ${tien(tienDongBan(d))}`] : [];
+      return !c ? [`thêm ${thuongDau(d.ten)}`] : c.donGia !== d.donGia || c.soLuong !== d.soLuong || c.giam !== d.giam || c.mienPhi !== d.mienPhi ? [`${thuongDau(d.ten)} ${tien(tienDongBan(c))} thành ${tien(tienDongBan(d))}`] : [];
     });
     nc.ghi(`Sửa báo giá, tạo bản ${ban.ban}`, { loai: 'bao_gia', id: b.id, truocSau: `${[...doi, ...dongCu.filter((c) => !day.some((d) => d.gocId === c.id)).map((c) => `bỏ ${thuongDau(c.ten)}`)].join(', ') || 'không đổi giá'}. Tổng ${tien(tCu)} thành ${tien(tMoi)}`, lyDo: dl.lyDo });
     return { id: b.id, banId: ban.id, ban: ban.ban, tong: tMoi };
@@ -283,7 +288,7 @@ viec({
     const ban = db.insert(baoGiaBan).values({ baoGiaId: b.id, loai: 'phat_sinh', ban: lan, moTa: dl.moTa, nguoiPhatHienId: dl.nguoiPhatHienId, henXong: dl.henXong, luc: nc.luc, nguoiId: nc.nguoi.id }).returning().get();
     luuDong(db, ban.id, day);
     ganTep(nc, dl.tepIds, 'phat_sinh', ban.id, 'hong');
-    const them = tongBan(dl.dong).tong;
+    const them = tongBan(day).tong;
     const tong = tongDaDuyet(db, b.id) + them;
     nc.ghi('Báo phát sinh', { loai: 'bao_gia', id: b.id, truocSau: `${b.so}: thêm ${tien(them)}, tổng mới ${tien(tong)}`, lyDo: dl.moTa });
     return { id: b.id, banId: ban.id, them, tong };
@@ -309,8 +314,8 @@ viec({
     else if (m.id === d.matHangId) nc.loi('matHangId', 'Chọn món khác với món đang hết');
     else if (m.dvt !== d.dvt) nc.loi('matHangId', `Món này tính theo ${m.dvt.toLowerCase()}, khách duyệt theo ${d.dvt.toLowerCase()}`);
     nc.dungNeuLoi();
-    const [moi] = kiemDongBan(nc, [{ ...d, matHangId: dl.matHangId, dvt: m?.dvt ?? d.dvt }], d.chietKhau);
-    db.update(baoGiaDong).set({ matHangId: dl.matHangId, ten: m?.ten ?? d.ten, choBanLo: moi?.choBanLo ?? false }).where(eq(baoGiaDong.id, d.id)).run();
+    const [moi] = kiemDongBan(nc, [{ ...d, phuongAn: d.phuongAn ?? 'thay_the', matHangId: dl.matHangId, dvt: m?.dvt ?? d.dvt }], d.chietKhau, [{ ...d, choBanLo: false }]);
+    db.update(baoGiaDong).set({ matHangId: dl.matHangId, ten: m?.ten ?? d.ten, xuatXu: m?.xuatXu ?? null, choBanLo: moi?.choBanLo ?? false }).where(eq(baoGiaDong.id, d.id)).run();
     giuTheoDuyet(nc, b.id);
     nc.ghi('Đổi hàng khác', { loai: 'bao_gia', id: b.id, truocSau: `${b.so}: ${thuongDau(d.ten)} thành ${thuongDau(m?.ten ?? '')}, ${sl(d.soLuong)} ${d.dvt.toLowerCase()}, giá với khách giữ nguyên ${tien(d.donGia)}` });
     return { id: b.id };

@@ -99,10 +99,10 @@ xem({
   duong: '/ung-luong',
   quyen: 'ca_hai',
   hoi: z.object({ thang: thang() }),
-  lam: ({ db }, h) => {
+  lam: ({ db, homNay }, h) => {
     const ds = chon(db).where(between(ungLuong.ngay, dauThang(h.thang), cuoiThang(h.thang))).orderBy(desc(ungLuong.ngay), desc(ungLuong.id)).all().map((x) => doc(db, x));
     const con = ds.filter((d) => d.trangThai === 'da_chi');
-    return { thang: h.thang, ds, soPhieu: con.length, tong: cong(con, (d) => d.soTien), soTiep: soTiepTheo(db).find((x) => x.loai === 'TU')?.so ?? '' };
+    return { thang: h.thang, ds, soPhieu: con.length, tong: cong(con, (d) => d.soTien), soTiep: soTiepTheo(db, homNay).find((x) => x.loai === 'TU')?.so ?? '' };
   },
 });
 xem({

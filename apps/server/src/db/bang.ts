@@ -1,4 +1,4 @@
-import type { AiChiuChenh, AiTra, CachXacNhan, HoaDonDoc, KhiBo, LapLai, LoaiDong, LoaiKho, LoaiNo, LuongMotNguoi, SoNo } from '@garapro/core';
+import type { AiChiuChenh, AiTra, CachXacNhan, HoaDonDoc, KhiBo, LapLai, LoaiDong, LoaiKho, LoaiNo, LuongMotNguoi, PhuongAn, SoNo } from '@garapro/core';
 import { sql } from 'drizzle-orm';
 import { type AnySQLiteColumn, index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
@@ -193,6 +193,8 @@ export const matHang = sqliteTable('mat_hang', {
   giaBan: integer('gia_ban').notNull(),
   tonToiThieu: integer('ton_toi_thieu'),
   viTri: text('vi_tri'),
+  /** Xuất xứ ghi ở báo giá gần nhất, để lần sau tự điền. */
+  xuatXu: text('xuat_xu'),
   hoatDong: integer('hoat_dong', { mode: 'boolean' }).notNull().default(true),
   taoLuc: integer('tao_luc').notNull(),
 });
@@ -751,6 +753,9 @@ export const baoGia = sqliteTable(
     henXong: text('hen_xong').notNull(),
     ghiChuNoiBo: text('ghi_chu_noi_bo'),
     nhacKm: integer('nhac_km'),
+    /** Chỉ in trên báo giá, không thuộc hồ sơ khách và xe. */
+    diaChi: text('dia_chi'),
+    tinhTrang: text('tinh_trang'),
     /** Các bước sau khi khách duyệt (Chờ hàng, Chờ thu tiền, Đã xong) tính từ hàng giữ và đơn bán. */
     trangThai: text('trang_thai', { enum: ['nhap', 'cho_duyet', 'da_duyet', 'tu_choi', 'da_huy'] }).notNull().default('nhap'),
     lyDoTuChoi: text('ly_do_tu_choi'),
@@ -799,6 +804,11 @@ export const baoGiaDong = sqliteTable(
     soLuong: integer('so_luong').notNull(),
     donGia: integer('don_gia').notNull(),
     giam: integer().notNull().default(0),
+    /** Phiếu lập trước Giai đoạn 10 không có phương án. */
+    phuongAn: text('phuong_an').$type<PhuongAn>(),
+    xuatXu: text('xuat_xu'),
+    /** Vẫn giữ đơn giá, không cộng vào tổng, đơn bán và công nợ. */
+    mienPhi: integer('mien_phi', { mode: 'boolean' }).notNull().default(false),
     aiTra: text('ai_tra').$type<AiTra>().notNull(),
     thoId: integer('tho_id').references(() => nhanVien.id),
     baoHanhThang: integer('bao_hanh_thang').notNull().default(0),
@@ -909,6 +919,10 @@ export const donBanDong = sqliteTable(
     donGia: integer('don_gia').notNull(),
     giam: integer().notNull().default(0),
     chietKhau: integer('chiet_khau').notNull().default(0),
+    phuongAn: text('phuong_an').$type<PhuongAn>(),
+    xuatXu: text('xuat_xu'),
+    /** Vẫn giữ đơn giá, không cộng vào tổng, đơn bán và công nợ. */
+    mienPhi: integer('mien_phi', { mode: 'boolean' }).notNull().default(false),
     aiTra: text('ai_tra').$type<AiTra>().notNull(),
     /** Giá vốn lúc lưu đơn, giữ nguyên từ đó. */
     giaVon: integer('gia_von').notNull().default(0),

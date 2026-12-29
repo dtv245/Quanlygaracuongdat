@@ -40,11 +40,11 @@ async function nen(page: Page): Promise<Nen> {
 }
 
 type Dong = Record<string, unknown>;
-const cong = (ten: string, donGia: number): Dong => ({ loai: 'dich_vu', ten, dvt: 'Lần', soLuong: 1000, donGia, aiTra: 'bao_hiem' });
-const hang = (matHangId: number, donGia: number): Dong => ({ loai: 'hang_hoa', matHangId, dvt: 'Cái', soLuong: 1000, donGia, aiTra: 'bao_hiem' });
+const cong = (ten: string, donGia: number): Dong => ({ loai: 'dich_vu', phuongAn: 'sua_chua', ten, dvt: 'Lần', soLuong: 1000, donGia, aiTra: 'bao_hiem' });
+const hang = (matHangId: number, donGia: number): Dong => ({ loai: 'hang_hoa', phuongAn: 'thay_the', matHangId, dvt: 'Cái', soLuong: 1000, donGia, aiTra: 'bao_hiem' });
 /** Làm trọn một xe bảo hiểm qua API, trả về đơn bán đã ghi và khoản nợ của từng người. */
 async function donBaoHiem(page: Page, ngay: string, soHoSo: string, dong: Dong[], mucTuTra: number) {
-  const g = await lamApi(page, '/bao-gia/luu', { bienSo: '89C-112.99', tenKhach: 'A. Dũng', dienThoai: '0900000112', dongXe: 'Toyota Vios', soKm: 42_850, loaiKhach: 'bao_hiem', congTyBhId: n.baoViet, soHoSo, dong, chietKhau: 0, hieuLuc: '2027-01-15', henXong: '2027-01-02T17:00', tepIds: [await taiAnh(page)], chia: { mucTuTra, giamDinh: 'Anh Nam', dienThoaiGiamDinh: '0900000333', tepIds: [] } });
+  const g = await lamApi(page, '/bao-gia/luu', { bienSo: '89C-112.99', tenKhach: 'A. Dũng', dienThoai: '0900000112', dongXe: 'Toyota Vios', soKm: 42_850, loaiKhach: 'bao_hiem', congTyBhId: n.baoViet, soHoSo, dong, chietKhau: 0, hieuLucNgay: 15, henXong: '2027-01-02T17:00', tepIds: [await taiAnh(page)], chia: { mucTuTra, giamDinh: 'Anh Nam', dienThoaiGiamDinh: '0900000333', tepIds: [] } });
   await lamApi(page, '/bao-gia/gui', { id: g.id });
   const ban = (await xem(page, `/bao-gia/chi-tiet?id=${g.id}`)).cacBan.at(-1);
   await lamApi(page, '/bao-gia/duyet', { id: g.id, banId: ban.id, dong: ban.dong.map((d: { id: number }) => ({ id: d.id, dongY: true })), cach: 'dien_thoai', nguoi: 'A. Dũng', luc: `${ngay}T08:50`, henXong: '2027-01-02T17:00', tepIds: [] });

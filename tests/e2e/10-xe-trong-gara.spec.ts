@@ -29,7 +29,7 @@ const nhan = async (page: Page, x: Xe): Promise<number> => (await lamApi(page, '
 /** Từ báo giá đến khi khách đồng ý. */
 async function duyet(page: Page, x: Xe, tien: number, viec = 'Gò nắn, sơn cản trước') {
   const { homNay } = await xem(page, '/he-thong');
-  const { id } = await lamApi(page, '/bao-gia/luu', { ...x, loaiKhach: 'le', dong: [{ loai: 'dich_vu', ten: viec, dvt: 'Lần', soLuong: 1000, donGia: tien }], chietKhau: 0, hieuLuc: '2027-01-15', henXong: '2027-01-05T17:00', tepIds: [] });
+  const { id } = await lamApi(page, '/bao-gia/luu', { ...x, loaiKhach: 'le', dong: [{ loai: 'dich_vu', phuongAn: 'sua_chua', ten: viec, dvt: 'Lần', soLuong: 1000, donGia: tien }], chietKhau: 0, hieuLucNgay: 15, henXong: '2027-01-05T17:00', tepIds: [] });
   const ban = (await xem(page, `/bao-gia/chi-tiet?id=${id}`)).cacBan.at(-1);
   await lamApi(page, '/bao-gia/gui', { id, banId: ban.id });
   await lamApi(page, '/bao-gia/duyet', { id, banId: ban.id, dong: ban.dong.map((d: { id: number }) => ({ id: d.id, dongY: true })), cach: 'dien_thoai', nguoi: x.tenKhach, luc: `${homNay}T00:10`, henXong: '2027-01-05T17:00', tepIds: [] });

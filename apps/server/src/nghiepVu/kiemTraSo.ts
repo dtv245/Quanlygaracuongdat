@@ -89,6 +89,12 @@ function soLienTuc(db: Db): MucKiem {
     const co = new Set(all<{ so: string }>(db, `SELECT so FROM ${BANG_SO[loai as LoaiSo]} WHERE so LIKE ?`, `${loai}-%`).map((x) => Number(x.so.slice(3))));
     return Array.from({ length: tiepTheo - 1 }, (_, i) => i + 1).filter((n) => !co.has(n)).map((n) => `${loai}-${String(n).padStart(3, '0')}`);
   });
+  // Báo giá mới đánh số theo ngày, mỗi ngày phải liền từ 01.
+  const theoNgay = Map.groupBy(all<{ so: string }>(db, "SELECT so FROM bao_gia WHERE so LIKE 'BG-______-%'"), (x) => x.so.slice(0, 10));
+  for (const [dau, ds] of theoNgay) {
+    const co = new Set(ds.map((x) => Number(x.so.slice(10))));
+    for (let n = 1; n < Math.max(...co); n++) if (!co.has(n)) thieu.push(`${dau}${String(n).padStart(2, '0')}`);
+  }
   return { ma: 'so', ten: 'Số chứng từ liên tục', chan: false, khop: !thieu.length, ketQua: thieu.length ? `Thiếu ${thieu.length}` : 'Khớp', chiTiet: thieu.length ? `Không thấy ${ke(thieu)}` : 'Không thiếu số nào' };
 }
 

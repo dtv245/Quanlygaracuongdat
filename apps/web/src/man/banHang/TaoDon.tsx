@@ -1,4 +1,4 @@
-import { CAU_BAN, chamSoLe, dinhDangNgay, dinhDangSo, dinhDangSoLuong, dinhDangTien, laSoTron, LOAI_KHACH, QtDonTuBaoGia, thanhTien, thuongDau, VI_SAO_KHOA } from '@garapro/core';
+import { CAU_BAN, chamSoLe, dinhDangNgay, dinhDangSo, dinhDangSoLuong, dinhDangTien, laSoTron, LOAI_KHACH, QtDonTuBaoGia, thuongDau, tienDongBan, VI_SAO_KHOA } from '@garapro/core';
 import { useQuery } from '@tanstack/react-query';
 import { App, Button, Descriptions, Flex, Input, Modal, Result, Typography } from 'antd';
 import { useState } from 'react';
@@ -10,6 +10,7 @@ import { Bang, BienSo, cotTien, Dong, HaiCot, Luoi, MAU, Vung } from '../../chun
 import { usePhien } from '../../chung/phien.tsx';
 import { DA_LUU, RoiTrang } from '../../chung/roiTrang.tsx';
 import { Trang } from '../../khung/Trang.tsx';
+import { cotPhuongAn, GiamCu, vietTienDong } from '../baoGia/chung.tsx';
 import { TheNhac } from '../tiepNhan/chung.tsx';
 import type { DongXem, MonThieu, XemTruoc } from './chung.tsx';
 
@@ -54,7 +55,7 @@ function Form({ x, soTiep, nhap }: { x: XemTruoc; soTiep: string; nhap?: BanNhap
   });
   const luuNhap = useLuuNhap({ f, loai: 'don_ban', xong, ten: `Đơn bán từ ${x.baoGia.so}, xe ${x.xe.bienSo}`, duLieu: { baoGiaId: x.baoGia.id, ngay: f.gt.ngay, ghiChu: f.gt.ghiChu, dong: f.gt.dong } });
   const xuat = (d: DongXem) => f.gt.dong?.[hang.indexOf(d)]?.soLuong ?? 0;
-  const tienXuat = (d: DongXem) => thanhTien(Math.max(0, xuat(d)), d.donGia, d.giam);
+  const tienXuat = (d: DongXem) => tienDongBan({ ...d, soLuong: Math.max(0, xuat(d)) });
   const chenh = hang.reduce((t, d) => t + tienXuat(d) - d.thanhTien, 0);
   const lech = hang.filter((d) => xuat(d) !== d.soLuong);
   const luu = () => {
@@ -90,16 +91,18 @@ function Form({ x, soTiep, nhap }: { x: XemTruoc; soTiep: string; nhap?: BanNhap
               <Bang<DongXem> dataSource={cong} locale={{ emptyText: 'Không có công thợ' }}
                 columns={[
                   { title: 'Hạng mục', render: (_, d) => <>{d.ten}{d.phatSinh && <Typography.Text type="secondary"> (phát sinh)</Typography.Text>}</> },
-                  { title: 'SL', align: 'right', render: (_, d) => dinhDangSoLuong(d.soLuong) }, { title: 'Đơn giá', align: 'right', render: (_, d) => dinhDangSo(d.donGia) }, { title: 'Thành tiền', align: 'right', render: (_, d) => dinhDangSo(d.thanhTien) },
+                  ...cotPhuongAn<DongXem>(),
+                  { title: 'SL', align: 'right', render: (_, d) => dinhDangSoLuong(d.soLuong) }, { title: 'Đơn giá', align: 'right', render: (_, d) => <>{dinhDangSo(d.donGia)}<GiamCu giam={d.giam} /></> }, { title: 'Thành tiền', align: 'right', render: (_, d) => vietTienDong(d, d.thanhTien) },
                 ]} />
             </Vung>
             <Vung ten="Phụ tùng xuất kho">
-              <Bang<DongXem> scroll={{ x: 600 }} dataSource={hang} locale={{ emptyText: 'Không xuất phụ tùng' }}
+              <Bang<DongXem> scroll={{ x: 860 }} dataSource={hang} locale={{ emptyText: 'Không xuất phụ tùng' }}
                 columns={[
-                  { title: 'Hàng', render: (_, d) => <>{d.ma}, {thuongDau(d.ten)}{d.phatSinh && <Typography.Text type="secondary"> (phát sinh)</Typography.Text>}</> },
+                  { title: 'Hạng mục', render: (_, d) => <>{d.ma}, {thuongDau(d.ten)}{d.phatSinh && <Typography.Text type="secondary"> (phát sinh)</Typography.Text>}</> },
+                  ...cotPhuongAn<DongXem>(),
                   { title: 'Khách duyệt', align: 'right', render: (_, d) => dinhDangSoLuong(d.soLuong) },
                   { title: 'Xuất kho', align: 'right', width: 100, render: (_, d, i) => <O f={f} o={`dong.${i}.soLuong`} nhan={`${d.ma}, số lượng xuất`} anNhan kieu="sl" /> },
-                  { title: 'Đơn giá', align: 'right', render: (_, d) => dinhDangSo(d.donGia) }, { title: 'Thành tiền', align: 'right', render: (_, d) => dinhDangSo(tienXuat(d)) },
+                  { title: 'Đơn giá', align: 'right', render: (_, d) => <>{dinhDangSo(d.donGia)}<GiamCu giam={d.giam} /></> }, { title: 'Thành tiền', align: 'right', render: (_, d) => vietTienDong(d, tienXuat(d)) },
                   { title: 'Tồn trước', align: 'right', render: (_, d) => dinhDangSoLuong(d.hang?.ton ?? 0) },
                   { title: 'Tồn sau', align: 'right', render: (_, d) => (d.thieu ? <b style={{ color: MAU.do }}>Thiếu {dinhDangSoLuong(d.thieu)}</b> : dinhDangSoLuong((d.hang?.ton ?? 0) - xuat(d))) },
                   cotTien('Giá vốn', (d) => d.giaVon),
@@ -123,7 +126,7 @@ function Form({ x, soTiep, nhap }: { x: XemTruoc; soTiep: string; nhap?: BanNhap
                 <>
                   <Dong a="Công thợ" tien={x.tien.congTho} />
                   <Dong a="Phụ tùng" tien={x.tien.phuTung} />
-                  {x.tien.chietKhau > 0 && <Dong a="Chiết khấu" tien={-x.tien.chietKhau} />}
+                  {x.tien.chietKhau > 0 && <Dong a="Giảm giá" tien={-x.tien.chietKhau} />}
                   <Dong a="Tổng đơn" tien={x.tien.tong} dam mau={MAU.lam} />
                   {x.chia && <><Dong a="Bảo hiểm trả" tien={x.chia.baoHiem} /><Dong a="Khách trả" tien={x.chia.khach} /></>}
                 </>

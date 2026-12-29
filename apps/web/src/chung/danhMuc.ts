@@ -7,7 +7,7 @@ export type Khach = { id: number; ten: string; dienThoai: string | null; loai: L
 export type Xe = { id: number; bienSo: string; dongXe: string; soKhung: string | null; khachId: number; soKm: number | null; baoDuongKm: number | null };
 export type Ncc = { id: number; ten: string; maSoThue: string | null; dienThoai: string; email: string | null; nhomHang: string[]; soNgayNo: number; hanMucNo: number | null; nganHang: string | null; soTaiKhoan: string | null; hoatDong: boolean };
 export type MatHang = {
-  id: number; ma: string; ten: string; kho: Kho; dvt: string; giaVon: number; giaBan: number; tonToiThieu: number | null; viTri: string | null; hoatDong: boolean;
+  id: number; ma: string; ten: string; kho: Kho; dvt: string; giaVon: number; giaBan: number; tonToiThieu: number | null; viTri: string | null; xuatXu: string | null; hoatDong: boolean;
   ton: number; tonKho: Record<Kho, number>; nhap: number; xuat: number; giu: number; giaTri: number;
   /** Đã từng có trong kho, nên giá vốn là giá lần trước chứ không phải giá đoán lúc tạo mã. */
   tungCo: boolean;

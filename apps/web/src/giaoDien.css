@@ -44,6 +44,11 @@ a { color: #0958d9; }
 .to-giay tr { break-inside: avoid; }
 .to-giay p { margin: 8px 0; }
 .chu-cheo { position: absolute; top: 45%; left: 50%; transform: translate(-50%, -50%) rotate(-30deg); font-size: 72px; font-weight: 700; white-space: nowrap; color: rgba(207, 19, 34, 0.22); text-transform: uppercase; pointer-events: none; print-color-adjust: exact; }
+/* Tờ báo giá theo mẫu của gara, luôn là khổ A4 dọc rộng 794 điểm ảnh. */
+.to-bao-gia { box-sizing: border-box; width: 794px; margin: 0 auto; background: #fff; color: #141414; font: 14px/20px "Times New Roman", Tinos, "Liberation Serif", serif; }
+.to-bao-gia, .to-bao-gia * { print-color-adjust: exact; }
+.to-bao-gia tr, .ky-bao-gia { break-inside: avoid; }
+.muc-in { break-after: avoid; }
 .anh-in { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
 .anh-in figure { margin: 0; text-align: center; break-inside: avoid; }
 .anh-in img { width: 100%; height: 90px; object-fit: cover; border: 1px solid #bfbfbf; }
@@ -52,6 +57,7 @@ a { color: #0958d9; }
   body, .nen-in { background: #fff; padding: 0; }
   .khong-in { display: none !important; }
   .to-giay { width: auto; max-width: none; padding: 0; }
+  .to-bao-gia { width: auto; padding: 0 !important; }
 }
 .to-giay + .to-giay { margin-top: 16px; }
 @media print { .to-giay + .to-giay { margin-top: 0; break-before: page; } }

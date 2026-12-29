@@ -51,9 +51,9 @@ test.beforeEach(async ({ page, mayChu }) => {
 });
 
 /** Thêm một việc qua popup Thêm công thợ. */
-async function themCong(page: Page, nhom: string, ten: string, gia?: string) {
+async function themCong(page: Page, phuongAn: string, ten: string, gia?: string) {
   await bam(page, 'Thêm công thợ');
-  await chon(page, 'Nhóm việc', nhom);
+  await chon(page, 'Phương án', phuongAn);
   await o(page, 'Tên việc').fill(ten);
   await page.keyboard.press('Escape');
   if (gia) await o(page, 'Đơn giá').fill(gia);
@@ -84,19 +84,19 @@ test('trọn xe 89C-112.99: nhận xe, báo giá, khách duyệt, mua đèn, là
   await expect(page.getByRole('row').filter({ hasText: 'TN-001' })).toContainText('A. Dũng');
   await chup(page, 'giai-doan-10/tiep-nhan');
 
-  // ---------- Lập báo giá BG-001
+  // ---------- Lập báo giá BG-261230-01
   await page.getByRole('row').filter({ hasText: 'TN-001' }).getByRole('button', { name: 'Lập báo giá' }).click();
-  await expect(page.getByRole('heading', { name: 'Lập báo giá BG-001' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lập báo giá BG-261230-01' })).toBeVisible();
   await expect(page.getByText('Lấy khách và xe từ phiếu tiếp nhận TN-001')).toBeVisible();
   await expect(o(page, 'Số km')).toHaveValue('42.850');
   await chon(page, 'Loại khách', 'Bảo hiểm');
   await chon(page, 'Công ty bảo hiểm', 'Bảo Việt Hưng Yên');
-  await themCong(page, 'Gò', 'Gò nắn tai xe trước');
+  await themCong(page, 'Sơn - Gò', 'Gò nắn tai xe trước');
   await expect(hop(page).getByText('Có trong danh mục')).toBeVisible();
   await expect(o(page, 'Đơn giá')).toHaveValue('900.000');
   await chup(page, 'giai-doan-4/them-cong-tho');
   await bam(page, 'Thêm vào báo giá');
-  await themCong(page, 'Sơn', 'Sơn tai xe trước');
+  await themCong(page, 'Sơn - Gò', 'Sơn tai xe trước');
   await bam(page, 'Thêm vào báo giá');
   await bam(page, 'Thêm phụ tùng');
   await page.getByRole('checkbox', { name: 'Chọn PT-01' }).check();
@@ -104,22 +104,23 @@ test('trọn xe 89C-112.99: nhận xe, báo giá, khách duyệt, mua đèn, là
   await expect(hop(page).getByText('Hết hàng, sẽ nhắc tạo phiếu mua')).toBeVisible();
   await chup(page, 'giai-doan-4/chon-phu-tung');
   await bam(page, 'Thêm 2 món vào báo giá');
-  await themCong(page, 'Khác', 'Kiểm tra, cân chỉnh đèn', '350000');
+  await themCong(page, 'Sửa chữa', 'Kiểm tra, cân chỉnh đèn', '350000');
   await bam(page, 'Thêm vào báo giá');
   await o(page, 'Dòng 3, số lượng').fill('1,5');
   await o(page, 'Dòng 4, đơn giá').fill('500000');
-  await dienNgay(page, 'Có hiệu lực đến', '29/12/2026');
+  await o(page, 'Hiệu lực').fill('0');
   await bam(page, 'Lưu và xem trước');
   await expect(page.getByText('Khách bảo hiểm phải có số hồ sơ')).toBeVisible();
   await expect(page.getByText('Tính theo cái, nhập số tròn')).toBeVisible();
   await expect(page.getByText('Thấp hơn giá vốn 620.000 đ')).toBeVisible();
-  await expect(page.getByText('Phải sau ngày lập 30/12/2026')).toBeVisible();
+  await expect(page.getByText('Từ 1 ngày trở lên')).toBeVisible();
   await expect(page.getByText('Chọn ai trả')).toHaveCount(5);
   await chup(page, 'giai-doan-4/bao-gia-loi');
   await o(page, 'Số hồ sơ bồi thường').fill('BV-HY-2612-045');
   await o(page, 'Dòng 3, số lượng').fill('1');
   await o(page, 'Dòng 4, đơn giá').fill('950000');
-  await dienNgay(page, 'Có hiệu lực đến', '15/01/2027');
+  await o(page, 'Hiệu lực').fill('15');
+  await expect(page.getByText('Đến hết 14/01/2027')).toBeVisible();
   for (const i of [1, 2, 3, 4]) await chon(page, `Dòng ${i}, ai trả`, 'Bảo hiểm');
   await chon(page, 'Dòng 5, ai trả', 'Khách');
   await o(page, 'Ghi chú nội bộ').fill('Giám định viên hẹn 15:00');
@@ -141,12 +142,12 @@ test('trọn xe 89C-112.99: nhận xe, báo giá, khách duyệt, mua đèn, là
   await page.unroute('**/api/tep');
   await chup(page, 'giai-doan-4/lap-bao-gia');
   await bam(page, 'Lưu và xem trước');
-  await expect(page.getByRole('heading', { name: 'Báo giá BG-001' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Báo giá BG-261230-01' })).toBeVisible();
 
   // ---------- Gửi khách, khách đồng ý 4 trên 5 việc
   await bam(page, 'Lưu và gửi khách');
   await expect(page.getByText('Bản gửi khách không có giá vốn, tồn kho và ghi chú nội bộ.')).toBeVisible();
-  await expect(page.getByRole('textbox', { name: 'Nội dung tin, sửa được' })).toHaveValue(/BG-001.*5\.200\.000 đ/s);
+  await expect(page.getByRole('textbox', { name: 'Nội dung tin, sửa được' })).toHaveValue(/BG-261230-01.*5\.200\.000 đ/s);
   await chup(page, 'giai-doan-4/gui-bao-gia');
   await bam(page, 'Đã gửi');
   await expect(page.getByRole('button', { name: 'Khách đồng ý', exact: true })).toBeEnabled();
@@ -165,14 +166,14 @@ test('trọn xe 89C-112.99: nhận xe, báo giá, khách duyệt, mua đèn, là
   await expect(hop(page).getByText('Hết hàng, cần mua')).toBeVisible();
   await chup(page, 'giai-doan-4/khach-dong-y');
   await bam(page, 'Xác nhận khách đồng ý');
-  await expect(page.getByText('Khách đã đồng ý BG-001')).toBeVisible();
+  await expect(page.getByText('Khách đã đồng ý BG-261230-01')).toBeVisible();
   await expect(page.getByText('Còn thiếu 1 cái Đèn sương mù trái Vios')).toBeVisible();
   await chup(page, 'giai-doan-4/bao-gia-cho-hang');
 
   // ---------- Mua đèn đang thiếu, nhận hàng rồi xuất vật tư sơn
   await bam(page, 'Tạo phiếu mua');
   await expect(o(page, 'Dòng 1, số lượng')).toHaveValue('1');
-  await expect(page.getByText('BG-001, 89C-112.99').first()).toBeVisible();
+  await expect(page.getByText('BG-261230-01, 89C-112.99').first()).toBeVisible();
   await o(page, 'Dòng 1, số lượng').fill('2');
   await o(page, 'Dòng 1, đơn giá').fill('620000');
   await chon(page, 'Nhà cung cấp', 'Phụ Tùng Hùng Phát');
@@ -184,7 +185,7 @@ test('trọn xe 89C-112.99: nhận xe, báo giá, khách duyệt, mua đèn, là
   await chup(page, 'giai-doan-4/phieu-mua-cho-xe');
   await bam(page, 'Lưu phiếu mua');
   await expect(page.getByRole('heading', { name: 'Phiếu mua MH-001' })).toBeVisible();
-  await expect(page.getByText('Mua cho BG-001, 89C-112.99')).toBeVisible();
+  await expect(page.getByText('Mua cho BG-261230-01, 89C-112.99')).toBeVisible();
   const dongMua = (await xem(page, '/mua-hang/chi-tiet?id=1')).dong;
   await lamApi(page, '/mua-hang/nhan', { phieuMuaId: 1, ngay: '2026-12-30', nguoiNhanId: n.dat, tra: { kieu: 'ghi_no', hanTra: '2027-01-29' }, dong: dongMua.map((d: { id: number; soLuong: number; donGia: number }) => ({ dongId: d.id, thucNhan: d.soLuong, loi: 0, donGia: d.donGia })) });
   const bg = await xem(page, '/bao-gia/chi-tiet?id=1');
@@ -277,8 +278,9 @@ test('trọn xe 89C-112.99: nhận xe, báo giá, khách duyệt, mua đèn, là
   // ---------- Bản đưa khách không có giá vốn, tồn kho, ghi chú nội bộ
   for (const duong of ['/in/bao-gia/1', '/in/phieu/1', '/in/giao-xe/1']) {
     await page.goto(duong);
-    await expect(page.locator('.to-giay')).toBeVisible();
-    const chu = (await page.locator('.to-giay').innerText()).toLowerCase();
+    const giay = page.locator('.to-giay, .to-bao-gia');
+    await expect(giay).toBeVisible();
+    const chu = (await giay.innerText()).toLowerCase();
     for (const cam of ['giá vốn', 'tồn', 'kho còn', 'giám định viên hẹn', '1.250.000', '620.000', '1.870.000', '2.510.000']) expect(chu, `${duong} không được có ${cam}`).not.toContain(cam);
   }
   await page.goto('/in/bao-gia/1');
@@ -290,8 +292,8 @@ type DongNhanh = { loai: 'dich_vu' | 'hang_hoa'; ten?: string; matHangId?: numbe
 /** Làm nhanh qua API: báo giá của xe 89C-112.99 đã được khách duyệt qua điện thoại. */
 async function bgDuyet(page: Page, dong: DongNhanh[]): Promise<number> {
   const g = await lamApi(page, '/bao-gia/luu', {
-    bienSo: '89C-112.99', tenKhach: 'A. Dũng', dienThoai: '0900000112', dongXe: 'Toyota Vios', soKm: 42_850, loaiKhach: 'le', chietKhau: 0, hieuLuc: '2027-01-15', henXong: '2027-01-02T17:00', tepIds: [],
-    dong: dong.map((d) => ({ dvt: d.loai === 'dich_vu' ? 'Lần' : 'Cái', soLuong: 1000, ...d })),
+    bienSo: '89C-112.99', tenKhach: 'A. Dũng', dienThoai: '0900000112', dongXe: 'Toyota Vios', soKm: 42_850, loaiKhach: 'le', chietKhau: 0, hieuLucNgay: 15, henXong: '2027-01-02T17:00', tepIds: [],
+    dong: dong.map((d) => ({ dvt: d.loai === 'dich_vu' ? 'Lần' : 'Cái', phuongAn: d.loai === 'dich_vu' ? 'sua_chua' : 'thay_the', soLuong: 1000, ...d })),
   });
   await lamApi(page, '/bao-gia/gui', { id: g.id });
   const ban = (await xem(page, `/bao-gia/chi-tiet?id=${g.id}`)).cacBan[0];
@@ -309,7 +311,7 @@ async function donDaThu(page: Page, dong: DongNhanh[]): Promise<number> {
 const soDu = async (page: Page, id: number) => (await xem(page, '/danh-muc')).quy.find((q: { id: number }) => q.id === id).soDu;
 const ton = async (page: Page, ma: string) => (await xem(page, '/danh-muc')).matHang.find((m: { ma: string }) => m.ma === ma).ton;
 
-test('BG-001: 870.000 và 750.000, chiết khấu 5% còn đúng 1.539.000 đ. Lưu nháp, bản 2, khách từ chối, sao chép', async ({ page }) => {
+test('BG-261230-01: 870.000 và 750.000, giảm giá 5% còn đúng 1.539.000 đ. Lưu nháp, bản 2, khách từ chối, sao chép', async ({ page }) => {
   await page.goto('/bao-gia');
   await expect(page.getByText('Chưa có báo giá nào')).toBeVisible();
   await bam(page, 'Lập báo giá');
@@ -320,11 +322,11 @@ test('BG-001: 870.000 và 750.000, chiết khấu 5% còn đúng 1.539.000 đ. L
   await o(page, 'Loại xe').fill('Toyota Vios');
   await page.keyboard.press('Escape');
   await o(page, 'Số km').fill('30000');
-  await themCong(page, 'Máy', 'Cân bằng động 4 bánh');
+  await themCong(page, 'Sửa chữa', 'Cân bằng động 4 bánh');
   await bam(page, 'Thêm vào báo giá');
-  await themCong(page, 'Máy', 'Thay dầu, lọc dầu');
+  await themCong(page, 'Sửa chữa', 'Thay dầu, lọc dầu');
   await bam(page, 'Thêm vào báo giá');
-  await o(page, 'Chiết khấu').fill('5');
+  await o(page, 'Giảm giá').fill('5');
   await ketQua(page, 'Tổng báo giá', '1.539.000 đ');
   await expect(page.getByText('-81.000 đ')).toBeVisible();
   await bam(page, 'Lưu nháp');
@@ -332,12 +334,12 @@ test('BG-001: 870.000 và 750.000, chiết khấu 5% còn đúng 1.539.000 đ. L
   await page.getByRole('link', { name: /Báo giá 89A-345\.67, 2 hạng mục, 1\.539\.000 đ/ }).click();
   await expect(o(page, 'Dòng 1, đơn giá')).toHaveValue('870.000');
   await bam(page, 'Lưu và xem trước');
-  await expect(page.getByRole('heading', { name: 'Báo giá BG-001' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Báo giá BG-261230-01' })).toBeVisible();
   await ketQua(page, 'Tổng báo giá', '1.539.000 đ');
   expect(await xem(page, '/nhap?loai=bao_gia')).toEqual([]);
   await page.goto('/in/bao-gia/1');
-  await expect(page.getByText('Bản nháp, chưa gửi khách')).toBeVisible();
-  await expect(page.getByText('Bằng chữ: Một triệu năm trăm ba mươi chín nghìn đồng.')).toBeVisible();
+  await expect(page.getByLabel('Bản nháp')).toBeVisible();
+  await expect(page.getByText('Bằng chữ: Một triệu năm trăm ba mươi chín nghìn đồng chẵn.')).toBeVisible();
   await chup(page, 'giai-doan-4/in-bao-gia-nhap');
 
   await page.goto('/bao-gia/1');
@@ -366,10 +368,10 @@ test('BG-001: 870.000 và 750.000, chiết khấu 5% còn đúng 1.539.000 đ. L
   await bam(page, 'Ghi khách từ chối');
   await expect(page.getByText('Khách từ chối. Lý do: Giá cao')).toBeVisible();
   await bam(page, 'Sao chép thành phiếu mới');
-  await expect(page.getByRole('heading', { name: 'Lập báo giá BG-002' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lập báo giá BG-261230-02' })).toBeVisible();
   await expect(o(page, 'Dòng 2, đơn giá')).toHaveValue('700.000');
   await page.getByRole('menuitem', { name: 'Báo giá', exact: true }).click();
-  await expect(page.getByRole('row').filter({ hasText: 'BG-001' })).toContainText('Khách từ chối');
+  await expect(page.getByRole('row').filter({ hasText: 'BG-261230-01' })).toContainText('Khách từ chối');
   await chup(page, 'giai-doan-4/bao-gia');
 });
 
@@ -397,7 +399,7 @@ test('nhận cọc 500.000 đ, báo phát sinh, khách từ chối phần thêm,
   await bam(page, 'Gửi khách duyệt phát sinh');
   await cacLoi(page, ['Thêm ít nhất 1 việc hoặc hàng', 'Chọn người phát hiện', 'Ghi rõ vì sao phát sinh, ít nhất 10 chữ cái']);
   await chup(page, 'giai-doan-4/phat-sinh-loi');
-  await themCong(page, 'Khác', 'Thay giá đỡ cản trước', '450000');
+  await themCong(page, 'Sửa chữa', 'Thay giá đỡ cản trước', '450000');
   await bam(page, 'Thêm vào báo giá');
   await chon(page, 'Người phát hiện', 'Nguyễn Văn Cường');
   await o(page, 'Mô tả cho khách').fill('Tháo cản ra thấy giá đỡ bên trong đã gãy');

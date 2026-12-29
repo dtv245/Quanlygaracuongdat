@@ -4,6 +4,14 @@ import { chu, chuTuyChon, dienThoai, email, maSoThue, maTuyChon } from './chung.
 export const KHO_GIAY = { A4: 'A4', A5: 'A5', K80: 'Giấy cuộn 80 mm' } as const;
 export type KhoGiay = keyof typeof KHO_GIAY;
 
+/** Hai đoạn chữ trên tờ báo giá mẫu của gara, điền sẵn khi chủ gara chưa sửa lần nào. */
+export const GIOI_THIEU_MAU = 'Chuyên: Bảo dưỡng định kỳ – Sửa chữa Máy, Gầm, Điện – Đồng Sơn Ô tô';
+export const DIEU_KHOAN_MAU = [
+  'Chi phí phát sinh: Báo giá lập theo kiểm tra bên ngoài. Nếu quá trình tháo lắp phát hiện hư hỏng ẩn, gara sẽ chụp ảnh, báo trước.',
+  'Bảo hành phụ tùng: Theo tiêu chuẩn nhà cung cấp (từ 06 tháng hoặc 10.000 km tùy hạng mục).',
+  'Bảo hành sơn: 12 tháng đối với lỗi bong tróc, phồng rộp do kỹ thuật thi công (không bao gồm va quệt vật lý).',
+].join('\n');
+
 export const QtThongTinGara = z.object({
   ten: chu('Nhập tên gara', 2, 120),
   diaChi: chu('Ghi rõ thôn, xã để khách tìm được', 10, 200),
@@ -11,6 +19,9 @@ export const QtThongTinGara = z.object({
   maSoThue,
   logoId: maTuyChon,
   khoGiay: z.enum(['A4', 'A5', 'K80'], { error: 'Chọn khổ giấy' }),
+  gioiThieu: chuTuyChon(200).prefault(GIOI_THIEU_MAU),
+  /** Mỗi dòng là một điều khoản. Để trống thì báo giá không in mục 3. */
+  dieuKhoan: chuTuyChon(2000).prefault(DIEU_KHOAN_MAU),
 });
 export type ThongTinGara = z.output<typeof QtThongTinGara>;
 

@@ -78,7 +78,7 @@ viec({
     const duyet = banDaDuyet(db, b.id);
     const dong = duyet.flatMap((x) =>
       x.dong.map((d) => {
-        const chung = { baoGiaDongId: d.id, loai: d.loai, congThoId: d.congThoId, matHangId: d.matHangId, ten: d.ten, dvt: d.dvt, soLuong: d.soLuong, donGia: d.donGia, giam: d.giam, chietKhau: x.chietKhau, aiTra: d.aiTra, baoHanhThang: d.baoHanhThang };
+        const chung = { baoGiaDongId: d.id, loai: d.loai, congThoId: d.congThoId, matHangId: d.matHangId, ten: d.ten, dvt: d.dvt, soLuong: d.soLuong, donGia: d.donGia, giam: d.giam, phuongAn: d.phuongAn, xuatXu: d.xuatXu, mienPhi: d.mienPhi, chietKhau: x.chietKhau, aiTra: d.aiTra, baoHanhThang: d.baoHanhThang };
         if (!d.matHangId) return { ...chung, giaVon: 0, kho: [], o: '' };
         const m = db.select().from(matHang).where(eq(matHang.id, d.matHangId)).get();
         if (!m) throw khongCo('mặt hàng này');
@@ -88,7 +88,7 @@ viec({
         if (xuat > d.soLuong) nc.loi(o, CAU_BAN.chiDuyet(sl(d.soLuong), d.dvt));
         else if (xuat < d.soLuong) nc.loi(o, CAU_BAN.duyetNhieuHon(sl(d.soLuong), d.dvt));
         const that = giaSauGiam(d.donGia, d.giam, x.chietKhau);
-        if (that < m.giaVon && !d.choBanLo) {
+        if (that < m.giaVon && !d.choBanLo && !d.mienPhi) {
           // Giá đã chốt với khách, nhưng giá nhập mới cao hơn nên bán ra bị lỗ.
           nc.canhBao({ ma: `BAN_LO_${m.ma}`, o, ngan: CAU_BAN.duoiVon(m.giaVon), tieuDe: 'Giá bán thấp hơn giá vốn', noiDung: `${m.ten}: bán ${tien(that)}, vốn ${tien(m.giaVon)}, lỗ ${tien(m.giaVon - that)} mỗi ${m.dvt.toLowerCase()}.`, nutTiep: 'Vẫn bán giá này', nutLui: 'Quay lại', canLyDo: true });
           nc.canDuyet(`Bán dưới giá vốn: ${m.ten} ${tien(that)}, vốn ${tien(m.giaVon)}.`);

@@ -51,7 +51,7 @@ async function xongBaoGia(id: number, ngay: string) {
 async function donBaoViet(ngay: string) {
   t.db.insert(b.khach).values({ ten: 'Bảo Việt Hưng Yên', dienThoai: '0900000500', loai: 'cong_ty_bh', taoLuc: 0 }).run();
   const baoViet = t.db.select().from(b.khach).where(eq(b.khach.loai, 'cong_ty_bh')).get()?.id as number;
-  const g = await lam('/bao-gia/luu', { bienSo: '89C-112.99', tenKhach: 'A. Dũng', dienThoai: '0900000112', dongXe: 'Toyota Vios', soKm: 42_850, loaiKhach: 'bao_hiem', congTyBhId: baoViet, soHoSo: 'BV-HY-2612-045', dong: [{ loai: 'dich_vu', ten: 'Gò, sơn tai xe trước', dvt: 'Lần', soLuong: 1000, donGia: 4_850_000, aiTra: 'bao_hiem' }], chietKhau: 0, hieuLuc: '2027-01-15', henXong: '2027-01-02T17:00', tepIds: [anh], chia: { mucTuTra: 500_000, giamDinh: 'Anh Nam', dienThoaiGiamDinh: '0900000333', tepIds: [] } });
+  const g = await lam('/bao-gia/luu', { bienSo: '89C-112.99', tenKhach: 'A. Dũng', dienThoai: '0900000112', dongXe: 'Toyota Vios', soKm: 42_850, loaiKhach: 'bao_hiem', congTyBhId: baoViet, soHoSo: 'BV-HY-2612-045', dong: [{ loai: 'dich_vu', phuongAn: 'sua_chua', ten: 'Gò, sơn tai xe trước', dvt: 'Lần', soLuong: 1000, donGia: 4_850_000, aiTra: 'bao_hiem' }], chietKhau: 0, hieuLucNgay: 15, henXong: '2027-01-02T17:00', tepIds: [anh], chia: { mucTuTra: 500_000, giamDinh: 'Anh Nam', dienThoaiGiamDinh: '0900000333', tepIds: [] } });
   const o = await xongBaoGia(g.id, ngay);
   const khoan = (await xem(`/don-ban/chi-tiet?id=${o.id}`)).khoan as { id: number; khachId: number; con: number }[];
   await lam('/don-ban/thu', { donBanId: o.id, dong: khoan.map((k) => (k.khachId === baoViet ? { khoanId: k.id, cach: 'ghi_no', soTien: k.con, hanTra: '2027-01-15' } : { khoanId: k.id, cach: q.tienMat, soTien: k.con })) });
@@ -280,7 +280,7 @@ describe('các màn cộng ra cùng một số', () => {
     const hang = t.db.select().from(b.matHang).get()?.id;
     await quaNgay('2027-01-04');
     // BG-001 của bản vẽ: 870.000 đ phụ tùng, 750.000 đ công, chiết khấu 5% còn 1.539.000 đ. Phụ tùng sau chiết khấu là 826.500 đ.
-    const g = await lam('/bao-gia/luu', { bienSo: '99A-318.20', tenKhach: 'C. Lan', dienThoai: '0900000777', dongXe: 'Kia Morning', soKm: 30_000, loaiKhach: 'le', congTyBhId: null, soHoSo: null, dong: [{ loai: 'hang_hoa', matHangId: hang, dvt: 'Cái', soLuong: 1000, donGia: 870_000, aiTra: 'khach' }, { loai: 'dich_vu', ten: 'Thay đèn, chỉnh pha', dvt: 'Lần', soLuong: 1000, donGia: 750_000, aiTra: 'khach' }], chietKhau: 500, hieuLuc: '2027-01-15', henXong: '2027-01-05T17:00', tepIds: [], chia: null });
+    const g = await lam('/bao-gia/luu', { bienSo: '99A-318.20', tenKhach: 'C. Lan', dienThoai: '0900000777', dongXe: 'Kia Morning', soKm: 30_000, loaiKhach: 'le', congTyBhId: null, soHoSo: null, dong: [{ loai: 'hang_hoa', phuongAn: 'thay_the', matHangId: hang, dvt: 'Cái', soLuong: 1000, donGia: 870_000, aiTra: 'khach' }, { loai: 'dich_vu', phuongAn: 'sua_chua', ten: 'Thay đèn, chỉnh pha', dvt: 'Lần', soLuong: 1000, donGia: 750_000, aiTra: 'khach' }], chietKhau: 500, hieuLucNgay: 15, henXong: '2027-01-05T17:00', tepIds: [], chia: null });
     const o = await xongBaoGia(g.id, '2027-01-04');
     const [k] = (await xem(`/don-ban/chi-tiet?id=${o.id}`)).khoan;
     await lam('/don-ban/thu', { donBanId: o.id, dong: [{ khoanId: k.id, cach: q.tienMat, soTien: k.con }] });

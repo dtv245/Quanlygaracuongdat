@@ -1,4 +1,4 @@
-import { CACH_TRA_HANG, congThangNgay, dinhDangDienThoai, dinhDangLuc, dinhDangNgay, dinhDangPhanTram, dinhDangSo, dinhDangSoLuong, dinhDangTien, LOAI_KHACH, LY_DO_HUY_DON, LY_DO_HUY_THU, PHU_TUNG_CU, TEN_AI_TRA, TEN_LOAI_DONG, thuongDau, TINH_TRANG_HANG_TRA, TRANG_THAI_DON, VI_SAO_KHOA } from '@garapro/core';
+import { CACH_TRA_HANG, congThangNgay, dinhDangDienThoai, dinhDangLuc, dinhDangNgay, dinhDangSo, dinhDangSoLuong, dinhDangTien, LOAI_KHACH, LY_DO_HUY_DON, LY_DO_HUY_THU, PHU_TUNG_CU, TEN_AI_TRA, thuongDau, TINH_TRANG_HANG_TRA, TRANG_THAI_DON, VI_SAO_KHOA } from '@garapro/core';
 import { Alert, Button, Checkbox, Dropdown, Flex, Result, Steps, Table, Typography } from 'antd';
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -8,7 +8,7 @@ import { usePhien } from '../../chung/phien.tsx';
 import { XemTep } from '../../chung/TaiTep.tsx';
 import { Trang } from '../../khung/Trang.tsx';
 import { NhatKyXem } from '../baoGia/ChiTiet.tsx';
-import { TheDon, useBaoGia } from '../baoGia/chung.tsx';
+import { cotPhuongAn, GiamCu, TheDon, useBaoGia, vietTienDong } from '../baoGia/chung.tsx';
 import { HanTra } from '../congNo/CongNo.tsx';
 import { NutKhoa } from '../muaHang/chung.tsx';
 import { HopHuy } from '../quy/form.tsx';
@@ -37,6 +37,7 @@ export function DonBanChiTiet() {
   const thu = q.get('thu') === '1' && t === 'cho_thu';
   const coXe = d.xe !== null;
   const conNo = d.khoan.filter((k) => k.con > 0 && k.hanTra);
+  const soCot = 3 + (d.baoGia ? 2 : 0) + (d.loaiKhach === 'bao_hiem' ? 1 : 0);
   const buoc = t === 'cho_thu' ? 3 : d.giao ? 5 : 4;
   const buocLe = t === 'cho_thu' ? 1 : d.giao || !coXe ? 3 : 2;
   const thanhToan: ThanhToan[] = [
@@ -76,17 +77,17 @@ export function DonBanChiTiet() {
             <Vung ten="Nội dung đơn" phai={<TheDon t={t} ten={TRANG_THAI_DON[t]} />}>
               <Bang<DongDon> dataSource={d.dong}
                 columns={[
-                  { title: 'Loại', render: (_, x) => TEN_LOAI_DONG[x.loai] },
                   { title: 'Hạng mục', render: (_, x) => <Flex vertical><span>{x.ten}{x.ma && <Typography.Text type="secondary"> {x.ma}</Typography.Text>}</span>{x.tho && <Typography.Text type="secondary" style={{ fontSize: 13 }}>{x.tho} làm</Typography.Text>}{x.daTra > 0 && <span style={{ color: MAU.cam, fontSize: 13 }}>Khách đã trả {dinhDangSoLuong(x.daTra)}</span>}</Flex> },
+                  ...(d.baoGia ? cotPhuongAn<DongDon>() : []),
                   { title: 'SL', align: 'right', render: (_, x) => dinhDangSoLuong(x.soLuong) },
-                  { title: 'Đơn giá', align: 'right', render: (_, x) => <>{dinhDangSo(x.donGia)}{x.giam > 0 && <Typography.Text type="secondary" style={{ display: 'block', fontSize: 13 }}>giảm {dinhDangPhanTram(x.giam)}%</Typography.Text>}</> },
+                  { title: 'Đơn giá', align: 'right', render: (_, x) => <>{dinhDangSo(x.donGia)}<GiamCu giam={x.giam} /></> },
                   ...(d.loaiKhach === 'bao_hiem' ? [{ title: 'Ai trả', render: (_: unknown, x: DongDon) => TEN_AI_TRA[x.aiTra] }] : []),
-                  { title: 'Thành tiền', align: 'right', render: (_, x) => dinhDangSo(x.thanhTien) },
+                  { title: 'Thành tiền', align: 'right', render: (_, x) => vietTienDong(x, x.thanhTien) },
                 ]}
                 summary={() => (
                   <>
-                    {d.don.tienHang !== d.tong && <Table.Summary.Row><Table.Summary.Cell index={0} colSpan={d.loaiKhach === 'bao_hiem' ? 5 : 4}>Chiết khấu</Table.Summary.Cell><Table.Summary.Cell index={1} align="right">-{dinhDangSo(d.don.tienHang - d.tong)}</Table.Summary.Cell></Table.Summary.Row>}
-                    <Table.Summary.Row><Table.Summary.Cell index={0} colSpan={d.loaiKhach === 'bao_hiem' ? 5 : 4}><b>Tổng đơn</b></Table.Summary.Cell><Table.Summary.Cell index={1} align="right"><b style={{ whiteSpace: 'nowrap' }}>{dinhDangTien(d.tong)}</b></Table.Summary.Cell></Table.Summary.Row>
+                    {d.don.tienHang !== d.tong && <Table.Summary.Row><Table.Summary.Cell index={0} colSpan={soCot}>Giảm giá</Table.Summary.Cell><Table.Summary.Cell index={1} align="right">-{dinhDangSo(d.don.tienHang - d.tong)}</Table.Summary.Cell></Table.Summary.Row>}
+                    <Table.Summary.Row><Table.Summary.Cell index={0} colSpan={soCot}><b>Tổng đơn</b></Table.Summary.Cell><Table.Summary.Cell index={1} align="right"><b style={{ whiteSpace: 'nowrap' }}>{dinhDangTien(d.tong)}</b></Table.Summary.Cell></Table.Summary.Row>
                   </>
                 )} />
             </Vung>
