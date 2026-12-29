@@ -7,7 +7,7 @@ import { khongCo, LoiNghiepVu } from '../khung/loi.ts';
 import { NguCanh } from '../khung/nguCanh.ts';
 import { chayViec, dsViec, KHONG_CO_DL, viec, xem } from '../khung/viec.ts';
 import { docCaiDat, ghiCaiDat, quyTac } from './caiDat.ts';
-import { docHangCho } from './docHoaDon.ts';
+import { docLaiHangCho } from './docHoaDon.ts';
 import { soTiepTheo } from './soChungTu.ts';
 
 // ---------- Cài đặt
@@ -77,7 +77,7 @@ viec({
     // Nhật ký chỉ ghi có đổi khóa, không ghi khóa.
     nc.ghi('Sửa cài đặt trợ lý AI', { loai: 'cai_dat', truocSau: [dl.bat ? 'Bật AI' : 'Tắt AI', cu.nguon !== dl.nguon && (dl.nguon === 'gemini' ? 'dùng Google Gemini' : 'dùng Ollama trên máy chính'), cu.moHinh !== moHinh && `mô hình ${moHinh}`, dl.khoaGemini && 'đổi khóa API Gemini'].filter(Boolean).join(', ') });
   },
-  sau: docHangCho,
+  sau: docLaiHangCho,
 });
 /** AI đã làm bao nhiêu việc trong tháng, và từng tờ hóa đơn đã đọc mất bao lâu. */
 xem({

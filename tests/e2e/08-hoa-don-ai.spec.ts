@@ -372,13 +372,21 @@ test('chụp biển số để nhận xe: xe quen tự điền chủ xe, xe lạ
 
 test('chủ gara chọn Gemini: cảnh báo dữ liệu gửi ra ngoài, thử khóa, lưu, rồi chọn lại Ollama', async ({ page, mayChu }) => {
   const KHOA = 'AQ.khoa-gia-de-thu-0123456789-WXYZ';
+  const CHUA_LUU = 'Chưa lưu nên AI vẫn dùng Ollama trên máy chính. Bấm Lưu để đổi.';
   await vaiTro(page, 'chu');
   await page.goto('/cai-dat/ai');
   await expect(o(page, 'Địa chỉ Ollama')).toBeVisible();
   await expect(o(page, 'Khóa API Gemini')).toHaveCount(0);
+  // Máy chính chưa tải mô hình. Đổi sang Gemini thì câu báo của Ollama phải mất, và nhắc là chưa lưu nên chưa đổi.
+  await o(page, 'Mô hình AI').fill(CHUA_TAI);
+  await bam(page, 'Thử kết nối');
+  await expect(page.getByText(CAU_AI.thieuMoHinh)).toBeVisible();
   // Ô đang gõ dở mà bị ẩn đi thì không được chặn nút Lưu.
   await o(page, 'Địa chỉ Ollama').fill('http://192.168.1.5:11434');
   await chon(page, 'Nơi chạy AI', NGUON_AI.gemini);
+  await expect(page.getByText(CAU_AI.thieuMoHinh)).toHaveCount(0);
+  await expect(page.getByText(CHUA_LUU)).toBeVisible();
+  await chup(page, 'gemini/chua-luu');
   await expect(page.getByText('sẽ được gửi tới Google', { exact: false })).toBeVisible();
   await expect(o(page, 'Địa chỉ Ollama')).toHaveCount(0);
   await expect(o(page, 'Mô hình Gemini')).toHaveValue(MO_HINH_GEMINI);
@@ -396,6 +404,7 @@ test('chủ gara chọn Gemini: cảnh báo dữ liệu gửi ra ngoài, thử k
   await bam(page, 'Lưu');
   await expect(page.getByText('Đã lưu cài đặt trợ lý AI')).toBeVisible();
   await expect(page.getByText('Đã lưu khóa có đuôi WXYZ. Để trống là giữ nguyên.')).toBeVisible();
+  await expect(page.getByText(CHUA_LUU)).toHaveCount(0);
   await expect(o(page, 'Khóa API Gemini')).toHaveValue('');
   expect(await page.content()).not.toContain('khoa-gia-de-thu');
 

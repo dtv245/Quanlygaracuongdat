@@ -3,7 +3,7 @@ import { and, asc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import type { HeThong } from '../app.ts';
 import { hoaDonVao, tepDinhKem } from '../db/bang.ts';
-import { doiLoiAi, hoiCoCau, khoiTep, LoiAi, tinhTrangAi } from '../khung/ai.ts';
+import { cauHinhAi, doiLoiAi, hoiCoCau, khoiTep, LoiAi, tinhTrangAi } from '../khung/ai.ts';
 import { docTep } from './tep.ts';
 
 // Số và ngày để AI chép nguyên văn, phần mềm tự đổi. Mô hình nhỏ mà phải tự đổi thì 650.000 thành 650.
@@ -51,6 +51,7 @@ async function docMot(ht: HeThong, hd: typeof hoaDonVao.$inferSelect): Promise<b
     return true;
   }
   const lan = hd.soLanDoc + 1;
+  const cauHinh = JSON.stringify(cauHinhAi(ht));
   ht.duLieu.db.update(hoaDonVao).set({ trangThai: 'dang_doc', loi: null, soLanDoc: lan }).where(eq(hoaDonVao.id, hd.id)).run();
   // Trong lúc AI đọc, điện thoại có thể đã chụp lại. Kết quả của ảnh cũ thì bỏ.
   const dat = (v: Partial<typeof hoaDonVao.$inferInsert>) => ht.duLieu.db.update(hoaDonVao).set(v).where(and(eq(hoaDonVao.id, hd.id), eq(hoaDonVao.trangThai, 'dang_doc'), eq(hoaDonVao.soLanDoc, lan))).run();
@@ -68,6 +69,8 @@ async function docMot(ht: HeThong, hd: typeof hoaDonVao.$inferSelect): Promise<b
       return true;
     }
     dat({ trangThai: 'cho_doc' });
+    // Chủ gara vừa đổi nơi chạy AI trong lúc đọc: lỗi này là của nơi cũ, đọc lại ngay bằng nơi mới.
+    if (JSON.stringify(cauHinhAi(ht)) !== cauHinh) return true;
     ghiVuong(ht, l.loai === 'matMang' ? CAU_AI.matMangAnh : l.loai === 'matInternet' ? CAU_AI.matInternetAnh : l.message);
     return false;
   }
@@ -86,6 +89,12 @@ export function docHangCho(ht: HeThong): void {
   };
   const viec = doc().catch((e) => console.error('Đọc hóa đơn', e)).finally(() => dangChay.delete(ht));
   dangChay.set(ht, viec);
+}
+
+/** Chủ gara vừa đổi cài đặt AI: câu báo cũ trên các ảnh đang chờ không còn đúng, bỏ đi rồi đọc lại. */
+export function docLaiHangCho(ht: HeThong): void {
+  ht.duLieu.db.update(hoaDonVao).set({ loi: null }).where(eq(hoaDonVao.trangThai, 'cho_doc')).run();
+  docHangCho(ht);
 }
 
 /** Bật cùng máy chủ: ảnh đang đọc dở lúc tắt máy thì đọc lại, mỗi phút thử lại ảnh còn chờ. Trả về hàm tắt. */

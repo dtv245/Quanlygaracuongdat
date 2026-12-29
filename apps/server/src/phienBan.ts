@@ -1,1 +1,1 @@
-export const PHIEN_BAN = '1.2.0';
+export const PHIEN_BAN = '1.2.1';
