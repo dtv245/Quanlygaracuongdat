@@ -130,7 +130,7 @@ tests/          kịch bản chạy hết một xe
 
 - Một file cài đặt `GaraPro-Setup.exe`. Cài xong có biểu tượng trên màn hình, phần mềm tự chạy khi bật máy.
 - Chỉ mở cổng cho mạng riêng của gara, không mở ra internet.
-- Điện thoại quét mã QR để mở trang chụp. Dùng ô chọn file có `capture`, vì mở camera ngay trong trang web bắt buộc phải có HTTPS ([web.dev](https://web.dev/articles/media-capturing-images)). Phải thử trên cả iPhone và Android.
+- Điện thoại quét mã QR để mở trang chụp. Dùng ô chọn file có `capture`, vì mở camera ngay trong trang web bắt buộc phải có HTTPS ([web.dev](https://web.dev/articles/media-capturing-images)). Phải thử trên cả iPhone và Android. Từ giai đoạn 10 máy chủ có thêm cổng HTTPS nên điện thoại đã cài chứng chỉ của gara thì mở camera ngay trong trang, xem `docs/GIAI_DOAN_10.md`.
 - Dữ liệu ở `D:\GaraPro\DuLieu`, không có ổ D thì hỏi chỗ lưu. Cập nhật phần mềm không đụng vào thư mục này.
 
 ## Dữ liệu và công thức

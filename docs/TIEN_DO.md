@@ -418,4 +418,4 @@ Nhánh `giai-doan-10`. Đọc `docs/GIAI_DOAN_10.md` trước. Quyết định t
 | Làm gọn thông tin xe | Xong. `tests/may-chu/nhan-xe.test.ts`, `tests/e2e/02-danh-muc.spec.ts`, `tests/e2e/04-ban-hang.spec.ts` |
 | Màn Xe trong gara, cho xe ra, kiểm xe | Xong. `packages/core/src/xeTrongGara.test.ts`, `tests/may-chu/xe-trong-gara.test.ts`, `tests/may-chu/nang-cap.test.ts`, `tests/e2e/10-xe-trong-gara.spec.ts` |
 | Báo giá và bản in theo ảnh mẫu | Xong. `packages/core/src/banHang.test.ts`, `tests/may-chu/bao-gia-mau.test.ts`, `tests/e2e/11-bao-gia-mau.spec.ts`. Ảnh so với mẫu: `docs/anh/giai-doan-10/so-voi-mau.png` |
-| Chụp tự động, chụp thủ công | Chưa làm |
+| Chụp tự động, chụp thủ công | Xong. `packages/core/src/mayChup.test.ts`, `packages/core/src/doKhung.test.ts`, `tests/may-chu/https.test.ts`, `tests/e2e/12-chup-tu-dong.spec.ts`. Chưa thử trên iPhone, Android và máy Windows thật: việc 38 đến 41 |

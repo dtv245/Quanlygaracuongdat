@@ -5,6 +5,8 @@
 #endif
 #define Ten "GaraPro"
 #define Cong "8088"
+; Cổng HTTPS để điện thoại dùng camera ngay trong trang. Phải khớp với cổng để sẵn trong apps/server/src/cauHinh.ts.
+#define CongHttps "8443"
 
 [Setup]
 AppId=GaraPro
@@ -302,7 +304,7 @@ end;
 procedure MoTuongLua;
 begin
   Chay('netsh.exe', 'advfirewall firewall delete rule name="{#Ten}"');
-  Chay('netsh.exe', 'advfirewall firewall add rule name="{#Ten}" dir=in action=allow protocol=TCP localport={#Cong} remoteip=localsubnet profile=private,domain');
+  Chay('netsh.exe', 'advfirewall firewall add rule name="{#Ten}" dir=in action=allow protocol=TCP localport={#Cong},{#CongHttps} remoteip=localsubnet profile=private,domain');
 end;
 
 function DaLenMang(SoGiay: Integer): Boolean;
