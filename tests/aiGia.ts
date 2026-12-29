@@ -1,52 +1,44 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-// oxlint-disable-next-line typescript/no-explicit-any -- thân yêu cầu gửi tới Anthropic, kiểm thử tự đọc phần cần
+// oxlint-disable-next-line typescript/no-explicit-any -- thân yêu cầu gửi tới Ollama, kiểm thử tự đọc phần cần
 export type YeuCauAi = any;
 type TraLoi = { chu?: string; json?: unknown; ham?: { ten: string; dl: unknown }[]; dung?: { vao: number; ra: number }; dungVi?: string; loi?: number; cat?: true };
+/** Tên mô hình mà máy giả coi là chưa tải. */
+export const CHUA_TAI = 'mo-hinh-chua-tai';
 
-/**
- * Máy AI giả, nói đúng giao thức của Anthropic qua HTTP. Phần mềm vẫn chạy nguyên bộ thư viện thật, chỉ khác địa chỉ,
- * nên kiểm thử thấy được đúng những gì sẽ gửi ra ngoài.
- */
+/** AI chép số tiền của hóa đơn như in trên giấy, ví dụ "1.512.000", chứ không trả về số. */
+const nhuIn = (x: unknown): unknown => (typeof x === 'number' ? x.toLocaleString('vi-VN') : Array.isArray(x) ? x.map(nhuIn) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, nhuIn(v)])) : x);
+const chuTra = (json: unknown) => JSON.stringify(json && typeof json === 'object' && 'laHoaDon' in json ? nhuIn(json) : json);
+
+/** Máy AI giả, nói đúng giao thức /api/chat và /api/show của Ollama qua HTTP. `yeuCau` là nguyên văn những gì phần mềm gửi đi. */
 export async function batAiGia() {
   const yeuCau: YeuCauAi[] = [];
-  const khoa: string[] = [];
   let traLoi: (yc: YeuCauAi, lan: number) => TraLoi | Promise<TraLoi> = () => ({ chu: 'Chưa dặn trả lời gì' });
-  let so = 0;
   const may = createServer(async (req, tra) => {
     const manh: Buffer[] = [];
     for await (const m of req) manh.push(m as Buffer);
-    const loi = (ma: number, type: string) => tra.writeHead(ma, { 'content-type': 'application/json', 'x-should-retry': 'false' }).end(JSON.stringify({ type: 'error', error: { type, message: type } }));
-    khoa.push(String(req.headers['x-api-key'] ?? req.headers.authorization ?? '').replace('Bearer ', ''));
-    if (khoa.at(-1) !== KHOA_GIA) return loi(401, 'authentication_error');
-    if (req.method === 'GET') return tra.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ type: 'model', id: req.url?.split('/').at(-1)?.split('?')[0], display_name: 'Claude', created_at: '2026-12-01T00:00:00Z' }));
-    const yc = JSON.parse(Buffer.concat(manh).toString('utf8'));
-    yeuCau.push(yc);
+    const nd = (ma: number, than: object) => void tra.writeHead(ma, { 'content-type': 'application/json' }).end(JSON.stringify(than));
+    const yc = JSON.parse(Buffer.concat(manh).toString('utf8')) as YeuCauAi;
+    if (req.url === '/api/chat') yeuCau.push(yc);
+    if (yc.model === CHUA_TAI) return nd(404, { error: `model '${CHUA_TAI}' not found` });
+    if (req.url === '/api/show') return nd(200, { capabilities: ['completion', 'vision', 'tools'] });
+    if (req.url !== '/api/chat') return nd(404, { error: 'not found' });
     const t = await traLoi(yc, yeuCau.length);
     if (t.cat) return void req.socket.destroy();
-    if (t.loi) return loi(t.loi, 'api_error');
-    const content = [
-      ...(t.json !== undefined || t.chu !== undefined ? [{ type: 'text', text: t.json !== undefined ? JSON.stringify(t.json) : t.chu, citations: null }] : []),
-      ...(t.ham ?? []).map((h) => ({ type: 'tool_use', id: `toolu_${++so}`, name: h.ten, input: h.dl })),
-    ];
-    tra.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({
-      id: `msg_${++so}`, type: 'message', role: 'assistant', model: yc.model, content, stop_reason: t.dungVi ?? (t.ham ? 'tool_use' : 'end_turn'), stop_sequence: null,
-      usage: { input_tokens: t.dung?.vao ?? 1000, output_tokens: t.dung?.ra ?? 100, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 },
-    }));
+    if (t.loi) return nd(t.loi, { error: 'model failed to load' });
+    const message = { role: 'assistant', content: t.json !== undefined ? chuTra(t.json) : (t.chu ?? ''), ...(t.ham ? { tool_calls: t.ham.map((h) => ({ function: { name: h.ten, arguments: h.dl } })) } : {}) };
+    return nd(200, { model: yc.model, created_at: '2026-12-31T00:00:00Z', message, done: true, done_reason: t.dungVi ?? 'stop', prompt_eval_count: t.dung?.vao ?? 1000, eval_count: t.dung?.ra ?? 100 });
   });
   await new Promise<void>((x) => may.listen(0, '127.0.0.1', x));
   return {
     diaChi: `http://127.0.0.1:${(may.address() as AddressInfo).port}`,
     yeuCau,
-    khoa,
     dan: (f: typeof traLoi) => void (traLoi = f),
     tat: () => new Promise<void>((x) => { may.closeAllConnections(); may.close(() => x()); }),
   };
 }
 export type AiGia = Awaited<ReturnType<typeof batAiGia>>;
-/** Khóa giả, không phải khóa thật của ai. */
-export const KHOA_GIA = 'khoa-gia-de-kiem-thu';
 
 const o = <T>(giaTri: T, chac = true) => ({ giaTri, chac });
 /** Hóa đơn 0002841 của bản vẽ, như AI đọc ra. */

@@ -34,6 +34,16 @@ Trên màn hình có biểu tượng **GaraPro**. Phần mềm tự chạy mỗi
 3. **Ghi mật khẩu chủ gara ra giấy và cất ở nhà.** Bản sao lưu chỉ mở được bằng mật khẩu này. Quên thì không ai mở được.
 4. Vào **Cài đặt**, **Sao lưu**: nơi lưu thứ hai gõ đường dẫn USB, ví dụ `E:\GaraPro`, rồi bấm **Lưu nơi sao lưu**. Bấm **Sao lưu ngay**, cả hai nơi phải hiện dòng xanh.
 
+### Cài AI đọc hóa đơn, không bắt buộc
+
+Không cài thì mọi việc vẫn nhập tay được, file XML vẫn đọc được. AI chạy ngay trên máy chính nên không mất tiền và không gửi ảnh ra ngoài. Máy cần Windows 10 bản 22H2 trở lên, 16 GB RAM và trống 10 GB ổ đĩa.
+
+1. Vào `ollama.com`, tải bản Windows và cài.
+2. Bấm nút Start, gõ `cmd`, mở **Command Prompt**, chạy lệnh `ollama pull qwen3-vl:4b-instruct`. Lệnh này tải khoảng 3,3 GB, chỉ làm một lần.
+3. Mở phần mềm bằng tài khoản chủ gara, vào **Cài đặt**, **Trợ lý AI**, bấm **Thử kết nối**. Phải hiện **AI đã sẵn sàng**.
+
+AI đọc hóa đơn mất từ một đến nhiều phút mỗi tờ, trong lúc đó vẫn làm việc khác được. AI có thể đọc sai mà không biết, nên luôn so lại với ảnh trước khi lưu.
+
 ## 4. Mở bằng điện thoại và máy khác
 
 Máy khác phải dùng chung Wi-Fi với máy chính.
@@ -74,6 +84,7 @@ Phiếu cũ nằm ở cuối màn **Dữ liệu bản cũ**, chỉ để tra c�
 | Bấm biểu tượng mà trang không mở | Chờ một phút, Windows tự bật lại. Vẫn không được thì khởi động lại máy |
 | Vẫn không mở được | Gửi cho người cài hai file: `C:\ProgramData\GaraPro\loi-khoi-dong.txt` và `D:\GaraPro\DuLieu\nhat-ky-may-chu.txt` |
 | Máy chính mở được, điện thoại không | Xem lại mục 4. Điện thoại đang dùng 4G thì cũng không vào được |
+| Báo Ollama chưa chạy, hoặc chưa tải mô hình AI | Mở **Ollama** trong menu Start. Vẫn báo thì chạy lại lệnh ở mục 3, phần Cài AI |
 | Quên mật khẩu | Bấm **Quên mật khẩu**, mã gửi về Gmail. Phải khai Gmail gửi mã trước, xem `VIEC_CHU_GARA.md` việc 2 |
 | Mất điện lúc đang nhập | Bật máy, mở lại. Phiếu nào đã báo **Đã lưu** thì còn, phiếu đang gõ dở thì nhập lại |
 
@@ -94,7 +105,7 @@ Làm trước khi bỏ bản HTML. Đánh dấu vào cột cuối.
 | Chuyển dữ liệu từ bản HTML | Bốn số ở mục 5 bằng bản HTML | ☐ |
 | Chạy song song bảy ngày | Bảng ở mục 9 không lệch, hoặc biết rõ vì sao lệch | ☐ |
 
-Việc cần khóa API, Gmail và hóa đơn thật nằm trong `VIEC_CHU_GARA.md`.
+Việc cần cài Ollama, khai Gmail và thử hóa đơn thật nằm trong `VIEC_CHU_GARA.md`.
 
 ## 9. Bảng so số trong bảy ngày chạy song song
 

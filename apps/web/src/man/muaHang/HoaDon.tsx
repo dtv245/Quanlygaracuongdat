@@ -88,7 +88,7 @@ export function HoaDon() {
   const mo = (h: HoaDonCho) => void di(`/hoa-don/${h.id}`);
   return (
     <Trang ten="Hóa đơn mua vào" phu="Nhập một lần, phần mềm tự ghi kho, quỹ và công nợ" nut={<Button onClick={() => void di('/hoa-don/kho-luu')}>Mở kho lưu hóa đơn</Button>}>
-      {ai && ai !== 'san_sang' && <Alert type="info" showIcon title={ai === 'tat' ? 'AI đang tắt' : 'Chưa có khóa API nên AI chưa đọc ảnh được'} description="File XML vẫn đọc đúng từng số. Ảnh và PDF vẫn lưu được, bấm Nhập tay để vừa xem ảnh vừa gõ. Chủ gara bật ở Cài đặt, mục Trợ lý AI." />}
+      {ai && ai !== 'san_sang' && <Alert type="info" showIcon title="AI đang tắt" description="File XML vẫn đọc đúng từng số. Ảnh và PDF vẫn lưu được, bấm Nhập tay để vừa xem ảnh vừa gõ. Chủ gara bật ở Cài đặt, mục Trợ lý AI." />}
       <Luoi>
         <TheCach I={MobileOutlined} ten="Chụp bằng điện thoại" ke="Quét mã QR, chụp hóa đơn giấy. Ảnh hiện ngay trên máy tính."><Button type="primary" onClick={() => datQr(true)}>Hiện mã QR</Button></TheCach>
         <TheCach I={FileTextOutlined} ten="File XML hóa đơn điện tử" ke="Đọc đúng từng số, không cần AI đoán. Nên dùng khi nhà cung cấp gửi hóa đơn qua email." tha={(f) => void nhan(f, true)}><NutChonTep nut="Chọn file XML" nhan="Chọn file XML hóa đơn" chapNhan=".xml,text/xml,application/xml" dang={dang} chon={(f) => void nhan(f, true)} /></TheCach>

@@ -1,4 +1,4 @@
-import { CAU_AI, type HoaDonDoc, THIEU_HOA_DON, type ThieuHoaDon } from '@garapro/core';
+import { CAU_AI, docNgayIn, docSoIn, type HoaDonDoc, THIEU_HOA_DON, type ThieuHoaDon } from '@garapro/core';
 import { and, asc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import type { HeThong } from '../app.ts';
@@ -6,16 +6,19 @@ import { hoaDonVao, tepDinhKem } from '../db/bang.ts';
 import { doiLoiAi, hoiCoCau, khoiTep, LoiAi, tinhTrangAi } from '../khung/ai.ts';
 import { docTep } from './tep.ts';
 
+// Số và ngày để AI chép nguyên văn, phần mềm tự đổi. Mô hình nhỏ mà phải tự đổi thì 650.000 thành 650.
+const soIn = (moTa: string) => z.string().nullable().describe(moTa).transform(docSoIn);
 const oChu = (moTa: string) => z.object({ giaTri: z.string().nullable().describe(moTa), chac: z.boolean() });
 const HoaDonAi = z.object({
   laHoaDon: z.boolean().describe('Ảnh có phải hóa đơn, phiếu bán hàng hoặc phiếu giao hàng có ghi giá không'),
-  nhaCungCap: oChu('Tên bên bán'), maSoThue: oChu('Mã số thuế bên bán, chỉ gồm chữ số'), kyHieu: oChu('Ký hiệu hóa đơn, ví dụ 1C26TPG'), soHoaDon: oChu('Số hóa đơn, giữ các số 0 đứng đầu'), ngayHoaDon: oChu('Ngày hóa đơn, dạng 2026-12-31'),
+  nhaCungCap: oChu('Tên công ty hoặc cửa hàng của bên bán, là chữ chứ không phải mã số thuế'), maSoThue: oChu('Mã số thuế bên bán, chỉ gồm chữ số'), kyHieu: oChu('Ký hiệu hóa đơn, ví dụ 1C26TPG'), soHoaDon: oChu('Số hóa đơn, giữ các số 0 đứng đầu'),
+  ngayHoaDon: z.object({ giaTri: z.string().nullable().describe('Ngày hóa đơn, dạng 31/12/2026').transform(docNgayIn), chac: z.boolean() }),
   dong: z.array(z.object({
-    ten: z.string().describe('Tên hàng đúng như trên giấy'), dvt: z.string().nullable(), soLuong: z.number().nullable(), donGia: z.number().nullable().describe('Đơn giá, đồng'),
-    thanhTien: z.number().nullable().describe('Thành tiền in trên giấy, đồng. Không tự nhân.'), thueSuat: z.number().nullable().describe('Thuế suất của dòng, 8 nghĩa là 8%'), chac: z.boolean(),
+    ten: z.string().describe('Tên hàng đúng như trên giấy'), dvt: z.string().nullable().describe('Đơn vị tính'), soLuong: soIn('Số lượng, chép như in'), donGia: soIn('Đơn giá, chép như in, ví dụ 302.400'),
+    thanhTien: soIn('Thành tiền in trên giấy, chép như in, ví dụ 1.512.000. Không tự nhân.'), thueSuat: soIn('Thuế suất ghi ở dòng này, ví dụ 8%. Không ghi ở dòng thì null.'), chac: z.boolean(),
   })),
-  chietKhau: z.number().nullable().describe('Chiết khấu chung của cả hóa đơn, ghi riêng ở phần cộng'), tienThue: z.number().nullable().describe('Tổng tiền thuế giá trị gia tăng'),
-  tongThanhToan: z.object({ giaTri: z.number().nullable().describe('Tổng tiền thanh toán in trên giấy, đồng. Không tự cộng.'), chac: z.boolean() }),
+  chietKhau: soIn('Chiết khấu chung của cả hóa đơn, ghi riêng ở phần cộng. Không có thì null.'), tienThue: soIn('Tổng tiền thuế giá trị gia tăng, chép như in. Không có thì null.'),
+  tongThanhToan: z.object({ giaTri: soIn('Tổng tiền thanh toán in trên giấy, chép như in. Không tự cộng.'), chac: z.boolean() }),
   thieu: z.array(z.enum(Object.keys(THIEU_HOA_DON) as [ThieuHoaDon, ...ThieuHoaDon[]])).describe('Phần không thấy hoặc không đọc được'),
 }) satisfies z.ZodType<HoaDonDoc>;
 
@@ -25,7 +28,7 @@ Các ảnh trong một lần gửi là các trang của cùng một hóa đơn, 
 
 - Chép đúng những gì in hoặc viết trên giấy. Số nào không thấy thì để null. Không suy ra số từ các số khác: phần mềm tự nhân và tự cộng để tìm chỗ sai, nên số bạn tự tính sẽ che mất lỗi.
 - chac là false khi chữ mờ, bị che, bị gấp, hoặc có thể đọc thành số khác. Đọc rõ thì chac là true.
-- Trên giấy, dấu chấm ngăn hàng nghìn và dấu phẩy là phần lẻ: 1.512.000 là 1512000, 2,5 là 2.5.
+- Số tiền, số lượng và ngày chép nguyên văn từng ký tự như trên giấy, giữ cả dấu chấm và dấu phẩy: thấy 1.512.000 thì ghi "1.512.000", đừng bỏ bớt số 0.
 - Bên bán là nhà cung cấp. Gara là bên mua, đừng chép nhầm mã số thuế của bên mua.
 - Dòng cộng, dòng thuế, dòng chiết khấu chung không phải là dòng hàng.
 - thieu ghi phần không thấy trên ảnh: tong_thanh_toan, so_hoa_don, dong_hang, hoặc mo khi chữ quá mờ. Thấy đủ thì để mảng rỗng. Phiếu giao hàng viết tay vốn không có số hóa đơn thì không tính là thiếu.
@@ -52,7 +55,7 @@ async function docMot(ht: HeThong, hd: typeof hoaDonVao.$inferSelect): Promise<b
   // Trong lúc AI đọc, điện thoại có thể đã chụp lại. Kết quả của ảnh cũ thì bỏ.
   const dat = (v: Partial<typeof hoaDonVao.$inferInsert>) => ht.duLieu.db.update(hoaDonVao).set(v).where(and(eq(hoaDonVao.id, hd.id), eq(hoaDonVao.trangThai, 'dang_doc'), eq(hoaDonVao.soLanDoc, lan))).run();
   try {
-    const doc = await hoiCoCau(ht, { viec: 'doc_hoa_don', nguoiId: hd.nguoiId, hoaDonId: hd.id, he: HE, noiDung: [...tep.map((x) => khoiTep(docTep(ht, x.id))), { type: 'text', text: 'Chép hóa đơn này.' }], schema: HoaDonAi, effort: 'medium' });
+    const doc = await hoiCoCau(ht, { viec: 'doc_hoa_don', nguoiId: hd.nguoiId, hoaDonId: hd.id, he: HE, noiDung: [...tep.map((x) => khoiTep(docTep(ht, x.id))), { type: 'text', text: 'Chép hóa đơn này.' }], schema: HoaDonAi, toiDa: 4000, han: 20 * 60_000 });
     const trong = doc.tongThanhToan.giaTri === null && !doc.dong.length;
     if (!doc.laHoaDon || trong) dat({ trangThai: 'chua_doc_duoc', doc, loi: doc.laHoaDon ? CAU_AI.khongDoc : CAU_AI.khongPhaiHoaDon });
     else dat({ trangThai: 'doc_xong', doc, loi: null });
@@ -72,18 +75,16 @@ async function docMot(ht: HeThong, hd: typeof hoaDonVao.$inferSelect): Promise<b
 
 const dangChay = new WeakMap<HeThong, Promise<unknown>>();
 const dangTat = new WeakSet<HeThong>();
-/** Đọc hết các ảnh đang chờ, ba ảnh một lúc. Mất mạng thì dừng, lần sau đọc tiếp. */
+/** Đọc lần lượt các ảnh đang chờ, vì máy chính chỉ chạy được một việc AI một lúc. Ollama chưa chạy thì dừng, lần sau đọc tiếp. */
 export function docHangCho(ht: HeThong): void {
   if (dangChay.has(ht) || dangTat.has(ht)) return;
-  let dung = false;
-  const tho = async () => {
-    while (!dung && !dangTat.has(ht)) {
+  const doc = async () => {
+    while (!dangTat.has(ht)) {
       const hd = ht.duLieu.db.select().from(hoaDonVao).where(eq(hoaDonVao.trangThai, 'cho_doc')).orderBy(asc(hoaDonVao.id)).get();
-      if (!hd) return;
-      if (!(await docMot(ht, hd))) dung = true;
+      if (!hd || !(await docMot(ht, hd))) return;
     }
   };
-  const viec = Promise.all([tho(), tho(), tho()]).catch((e) => console.error('Đọc hóa đơn', e)).finally(() => dangChay.delete(ht));
+  const viec = doc().catch((e) => console.error('Đọc hóa đơn', e)).finally(() => dangChay.delete(ht));
   dangChay.set(ht, viec);
 }
 

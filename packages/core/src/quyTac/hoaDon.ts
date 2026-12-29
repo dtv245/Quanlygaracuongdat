@@ -15,16 +15,28 @@ export const CAU_HOA_DON = {
   khongLuuTrung: 'Cùng nhà cung cấp, cùng ký hiệu và cùng số hóa đơn. Lưu thêm lần nữa sẽ cộng kho và công nợ hai lần, nên phần mềm không cho lưu.',
 };
 
+/** AI chạy bằng phần mềm Ollama trên máy chính. Bản instruct trả lời ngay, bản thường suy nghĩ dài dòng nên chậm hơn nhiều khi không có card đồ họa. */
+export const DIA_CHI_AI = 'http://127.0.0.1:11434';
+export const MO_HINH_AI = 'qwen3-vl:4b-instruct';
+/** Nhiều trang hơn thì tràn bộ nhớ của mô hình. */
+export const TRANG_AI_TOI_DA = 4;
+/** Địa chỉ có nằm ngay trên máy này không. Ảnh hóa đơn và số liệu của gara không được gửi đi máy khác. */
+export function laMayNay(diaChi: string): boolean {
+  const m = /^http:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::(\d{1,5}))?\/?$/.exec(diaChi);
+  return m !== null && Number(m[1] ?? 80) <= 65_535;
+}
+
 /** Câu báo khi AI không dùng được. Trang 9 mục 4. */
 export const CAU_AI = {
   tat: 'AI đang tắt. Vẫn nhập tay bình thường. Bật lại ở Cài đặt, mục Trợ lý AI.',
-  thieuKhoa: 'Chưa có khóa API nên AI chưa dùng được. Vẫn nhập tay bình thường. Chủ gara nhập khóa ở Cài đặt, mục Trợ lý AI.',
-  matMang: 'Không có internet, AI tạm dừng. Vẫn nhập tay, bán hàng, thu tiền bình thường.',
-  matMangAnh: 'Không có internet, AI tạm dừng. Ảnh hóa đơn đã lưu, AI sẽ đọc khi có mạng lại.',
-  saiKhoa: 'Khóa API không đúng hoặc đã hết hạn. Chủ gara nhập lại ở Cài đặt, mục Trợ lý AI.',
-  hetTien: 'Tài khoản Anthropic hết tiền hoặc vượt giới hạn. Nạp thêm rồi thử lại. Trong lúc đó vẫn nhập tay bình thường.',
+  matMang: 'Phần mềm Ollama trên máy chính chưa chạy, AI tạm dừng. Vẫn nhập tay, bán hàng, thu tiền bình thường.',
+  matMangAnh: 'Phần mềm Ollama trên máy chính chưa chạy, AI tạm dừng. Ảnh hóa đơn đã lưu, AI sẽ đọc khi Ollama chạy lại.',
+  thieuMoHinh: 'Máy chính chưa tải mô hình AI. Vẫn nhập tay bình thường. Chủ gara xem cách tải ở Cài đặt, mục Trợ lý AI.',
   banQua: 'AI đang bận. Thử lại sau ít phút, hoặc nhập tay.',
+  quaLau: 'AI làm lâu quá nên phần mềm đã dừng. Thử lại sau, hoặc nhập tay.',
   khongDoc: 'Không đọc được ảnh này. Chụp lại, hoặc nhập tay.',
+  pdfHong: 'Không mở được file PDF này. Chụp ảnh hóa đơn, dùng file XML, hoặc nhập tay.',
+  nhieuTrang: `Hóa đơn dài quá ${TRANG_AI_TOI_DA} trang nên AI không đọc được. Dùng file XML, hoặc nhập tay.`,
   khongPhaiHoaDon: 'Ảnh này không giống hóa đơn mua hàng. Chụp lại, hoặc nhập tay.',
   heic: 'Ảnh HEIC của iPhone chưa đọc được trên máy này. Gửi bằng mã QR từ điện thoại, hoặc nhập tay.',
 };
@@ -80,7 +92,11 @@ export const QtThayAnh = z.object({ phieuMuaId: ma('Chọn phiếu mua'), tepIds
 export const QtNhanTep = z.object({ tepIds: z.array(z.number().int().positive()).min(1, 'Chọn ít nhất 1 file').max(10, 'Tối đa 10 file một lần'), gop: z.boolean().default(false) });
 
 // ---------- Cài đặt AI
-export const QtCaiDatAi = z.object({ bat: z.boolean(), /** Để trống là giữ khóa đã lưu. */ khoa: chuTuyChon(300) });
+export const QtCaiDatAi = z.object({
+  bat: z.boolean(),
+  diaChi: z.string().trim().refine(laMayNay, 'Chỉ dùng được Ollama trên máy chính, ví dụ http://127.0.0.1:11434').default(DIA_CHI_AI),
+  moHinh: z.string().trim().min(1, 'Nhập tên mô hình').max(120, 'Tối đa 120 chữ cái').default(MO_HINH_AI),
+});
 
 // ---------- Nhờ AI điền, soạn
 export const QtCauPhieu = z.object({ cau: z.string({ error: 'Viết một câu, ví dụ: chiều nay trả tiền cơm thợ 350k tiền mặt' }).trim().min(5, 'Viết một câu, ví dụ: chiều nay trả tiền cơm thợ 350k tiền mặt').max(500, 'Dài quá 500 chữ cái') });

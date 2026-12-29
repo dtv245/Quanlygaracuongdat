@@ -1,8 +1,8 @@
-import { boDau, dinhDangNgayNgan, dinhDangTien, loiTheoO, QtCauPhieu, QtGoiYHangMuc, QtHoiTroLy, QtSoanTin } from '@garapro/core';
+import { boDau, dinhDangNgayNgan, dinhDangTien, loiTheoO, QtCaiDatAi, QtCauPhieu, QtGoiYHangMuc, QtHoiTroLy, QtSoanTin } from '@garapro/core';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { HeThong } from '../app.ts';
-import { doiLoiAi, LoiAi, mayAi, MO_HINH, tinhTrangAi } from '../khung/ai.ts';
+import { thuMayAi, tinhTrangAi } from '../khung/ai.ts';
 import { LoiO } from '../khung/loi.ts';
 import { NguCanh } from '../khung/nguCanh.ts';
 import { kiemQuyen, xem } from '../khung/viec.ts';
@@ -57,17 +57,13 @@ export function duongAi(app: FastifyInstance, ht: HeThong): void {
   duong('dien-phieu', QtCauPhieu, (nc, { cau }) => dienPhieu(nc, cau));
   duong('goi-y-bao-gia', QtGoiYHangMuc, goiYBaoGia);
   duong('soan-tin', QtSoanTin, soanTin);
-  /** Thử khóa API bằng cách hỏi thông tin mô hình, việc này không tốn tiền. */
-  app.post('/api/ai/thu-khoa', async (req) => {
+  /** Thử xem Ollama đã chạy và đã có mô hình chưa. Không chạy mô hình nên trả lời ngay. */
+  app.post('/api/ai/thu-may', async (req) => {
     const { nguoi } = nguoiTuYeuCau(ht, req);
     kiemQuyen(nguoi, 'chu_gara');
-    const khoa = String((req.body as { khoa?: string } | null)?.khoa ?? '').trim();
-    try {
-      await mayAi(ht, khoa || undefined).models.retrieve(MO_HINH, {}, { timeout: 20_000, maxRetries: 1 });
-      return { duoc: true };
-    } catch (e) {
-      const l = doiLoiAi(e);
-      throw l instanceof LoiAi && l.loai === 'khongDoc' ? new LoiAi('saiKhoa') : l;
-    }
+    const kq = QtCaiDatAi.pick({ diaChi: true, moHinh: true }).safeParse(req.body);
+    if (!kq.success) throw new LoiO(loiTheoO(kq.error));
+    await thuMayAi(ht.aiDiaChi ?? kq.data.diaChi, kq.data.moHinh);
+    return { duoc: true };
   });
 }

@@ -51,6 +51,10 @@ for (const t of ['deps', 'src']) rmSync(join(sqlite, t), { recursive: true, forc
 const ban = `${process.platform}-${process.arch}.node`;
 for (const t of readdirSync(join(sqlite, 'prebuilds'))) if (t !== ban) rmSync(join(sqlite, 'prebuilds', t));
 if (!existsSync(join(sqlite, 'prebuilds', ban))) throw new Error(`Thư viện SQLite không có bản cho ${ban}`);
+// pdf.js chỉ cần bản chạy trên Node cùng phông chữ, bảng mã, bộ giải nén ảnh. Bỏ phần cho trình duyệt.
+const pdf = join(thuVien, 'pdfjs-dist');
+for (const t of ['build', 'web', 'types', 'image_decoders', 'legacy/web', 'legacy/image_decoders']) rmSync(join(pdf, t), { recursive: true, force: true });
+for (const t of readdirSync(join(pdf, 'legacy/build'))) if (!/^pdf(\.worker)?\.mjs$/.test(t)) rmSync(join(pdf, 'legacy/build', t));
 cpSync(thuVien, join(GOI, 'node_modules'), { recursive: true });
 rmSync(TAM, { recursive: true, force: true });
 

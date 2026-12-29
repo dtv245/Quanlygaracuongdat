@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { chiPhiAi, dienTuHoaDon, dinhDangUsd, gopDong, hangGanGiong, type HoaDonDoc, maTiepTheo, soDaSua, soTienTrongCau, timNcc } from './hoaDon.ts';
+import { dienTuHoaDon, docNgayIn, docSoIn, gopDong, hangGanGiong, type HoaDonDoc, maTiepTheo, soDaSua, soTienTrongCau, timNcc } from './hoaDon.ts';
+import { DIA_CHI_AI, laMayNay, MO_HINH_AI, QtCaiDatAi } from './quyTac/hoaDon.ts';
 import { loiTheoO } from './quyTac/chung.ts';
 import { lechTongHoaDon, QtHoaDonVao } from './quyTac/hoaDon.ts';
 
@@ -122,11 +123,25 @@ describe('hóa đơn có thuế', () => {
   });
 });
 
-it('chi phí AI tính theo bảng giá, viết đủ số lẻ', () => {
-  expect(chiPhiAi({ vao: 5200, ra: 900, ghiNho: 0, docNho: 0 })).toBe(38_800);
-  expect(dinhDangUsd(38_800)).toBe('0,039 USD');
-  expect(dinhDangUsd(1250)).toBe('0,0013 USD');
-  expect(dinhDangUsd(2_345_678)).toBe('2,35 USD');
+it('đổi số in trên giấy ra số, dấu chấm dấu phẩy kiểu nào cũng đúng', () => {
+  const dung: [string | null, number | null][] = [
+    ['650.000', 650_000], ['1.512.000', 1_512_000], ['1,512,000', 1_512_000], ['3.844.800 đ', 3_844_800], ['1.512.000,00', 1_512_000], ['1,512,000.50', 1_512_000.5], ['302400', 302_400], ['1 512 000', 1_512_000], ['350.000 VNĐ', 350_000],
+    ['5', 5], ['2,5', 2.5], ['2.5', 2.5], ['0,125', 0.125], ['1,25', 1.25], ['8%', 8], ['-50.000', -50_000], ['0', 0], ['', null], [null, null], ['x', null], ['không rõ', null],
+  ];
+  for (const [chu, so] of dung) expect(docSoIn(chu), String(chu)).toBe(so);
+});
+
+it('đổi ngày in trên giấy, ngày không có thật thì bỏ', () => {
+  for (const s of ['2026-12-28', '28/12/2026', '28-12-2026', '28.12.2026', 'Ngày 28 tháng 12 năm 2026', '28 tháng 12 năm 2026']) expect(docNgayIn(s), s).toBe('2026-12-28');
+  expect(docNgayIn('Ngày 5 tháng 1 năm 2027')).toBe('2027-01-05');
+  for (const s of [null, '', '31/02/2026', 'tháng 12 năm 2026', '45/13/2026']) expect(docNgayIn(s), String(s)).toBeNull();
+});
+
+it('địa chỉ AI chỉ nhận đúng máy này, không nhận địa chỉ nào gửi được dữ liệu ra ngoài', () => {
+  for (const d of ['http://127.0.0.1:11434', 'http://localhost:11434/', 'http://[::1]:11434', DIA_CHI_AI]) expect(laMayNay(d), d).toBe(true);
+  for (const d of ['', 'http://192.168.1.5:11434', 'https://ollama.com', 'http://localhost.vi-du.com', 'http://localhost@vi-du.com', 'http://127.0.0.1:11434@vi-du.com', 'http://127.0.0.1:99999', 'http://127.0.0.1:11434/api', 'file:///C:/']) expect(laMayNay(d), d).toBe(false);
+  expect(QtCaiDatAi.parse({ bat: true })).toEqual({ bat: true, diaChi: DIA_CHI_AI, moHinh: MO_HINH_AI });
+  expect(QtCaiDatAi.safeParse({ bat: true, diaChi: 'http://192.168.1.5:11434' }).success).toBe(false);
 });
 
 it('ghi lại số nào đã sửa so với số AI đọc', () => {

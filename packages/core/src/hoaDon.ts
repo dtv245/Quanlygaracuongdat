@@ -169,13 +169,36 @@ export function maTiepTheo(dau: string, cacMa: readonly string[]): string {
   return `${dau}-${String(Math.max(0, ...so) + 1).padStart(2, '0')}`;
 }
 
-// ---------- Chi phí gọi AI
-/** Đô la cho một triệu token của claude-opus-5-6, theo bảng giá tháng 12/2026. */
-export const GIA_AI = { vao: 4, ra: 20, ghiNho: 5, docNho: 0.2 } as const;
+// ---------- Đọc số và ngày in trên giấy
+/**
+ * "1.512.000", "1,512,000", "2,5", "650.000 đ" thành số. AI chỉ chép nguyên văn, vì mô hình nhỏ hay viết 650.000 thành 650 khi phải tự đổi ra số.
+ * Một dấu đứng trước đúng ba chữ số là dấu ngăn hàng nghìn, như cách in ở Việt Nam. Không đọc được thì trả null.
+ */
+export function docSoIn(chu: string | null): number | null {
+  const s = (chu ?? '').replace(/[^\d.,-]/g, '').replace(/^[.,]+|[.,]+$/g, '');
+  if (!/^-?\d[\d.,]*$/.test(s)) return null;
+  const dau = [...s.matchAll(/[.,]/g)];
+  const cuoi = dau.at(-1);
+  if (!cuoi) return Number(s);
+  const motLoai = dau.every((d) => d[0] === cuoi[0]);
+  const sau = s.length - cuoi.index - 1;
+  const ngan = motLoai ? dau.length > 1 || (sau === 3 && !/^-?0[.,]/.test(s)) : dau.filter((d) => d[0] === cuoi[0]).length > 1;
+  const so = (x: string) => x.replace(/[.,]/g, '');
+  return Number(ngan ? so(s) : `${so(s.slice(0, cuoi.index))}.${s.slice(cuoi.index + 1)}`);
+}
+/** "28/12/2026", "Ngày 28 tháng 12 năm 2026", "2026-12-28" thành "2026-12-28". Ngày không có thật thì trả null. */
+export function docNgayIn(chu: string | null): string | null {
+  const s = chu ?? '';
+  const n = /(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);
+  const v = /(\d{1,2})\D+(\d{1,2})\D+(\d{4})/.exec(s);
+  const [nam, th, ng] = n ? [n[1], n[2], n[3]] : v ? [v[3], v[2], v[1]] : [];
+  if (!nam || !th || !ng) return null;
+  const kq = `${nam}-${th.padStart(2, '0')}-${ng.padStart(2, '0')}`;
+  return laNgay(kq) ? kq : null;
+}
+
+// ---------- Số token mỗi lần dùng AI
 export type DungAi = { vao: number; ra: number; ghiNho: number; docNho: number };
-/** Chi phí tính bằng phần triệu đô la, để cộng dồn không mất số lẻ. */
-export const chiPhiAi = (d: DungAi): number => Math.round(d.vao * GIA_AI.vao + d.ra * GIA_AI.ra + d.ghiNho * GIA_AI.ghiNho + d.docNho * GIA_AI.docNho);
-export const dinhDangUsd = (phanTrieu: number): string => `${(phanTrieu / 1e6).toFixed(phanTrieu < 10_000 ? 4 : phanTrieu < 1e6 ? 3 : 2).replace('.', ',')} USD`;
 
 // ---------- So số tiền AI đọc với câu người dùng viết
 const LUY_THUA: Record<string, number> = { k: 1e3, n: 1e3, nghin: 1e3, ngan: 1e3, ng: 1e3, tr: 1e6, trieu: 1e6, cu: 1e6, ty: 1e9 };

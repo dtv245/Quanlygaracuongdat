@@ -55,7 +55,7 @@ export function TroLyProvider({ children }: { children: ReactNode }) {
   useEffect(() => void (guiMoi.current = gui));
   const gt = useMemo(() => ({ hoi: (cau?: string) => { datMo(true); if (cau) void guiMoi.current(cau); } }), []);
 
-  const tat = tinh === 'tat' || tinh === 'thieuKhoa';
+  const tat = tinh === 'tat';
   const den = (duong: string) => { datMo(false); void di(duong); };
   return (
     <NguCanhTroLy.Provider value={gt}>
@@ -68,11 +68,11 @@ export function TroLyProvider({ children }: { children: ReactNode }) {
               <Input.TextArea autoSize={{ minRows: 1, maxRows: 4 }} aria-label="Hỏi trợ lý" placeholder="Hỏi hoặc nhờ trợ lý ghi sổ" value={go} disabled={tat} maxLength={2000} onChange={(e) => datGo(e.target.value)} onPressEnter={(e) => { if (!e.shiftKey) { e.preventDefault(); void gui(go); } }} />
               <Button type="primary" icon={<SendOutlined aria-hidden />} aria-label="Gửi câu hỏi" disabled={tat || !go.trim()} loading={dang} onClick={() => void gui(go)} />
             </Flex>
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>AI chỉ xem số và điền sẵn, không tự ghi sổ. Câu hỏi được gửi tới Anthropic.</Typography.Text>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>AI chỉ xem số và điền sẵn, không tự ghi sổ. Câu hỏi được trả lời ngay trên máy chính, có thể mất vài phút.</Typography.Text>
           </Flex>
         }>
         <Flex vertical gap={16}>
-          {tat && <Alert type="info" showIcon title={tinh === 'tat' ? 'AI đang tắt' : 'Chưa có khóa API'} description="Mọi việc nhập tay vẫn làm bình thường. Chủ gara bật ở Cài đặt, mục Trợ lý AI." action={laChu && <Button size="small" onClick={() => den('/cai-dat/ai')}>Mở cài đặt</Button>} />}
+          {tat && <Alert type="info" showIcon title="AI đang tắt" description="Mọi việc nhập tay vẫn làm bình thường. Chủ gara bật ở Cài đặt, mục Trợ lý AI." action={laChu && <Button size="small" onClick={() => den('/cai-dat/ai')}>Mở cài đặt</Button>} />}
           {!tat && !tin.length && <Typography.Text type="secondary">Hỏi về doanh thu, công nợ, kho, lương, chấm công. Hoặc nhờ điền phiếu, ví dụ: ghi chi 450 nghìn tiền mặt mua giấy ráp.</Typography.Text>}
           {/* oxlint-disable-next-line react/no-array-index-key -- tin nhắn chỉ thêm vào cuối, không đổi thứ tự */}
           {tin.map((t, i) => (t.vai === 'nguoi' ? <TinNguoi key={i} chu={t.chu} /> : <TinTroLy key={i} t={t} den={den} />))}

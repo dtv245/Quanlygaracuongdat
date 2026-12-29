@@ -1,5 +1,6 @@
+import { CAU_AI, MO_HINH_AI } from '@garapro/core';
 import type { Browser, Page } from '@playwright/test';
-import { HOA_DON_PPG, HOA_DON_PPG_SAI, KHOA_GIA, xmlHoaDon } from '../aiGia.ts';
+import { CHUA_TAI, HOA_DON_PPG, HOA_DON_PPG_SAI, xmlHoaDon } from '../aiGia.ts';
 import { chon, chup, expect, lamApi, nhanXe, taoTaiKhoan, test, vaiTro } from './nen.ts';
 
 const hop = (page: Page) => page.getByRole('dialog');
@@ -29,7 +30,7 @@ test.beforeEach(async ({ page }) => {
   await taoTaiKhoan(page);
   await vaiTro(page, 'chu');
   n = await nen(page);
-  await lamApi(page, '/cai-dat/ai', { bat: true, khoa: KHOA_GIA });
+  await lamApi(page, '/cai-dat/ai', { bat: true });
   await vaiTro(page, 'keToan');
 });
 
@@ -221,11 +222,12 @@ test('tắt AI: đọc XML, nhập tay theo ảnh, hóa đơn trùng thì so sá
 test('trợ lý trả lời từ sổ, điền sẵn phiếu chi, bấm Ghi vào sổ mới ghi. Ô đầu trang tìm được xe và phiếu', async ({ page, mayChu }) => {
   const nhom = (await xem(page, '/danh-muc')).nhom.find((x: { ten: string }) => x.ten === 'Vật tư tiêu hao').id;
   mayChu.ai.dan((yc) => {
-    const cuoi = yc.messages.at(-1).content;
-    const chu = typeof cuoi === 'string' ? cuoi : (cuoi[0]?.text ?? '');
+    // Tin đầu là lời dặn của phần mềm, không phải câu hỏi.
+    const tin = yc.messages.slice(1);
+    const chu: string = tin.at(-1).content;
     if (chu.includes('Hôm nay')) return { ham: [{ ten: 'so_quy', dl: {} }] };
     if (chu.includes('450 nghìn')) return { ham: [{ ten: 'dien_phieu', dl: { chieu: 'chi', loaiChi: 'chi_phi', soTien: 450_000, quyId: n.tienMat, nhomId: nhom, nguoiNhan: null, lyDo: 'Mua giấy ráp', ngay: null } }] };
-    return { chu: JSON.stringify(yc.messages).includes('dien_phieu') ? 'Tôi đã điền sẵn phiếu chi, bạn xem lại rồi bấm Ghi vào sổ.' : 'Trong két và ngân hàng có 27.850.000 đ:\n- Tiền mặt 27.850.000 đ' };
+    return { chu: JSON.stringify(tin).includes('dien_phieu') ? 'Tôi đã điền sẵn phiếu chi, bạn xem lại rồi bấm Ghi vào sổ.' : 'Trong két và ngân hàng có 27.850.000 đ:\n- Tiền mặt 27.850.000 đ' };
   });
   await page.goto('/');
   const tim = o(page, 'Tìm kiếm');
@@ -276,7 +278,7 @@ test('viết một câu thì AI điền phiếu chi, số tiền lạ thì tô c
   await expect(page.getByText('Đã lưu phiếu chi PC-001, 350.000 đ')).toBeVisible();
 });
 
-test('AI gợi ý hạng mục báo giá từ ảnh, giá lấy từ danh mục. Soạn tin nhắc nợ, xem chi phí AI', async ({ page, mayChu }) => {
+test('AI gợi ý hạng mục báo giá từ ảnh, giá lấy từ danh mục. Soạn tin nhắc nợ, xem AI đã làm gì', async ({ page, mayChu }) => {
   const id = async (duong: string, dl: object): Promise<number> => (await lamApi(page, duong, dl)).id;
   const go = await id('/cong-tho/luu', { ten: 'Gò nắn phục hồi cản trước và tai xe', nhom: 'go', donGia: 870_000, baoHanhThang: 6 });
   await nhanXe(page, '2027-01-02T17:00');
@@ -306,11 +308,15 @@ test('AI gợi ý hạng mục báo giá từ ảnh, giá lấy từ danh mục.
 
   await vaiTro(page, 'chu');
   await page.goto('/cai-dat/ai');
-  await expect(page.getByText('Đã lưu khóa có đuôi', { exact: false })).toBeVisible();
-  await bam(page, 'Thử khóa');
-  await expect(page.getByText('Khóa dùng được')).toBeVisible();
-  // Gợi ý báo giá 0,016 USD, và ba lần soạn tin mỗi lần 0,006 USD.
-  await expect(page.getByText('0,034 USD').first()).toBeVisible();
+  await expect(o(page, 'Mô hình AI')).toHaveValue(MO_HINH_AI);
+  await o(page, 'Mô hình AI').fill(CHUA_TAI);
+  await bam(page, 'Thử kết nối');
+  await expect(page.getByText(CAU_AI.thieuMoHinh)).toBeVisible();
+  await o(page, 'Mô hình AI').fill(MO_HINH_AI);
+  await bam(page, 'Thử kết nối');
+  await expect(page.getByText('AI đã sẵn sàng')).toBeVisible();
+  // Một lần gợi ý báo giá và ba lần soạn tin.
+  await expect(page.getByText('Gợi ý báo giá 1, Soạn tin nhắc nợ 3')).toBeVisible();
   await chup(page, 'giai-doan-8/cai-dat-ai');
   await page.getByRole('switch', { name: 'Dùng AI' }).click();
   await bam(page, 'Lưu');
