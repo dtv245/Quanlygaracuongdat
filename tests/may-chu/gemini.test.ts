@@ -171,7 +171,9 @@ it('máy chính chưa tải mô hình, chuyển sang Gemini thì ảnh đang ch�
   await dungGemini();
   expect((await cho()).map((h) => h.loi)).toEqual([null, null]);
   tha();
-  await vi.waitFor(async () => expect((await cho()).map((h) => h.tinhTrang)).not.toContain('cho_doc'));
+  // Chờ cả hai ảnh đọc xong hẳn. Ảnh sau vừa chuyển sang đang đọc thì yêu cầu có thể chưa tới Google.
+  await vi.waitFor(async () => expect((await cho()).filter((h) => ['cho_doc', 'dang_doc'].includes(h.tinhTrang) || h.loi !== null)).toEqual([]), 10_000);
+  expect(await cho()).toHaveLength(2);
   expect(ai.gemini).toHaveLength(2);
   expect(ai.yeuCau.every((y) => y.model === CHUA_TAI)).toBe(true);
 });
