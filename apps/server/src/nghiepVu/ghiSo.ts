@@ -4,7 +4,7 @@ import { congNo, khoanNo, matHang, nhomThuChi, phieuThuChi, quy, soQuy, theKho }
 import type { Db } from '../db/mo.ts';
 import { khongCo, LoiNghiepVu, LoiO } from '../khung/loi.ts';
 import type { NguCanh } from '../khung/nguCanh.ts';
-import { daChot, kiemNgay } from './ngaySo.ts';
+import { daChot, kiemNgay, theoDoiSua } from './ngaySo.ts';
 import { capSo } from './soChungTu.ts';
 
 /** Chứng từ gốc của các dòng sổ. */
@@ -134,6 +134,7 @@ export function ghiSo(nc: NguCanh, p: PhieuGhi): { ct: ChungTu; phieu: { id: num
   for (const d of dsKho) if (!Number.isSafeInteger(d.soLuong) || d.soLuong === 0) throw new Error('Số lượng ghi sổ phải là số nguyên khác 0');
   kiemNgay(nc, p.ngay, p.oNgay);
   nc.dungNeuLoi();
+  const ghiLichSu = theoDoiSua(nc, [p.ngay]);
 
   let ct = p.ct;
   const chung = () => {
@@ -187,6 +188,7 @@ export function ghiSo(nc: NguCanh, p: PhieuGhi): { ct: ChungTu; phieu: { id: num
   for (const id of new Set(dsKho.filter((d) => d.loai === 'mua').map((d) => d.matHangId))) capNhatGiaVon(db, id);
 
   if (!ct) throw new Error('Chứng từ không có dòng nào');
+  ghiLichSu(phieu.length ? `Thêm ${dsQuy.some((d) => d.soTien < 0) ? 'phiếu chi' : 'phiếu thu'} ${phieu.map((x) => x.so).join(', ')}, ${dinhDangTien(Math.abs(cong(dsQuy, (d) => d.soTien)))}` : `Ghi ${ct.so}`);
   return { ct, phieu };
 }
 
@@ -222,6 +224,8 @@ export function huySo(nc: NguCanh, ct: ChungTu, tc: TuyChonHuy): { soDong: numbe
     if (daChot(db, ngay)) bao(tc.o, `Ngày ${dinhDangNgayNgan(ngay)} đã chốt sổ. Lập phiếu điều chỉnh ngày hôm nay.`);
   }
 
+  const ghiLichSu = theoDoiSua(nc, moi.map((d) => d.ngay));
+
   const dao = <T extends { id: number; dienGiai: string }>({ id, ...d }: T) => ({ ...d, daoCua: id, luc: nc.luc, nguoiId: nc.nguoi.id, dienGiai: `Hủy ${ct.so}: ${d.dienGiai}` });
   for (const d of quyCu) db.insert(soQuy).values({ ...dao(d), soTien: -d.soTien }).run();
   for (const d of khoCu) db.insert(theKho).values({ ...dao(d), soLuong: -d.soLuong, giaTri: d.giaTri === 0 ? 0 : -d.giaTri }).run();
@@ -235,6 +239,7 @@ export function huySo(nc: NguCanh, ct: ChungTu, tc: TuyChonHuy): { soDong: numbe
 
   const phieu = [...new Set(quyCu.map((d) => d.phieuId).filter((x) => x !== null))];
   if (phieu.length) db.update(phieuThuChi).set({ trangThai: 'da_huy', huyLuc: nc.luc, huyNguoi: nc.nguoi.ten, huyLyDo: tc.lyDo }).where(inArray(phieuThuChi.id, phieu)).run();
+  ghiLichSu(`Hủy ${ct.so}`);
   return { soDong: moi.length };
 }
 
@@ -249,6 +254,7 @@ export const dongCuaPhieu = (db: Db, phieuId: number) =>
 export function suaDongPhieu(nc: NguCanh, p: { id: number; ngay: string; chieu: 'thu' | 'chi' }, dong: { id: number; nhomId: number; dienGiai: string }[]): void {
   const { db } = nc;
   if (daChot(db, p.ngay)) throw new LoiNghiepVu('DA_CHOT', 'Ngày này đã chốt sổ.');
+  const ghiLichSu = theoDoiSua(nc, [p.ngay]);
   const cu = new Map(dongCuaPhieu(db, p.id).map((d) => [d.id, d]));
   for (const m of dong) {
     const d = cu.get(m.id);
@@ -258,6 +264,7 @@ export function suaDongPhieu(nc: NguCanh, p: { id: number; ngay: string; chieu: 
     const moi = { ...goc, luc: nc.luc, nguoiId: nc.nguoi.id };
     db.insert(soQuy).values({ ...moi, soTien: -d.soTien, daoCua: id, doSua: true, dienGiai: `Sửa nội dung: ${d.dienGiai}` }).run();
     db.insert(soQuy).values({ ...moi, nhomId: m.nhomId, dienGiai: m.dienGiai, mucBaoCao: d.nhomId === m.nhomId ? d.mucBaoCao : mucCua(layNhom(db, m.nhomId, p.chieu), d.mucBaoCao === 'gia_von') }).run();
+    ghiLichSu(`Sửa nhóm, nội dung phiếu ${d.ctSo}`);
   }
 }
 

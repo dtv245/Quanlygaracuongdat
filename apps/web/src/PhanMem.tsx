@@ -23,6 +23,7 @@ import { CaiDatLanDau, DangNhap } from './man/dangNhap/DangNhap.tsx';
 import { HoSoXe } from './man/khachXe/HoSoXe.tsx';
 import { KhachXe } from './man/khachXe/KhachXe.tsx';
 import { InBaoGia, InBienNhan, InDoiChieuKhach, InGiaoXe, InPhieuThuChi, InSoThuChi } from './man/in/InKhach.tsx';
+import { InBaoCaoThuChi, InDonLoc, InLaiLo, InSoNgay } from './man/in/InSo.tsx';
 import { InBangLuong, InPhieuLuong } from './man/in/InLuong.tsx';
 import { InDoiChieuNcc, InPhieuDem, InPhieuNhap, InPhieuXuat, InTheKho } from './man/in/InKho.tsx';
 import { Kho } from './man/kho/Kho.tsx';
@@ -48,7 +49,10 @@ import { TiepNhan } from './man/tiepNhan/TiepNhan.tsx';
 import { DinhKy } from './man/thuChi/DinhKy.tsx';
 import { LapPhieuChi } from './man/thuChi/LapPhieuChi.tsx';
 import { SoThuChi } from './man/thuChi/SoThuChi.tsx';
-import { TongQuan } from './man/TongQuan.tsx';
+import { BaoCaoLaiLo, BaoCaoThuChi, KiemTraSo } from './man/baoCao/BaoCao.tsx';
+import { ChotSo } from './man/tongQuan/ChotSo.tsx';
+import { SoNgay } from './man/tongQuan/SoNgay.tsx';
+import { TongQuan } from './man/tongQuan/TongQuan.tsx';
 
 const MAN: RouteObject[] = [
   { path: '/', element: <TongQuan /> },
@@ -89,6 +93,11 @@ const MAN: RouteObject[] = [
   { path: '/nha-cung-cap', element: <NhaCungCap /> },
   { path: '/nha-cung-cap/:id', element: <HoSoNcc /> },
   { path: '/nhan-vien', element: <NhanVien /> },
+  { path: '/chot-so', element: <ChotSo /> },
+  { path: '/so-ngay/:ngay', element: <SoNgay /> },
+  { path: '/bao-cao', element: <BaoCaoLaiLo /> },
+  { path: '/bao-cao/thu-chi', element: <BaoCaoThuChi /> },
+  { path: '/bao-cao/kiem-tra', element: <KiemTraSo /> },
   { path: '/cham-cong', element: <ChamCong /> },
   { path: '/ung-luong', element: <UngLuong /> },
   { path: '/bang-luong', element: <BangLuong /> },
@@ -108,6 +117,10 @@ const IN: RouteObject[] = [
   { path: '/in/doi-chieu/:id', element: <InDoiChieuNcc /> },
   { path: '/in/doi-chieu-khach/:id', element: <InDoiChieuKhach /> },
   { path: '/in/so-thu-chi/:id', element: <InSoThuChi /> },
+  { path: '/in/so-ngay/:ngay', element: <InSoNgay /> },
+  { path: '/in/don-loc', element: <InDonLoc /> },
+  { path: '/in/lai-lo/:thang', element: <InLaiLo /> },
+  { path: '/in/bao-cao-thu-chi/:thang', element: <InBaoCaoThuChi /> },
   { path: '/in/phieu-luong/:ids', element: <InPhieuLuong /> },
   { path: '/in/bang-luong/:thang', element: <InBangLuong /> },
 ];

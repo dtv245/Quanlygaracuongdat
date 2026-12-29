@@ -15,6 +15,8 @@ export default defineConfig({
     locale: 'vi-VN',
     timezoneId: 'Asia/Ho_Chi_Minh',
     viewport: { width: 1440, height: 900 },
+    // Popup đang phóng to mà bị bấm thì trình duyệt có lúc không tính là bấm. Tắt hiệu ứng để kết quả không phụ thuộc máy nhanh hay chậm.
+    contextOptions: { reducedMotion: 'reduce' },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },

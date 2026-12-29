@@ -17,3 +17,4 @@ installer/ra/
 *.exe
 .gitnexus/
 *.tsbuildinfo
+.idea/

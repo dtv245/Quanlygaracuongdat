@@ -171,7 +171,9 @@ test('chấm công: một câu, sửa một ô, cả xưởng, ngày chưa tới
   await expect(hop(page)).toContainText('Nghỉ1 người');
   await chup(page, 'giai-doan-6/cham-ca-xuong');
   await bam(page, 'Lưu chấm công');
-  await expect(page.getByText('Đã chấm công ngày 31/12')).toHaveCount(2);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const hai = (await xem(page, '/cham-cong?thang=2026-12')).nguoi.find((x: { ten: string }) => x.ten === 'Phạm Văn Hải');
+  expect(hai.o['2026-12-31']).toEqual({ loai: 'nghi', ghiChu: 'Việc nhà' });
 
   // Ngày chưa tới thì không bấm được.
   mayChu.datGio('2026-12-31', '17:20');

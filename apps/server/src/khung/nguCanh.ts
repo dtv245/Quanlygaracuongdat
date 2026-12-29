@@ -39,6 +39,8 @@ export class NguCanh {
   readonly dsCanhBao: CanhBao[] = [];
   readonly dsCanDuyet: string[] = [];
   daGhi = 0;
+  /** Kết quả của phần chạy trước giao dịch, ví dụ khóa ký mở bằng mật khẩu chốt sổ. */
+  truoc: unknown = undefined;
 
   constructor(tt: { ht: HeThong; nguoi: Nguoi; nguoiDuyet?: Nguoi | null; xacNhan?: Record<string, string | true>; kiemTra?: boolean; luc?: number; phienBam?: string }) {
     this.ht = tt.ht;

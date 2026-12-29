@@ -15,11 +15,11 @@ import { HopNhanCoc } from '../baoGia/hopKhach.tsx';
 import type { Khoan } from '../congNo/CongNo.tsx';
 import { chonNhomTay } from './chung.tsx';
 
-type Chung = { dm: DanhMuc; dong: () => void; chonLoai: ReactNode };
+type Chung = { dm: DanhMuc; dong: () => void; chonLoai: ReactNode; /** Ngày thu chọn sẵn, khi đang sửa sổ của một ngày cũ. */ ngay?: string | undefined };
 const TEN = 'Lập phiếu thu';
 
 /** Lập phiếu thu: tiền của đơn phải gắn vào đơn, tiền cọc gắn vào báo giá, chỉ thu khác mới tự chọn nhóm. */
-export function FormThu({ dm, dong, dau = 'don' }: { dm: DanhMuc; dong: () => void; dau?: LoaiThu }) {
+export function FormThu({ dm, dong, dau = 'don', ngay }: { dm: DanhMuc; dong: () => void; dau?: LoaiThu; ngay?: string }) {
   const [loai, datLoai] = useState<LoaiThu>(dau);
   const chonLoai = (
     <div>
@@ -27,9 +27,9 @@ export function FormThu({ dm, dong, dau = 'don' }: { dm: DanhMuc; dong: () => vo
       <Select id="loai-thu" style={{ width: '100%' }} value={loai} options={tuBang(LOAI_THU)} onChange={(v) => datLoai(v as LoaiThu)} />
     </div>
   );
-  if (loai === 'don') return <ThuDon dm={dm} dong={dong} chonLoai={chonLoai} />;
+  if (loai === 'don') return <ThuDon dm={dm} dong={dong} chonLoai={chonLoai} ngay={ngay} />;
   if (loai === 'dat_coc') return <ThuCoc dm={dm} dong={dong} chonLoai={chonLoai} />;
-  return <ThuKhac dm={dm} dong={dong} chonLoai={chonLoai} />;
+  return <ThuKhac dm={dm} dong={dong} chonLoai={chonLoai} ngay={ngay} />;
 }
 
 /** Các ô giống nhau của mọi phiếu thu: quỹ, ngày, mã giao dịch. */
@@ -57,7 +57,7 @@ function useBaoThu() {
     notification.success({ title: `Đã lưu phiếu thu ${kq.so}, ${dinhDangTien(soTien)}`, description: moTa, btn: <Button size="small" href={`/in/phieu/${kq.id}`} target="_blank">In phiếu thu</Button> });
 }
 
-function ThuDon({ dm, dong, chonLoai }: Chung) {
+function ThuDon({ dm, dong, chonLoai, ngay }: Chung) {
   const { homNay } = usePhien();
   const bao = useBaoThu();
   const [tep, datTep] = useState<Tep[]>([]);
@@ -66,7 +66,7 @@ function ThuDon({ dm, dong, chonLoai }: Chung) {
   const loiQuy = loiQuyThu(dm, homNay);
   const f = useBieuMau<typeof QtThuMotDon, { id: number; so: string; don: string; conNo: number }>({
     schema: QtThuMotDon,
-    dau: { khoanId: null as never, soTien: null as never, quyId: null as never, ngay: homNay, maGiaoDich: '', nguoiNop: '', lyDo: '', tepIds: [] },
+    dau: { khoanId: null as never, soTien: null as never, quyId: null as never, ngay: ngay ?? homNay, maGiaoDich: '', nguoiNop: '', lyDo: '', tepIds: [] },
     duong: '/thu-chi/thu-don',
     hoiMayChu: true,
     kiemThem: (gt) => {
@@ -104,13 +104,13 @@ function ThuDon({ dm, dong, chonLoai }: Chung) {
   );
 }
 
-function ThuKhac({ dm, dong, chonLoai }: Chung) {
+function ThuKhac({ dm, dong, chonLoai, ngay }: Chung) {
   const { homNay } = usePhien();
   const bao = useBaoThu();
   const [tep, datTep] = useState<Tep[]>([]);
   const f = useBieuMau<typeof QtThuKhac, { id: number; so: string; quy: { ten: string; con: number } }>({
     schema: QtThuKhac,
-    dau: { nhomId: null as never, ngay: homNay, soTien: null as never, quyId: null as never, maGiaoDich: '', nguoiNop: '', lyDo: '', tepIds: [] },
+    dau: { nhomId: null as never, ngay: ngay ?? homNay, soTien: null as never, quyId: null as never, maGiaoDich: '', nguoiNop: '', lyDo: '', tepIds: [] },
     duong: '/thu-chi/thu',
     hoiMayChu: true,
     kiemThem: loiQuyThu(dm, homNay),

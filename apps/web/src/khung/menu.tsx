@@ -39,5 +39,6 @@ export const MOI_MAN = MENU.flatMap((m) => m.children ?? [m]);
 
 /** Mục menu của đường dẫn đang mở: /ban-hang/12 thuộc mục /ban-hang. */
 export function mucDangMo(duong: string): string {
+  if (duong === '/chot-so') return '/quy-tien';
   return MOI_MAN.filter((m) => m.key !== '/' && (duong === m.key || duong.startsWith(`${m.key}/`))).map((m) => m.key)[0] ?? '/';
 }

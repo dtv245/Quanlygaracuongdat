@@ -2,11 +2,12 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { VaiTro } from '@garapro/core';
+import { ngayCua, type VaiTro } from '@garapro/core';
 import { type HeThong, taoApp } from '../../apps/server/src/app.ts';
 import { nhatKy } from '../../apps/server/src/db/bang.ts';
 import { moDuLieu } from '../../apps/server/src/db/mo.ts';
 import type { Thu } from '../../apps/server/src/khung/thu.ts';
+import { kiemTraSo } from '../../apps/server/src/nghiepVu/kiemTraSo.ts';
 
 export const MAT_KHAU: Record<VaiTro, string> = { chu_gara: 'mat-khau-chu', ke_toan: 'mat-khau-ke-toan' };
 export type Tra = { ma: number; nd: any }; // oxlint-disable-line typescript/no-explicit-any -- nội dung JSON tùy đường gọi
@@ -70,10 +71,15 @@ export async function taoThu(dau = '2026-12-31T17:15:00+07:00') {
       return r.nd;
     },
     nhatKy: () => duLieu.db.select().from(nhatKy).all(),
+    /** Kiểm thử cố ý sửa thẳng cơ sở dữ liệu thì tắt phần so sổ ở cuối. */
+    soSo: true,
+    /** Sau mỗi kiểm thử, quỹ, kho, công nợ và chứng từ phải khớp nhau, dù kiểm thử đó không hỏi tới. */
     dong: async () => {
+      const lech = t.soSo ? kiemTraSo(duLieu.db, ngayCua(luc)).filter((m) => m.chan && !m.khop) : [];
       await app.close();
       duLieu.sqlite.close();
       rmSync(thuMuc, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+      if (lech.length) throw new Error(`Sổ không khớp sau kiểm thử: ${lech.map((m) => `${m.ten}: ${m.chiTiet}`).join('. ')}`);
     },
   };
 

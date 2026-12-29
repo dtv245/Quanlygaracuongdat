@@ -3,7 +3,7 @@ import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Button, Card, Flex, Input, Select, Tabs, Typography } from 'antd';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { lay } from '../../chung/api.ts';
 import { CacBanNhap } from '../../chung/banNhap.tsx';
 import { Bang, BienSo, MAU } from '../../chung/hienThi.tsx';
@@ -33,7 +33,8 @@ export function BaoGia() {
   const di = useNavigate();
   const [thang, datThang] = useState(thangCua(homNay));
   const { data } = useQuery({ queryKey: ['bao-gia', thang], queryFn: () => lay<{ ds: BaoGiaTom[]; nhac: Nhac[] }>(`/bao-gia?thang=${thang}`) });
-  const [muc, datMuc] = useState('tat-ca');
+  const [q] = useSearchParams();
+  const [muc, datMuc] = useState(TAB.some(([k]) => k === q.get('loc')) ? (q.get('loc') as string) : 'tat-ca');
   const [tim, datTim] = useState('');
   const [loai, datLoai] = useState('moi');
   const [so, datSo] = useState(MOI_LAN);
