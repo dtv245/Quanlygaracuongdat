@@ -12,7 +12,7 @@ import { ChonThang } from '../quy/QuyTien.tsx';
 
 type HoaDonAi = { id: number; luc: number; soHoaDon: string | null; ncc: string | null; phieu: string | null; soLan: number; matMs: number };
 type DuLieu = { bat: boolean; diaChi: string; moHinh: string; viec: { viec: string; soLan: number }[]; hoaDon: HoaDonAi[] };
-const VIEC: Record<string, string> = { doc_hoa_don: 'Đọc hóa đơn', tro_ly: 'Hỏi trợ lý', dien_phieu: 'Điền phiếu thu chi', goi_y_bao_gia: 'Gợi ý báo giá', soan_tin: 'Soạn tin nhắc nợ' };
+const VIEC: Record<string, string> = { doc_hoa_don: 'Đọc hóa đơn', doc_bien_so: 'Đọc biển số', tro_ly: 'Hỏi trợ lý', dien_phieu: 'Điền phiếu thu chi', goi_y_bao_gia: 'Gợi ý báo giá', soan_tin: 'Soạn tin nhắc nợ' };
 const mat = (ms: number) => (ms < 90_000 ? `${Math.max(1, Math.round(ms / 1000))} giây` : `${Math.round(ms / 60_000)} phút`);
 
 export function CaiDatAi() {

@@ -6,6 +6,7 @@ import { thuMayAi, tinhTrangAi } from '../khung/ai.ts';
 import { LoiO } from '../khung/loi.ts';
 import { NguCanh } from '../khung/nguCanh.ts';
 import { kiemQuyen, xem } from '../khung/viec.ts';
+import { docBienSo } from '../nghiepVu/docBienSo.ts';
 import { dienPhieu, goiYBaoGia, soanTin } from '../nghiepVu/nhoAi.ts';
 import { nguoiTuYeuCau } from '../nghiepVu/phien.ts';
 import { hoiTroLy } from '../nghiepVu/troLy.ts';
@@ -57,6 +58,11 @@ export function duongAi(app: FastifyInstance, ht: HeThong): void {
   duong('dien-phieu', QtCauPhieu, (nc, { cau }) => dienPhieu(nc, cau));
   duong('goi-y-bao-gia', QtGoiYHangMuc, goiYBaoGia);
   duong('soan-tin', QtSoanTin, soanTin);
+  /** Ảnh biển số gửi thẳng lên để đọc rồi bỏ, không lưu thành file. */
+  app.post('/api/ai/doc-bien-so', async (req) => {
+    const { nguoi } = nguoiTuYeuCau(ht, req);
+    return docBienSo(new NguCanh({ ht, nguoi }), req.body);
+  });
   /** Thử xem Ollama đã chạy và đã có mô hình chưa. Không chạy mô hình nên trả lời ngay. */
   app.post('/api/ai/thu-may', async (req) => {
     const { nguoi } = nguoiTuYeuCau(ht, req);

@@ -18,6 +18,8 @@ const BO_NHO = 16_384;
 const CANH_ANH = 1800;
 /** Ảnh xe chỉ cần thấy chỗ hư, không cần đọc chữ, nên gửi nhỏ hơn và gửi được nhiều hơn. */
 export const CANH_ANH_XE = 1000;
+/** Ảnh biển số. Đã thử: 1000 thì biển ở xa đọc sai số, 1800 thì không đúng hơn mà chậm hơn. */
+export const CANH_ANH_BIEN = 1400;
 const PHUT = 60_000;
 
 type MaLoiAi = 'tat' | 'matMang' | 'banQua' | 'quaLau' | 'khongDoc' | 'thieuMoHinh' | 'pdfHong' | 'nhieuTrang';
@@ -102,7 +104,7 @@ export function doiLoiAi(e: unknown): LoiNghiepVu {
 export const TRONG: DungAi = { vao: 0, ra: 0, ghiNho: 0, docNho: 0 };
 const congDung = (a: DungAi, u: SoToken): DungAi => ({ ...a, vao: a.vao + u.vao, ra: a.ra + u.ra });
 
-export type LanGoi = { viec: 'doc_hoa_don' | 'tro_ly' | 'dien_phieu' | 'goi_y_bao_gia' | 'soan_tin'; nguoiId: number | null; hoaDonId?: number };
+export type LanGoi = { viec: 'doc_hoa_don' | 'doc_bien_so' | 'tro_ly' | 'dien_phieu' | 'goi_y_bao_gia' | 'soan_tin'; nguoiId: number | null; hoaDonId?: number };
 /** Ghi lại mỗi lần dùng AI: mô hình nào, bao nhiêu token, mất bao lâu. Chạy trên máy gara nên không có chi phí. */
 export async function ghiLanGoi<T>(ht: HeThong, l: LanGoi, lam: (ghi: (t: TraAi) => void) => Promise<T>): Promise<T> {
   const [luc, dau] = [ht.dongHo(), performance.now()];

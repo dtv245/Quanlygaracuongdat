@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { chuanBienSo, docDanTonDau, ganGiong, khopTim } from './index.ts';
+import { bienGanGiong, chuanBienSo, docDanTonDau, ganGiong, khopTim } from './index.ts';
 
 describe('Biển số', () => {
   it.each([
     ['89c 11299', '89C-112.99'], ['89C-112.99', '89C-112.99'], ['30g77108', '30G-771.08'], ['29LD-1234', '29LD-1234'],
     ['89C-112', null], ['C89-11299', null], ['', null], ['89C-1129999', null],
   ])('%s thành %s', (vao, ra) => expect(chuanBienSo(vao)).toBe(ra));
+});
+
+describe('Biển gần giống', () => {
+  const ds = [{ bienSo: '89C-112.99' }, { bienSo: '29LD-1234' }];
+  it.each([
+    ['89C-112.69', '89C-112.99'], ['89D-112.99', '89C-112.99'], ['89C-112.99', null], ['89C-112.66', null], ['89C-1199', '89C-112.99'], ['29LD-123.45', '29LD-1234'],
+    ['89C-9911', null], ['30G-771.08', null],
+  ])('%s gần với %s', (vao, ra) => expect(bienGanGiong(vao, ds)?.bienSo ?? null).toBe(ra));
 });
 
 describe('Dán tồn kho từ Excel', () => {

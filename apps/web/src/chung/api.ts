@@ -36,6 +36,9 @@ export type Tep = { id: number; ten: string; kieu: string };
 export const taiLen = (tep: File, duong = '/tep') =>
   goi<Tep>(duong, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-Ten-Tep': encodeURIComponent(tep.name) }, body: tep });
 
+/** Gửi thẳng nội dung ảnh, máy chủ đọc xong thì bỏ. */
+export const guiAnh = <T>(duong: string, nd: Blob) => goi<T>(duong, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: nd });
+
 /** Các lần tải file chưa xong. Bấm Lưu lúc này thì form phải chờ, nếu không phiếu lưu xong mà mất ảnh. */
 const dangTai = new Set<Promise<boolean>>();
 export const conDangTai = () => dangTai.size > 0;

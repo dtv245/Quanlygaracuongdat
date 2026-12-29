@@ -34,6 +34,17 @@ export function chuanBienSo(s: string): string | null {
   return `${m[1]}-${so.length === 5 ? `${so.slice(0, 3)}.${so.slice(3)}` : so}`;
 }
 
+/** Biển đã có hồ sơ mà chỉ sai, thiếu hoặc thừa một ký tự, để không lập thêm hồ sơ khi đọc nhầm 8 thành 6 hay sót số bị bùn che. */
+export function bienGanGiong<T extends { bienSo: string }>(bien: string, ds: readonly T[]): T | null {
+  const gon = (s: string) => s.replace(/[^A-Z0-9]/g, '');
+  const thieuMot = (dai: string, ngan: string) => dai.length === ngan.length + 1 && [...dai].some((_, i) => dai.slice(0, i) + dai.slice(i + 1) === ngan);
+  const a = gon(bien);
+  return ds.find(({ bienSo }) => {
+    const b = gon(bienSo);
+    return a.length === b.length ? [...a].filter((c, i) => c !== b[i]).length === 1 : thieuMot(a, b) || thieuMot(b, a);
+  }) ?? null;
+}
+
 /** "Cản trước" → "cản trước", để đặt vào giữa câu. */
 export const thuongDau = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 

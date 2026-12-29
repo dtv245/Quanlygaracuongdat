@@ -1,7 +1,7 @@
 import { CAU_AI, MO_HINH_AI } from '@garapro/core';
 import type { Browser, Page } from '@playwright/test';
 import { CHUA_TAI, HOA_DON_PPG, HOA_DON_PPG_SAI, xmlHoaDon } from '../aiGia.ts';
-import { chon, chup, expect, lamApi, nhanXe, taoTaiKhoan, test, vaiTro } from './nen.ts';
+import { anhMau, chon, chup, expect, lamApi, nhanXe, taoTaiKhoan, test, vaiTro } from './nen.ts';
 
 const hop = (page: Page) => page.getByRole('dialog');
 const bam = (page: Page, ten: string) => page.getByRole('button', { name: ten, exact: true }).click();
@@ -324,6 +324,62 @@ test('AI gợi ý hạng mục báo giá từ ảnh, giá lấy từ danh mục.
   await page.goto('/quy-tien/phieu-chi');
   await expect(o(page, 'Số tiền')).toBeVisible();
   await expect(o(page, 'Viết một câu, AI điền phiếu')).toHaveCount(0);
+});
+
+test('chụp biển số để nhận xe: xe quen tự điền chủ xe, xe lạ nhắc so lại, đọc hỏng thì gõ tay', async ({ page, mayChu }) => {
+  const doc = (bienSo: string | null) => mayChu.ai.dan(() => ({ json: { bienSo } }));
+  const chupBien = () => page.getByLabel('Ảnh biển số', { exact: true }).setInputFiles(anhMau('bien.png', [90, 110, 160]));
+  await page.goto('/tiep-nhan/nhan');
+  await expect(page.getByRole('button', { name: 'Chụp biển số' })).toBeVisible();
+
+  doc('89C 11299');
+  await chupBien();
+  await expect(o(page, 'Biển số')).toHaveValue('89C-112.99');
+  await expect(page.getByText('Toyota Vios 2020. Đã có hồ sơ, vào lần thứ 1')).toBeVisible();
+  await expect(o(page, 'Chủ xe')).toHaveValue('A. Dũng');
+  await chup(page, 'doc-bien-so/xe-quen');
+
+  // Đọc nhầm 9 thành 6: không lặng lẽ lập hồ sơ mới. Sửa lại cho đúng thì hết nhắc.
+  doc('89C-112.69');
+  await chupBien();
+  await expect(page.getByText('Gần giống 89C-112.99 của A. Dũng. So lại với biển trên xe.')).toBeVisible();
+  await expect(o(page, 'Chủ xe')).toHaveValue('');
+  await chup(page, 'doc-bien-so/gan-giong');
+  await o(page, 'Biển số').fill('89C-112.99');
+  await expect(page.getByText('Gần giống 89C-112.99', { exact: false })).toHaveCount(0);
+  await expect(o(page, 'Chủ xe')).toHaveValue('A. Dũng');
+
+  doc('30G-771.08');
+  await chupBien();
+  await expect(page.getByText(CAU_AI.soLaiBien)).toBeVisible();
+  await expect(o(page, 'Biển số')).toHaveValue('30G-771.08');
+
+  // Không đọc được thì báo, biển đang có trong ô giữ nguyên.
+  doc(null);
+  await chupBien();
+  await expect(page.getByText(CAU_AI.khongBien)).toBeVisible();
+  await expect(o(page, 'Biển số')).toHaveValue('30G-771.08');
+
+  // AI đang đọc mà người dùng tự gõ thì giữ cái họ gõ.
+  doc('51F-178.12');
+  let tha = () => {};
+  const cho = new Promise<void>((x) => { tha = x; });
+  await page.route('**/api/ai/doc-bien-so', async (r) => { await cho; await r.continue(); });
+  await chupBien();
+  await expect(page.getByRole('button', { name: 'Đang đọc biển số' })).toBeVisible();
+  await o(page, 'Biển số').fill('29LD-1234');
+  tha();
+  await expect(page.getByRole('button', { name: 'Chụp biển số' })).toBeVisible();
+  await expect(o(page, 'Biển số')).toHaveValue('29LD-1234');
+  expect(await xem(page, '/tiep-nhan')).toEqual([]);
+
+  // Tắt AI thì không có nút, vẫn gõ tay được.
+  await vaiTro(page, 'chu');
+  await lamApi(page, '/cai-dat/ai', { bat: false });
+  await vaiTro(page, 'keToan');
+  await page.goto('/tiep-nhan/nhan');
+  await expect(o(page, 'Biển số')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Chụp biển số' })).toHaveCount(0);
 });
 
 test('dự báo hàng sắp hết và tạo phiếu nhập từ dự báo, không cần AI', async ({ page }) => {
