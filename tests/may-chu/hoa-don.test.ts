@@ -1,11 +1,12 @@
-import { CAU_AI } from '@garapro/core';
+import { CAU_AI, MO_HINH_AI, TRANG_AI_TOI_DA } from '@garapro/core';
+import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import * as b from '../../apps/server/src/db/bang.ts';
 import { taoZip } from '../../apps/server/src/khung/zip.ts';
 import { docHangCho } from '../../apps/server/src/nghiepVu/docHoaDon.ts';
 import { docXml } from '../../apps/server/src/nghiepVu/docXml.ts';
-import { type AiGia, batAiGia, HOA_DON_PPG, HOA_DON_PPG_SAI, KHOA_GIA, xmlHoaDon } from '../aiGia.ts';
+import { type AiGia, batAiGia, CHUA_TAI, HOA_DON_PPG, HOA_DON_PPG_SAI, xmlHoaDon } from '../aiGia.ts';
 import { type Nen, taoNen } from './so.ts';
 import { type MayThu, taoThu } from './thu.ts';
 
@@ -20,7 +21,7 @@ beforeEach(async () => {
   s = taoNen(t);
   t.db.update(b.nhaCungCap).set({ maSoThue: '0900000009' }).where(eq(b.nhaCungCap.id, s.n.ppg)).run();
   lot = t.db.insert(b.matHang).values({ ma: 'SN-01', ten: 'Sơn lót 2K Sikkens', kho: 'son_go', dvt: 'Cái', giaVon: 280_000, giaVonDau: 280_000, giaBan: 364_000, taoLuc: 0 }).returning().get().id;
-  await t.lam('chu_gara', '/cai-dat/ai', { bat: true, khoa: KHOA_GIA });
+  await t.lam('chu_gara', '/cai-dat/ai', { bat: true });
 });
 afterEach(async () => {
   await t.dong();
@@ -149,7 +150,7 @@ describe('hóa đơn 0002841, 3.115.800 đ', () => {
   });
 });
 
-it('20 hóa đơn, AI đọc sai ở đâu máy chủ cũng không cho lưu, và chi phí từng tờ được ghi lại', async () => {
+it('20 hóa đơn, AI đọc sai ở đâu máy chủ cũng không cho lưu, và mỗi lần đọc được ghi lại', async () => {
   const hang = Array.from({ length: 6 }, (_, i) => t.db.insert(b.matHang).values({ ma: `TH-${i}`, ten: `Hàng thử ${i}`, kho: 'phu_tung', dvt: 'Cái', giaVon: 0, giaVonDau: 0, giaBan: 0, taoLuc: 0 }).returning().get());
   const mau = Array.from({ length: 20 }, (_, k) => {
     const dong = hang.slice(0, 1 + (k % 6)).map((h, i) => { const [sl, gia] = [1 + ((k * 7 + i * 3) % 12), 15_500 + k * 7300 + i * 41_000]; return { ten: h.ten, dvt: 'Cái', soLuong: sl, donGia: gia, thanhTien: sl * gia, thueSuat: null, chac: true }; });
@@ -169,7 +170,7 @@ it('20 hóa đơn, AI đọc sai ở đâu máy chủ cũng không cho lưu, và
   let sai = true;
   const theoAnh = new Map<string, number>();
   ai.dan((yc) => {
-    const ma = yc.messages[0].content[0].source.data as string;
+    const ma = yc.messages[1].images[0] as string;
     if (!theoAnh.has(ma)) theoAnh.set(ma, theoAnh.size);
     const k = theoAnh.get(ma) as number;
     const h = mau[k] as (typeof mau)[number];
@@ -195,11 +196,13 @@ it('20 hóa đơn, AI đọc sai ở đâu máy chủ cũng không cho lưu, và
   for (const id of ids) await t.lam('ke_toan', '/hoa-don/luu', await phieu(id), { xacNhan: Object.fromEntries(hang.map((h) => [`LECH_GIA_${h.ma}`, true as const])) });
   expect(s.chup().no.phai_tra).toBe(mau.reduce((a, h) => a + h.tongThanhToan.giaTri, 0));
 
-  const chiPhi = await t.xem('ke_toan', '/cai-dat/ai?thang=2026-12');
-  expect(chiPhi.hoaDon).toHaveLength(20);
-  // Mỗi tờ đọc hai lần: 2 x (5.0xx token vào x 4 USD + 800 token ra x 20 USD) / 1 triệu.
-  expect(chiPhi.hoaDon.every((h: { chiPhi: number; soLan: number }) => h.soLan === 2 && h.chiPhi >= 72_000 && h.chiPhi < 73_000)).toBe(true);
-  expect(chiPhi.tong).toBe(chiPhi.hoaDon.reduce((a: number, h: { chiPhi: number }) => a + h.chiPhi, 0));
+  const ai1 = await t.xem('ke_toan', '/cai-dat/ai?thang=2026-12');
+  expect(ai1.hoaDon).toHaveLength(20);
+  expect(ai1.hoaDon.every((h: { soLan: number }) => h.soLan === 2)).toBe(true);
+  expect(ai1.viec).toEqual([{ viec: 'doc_hoa_don', soLan: 40 }]);
+  // Mỗi tờ đọc hai lần, đúng số token máy AI báo về, và không có chi phí nào.
+  const goi = t.db.select().from(b.aiGoi).all();
+  for (const [k, id] of ids.entries()) expect(goi.filter((g) => g.hoaDonId === id).map((g) => [g.vao, g.ra, g.chiPhi, g.moHinh])).toEqual([[5000 + k, 800, 0, MO_HINH_AI], [5000 + k, 800, 0, MO_HINH_AI]]);
 }, 30_000);
 
 describe('file XML, không cần mạng', () => {
@@ -244,7 +247,7 @@ describe('file XML, không cần mạng', () => {
   });
 });
 
-describe('tắt AI, mất mạng, khóa sai', () => {
+describe('tắt AI, Ollama chưa chạy, chưa tải mô hình', () => {
   it('tắt AI thì ảnh vẫn lưu, nhập tay theo ảnh vẫn được. Bật lại thì AI đọc tiếp', async () => {
     await t.lam('chu_gara', '/cai-dat/ai', { bat: false });
     const [a, c] = [await guiAnh(), await guiAnh()];
@@ -258,7 +261,7 @@ describe('tắt AI, mất mạng, khóa sai', () => {
     await t.lam('chu_gara', '/cai-dat/ai', { bat: true });
     expect((await docXong())[0]).toMatchObject({ id: c, soHoaDon: '0002841' });
   });
-  it('mất mạng thì giữ ảnh, có mạng lại thì tự đọc, không tốn tiền cho lần hỏng', async () => {
+  it('Ollama chưa chạy thì giữ ảnh, chạy lại thì tự đọc', async () => {
     ai.dan(() => ({ cat: true }));
     const id = await guiAnh();
     await docXong((ds) => ds[0]?.loi !== null);
@@ -266,53 +269,114 @@ describe('tắt AI, mất mạng, khóa sai', () => {
     ai.dan(() => ({ json: HOA_DON_PPG }));
     docHangCho(t.ht);
     expect((await docXong())[0]).toMatchObject({ id, tinhTrang: 'can_sua' });
-    expect(t.db.select().from(b.aiGoi).all().map((g) => [g.ketQua, g.chiPhi > 0])).toEqual([['matMang', false], ['xong', true]]);
+    expect(t.db.select().from(b.aiGoi).all().map((g) => [g.ketQua, g.chiPhi])).toEqual([['matMang', 0], ['xong', 0]]);
   }, 20_000);
-  it('khóa sai thì nói là khóa sai, đổi khóa đúng thì đọc tiếp. Khóa không lộ ra đâu cả', async () => {
-    await t.lam('chu_gara', '/cai-dat/ai', { bat: true, khoa: 'khoa-sai-bi-mat' });
+  it('chưa tải mô hình thì nói rõ, tải rồi thì đọc tiếp. Chỉ chủ gara thử được, và chỉ gửi trong máy này', async () => {
+    await t.lam('chu_gara', '/cai-dat/ai', { bat: true, moHinh: CHUA_TAI });
     await guiAnh();
     await docXong((ds) => ds[0]?.loi !== null);
-    expect((await cho())[0]).toMatchObject({ tinhTrang: 'cho_doc', loi: CAU_AI.saiKhoa });
-    expect((await t.tho('POST', '/ai/thu-khoa', {}, t.cookie.chu_gara)).nd.thongBao).toBe(CAU_AI.saiKhoa);
-    expect((await t.tho('POST', '/ai/thu-khoa', { khoa: KHOA_GIA }, t.cookie.chu_gara)).nd).toEqual({ duoc: true });
-    expect((await t.tho('POST', '/ai/thu-khoa', { khoa: KHOA_GIA }, t.cookie.ke_toan)).ma).toBe(403);
-    await t.lam('chu_gara', '/cai-dat/ai', { bat: true, khoa: KHOA_GIA });
-    await docXong();
-    const lo = JSON.stringify([await t.xem('chu_gara', '/cai-dat/ai?thang=2026-12'), await t.xem('chu_gara', '/cai-dat'), t.nhatKy(), ai.yeuCau]);
-    expect(lo).not.toContain('khoa-sai-bi-mat');
-    expect(lo).not.toContain(KHOA_GIA);
+    expect((await cho())[0]).toMatchObject({ tinhTrang: 'cho_doc', loi: CAU_AI.thieuMoHinh });
+    expect((await t.tho('POST', '/ai/thu-may', { diaChi: ai.diaChi, moHinh: CHUA_TAI }, t.cookie.chu_gara)).nd.thongBao).toBe(CAU_AI.thieuMoHinh);
+    expect((await t.tho('POST', '/ai/thu-may', { diaChi: ai.diaChi, moHinh: MO_HINH_AI }, t.cookie.chu_gara)).nd).toEqual({ duoc: true });
+    expect((await t.tho('POST', '/ai/thu-may', { diaChi: ai.diaChi, moHinh: MO_HINH_AI }, t.cookie.ke_toan)).ma).toBe(403);
+    const mayKhac = { bat: true, diaChi: 'http://192.168.1.5:11434', moHinh: MO_HINH_AI };
+    for (const r of [await t.tho('POST', '/ai/thu-may', mayKhac, t.cookie.chu_gara), await t.goi('chu_gara', '/cai-dat/ai', mayKhac)]) expect(Object.keys(r.nd.loi)).toEqual(['diaChi']);
+    await t.lam('chu_gara', '/cai-dat/ai', { bat: true });
+    expect((await docXong())[0]).toMatchObject({ tinhTrang: 'can_sua', loi: null });
+    expect(await t.xem('ke_toan', '/cai-dat/ai?thang=2026-12')).toMatchObject({ bat: true, moHinh: MO_HINH_AI });
   });
   it('ảnh không phải hóa đơn, AI trả lời hỏng, ảnh HEIC: chuyển sang Chưa đọc được, không tự đọc lại mãi', async () => {
     ai.dan(() => ({ json: { ...HOA_DON_PPG, laHoaDon: false } }));
     await guiAnh();
     expect((await docXong())[0]).toMatchObject({ tinhTrang: 'chua_doc_duoc', loi: CAU_AI.khongPhaiHoaDon });
-    ai.dan(() => ({ chu: '{"laHoaDon": tr', dungVi: 'max_tokens' }));
+    ai.dan(() => ({ chu: '{"laHoaDon": tr', dungVi: 'length' }));
     await guiAnh();
     expect((await docXong())[0]).toMatchObject({ tinhTrang: 'chua_doc_duoc', loi: CAU_AI.khongDoc });
     const n = ai.yeuCau.length;
+    // Câu trả lời bị cắt vì dài quá thì hỏi lại cũng vậy, nên chỉ hỏi một lần.
+    expect(n).toBe(2);
     await t.lam('ke_toan', '/hoa-don/nhan', { tepIds: [await t.taiTep('ke_toan', 'IMG_1.HEIC', Buffer.from('\x00\x00\x00\x18ftypheic\x00\x00\x00\x00', 'latin1'))] });
     expect((await docXong())[0]).toMatchObject({ tinhTrang: 'chua_doc_duoc', loi: CAU_AI.heic });
     docHangCho(t.ht);
     expect(ai.yeuCau).toHaveLength(n);
-    // Lần trả lời hỏng vẫn tốn tiền, nên vẫn ghi chi phí.
-    expect(t.db.select().from(b.aiGoi).all().at(-1)).toMatchObject({ ketQua: 'khongDoc', chiPhi: 6000 });
+    expect(t.db.select().from(b.aiGoi).all().at(-1)).toMatchObject({ ketQua: 'khongDoc', chiPhi: 0 });
   });
 });
 
-it('chỉ gửi ra ngoài ảnh hóa đơn và lời dặn, không gửi dữ liệu nào khác của gara', async () => {
+it('AI chỉ nhận ảnh hóa đơn và lời dặn, không nhận dữ liệu nào khác của gara', async () => {
   const id = (await t.lam('ke_toan', '/hoa-don/nhan', { tepIds: [await t.taiTep('ke_toan', 'trang-1.png', anh()), await t.taiTep('ke_toan', 'trang-2.png', anh())], gop: true })).ids;
   expect(id).toHaveLength(1);
   await docXong();
   const [yc] = ai.yeuCau;
-  expect(yc).toMatchObject({ model: 'claude-opus-5-6', fallbacks: 'default', output_config: { effort: 'medium', format: { type: 'json_schema' } } });
-  expect(yc.messages[0].content.map((c: { type: string }) => c.type)).toEqual(['image', 'image', 'text']);
-  for (const x of ['tools', 'temperature', 'thinking']) expect(yc).not.toHaveProperty(x);
-  const chu = JSON.stringify({ ...yc, messages: yc.messages[0].content[2] });
+  expect(yc).toMatchObject({ model: MO_HINH_AI, stream: false, format: { type: 'object', required: expect.arrayContaining(['tongThanhToan', 'dong']) } });
+  expect(yc).not.toHaveProperty('tools');
+  expect(yc.messages.map((m: { role: string; images?: string[] }) => [m.role, m.images?.length ?? 0])).toEqual([['system', 0], ['user', 2]]);
+  expect(yc.messages[1].content).toBe('Chép hóa đơn này.');
+  const chu = JSON.stringify({ ...yc, messages: yc.messages.map((m: { content: string }) => m.content) });
   for (const x of ['Bảo Việt', 'A. Dũng', '0900000201', 'Nguyễn Thị Hoa', 'trang-1.png']) expect(chu).not.toContain(x);
-  // PDF gửi dạng tài liệu, không phải ảnh.
-  await t.lam('ke_toan', '/hoa-don/nhan', { tepIds: [await t.taiTep('ke_toan', 'hoa-don.pdf', Buffer.from('%PDF-1.4\n%%EOF'))] });
-  await docXong();
-  expect(ai.yeuCau[1].messages[0].content[0]).toMatchObject({ type: 'document', source: { type: 'base64', media_type: 'application/pdf' } });
+});
+
+describe('chuyển file thành ảnh cho AI', () => {
+  /** Cỡ của từng ảnh đã gửi ở yêu cầu cuối, và ảnh có nét vẽ hay chỉ trắng trơn. */
+  const daGui = () => Promise.all(((ai.yeuCau.at(-1)?.messages[1].images ?? []) as string[]).map(async (a) => {
+    const x = await loadImage(Buffer.from(a, 'base64'));
+    const c = createCanvas(x.width, x.height).getContext('2d');
+    c.drawImage(x, 0, 0);
+    const diem = c.getImageData(0, 0, x.width, x.height).data;
+    let toi = 0;
+    for (let i = 0; i < diem.length; i += 4) if ((diem[i] as number) < 128) toi++;
+    return { rong: x.width, cao: x.height, coChu: toi > 200 };
+  }));
+  const guiTep = async (ten: string, nd: Buffer) => {
+    await t.lam('ke_toan', '/hoa-don/nhan', { tepIds: [await t.taiTep('ke_toan', ten, nd)] });
+    return (await docXong())[0];
+  };
+  /** File PDF thật, mỗi trang A4 có một dòng chữ. Phông không nhúng, như nhiều hóa đơn điện tử. */
+  const pdf = (soTrang: number): Buffer => {
+    const vat = ['<< /Type /Catalog /Pages 2 0 R >>', `<< /Type /Pages /Kids [${Array.from({ length: soTrang }, (_, i) => `${4 + i * 2} 0 R`).join(' ')}] /Count ${soTrang} >>`, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+    for (let i = 0; i < soTrang; i++) {
+      const ve = `BT /F1 36 Tf 60 700 Td (HOA DON 0002841 TRANG ${i + 1}) Tj ET`;
+      vat.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents ${5 + i * 2} 0 R >>`, `<< /Length ${ve.length} >>\nstream\n${ve}\nendstream`);
+    }
+    let than = '%PDF-1.4\n';
+    const cho = vat.map((v, i) => { const o = than.length; than += `${i + 1} 0 obj\n${v}\nendobj\n`; return o; });
+    return Buffer.from(`${than}xref\n0 ${vat.length + 1}\n0000000000 65535 f \n${cho.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size ${vat.length + 1} /Root 1 0 R >>\nstartxref\n${than.length}\n%%EOF`, 'latin1');
+  };
+
+  it('PDF hai trang thành hai ảnh có chữ, đọc và điền sẵn như ảnh chụp', async () => {
+    expect(await guiTep('hoa-don.pdf', pdf(2))).toMatchObject({ tinhTrang: 'can_sua', soHoaDon: '0002841', loi: null });
+    const trang = { rong: expect.any(Number), cao: 1800, coChu: true };
+    expect(await daGui()).toEqual([trang, trang]);
+  });
+  it('PDF hỏng hoặc dài quá thì nói rõ, vẫn giữ file để nhập tay, không hỏi AI', async () => {
+    expect(await guiTep('hong.pdf', Buffer.from('%PDF-1.4\n%%EOF'))).toMatchObject({ tinhTrang: 'chua_doc_duoc', loi: CAU_AI.pdfHong });
+    expect(await guiTep('dai.pdf', pdf(TRANG_AI_TOI_DA + 1))).toMatchObject({ tinhTrang: 'chua_doc_duoc', loi: CAU_AI.nhieuTrang });
+    expect(ai.yeuCau).toEqual([]);
+    expect(t.db.select().from(b.tepDinhKem).all()).toHaveLength(2);
+  });
+  it('ảnh chụp dọc bằng điện thoại, máy ghi nằm ngang kèm dấu xoay, thì gửi đúng chiều', async () => {
+    const ngang = createCanvas(400, 200);
+    const c = ngang.getContext('2d');
+    c.fillStyle = '#fff';
+    c.fillRect(0, 0, 400, 200);
+    const jpg = ngang.toBuffer('image/jpeg');
+    const exif = Buffer.from('Exif\0\0MM\0*\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01\0\x06\0\0\0\0\0\0', 'latin1');
+    await guiTep('chup-doc.jpg', Buffer.concat([jpg.subarray(0, 2), Buffer.from([0xff, 0xe1, 0, exif.length + 2]), exif, jpg.subarray(2)]));
+    expect(await daGui()).toMatchObject([{ rong: 200, cao: 400 }]);
+  });
+  it('ảnh gốc to của điện thoại được thu nhỏ trước khi gửi, ảnh vừa thì gửi nguyên', async () => {
+    const to = createCanvas(4000, 3000);
+    const c = to.getContext('2d');
+    c.fillStyle = '#fff';
+    c.fillRect(0, 0, 4000, 3000);
+    c.fillStyle = '#000';
+    c.fillRect(500, 500, 2000, 300);
+    await guiTep('chup.jpg', to.toBuffer('image/jpeg'));
+    expect(await daGui()).toEqual([{ rong: 1800, cao: 1350, coChu: true }]);
+    const vua = anh();
+    await guiTep('vua.png', vua);
+    expect(ai.yeuCau.at(-1).messages[1].images).toEqual([vua.toString('base64')]);
+  });
 });
 
 describe('chụp bằng điện thoại', () => {

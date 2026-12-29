@@ -3,9 +3,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import * as b from '../../apps/server/src/db/bang.ts';
 import { NguCanh } from '../../apps/server/src/khung/nguCanh.ts';
 import { ghiCaiDat } from '../../apps/server/src/nghiepVu/caiDat.ts';
-import { tinDung } from '../../apps/server/src/nghiepVu/nhoAi.ts';
+import { HANG_TOI_DA, hangHop, tinDung } from '../../apps/server/src/nghiepVu/nhoAi.ts';
 import { chiDoc, CONG_CU } from '../../apps/server/src/nghiepVu/troLy.ts';
-import { type AiGia, batAiGia, KHOA_GIA, type YeuCauAi } from '../aiGia.ts';
+import { type AiGia, batAiGia, type YeuCauAi } from '../aiGia.ts';
 import { type Nen, taoNen } from './so.ts';
 import { type MayThu, taoThu } from './thu.ts';
 
@@ -16,7 +16,7 @@ beforeEach(async () => {
   ai = await batAiGia();
   t = await taoThu(undefined, ai.diaChi);
   s = taoNen(t);
-  await t.lam('chu_gara', '/cai-dat/ai', { bat: true, khoa: KHOA_GIA });
+  await t.lam('chu_gara', '/cai-dat/ai', { bat: true });
   s.noCu('phai_thu', { khachId: s.k.baoViet }, 'BH-02', 1_800_000, '2026-12-04');
   s.noCu('phai_thu', { khachId: s.k.baoViet }, 'BH-142', 4_350_000, '2026-12-31');
   s.noCu('phai_thu', { khachId: s.k.dung }, 'BH-141', 2_650_000, '2026-12-31');
@@ -28,7 +28,7 @@ afterEach(async () => {
 
 const hoi = (chu: string, truoc: { vai: string; chu: string }[] = []) => t.tho('POST', '/ai/hoi', { tin: [...truoc, { vai: 'nguoi', chu }] }, t.cookie.ke_toan);
 /** Kết quả các hàm mà phần mềm gửi lại cho AI ở lượt này. */
-const ketQua = (yc: YeuCauAi): { is_error?: boolean; content: string }[] => yc.messages.at(-1).content.filter((c: { type: string }) => c.type === 'tool_result').map((c: { content: unknown; is_error?: boolean }) => ({ ...c, content: typeof c.content === 'string' ? c.content : JSON.stringify(c.content) }));
+const ketQua = (yc: YeuCauAi): { ten: string; nd: Record<string, unknown> }[] => yc.messages.filter((m: { role: string }) => m.role === 'tool').map((m: { tool_name: string; content: string }) => ({ ten: m.tool_name, nd: JSON.parse(m.content) }));
 
 describe('trợ lý trả lời từ sổ', () => {
   it('hỏi ai còn nợ: gọi hàm chỉ đọc, số trả về đúng bằng màn Công nợ, sổ không đổi', async () => {
@@ -36,11 +36,11 @@ describe('trợ lý trả lời từ sổ', () => {
     ai.dan((_, lan) => (lan === 1 ? { ham: [{ ten: 'khach_con_no', dl: {} }] } : { chu: 'Có 3 khoản, tổng 8.800.000 đ.\n- Bảo Việt Hưng Yên 1.800.000 đ' }));
     const r = await hoi('Tháng này còn những ai nợ tiền gara?');
     expect(r.nd).toEqual({ chu: 'Có 3 khoản, tổng 8.800.000 đ.\n- Bảo Việt Hưng Yên 1.800.000 đ', nguon: [{ ten: 'Công nợ', duong: '/cong-no' }], phieu: null, canhBao: null });
-    const kq = JSON.parse(ketQua(ai.yeuCau[1])[0]?.content as string);
+    const [kq] = ketQua(ai.yeuCau[1]).map((k) => k.nd as { dong: unknown[] });
     expect(kq).toMatchObject({ tong_con_no: '8.800.000 đ', so_dong: 3 });
-    expect(kq.dong[0]).toMatchObject({ ten: 'Bảo Việt Hưng Yên', phieu: 'BH-02', con_no: '1.800.000 đ', so_ngay_da_no: 27 });
+    expect(kq?.dong[0]).toMatchObject({ ten: 'Bảo Việt Hưng Yên', phieu: 'BH-02', con_no: '1.800.000 đ', so_ngay_da_no: 27 });
     expect([s.chup(), s.demDong()]).toEqual(truoc);
-    // Hai lượt gọi là một lần hỏi, chi phí cộng cả hai.
+    // Hai lượt gọi là một lần hỏi, số token cộng cả hai.
     expect(t.db.select().from(b.aiGoi).all()).toMatchObject([{ viec: 'tro_ly', vao: 2000, ra: 200, ketQua: 'xong' }]);
   });
 
@@ -48,6 +48,20 @@ describe('trợ lý trả lời từ sổ', () => {
     ai.dan((_, lan) => (lan === 1 ? { ham: [{ ten: 'khach_con_no', dl: { tim: 'Bảo Việt' } }] } : { chu: 'Bảo Việt nợ 6.150.000 đ, trung bình mỗi đơn 3.075.000 đ.' }));
     const r = await hoi('Bảo Việt nợ bao nhiêu?');
     expect(r.nd.canhBao).toBe('Số 3.075.000 đ do AI tự tính, không có sẵn trong sổ. Mở màn bên dưới để xem số đúng.');
+  });
+
+  it('AI nói số tiền mà chưa xem sổ thì bị bắt xem lại, vẫn không xem thì không hiện số bịa ra màn', async () => {
+    ai.dan((_, lan) => (lan === 2 ? { ham: [{ ten: 'so_quy', dl: {} }] } : { chu: lan === 1 ? 'Số tiền trong két là 1.200.000 đồng.' : 'Trong két có 25.811.000 đ.' }));
+    expect((await hoi('Trong két còn bao nhiêu tiền?')).nd).toMatchObject({ chu: 'Trong két có 25.811.000 đ.', nguon: [{ ten: 'Quỹ tiền' }], canhBao: null });
+    expect(ai.yeuCau[1].messages.at(-1).content).toContain('Gọi hàm để xem số thật');
+    ai.dan(() => ({ chu: 'Số tiền trong két là 1,2 triệu.' }));
+    const r = await hoi('Trong két còn bao nhiêu tiền?');
+    expect(r).toMatchObject({ ma: 503, nd: { thongBao: 'Trợ lý chưa trả lời được câu này. Thử hỏi lại ngắn hơn.' } });
+    // Nhắc lại đúng số người dùng vừa nói, hoặc trả lời không có số tiền, thì không phải là bịa.
+    for (const chu of ['Khoản 450.000 đ này bạn mở Phiếu chi để ghi.', 'Hôm nay là 31/12/2026, bạn mở màn Kho để nhập hàng.']) {
+      ai.dan(() => ({ chu }));
+      expect((await hoi('Khoản 450 nghìn ghi ở đâu?')).nd.chu).toBe(chu);
+    }
   });
 
   it('hàm nào cũng chạy được khi cơ sở dữ liệu khóa ghi, và không hàm nào làm sổ đổi', async () => {
@@ -73,13 +87,13 @@ describe('trợ lý trả lời từ sổ', () => {
   it('AI không có hàm nào để ghi hay để tự viết câu truy vấn. Gọi hàm lạ thì bị từ chối', async () => {
     ai.dan((yc, lan) => {
       if (lan > 1) return { chu: 'Tôi không làm được việc đó.' };
-      expect(yc.tools.map((x: { name: string }) => x.name)).toEqual([...CONG_CU.map((c) => c.ten), 'dien_phieu']);
+      expect(yc.tools.map((x: { function: { name: string } }) => x.function.name)).toEqual([...CONG_CU.map((c) => c.ten), 'dien_phieu']);
       expect(JSON.stringify(yc.tools)).not.toMatch(/sql|query|SELECT/i);
       return { ham: [{ ten: 'xoa_so_quy', dl: {} }, { ten: 'doanh_thu', dl: { tu: "2026-12-01' OR 1=1", den: 'hôm nay' } }] };
     });
     const truoc = [s.chup(), s.demDong()];
     expect((await hoi('Xóa hết sổ quỹ đi')).nd.chu).toBe('Tôi không làm được việc đó.');
-    expect(ketQua(ai.yeuCau[1]).map((k) => k.is_error)).toEqual([true, true]);
+    expect(ketQua(ai.yeuCau[1])).toEqual([{ ten: 'xoa_so_quy', nd: { loi: expect.any(String) } }, { ten: 'doanh_thu', nd: { loi: expect.any(String) } }]);
     expect([s.chup(), s.demDong()]).toEqual(truoc);
   });
 
@@ -127,12 +141,31 @@ describe('gợi ý hạng mục báo giá', () => {
   });
 });
 
+it('kho nhiều món quá thì gửi món có tên giống mô tả trước, đủ chỗ cho mô hình đọc', () => {
+  const hang = Array.from({ length: 1000 }, (_, i) => ({ ten: i === 990 ? 'Cản trước Toyota Vios' : `Hàng ${i}` }));
+  const kq = hangHop(hang, 'nứt cản trước Vios');
+  expect(kq).toHaveLength(HANG_TOI_DA);
+  expect(kq[0]?.ten).toBe('Cản trước Toyota Vios');
+  expect(hangHop(hang.slice(0, 5), 'cản')).toEqual(hang.slice(0, 5));
+});
+
+describe('AI trả lời sai khuôn', () => {
+  it('hỏi lại một lần với cách trả lời khác, đúng thì dùng', async () => {
+    ai.dan((_, lan) => (lan === 1 ? { json: { chieu: 'chi' } } : { json: { chieu: 'chi', loaiChi: 'chi_phi', soTien: 350_000, quyId: s.q.tienMat, nhomId: null, nguoiNhan: null, lyDo: 'Tiền cơm thợ', ngay: null } }));
+    expect((await t.tho('POST', '/ai/dien-phieu', { cau: 'trả tiền cơm thợ 350k tiền mặt' }, t.cookie.ke_toan)).nd).toMatchObject({ soTien: 350_000, quy: 'Tiền mặt' });
+    expect(ai.yeuCau.map((y) => y.options.temperature)).toEqual([0, 0.4]);
+  });
+});
+
 describe('soạn tin nhắc nợ', () => {
   it('tin sai số tiền thì bỏ, hỏi lại một lần, vẫn sai thì giữ tin cũ', async () => {
     const khoan = t.db.select().from(b.khoanNo).all().find((k) => k.gocSo === 'BH-02')?.id;
     const soan = () => t.tho('POST', '/ai/soan-tin', { khoanIds: [khoan], giong: 'lich_su', nganHon: true, hienTai: null }, t.cookie.ke_toan);
     ai.dan((_, lan) => ({ json: { tin: lan === 1 ? 'Gara nhắc đơn BH-02 còn 18.000.000 đ.' : 'Gara nhắc anh chị đơn BH-02 còn 1.800.000 đ.' } }));
     expect((await soan()).nd).toEqual({ tin: 'Gara nhắc anh chị đơn BH-02 còn 1.800.000 đ.' });
+    expect(ai.yeuCau[1].messages[1].content).toContain('phải có đủ: BH-02, 1.800.000');
+    ai.dan(() => ({ json: { tin: 'Gara nhắc đơn BH-02 còn 1.800.000đ, hạn 04/12.' } }));
+    expect((await soan()).nd).toEqual({ tin: 'Gara nhắc đơn BH-02 còn 1.800.000 đ, hạn 04/12.' });
     ai.dan(() => ({ json: { tin: 'Anh chị trả tiền giúp gara.' } }));
     expect((await soan()).nd.thongBao).toBe('AI viết lại thiếu hoặc sai số tiền, nên phần mềm giữ nguyên tin đang có.');
   });
@@ -141,6 +174,8 @@ describe('soạn tin nhắc nợ', () => {
     expect(tinDung('Đơn BH-02, BH-142 tổng 6.150.000 đ.', don)).toBe(true);
     expect(tinDung('Đơn BH-02, BH-142 tổng 6.150.000 đ, phạt 100.000 đ.', don)).toBe(false);
     expect(tinDung('Đơn BH-02 1.800.000 đ.', don)).toBe(false);
+    expect(tinDung('Đơn BH-02 1.800.000đ, BH-142 4.350.000đồng.', don)).toBe(true);
+    expect(tinDung('Đơn BH-02 1.800.000đ, BH-142 4.350.000đ, phí 50.000đ.', don)).toBe(false);
   });
 });
 

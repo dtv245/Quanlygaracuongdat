@@ -24,7 +24,7 @@ npm run bo-cai  # gói phần mềm; trên Windows có Inno Setup 6 thì tạo i
 | Thư mục | Có gì |
 | --- | --- |
 | `apps/web` | Giao diện React |
-| `apps/server` | API, ghi sổ, gửi thư, AI, sao lưu |
+| `apps/server` | API, ghi sổ, gửi thư, AI qua Ollama trên máy chính, sao lưu |
 | `packages/core` | Công thức tiền, kho, lương và quy tắc Zod |
 | `tests` | Kiểm thử máy chủ và kịch bản Playwright |
 | `installer` | Bộ cài Windows |

@@ -92,11 +92,11 @@ Sổ sách · File SQLite, · đã mã hóa\
 Ảnh và file · Hóa đơn, xe, · chữ ký\
 Sao lưu 18:00, ổ D và USB\
 Máy tính khác · Trình duyệt web · Điện thoại · Chụp hóa đơn, xem\
-Gmail · Gửi mã 6 số · Claude API · Đọc ảnh, trả lời\
+Gmail · Gửi mã 6 số · Ollama trên máy chính · Đọc ảnh, trả lời\
 Qua Wi-Fi của gara\
 Qua internet
 
-Mất internet thì vẫn bán hàng, thu tiền, chốt sổ bình thường. Chỉ có đọc ảnh, trợ lý AI và gửi mã qua Gmail phải chờ có mạng lại.
+Mất internet thì vẫn bán hàng, thu tiền, chốt sổ bình thường. AI cũng chạy được, vì mô hình nằm trên máy chính. Chỉ có gửi mã qua Gmail phải chờ có mạng lại.
 
 ### Bộ công nghệ
 
@@ -112,7 +112,7 @@ Phiên bản dưới đây là bản mới nhất trên npm và nodejs.org ngày
 | Gửi thư | Nodemailer 11 | Gmail cần mật khẩu ứng dụng, tài khoản gửi phải bật xác minh 2 bước ([Nodemailer](https://nodemailer.com/guides/using-gmail)) |
 | Excel | ExcelJS 4.4 | Xuất và nhập file |
 | In, PDF | Trang in HTML và Microsoft Edge có sẵn trong Windows | A4, A5, giấy cuộn 80 mm |
-| AI | @anthropic-ai/sdk 1.25, model `claude-opus-5-6` | Gọi từ máy chủ, không gọi từ trình duyệt |
+| AI | Ollama trên máy chính, mô hình `qwen3-vl:4b-instruct` | Gọi từ máy chủ qua `127.0.0.1`, không gửi gì ra ngoài. Cài Ollama và tải mô hình 3,3 GB một lần. File PDF được vẽ thành ảnh bằng pdfjs-dist trước khi đọc |
 | Kiểm thử | Vitest 5, Playwright 1.66 | GitHub Actions chạy trên cả Linux và Windows |
 
 ### Cấu trúc kho mã
@@ -369,13 +369,13 @@ Mọi giai đoạn đều đọc trang 12 (giải thích nghiệp vụ) và tran
 **Làm:**
 
 1. Chụp bằng điện thoại qua mã QR dùng một lần, chọn ảnh, PDF hoặc XML. File XML đọc trực tiếp, không cần AI.
-2. AI đọc hóa đơn ra dữ liệu có cấu trúc bằng `messages.parse` và `zodOutputFormat`. Ô nào AI chưa chắc thì tô cam để kế toán xem lại.
+2. AI trên máy chính đọc ảnh hóa đơn ra dữ liệu có cấu trúc theo khuôn JSON. File PDF được vẽ thành ảnh trước. Ô nào AI chưa chắc thì tô cam để kế toán xem lại.
 3. Ghép tên hàng trên hóa đơn với mã trong kho và nhớ cho lần sau. Lưu ảnh gốc theo phiếu mua.
 4. Trợ lý trả lời bằng các hàm chỉ đọc viết sẵn, như công nợ, doanh thu, tồn kho. Không cho AI viết câu truy vấn. Nhờ ghi sổ thì AI chỉ điền sẵn phiếu.
 5. Điền phiếu chi từ một câu nói, gợi ý hạng mục báo giá, soạn tin nhắc nợ, giải thích báo cáo.
-6. Nút tắt AI trong Cài đặt. Tắt AI hoặc mất mạng thì mọi việc vẫn nhập tay được.
+6. Nút tắt AI trong Cài đặt. Tắt AI hoặc Ollama chưa chạy thì mọi việc vẫn nhập tay được.
 
-**Xong khi:** thử với ít nhất 20 hóa đơn thật của gara, tổng tiền AI đọc sai thì phần mềm phải phát hiện và không cho lưu. Ghi lại chi phí thật của mỗi hóa đơn.
+**Xong khi:** thử với ít nhất 20 hóa đơn thật của gara, tổng tiền AI đọc sai thì phần mềm phải phát hiện và không cho lưu. Ghi lại thời gian đọc của mỗi hóa đơn.
 
 ### Giai đoạn 9. Cài lên máy gara và chạy thử
 
@@ -400,10 +400,10 @@ Mở Claude Code trong kho mã, chép nguyên một khối dưới đây rồi g
 
 ### Prompt làm một mạch từ đầu đến cuối
 
-Agent tự gộp mã vào nhánh chính sau mỗi giai đoạn. Thiếu khóa API, Gmail hay ảnh hóa đơn thì agent dùng bản giả lập để làm tiếp, và ghi lại việc bạn cần bổ sung.
+Agent tự gộp mã vào nhánh chính sau mỗi giai đoạn. Thiếu Ollama, Gmail hay ảnh hóa đơn thì agent dùng bản giả lập để làm tiếp, và ghi lại việc bạn cần bổ sung.
 
 ```text
-/goal Làm xong toàn bộ phần mềm GaraPro theo docs/KE_HOACH.md, lần lượt từ Giai đoạn 0 đến Giai đoạn 9, không dừng lại hỏi. Nếu chưa có thư mục docs thì giải nén GaraPro-tai-lieu.zip vào thư mục gốc. Prompt này thay cho mọi chỗ trong tài liệu bảo dừng, hỏi hoặc chờ nghiệm thu. CÁCH LÀM: mỗi giai đoạn một nhánh và một pull request; tự kiểm tra theo mục Xong khi; npm run check, npm run e2e và CI đều đạt thì tự gộp vào nhánh chính rồi làm ngay giai đoạn tiếp theo. Sau mỗi giai đoạn cập nhật docs/TIEN_DO.md; khi mở lại phiên hoặc ngữ cảnh bị rút gọn thì đọc file này để làm tiếp. TỰ QUYẾT: chỗ tài liệu thiếu hoặc nói khác nhau thì theo thứ tự ưu tiên trong kế hoạch, chọn cách đơn giản nhất đúng với quy tắc tiền, kho, công nợ, ghi vào docs/QUYET_DINH.md gồm đã chọn gì, vì sao, muốn đổi thì sửa ở đâu. THIẾU THỨ CHỈ CHỦ GARA CÓ (khóa API, mật khẩu ứng dụng Gmail, ảnh hóa đơn thật, máy Windows ở gara, chạy song song 7 ngày) thì làm bằng bản giả lập và dữ liệu mẫu, ghi vào docs/VIEC_CHU_GARA.md việc cần làm và cách thử, rồi làm tiếp; các việc này không tính là chưa xong. Cách nào hỏng thì tìm nguyên nhân và thử cách khác; CI không chạy được vì hết phút hoặc thiếu quyền thì chạy kiểm thử tại chỗ và ghi rõ phần nào chưa thử trên Windows. GIỚI HẠN: chỉ làm trong kho mã này; không tắt, bỏ qua hay sửa kiểm thử cho dễ đạt; không đẩy mật khẩu, khóa API, dữ liệu thật lên; không force push, không xóa lịch sử nhánh chính; không thêm mục nào trong phần Không làm; chưa thử được thì ghi là chưa thử. ĐẠT KHI lượt cuối, chạy lại trên nhánh chính, in ra đủ: bảng 10 giai đoạn, mỗi dòng có đường dẫn pull request đã gộp và từng mục Xong khi kèm tên kiểm thử chứng minh hoặc dòng tương ứng trong VIEC_CHU_GARA.md; mọi dòng trong bảng Số mẫu để kiểm tra đều đúng từng đồng; npm run check và npm run e2e thoát mã 0; kết quả tạo GaraPro-Setup.exe; nội dung docs/QUYET_DINH.md và docs/VIEC_CHU_GARA.md.
+/goal Làm xong toàn bộ phần mềm GaraPro theo docs/KE_HOACH.md, lần lượt từ Giai đoạn 0 đến Giai đoạn 9, không dừng lại hỏi. Nếu chưa có thư mục docs thì giải nén GaraPro-tai-lieu.zip vào thư mục gốc. Prompt này thay cho mọi chỗ trong tài liệu bảo dừng, hỏi hoặc chờ nghiệm thu. CÁCH LÀM: mỗi giai đoạn một nhánh và một pull request; tự kiểm tra theo mục Xong khi; npm run check, npm run e2e và CI đều đạt thì tự gộp vào nhánh chính rồi làm ngay giai đoạn tiếp theo. Sau mỗi giai đoạn cập nhật docs/TIEN_DO.md; khi mở lại phiên hoặc ngữ cảnh bị rút gọn thì đọc file này để làm tiếp. TỰ QUYẾT: chỗ tài liệu thiếu hoặc nói khác nhau thì theo thứ tự ưu tiên trong kế hoạch, chọn cách đơn giản nhất đúng với quy tắc tiền, kho, công nợ, ghi vào docs/QUYET_DINH.md gồm đã chọn gì, vì sao, muốn đổi thì sửa ở đâu. THIẾU THỨ CHỈ CHỦ GARA CÓ (Ollama/model trên máy gara, mật khẩu ứng dụng Gmail, ảnh hóa đơn thật, máy Windows ở gara, chạy song song 7 ngày) thì làm bằng bản giả lập và dữ liệu mẫu, ghi vào docs/VIEC_CHU_GARA.md việc cần làm và cách thử, rồi làm tiếp; các việc này không tính là chưa xong. Cách nào hỏng thì tìm nguyên nhân và thử cách khác; CI không chạy được vì hết phút hoặc thiếu quyền thì chạy kiểm thử tại chỗ và ghi rõ phần nào chưa thử trên Windows. GIỚI HẠN: chỉ làm trong kho mã này; không tắt, bỏ qua hay sửa kiểm thử cho dễ đạt; không đẩy mật khẩu, khóa API, dữ liệu thật lên; không force push, không xóa lịch sử nhánh chính; không thêm mục nào trong phần Không làm; chưa thử được thì ghi là chưa thử. ĐẠT KHI lượt cuối, chạy lại trên nhánh chính, in ra đủ: bảng 10 giai đoạn, mỗi dòng có đường dẫn pull request đã gộp và từng mục Xong khi kèm tên kiểm thử chứng minh hoặc dòng tương ứng trong VIEC_CHU_GARA.md; mọi dòng trong bảng Số mẫu để kiểm tra đều đúng từng đồng; npm run check và npm run e2e thoát mã 0; kết quả tạo GaraPro-Setup.exe; nội dung docs/QUYET_DINH.md và docs/VIEC_CHU_GARA.md.
 ```
 
 Các prompt dưới đây dành cho cách làm từng giai đoạn. Mỗi giai đoạn mở một phiên mới, sau khi đã gộp pull request của giai đoạn trước. Số 60 lượt là mức chặn để khỏi chạy mãi, hết lượt mà chưa xong thì gửi lại prompt.
@@ -458,10 +458,10 @@ Các prompt dưới đây dành cho cách làm từng giai đoạn. Mỗi giai �
 
 ### Prompt giai đoạn 8
 
-Trước khi gửi, để ít nhất 20 ảnh hóa đơn vào thư mục `mau-hoa-don/` và khóa API vào file `.env` trên máy chạy agent.
+Trước khi gửi, để ít nhất 20 ảnh hóa đơn vào thư mục `mau-hoa-don/`. Không cần khóa API.
 
 ```text
-/goal Hoàn thành Giai đoạn 8 trong docs/KE_HOACH.md. Trước hết đưa mau-hoa-don/ và .env vào .gitignore, và không bao giờ đẩy hai thứ này lên. Đạt khi câu trả lời có đủ bằng chứng: bảng kết quả đọc ít nhất 20 ảnh trong mau-hoa-don, ghi ô nào đúng, ô nào sai, và chi phí thật của mỗi hóa đơn; kiểm thử tổng tiền AI đọc sai thì phần mềm không cho lưu; file XML đọc được khi không có mạng; tắt AI thì mọi việc vẫn nhập tay được; trợ lý chỉ gọi hàm chỉ đọc, không ghi được vào sổ; ảnh các màn mới, cả màn điện thoại; npm run check và npm run e2e thoát mã 0; CI trên Linux và Windows đều xanh; đường dẫn pull request. Chỉ làm giai đoạn này, không tắt hay bỏ qua kiểm thử. Hoặc dừng khi thiếu ảnh, thiếu khóa API hay cần chủ gara trả lời, sau khi viết rõ cần gì, hoặc sau 60 lượt.
+/goal Hoàn thành Giai đoạn 8 trong docs/KE_HOACH.md bằng Ollama trên máy chính. Trước hết đưa mau-hoa-don/ vào .gitignore, không đẩy ảnh thật lên kho mã. Đạt khi câu trả lời có đủ bằng chứng: bảng kết quả đọc ít nhất 20 ảnh trong mau-hoa-don, ghi ô nào đúng và sai cùng thời gian đọc; kiểm thử tổng tiền AI đọc sai thì phần mềm không cho lưu; file XML đọc được khi không có mạng; tắt Ollama thì mọi việc vẫn nhập tay được; trợ lý chỉ gọi hàm chỉ đọc, không ghi được vào sổ; ảnh các màn mới, cả màn điện thoại; npm run check và npm run e2e thoát mã 0; CI trên Linux và Windows đều xanh; đường dẫn pull request. Chỉ làm giai đoạn này, không tắt hay bỏ qua kiểm thử. Hoặc dừng khi thiếu ảnh thật hoặc cần chủ gara trả lời, sau khi viết rõ cần gì, hoặc sau 60 lượt.
 ```
 
 ### Prompt giai đoạn 9
@@ -478,11 +478,11 @@ Agent chỉ làm được phần mềm. Cài lên máy gara, rút điện thử 
 | --- | --- |
 | Giai đoạn 0 | Chuyển kho mã trên GitHub sang riêng tư. Hiện kho đang công khai, ai cũng xem được |
 | Giai đoạn 1 | Một Gmail dùng để gửi mã, bật xác minh 2 bước rồi tạo mật khẩu ứng dụng. Thêm Gmail của chủ gara và của kế toán để nhận mã |
-| Giai đoạn 8 | Khóa API của Anthropic, nạp tiền trước. Ít nhất 20 hóa đơn thật để thử |
+| Giai đoạn 8 | Ollama và mô hình AI đã cài trên máy chính. Ít nhất 20 hóa đơn thật để thử |
 | Giai đoạn 9 | Một máy Windows làm máy chính, USB để sao lưu, máy in |
 | Giai đoạn 9 | File sao lưu xuất từ bản HTML đang dùng, lương tháng của từng nhân viên |
 | Ngày bắt đầu dùng | Đếm tiền két, xem số dư ngân hàng, đếm kho, soát nợ khách và nợ nhà cung cấp |
 
-Mật khẩu ứng dụng Gmail và khóa API nhập trong màn Cài đặt của phần mềm. Không gửi vào khung chat, không đưa vào kho mã.
+Mật khẩu ứng dụng Gmail nhập trong màn Cài đặt của phần mềm. Không gửi vào khung chat, không đưa vào kho mã.
 
-Ảnh hóa đơn và câu hỏi cho trợ lý AI được gửi ra ngoài, tới Anthropic, và được giữ 30 ngày. Tôi ước tính mỗi hóa đơn tốn dưới 0,10 USD, giai đoạn 8 sẽ đo lại số thật. Không muốn gửi thì tắt AI, các việc khác vẫn chạy bình thường.
+Ảnh hóa đơn và câu hỏi cho trợ lý AI chỉ gửi tới Ollama trên chính máy chính, không ra ngoài và không mất tiền theo lượt. Cần internet một lần để cài Ollama và tải mô hình.

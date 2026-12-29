@@ -5,7 +5,7 @@ import { type ReactNode, useState } from 'react';
 import { guiTho, lay, LoiApi } from './api.ts';
 import { Cau } from './hienThi.tsx';
 
-export type TinhTrangAi = 'san_sang' | 'tat' | 'thieuKhoa';
+export type TinhTrangAi = 'san_sang' | 'tat';
 export const useTinhTrangAi = () => useQuery({ queryKey: ['ai', 'tinh-trang'], queryFn: () => lay<{ tinhTrang: TinhTrangAi }>('/ai/tinh-trang') }).data?.tinhTrang;
 
 /** Gọi một việc của AI, có đang chờ và câu báo lỗi. AI hỏng thì chỉ hiện câu báo, form vẫn dùng bình thường. */

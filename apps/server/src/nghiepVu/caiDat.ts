@@ -1,4 +1,4 @@
-import { QUY_TAC_MAC_DINH, type QuyTac, type ThongTinGara } from '@garapro/core';
+import { DIA_CHI_AI, MO_HINH_AI, QUY_TAC_MAC_DINH, type QuyTac, type ThongTinGara } from '@garapro/core';
 import { eq } from 'drizzle-orm';
 import { caiDat } from '../db/bang.ts';
 import type { Db } from '../db/mo.ts';
@@ -10,8 +10,8 @@ export type MucCaiDat = {
   gui_thu: { gmail: string; matKhauUngDung: string };
   /** Khóa mã hóa bản chụp sổ ngày. Nằm trong file dữ liệu đã mã hóa nên đi theo khi sao lưu. */
   khoa_ban_chup: string;
-  /** Khóa API nằm trong file dữ liệu đã mã hóa, không bao giờ gửi ra trình duyệt. */
-  ai: { bat: boolean; khoa: string | null };
+  /** AI chạy bằng Ollama trên máy chính, không gửi gì ra ngoài. Bản cài cũ chỉ có `bat`, hai mục kia lấy mặc định. */
+  ai: { bat: boolean; diaChi?: string; moHinh?: string };
   /** Hai nơi để bản sao lưu tự động. Để trống nơi thứ nhất thì dùng thư mục mặc định của máy. */
   sao_luu: { noi1: string | null; noi2: string | null };
   /** Lần sao lưu gần nhất ở từng nơi, và vì sao lần cuối không được. */
@@ -20,7 +20,7 @@ export type MucCaiDat = {
   khoa_sao_luu: { nguoiId: number; bamMatKhau: string; muoi: string; khoa: string };
 };
 
-const MAC_DINH: Partial<MucCaiDat> = { quy_tac: QUY_TAC_MAC_DINH, ai: { bat: true, khoa: null }, sao_luu: { noi1: null, noi2: null }, sao_luu_tt: {} };
+const MAC_DINH: Partial<MucCaiDat> = { quy_tac: QUY_TAC_MAC_DINH, ai: { bat: true, diaChi: DIA_CHI_AI, moHinh: MO_HINH_AI }, sao_luu: { noi1: null, noi2: null }, sao_luu_tt: {} };
 
 export function docCaiDat<K extends keyof MucCaiDat>(db: Db, khoa: K): MucCaiDat[K] | null {
   const d = db.select().from(caiDat).where(eq(caiDat.khoa, khoa)).get();

@@ -1,13 +1,11 @@
-import type Anthropic from '@anthropic-ai/sdk';
-import { betaZodTool } from '@anthropic-ai/sdk/helpers/beta/zod';
 import {
-  boDau, cachNgay, cong, cuoiThang, dauThang, dinhDangNgay, dinhDangNgayDay, dinhDangSoLuong, dinhDangTien, gioCua, LOAI_KHACH, ngay, TEN_VAI_TRO, thang, thangCua, vietThang,
+  boDau, cachNgay, cong, cuoiThang, dauThang, dinhDangNgay, dinhDangNgayDay, dinhDangSoLuong, dinhDangTien, gioCua, LOAI_KHACH, ngay, soTienTrongCau, TEN_VAI_TRO, thang, thangCua, vietThang,
 } from '@garapro/core';
 import { asc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { HeThong } from '../app.ts';
 import { baoGia, chamCong, khach, matHang, nhanVien, quy, xe } from '../db/bang.ts';
-import { ghiLanGoi, GOI_CHUNG, LoiAi, mayAi } from '../khung/ai.ts';
+import { ghiLanGoi, goiChat, LoiAi, type TinAi } from '../khung/ai.ts';
 import { LoiNghiepVu } from '../khung/loi.ts';
 import type { NguCanh } from '../khung/nguCanh.ts';
 import { dsXem, kiemQuyen } from '../khung/viec.ts';
@@ -182,41 +180,52 @@ export async function hoiTroLy(nc: NguCanh, tin: readonly { vai: 'nguoi' | 'tro_
   // Câu đầu tiên gửi đi phải là của người hỏi.
   const dau = tin.findIndex((t) => t.vai === 'nguoi');
   if (dau < 0 || tin.at(-1)?.vai !== 'nguoi') throw new LoiNghiepVu('THIEU_CAU_HOI', 'Gõ câu hỏi trước', {}, 422);
-  const messages = tin.slice(dau).map((t): Anthropic.Beta.Messages.BetaMessageParam => ({ role: t.vai === 'nguoi' ? 'user' : 'assistant', content: t.chu }));
+  const messages: TinAi[] = tin.slice(dau).map((t) => ({ role: t.vai === 'nguoi' ? 'user' : 'assistant', content: t.chu }));
   const nguon = new Map<string, { ten: string; duong: string }>();
   const ketQuaHam: string[] = [];
   let phieu: PhieuDien | null = null;
 
   const chu = await ghiLanGoi(ht, { viec: 'tro_ly', nguoiId: nc.nguoi.id }, async (ghi) => {
-    const tools = [
-      ...CONG_CU.map((c) => betaZodTool({
-        name: c.ten, description: c.moTa, inputSchema: c.dang,
-        run: (h) => {
-          const ra = JSON.stringify(chiDoc(ht, () => c.lam(nc, h)));
-          nguon.set(c.nguon.duong, c.nguon);
-          ketQuaHam.push(ra);
-          return ra;
-        },
-      })),
-      betaZodTool({
-        name: 'dien_phieu', description: `Điền sẵn một phiếu thu hoặc phiếu chi để người dùng xem lại. Không ghi vào sổ. Chỗ nào người dùng không nói thì để null.\n${chiDoc(ht, () => danhSachPhieu(nc))}`, inputSchema: PhieuDienAi,
-        run: (h) => {
-          phieu = chiDoc(ht, () => kiemPhieuDien(nc, h, tin.at(-1)?.chu ?? ''));
-          return JSON.stringify({ da_dien: true, chua_ghi_so: true, con_thieu: phieu.thieu });
-        },
-      }),
+    const congCu = [
+      ...CONG_CU.map((c) => ({ type: 'function', function: { name: c.ten, description: c.moTa, parameters: z.toJSONSchema(c.dang) } })),
+      { type: 'function', function: { name: 'dien_phieu', description: `Điền sẵn một phiếu thu hoặc phiếu chi để người dùng xem lại. Không ghi vào sổ. Chỗ nào người dùng không nói thì để null.\n${chiDoc(ht, () => danhSachPhieu(nc))}`, parameters: z.toJSONSchema(PhieuDienAi) } },
     ];
-    // Không dùng luồng hội thoại phía máy chủ, vì khi đó phần tự chuyển mô hình có thể bị bỏ qua.
-    const chay = mayAi(ht).beta.messages.toolRunner({ ...GOI_CHUNG, max_tokens: 8000, max_iterations: 8, thread: false, system: HE(nc), tools, messages, output_config: { effort: 'medium' }, cache_control: { type: 'ephemeral' } });
-    let cuoi: Anthropic.Beta.Messages.BetaMessage | undefined;
-    for await (const m of chay) {
-      ghi(m.usage, m.model);
-      cuoi = m;
+    /** Chạy một hàm AI gọi. Gọi sai thì trả lời là sai, để AI gọi lại chứ không hỏng cả câu trả lời. */
+    const chayHam = (ten: string, dl: unknown): string => {
+      const c = CONG_CU.find((x) => x.ten === ten);
+      if (!c && ten !== 'dien_phieu') return JSON.stringify({ loi: 'Không có hàm này.' });
+      try {
+        if (!c) {
+          phieu = chiDoc(ht, () => kiemPhieuDien(nc, PhieuDienAi.parse(dl), tin.at(-1)?.chu ?? ''));
+          return JSON.stringify({ da_dien: true, chua_ghi_so: true, con_thieu: phieu.thieu });
+        }
+        const h = c.dang.parse(dl);
+        const ra = JSON.stringify(chiDoc(ht, () => c.lam(nc, h)));
+        nguon.set(c.nguon.duong, c.nguon);
+        ketQuaHam.push(ra);
+        return ra;
+      } catch (e) {
+        return JSON.stringify({ loi: e instanceof z.ZodError ? `Tham số không đúng: ${e.issues.map((x) => `${x.path.join('.')} ${x.message}`).join('; ')}` : 'Hàm này không chạy được.' });
+      }
+    };
+    const daNoi = messages.flatMap((m) => soTienTrongCau(m.content));
+    let daNhac = false;
+    const chay: TinAi[] = [{ role: 'system', content: HE(nc) }, ...messages];
+    for (let lan = 0; lan < 8; lan++) {
+      const tra = await goiChat(ht, chay, { tools: congCu, toiDa: 1500 });
+      ghi(tra);
+      if (!tra.ham.length) {
+        if (!tra.chu) break;
+        // Nói số tiền khi chưa xem sổ là bịa. Nhắc một lần, vẫn bịa thì không cho hiện ra.
+        const bia = !ketQuaHam.length && !phieu && soTienTrongCau(tra.chu).some((s) => s >= 10_000 && !daNoi.includes(s));
+        if (!bia) return tra.chu;
+        if (daNhac) break;
+        daNhac = true;
+        chay.push({ role: 'assistant', content: tra.chu }, { role: 'user', content: 'Số đó chưa có trong sổ. Gọi hàm để xem số thật rồi trả lời lại. Không có hàm nào xem được thì nói là phần mềm chưa có số đó.' });
+        continue;
+      }
+      chay.push({ role: 'assistant', content: tra.chu, tool_calls: tra.ham }, ...tra.ham.map(({ function: f }): TinAi => ({ role: 'tool', tool_name: f.name, content: chayHam(f.name, f.arguments) })));
     }
-    const ra = (cuoi?.content ?? []).flatMap((k) => (k.type === 'text' ? [k.text] : [])).join('\n').trim();
-    if (cuoi?.stop_reason === 'end_turn' && ra) return ra;
-    if (cuoi?.stop_reason === 'refusal') return 'Câu này trợ lý không trả lời được. Hỏi về sổ sách của gara, ví dụ: hôm nay thu được bao nhiêu?';
-    if (cuoi?.stop_reason === 'tool_use') return 'Câu này phải tra nhiều chỗ quá. Hỏi từng phần, ví dụ hỏi riêng doanh thu rồi hỏi công nợ.';
     throw new LoiAi('khongDoc');
   }).catch((e) => {
     if (e instanceof LoiAi && e.loai === 'khongDoc') throw new LoiNghiepVu('AI', 'Trợ lý chưa trả lời được câu này. Thử hỏi lại ngắn hơn.', {}, 503);

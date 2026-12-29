@@ -1,8 +1,8 @@
-import { CAU_AI, cong, dinhDangNgayDay, dinhDangTien, type GiongTin, LOAI_CHI, type LoaiChi, NHOM_CO_SAN, ngay, soTienTrongCau, tinNhacNo } from '@garapro/core';
+import { boDau, CAU_AI, cong, dinhDangNgayDay, dinhDangTien, type GiongTin, LOAI_CHI, type LoaiChi, NHOM_CO_SAN, ngay, soTienTrongCau, tinNhacNo } from '@garapro/core';
 import { asc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { congTho, khoanNo, matHang, nhomThuChi, quy, tepDinhKem, xe } from '../db/bang.ts';
-import { hoiCoCau, khoiTep } from '../khung/ai.ts';
+import { CANH_ANH_XE, hoiCoCau, khoiTep } from '../khung/ai.ts';
 import { khongCo, LoiNghiepVu } from '../khung/loi.ts';
 import type { NguCanh } from '../khung/nguCanh.ts';
 import { docCaiDat } from './caiDat.ts';
@@ -54,7 +54,7 @@ export async function dienPhieu(nc: NguCanh, cau: string): Promise<PhieuDien> {
 Hôm nay là ${dinhDangNgayDay(nc.homNay)}, tức ${nc.homNay}.
 ${danhSachPhieu(nc)}
 Chỉ điền điều câu có nói hoặc suy ra chắc chắn. Điều không rõ thì để null, đừng đoán.`;
-  return kiemPhieuDien(nc, await hoiCoCau(nc.ht, { viec: 'dien_phieu', nguoiId: nc.nguoi.id, he, noiDung: [{ type: 'text', text: cau }], schema: PhieuDienAi, effort: 'low' }), cau);
+  return kiemPhieuDien(nc, await hoiCoCau(nc.ht, { viec: 'dien_phieu', nguoiId: nc.nguoi.id, he, noiDung: [{ type: 'text', text: cau }], schema: PhieuDienAi }), cau);
 }
 
 // ---------- Gợi ý hạng mục báo giá
@@ -63,6 +63,14 @@ const GoiYAi = z.object({
   canThem: z.array(z.string()).describe('Việc hoặc hàng nên làm nhưng không có trong danh mục, mỗi mục dưới 10 chữ'),
   luuY: z.string().nullable().describe('Một câu nhắc thợ kiểm tra thêm chỗ có thể hỏng kèm mà ảnh không thấy. Không có gì đáng nhắc thì null.'),
 });
+/** Kho nhiều món quá thì tràn bộ nhớ của mô hình. Khi đó lấy các món có tên giống lời mô tả và dòng xe trước. */
+export const HANG_TOI_DA = 300;
+export function hangHop<T extends { ten: string }>(hang: readonly T[], cau: string): readonly T[] {
+  if (hang.length <= HANG_TOI_DA) return hang;
+  const chu = new Set(boDau(cau).split(/[^a-z0-9]+/).filter((x) => x.length > 1));
+  const diem = (m: T) => boDau(m.ten).split(/[^a-z0-9]+/).filter((x) => chu.has(x)).length;
+  return hang.map((m) => ({ m, d: diem(m) })).toSorted((a, b) => b.d - a.d).slice(0, HANG_TOI_DA).map((x) => x.m);
+}
 export async function goiYBaoGia(nc: NguCanh, h: { moTa: string | null; dongXe: string | null; tepIds: number[] }) {
   const { db } = nc;
   const tep = h.tepIds.length ? db.select().from(tepDinhKem).where(inArray(tepDinhKem.id, h.tepIds)).all() : [];
@@ -81,8 +89,8 @@ Việc của thợ (loai cong):
 ${cong1.map((c) => `${c.id} ${c.ten}`).join('\n') || 'chưa có'}
 
 Phụ tùng, vật tư (loai hang):
-${hang.map((m) => `${m.id} ${m.ten}, ${m.dvt.toLowerCase()}`).join('\n') || 'chưa có'}`;
-  const kq = await hoiCoCau(nc.ht, { viec: 'goi_y_bao_gia', nguoiId: nc.nguoi.id, he, noiDung: [...anh.map((t) => khoiTep(docTep(nc.ht, t.id))), { type: 'text', text: `Xe: ${h.dongXe || 'chưa rõ'}\nMô tả: ${h.moTa || 'không có, xem ảnh'}` }], schema: GoiYAi, effort: 'medium' });
+${hangHop(hang, `${h.moTa ?? ''} ${h.dongXe ?? ''}`).map((m) => `${m.id} ${m.ten}, ${m.dvt.toLowerCase()}`).join('\n') || 'chưa có'}`;
+  const kq = await hoiCoCau(nc.ht, { viec: 'goi_y_bao_gia', nguoiId: nc.nguoi.id, he, noiDung: [...anh.map((t) => khoiTep(docTep(nc.ht, t.id), CANH_ANH_XE)), { type: 'text', text: `Xe: ${h.dongXe || 'chưa rõ'}\nMô tả: ${h.moTa || 'không có, xem ảnh'}` }], schema: GoiYAi });
   const co = new Set<string>();
   const hangMuc = kq.hangMuc.filter((x) => {
     const khoa = `${x.loai}:${x.id}`;
@@ -95,9 +103,11 @@ ${hang.map((m) => `${m.id} ${m.ten}, ${m.dvt.toLowerCase()}`).join('\n') || 'ch�
 
 // ---------- Soạn tin nhắc nợ
 const TinAi = z.object({ tin: z.string() });
+/** AI hay viết liền "1.800.000đ". Đúng số thì chỉ tách chữ đ ra cho giống mọi chỗ khác. */
+const tachDong = (tin: string) => tin.replaceAll('\u00a0', ' ').replace(/(\d)(?=đ(?!\p{L})|đồng(?!\p{L}))/gu, '$1 ').trim();
 /** Tin AI viết phải giữ đủ mã đơn, đủ số tiền, và không có số tiền nào lạ. */
 export function tinDung(tin: string, don: readonly { so: string; con: number }[]): boolean {
-  const sach = tin.replaceAll('\u00a0', ' ');
+  const sach = tachDong(tin);
   const tong = tien(cong(don, (d) => d.con));
   const duoc = new Set([...don.map((d) => tien(d.con)), tong].map((s) => s.replace(' đ', '')));
   const co = sach.match(/\d{1,3}(?:\.\d{3})+/g) ?? [];
@@ -115,9 +125,12 @@ export async function soanTin(nc: NguCanh, h: { khoanIds: number[]; giong: Giong
 - Giữ nguyên mọi mã đơn, biển số, ngày và số tiền trong thông tin, viết đúng như đã cho. Không thêm số tiền, lãi phạt, hay lời dọa nào.
 - Giọng ${h.giong === 'lich_su' ? 'lịch sự, nhẹ nhàng, mong khách sắp xếp' : 'dứt khoát, nói rõ cần trả sớm, vẫn tôn trọng'}.
 - ${h.nganHon ? 'Viết ngắn hơn tin hiện tại, tối đa 3 câu.' : 'Từ 3 đến 5 câu ngắn.'} Chữ thường, không Markdown, không biểu tượng.`;
+  // Hỏi lại y nguyên thì mô hình trả lời y nguyên, nên lần hai phải nói rõ tin trước sai ở đâu.
+  let nhac = '';
   for (let lan = 0; lan < 2; lan++) {
-    const { tin } = await hoiCoCau(nc.ht, { viec: 'soan_tin', nguoiId: nc.nguoi.id, he, noiDung: [{ type: 'text', text: `Người nhận: ${ai.ten}\nThông tin đúng:\n${mau}\n\nTin hiện tại:\n${h.hienTai || mau}` }], schema: TinAi, effort: 'low' });
-    if (tinDung(tin, don)) return { tin: tin.trim() };
+    const { tin } = await hoiCoCau(nc.ht, { viec: 'soan_tin', nguoiId: nc.nguoi.id, he, noiDung: [{ type: 'text', text: `Người nhận: ${ai.ten}\nThông tin đúng:\n${mau}\n\nTin hiện tại:\n${h.hienTai || mau}${nhac}` }], schema: TinAi });
+    if (tinDung(tin, don)) return { tin: tachDong(tin) };
+    nhac = `\n\nTin bạn vừa viết bị loại vì thiếu mã đơn, thiếu số tiền hoặc có số tiền lạ:\n${tin.slice(0, 1000)}\nViết lại, phải có đủ: ${don.map((d) => `${d.so}, ${tien(d.con)}`).join('; ')}.`;
   }
   throw new LoiNghiepVu('AI', 'AI viết lại thiếu hoặc sai số tiền, nên phần mềm giữ nguyên tin đang có.', {}, 503);
 }
