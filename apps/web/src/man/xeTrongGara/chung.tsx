@@ -58,10 +58,10 @@ export function BonO({ d }: { d: SoXe | undefined }) {
 /** Các dấu đã đánh giữ trong máy đang kiểm, đóng trang mở lại vẫn còn. Sang ngày khác hoặc lưu xong thì bỏ. */
 export type DauKiem = { thay: number[]; khongThay: number[]; xeLa: string[] };
 const TRONG: DauKiem = { thay: [], khongThay: [], xeLa: [] };
-const O_NHO = 'garapro-kiem-xe';
+export const O_NHO_KIEM = 'garapro-kiem-xe';
 function docDau(ngay: string): DauKiem {
   try {
-    const d = JSON.parse(localStorage.getItem(O_NHO) ?? 'null') as (DauKiem & { ngay: string }) | null;
+    const d = JSON.parse(localStorage.getItem(O_NHO_KIEM) ?? 'null') as (DauKiem & { ngay: string }) | null;
     return d?.ngay === ngay && Array.isArray(d.thay) && Array.isArray(d.khongThay) && Array.isArray(d.xeLa) ? { thay: d.thay, khongThay: d.khongThay, xeLa: d.xeLa } : TRONG;
   } catch {
     return TRONG;
@@ -72,12 +72,12 @@ export function useDauKiem(ngay: string) {
   const luu = (moi: DauKiem) => {
     datD(moi);
     // Trình duyệt ở chế độ riêng tư có thể không cho cất, khi đó dấu vẫn còn trong trang đang mở.
-    try { localStorage.setItem(O_NHO, JSON.stringify({ ngay, ...moi })); } catch { /* như trên */ }
+    try { localStorage.setItem(O_NHO_KIEM, JSON.stringify({ ngay, ...moi })); } catch { /* như trên */ }
   };
   const danh = (id: number, thay: boolean) => luu({ ...d, thay: thay ? [...new Set([...d.thay, id])] : d.thay.filter((x) => x !== id), khongThay: thay ? d.khongThay.filter((x) => x !== id) : [...new Set([...d.khongThay, id])] });
   const themLa = (bien: string) => luu({ ...d, xeLa: [...new Set([...d.xeLa, bien])] });
   const boLa = (bien: string) => luu({ ...d, xeLa: d.xeLa.filter((x) => x !== bien) });
-  const xoa = () => { datD(TRONG); try { localStorage.removeItem(O_NHO); } catch { /* như trên */ } };
+  const xoa = () => { datD(TRONG); try { localStorage.removeItem(O_NHO_KIEM); } catch { /* như trên */ } };
   return { ...d, danh, themLa, boLa, xoa };
 }
 export const bienDung = (s: string) => chuanBienSo(s);

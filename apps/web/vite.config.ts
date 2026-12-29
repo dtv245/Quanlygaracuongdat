@@ -6,6 +6,7 @@ export default defineConfig({
   build: { chunkSizeWarningLimit: 4000 },
   server: {
     proxy: {
+      '/chung-chi': 'http://127.0.0.1:8088',
       '/api': {
         target: 'http://127.0.0.1:8088',
         changeOrigin: true,

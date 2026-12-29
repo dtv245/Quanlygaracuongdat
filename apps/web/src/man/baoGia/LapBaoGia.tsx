@@ -199,7 +199,7 @@ function Form({ dm, cu, sua, nhap, soTiep, bien: bienDau }: { dm: DanhMuc; cu?: 
             </Vung>
             <Vung ten="Ảnh tình trạng xe, không bắt buộc">
               {anhCu.length > 0 && <Flex gap={8} wrap style={{ marginBottom: 12 }}>{anhCu.map((x) => <XemTep key={x.id} tep={x} rong={96} />)}</Flex>}
-              <O f={f} o="tepIds" nhan="Ảnh tình trạng xe" anNhan con={(p) => <TaiTep id={p.id} ds={tep} doi={datTep} nhanFile="image/*" />} />
+              <O f={f} o="tepIds" nhan="Ảnh tình trạng xe" anNhan con={(p) => <TaiTep anhXe id={p.id} ds={tep} doi={datTep} nhanFile="image/*" />} />
             </Vung>
           </>
         }

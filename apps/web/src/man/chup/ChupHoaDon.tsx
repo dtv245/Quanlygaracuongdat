@@ -4,8 +4,10 @@ import { Alert, Button, Flex, Image, Result, Spin, Typography } from 'antd';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { guiTho, lay, LoiApi, taiLen } from '../../chung/api.ts';
 import { Cau, Dong, KhoiKq } from '../../chung/hienThi.tsx';
+import { type CongHttps, layCongHttps } from './https.ts';
 import { KhungDt, NutTo, type Toi } from './khungDienThoai.tsx';
 import { type AnhCho, catAnh, layAnh, thuNho, xoaAnh } from './khoAnh.ts';
+import { useMayAnh } from './MayAnh.tsx';
 
 const { Text, Title } = Typography;
 type KetQua = {
@@ -83,8 +85,8 @@ export function ChupHoaDon({ toi, taiToi }: { toi: Toi; taiToi: () => Promise<vo
     return () => clearInterval(h);
   }, [choDoc, dangDoc, anh.hoaDonId]);
 
-  const them = async (files: FileList | null) => {
-    if (!files?.length) return;
+  const them = async (files: File[]) => {
+    if (!files.length) return;
     datXuLy(true);
     const moi = [];
     for (const f of files) moi.push({ nd: await thuNho(f), tepId: null });
@@ -96,7 +98,11 @@ export function ChupHoaDon({ toi, taiToi }: { toi: Toi; taiToi: () => Promise<vo
     await catAnh(a);
     void gui.current(a);
   };
-  const chup = (lai: boolean) => { lamLai.current = lai; oChup.current?.click(); };
+  const { mo: moMayAnh, khung: khungAnh } = useMayAnh({ loai: 'hoa_don', xong: (a) => void them(a), mayCuaMay: () => oChup.current?.click(), coSan: () => oChon.current?.click() });
+  const chup = (lai: boolean) => { lamLai.current = lai; moMayAnh(); };
+  // Đang ở cổng thường nghĩa là điện thoại này chưa cài chứng chỉ của gara.
+  const [https, datHttps] = useState<CongHttps | null>(null);
+  useEffect(() => { if (!window.isSecureContext) void layCongHttps().then(datHttps); }, []);
   const khac = () => { datAnh(TRONG); datKq(null); datDaGui(false); datLoi(null); void xoaAnh(); void taiToi().catch(() => undefined); };
   const xemAnh = useMemo(() => anh.trang.map((t) => URL.createObjectURL(t.nd)), [anh.trang]);
   useEffect(() => () => xemAnh.forEach((u) => URL.revokeObjectURL(u)), [xemAnh]);
@@ -104,8 +110,9 @@ export function ChupHoaDon({ toi, taiToi }: { toi: Toi; taiToi: () => Promise<vo
 
   const oAn = (
     <>
-      <input ref={oChup} type="file" accept="image/*" capture="environment" hidden aria-label="Chụp hóa đơn" onChange={(e) => { void them(e.target.files); e.target.value = ''; }} />
-      <input ref={oChon} type="file" accept="image/*" multiple hidden aria-label="Chọn ảnh có sẵn" onChange={(e) => { lamLai.current = false; void them(e.target.files); e.target.value = ''; }} />
+      <input ref={oChup} type="file" accept="image/*" capture="environment" hidden aria-label="Chụp hóa đơn" onChange={(e) => { void them([...(e.target.files ?? [])]); e.target.value = ''; }} />
+      <input ref={oChon} type="file" accept="image/*" multiple hidden aria-label="Chọn ảnh có sẵn" onChange={(e) => { void them([...(e.target.files ?? [])]); e.target.value = ''; }} />
+      {khungAnh}
     </>
   );
   const ten = toi.gara ?? undefined;
@@ -120,8 +127,9 @@ export function ChupHoaDon({ toi, taiToi }: { toi: Toi; taiToi: () => Promise<vo
         {toi.daGui > 0 && <Text type="secondary">Hôm nay đã gửi {toi.daGui} hóa đơn</Text>}
         <Flex vertical gap={12} style={{ marginTop: 'auto' }}>
           <Button size="large" block type="primary" loading={xuLy} icon={<CameraOutlined aria-hidden />} onClick={() => chup(false)} style={{ height: 56, fontSize: 17 }}>Chụp hóa đơn</Button>
-          <NutTo onClick={() => oChon.current?.click()}>Chọn ảnh có sẵn</NutTo>
+          <NutTo onClick={() => { lamLai.current = false; oChon.current?.click(); }}>Chọn ảnh có sẵn</NutTo>
           <Text type="secondary" style={{ textAlign: 'center' }}>Có thể chụp nhiều trang cho một hóa đơn.</Text>
+          {https?.cong && <Text type="secondary" style={{ textAlign: 'center' }}>Lần đầu muốn chụp tự động thì <a href="/cai-chung-chi">cài một lần cho điện thoại</a>.</Text>}
         </Flex>
       </Khung>
     );

@@ -69,7 +69,7 @@ export function useChupBien(f: BieuMau, dien: (bien: string) => void): ChupBien 
   const dangCo = useRef('');
   const lucChup = useRef('');
   useEffect(() => void (dangCo.current = f.gt.bienSo ?? ''));
-  const { dang, mo, o } = useDocBien({
+  const { dang, mo, anh, o } = useDocBien({
     truoc: () => void (lucChup.current = dangCo.current),
     xong: (kq) => {
       if (dangCo.current !== lucChup.current) return;
@@ -79,7 +79,7 @@ export function useChupBien(f: BieuMau, dien: (bien: string) => void): ChupBien 
     },
   });
   return {
-    nut: san && <><Button type="link" size="small" icon={<CameraOutlined aria-hidden />} loading={dang} onClick={mo} style={{ padding: 0, height: 22 }}>{dang ? 'Đang đọc biển số' : 'Chụp biển số'}</Button>{o}</>,
+    nut: san && <Flex gap={8} align="center">{anh}<Button type="link" size="small" icon={<CameraOutlined aria-hidden />} loading={dang} onClick={mo} style={{ padding: 0, height: 22 }}>{dang ? 'Đang đọc biển số' : 'Chụp biển số'}</Button>{o}</Flex>,
     nhac: (tra) => {
       if (!doc || f.gt.bienSo !== doc.bienSo) return undefined;
       return doc.gan ? CAU_AI.bienGan(doc.gan) : tra && !tra.xe ? CAU_AI.soLaiBien : undefined;

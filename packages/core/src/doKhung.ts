@@ -320,7 +320,7 @@ export function lechKhung(a: AnhXam, b: AnhXam): number {
 /** Một khung hình của camera: ảnh thu nhỏ để dò, và hàm cắt mảnh nguyên cỡ để đo độ nét. */
 export type NguonKhung = { xam: AnhXam; trang: AnhXam; /** Một điểm ở ảnh thu nhỏ bằng bao nhiêu điểm ở khung hình gốc. */ tiLe: number; manh: (x: number, y: number, rong: number, cao: number) => AnhXam };
 /** Mức nhòe còn đọc được, tính bằng điểm ảnh ở khung hình ngang 1080. Biển số chữ to và ảnh xe không phải đọc chữ nên cho mờ hơn. */
-const NHOE_NHAT: Record<LoaiChup, number> = { hoa_don: 1.8, bien_so: 3, anh_xe: 3 };
+const NHOE_NHAT: Record<LoaiChup, number> = { hoa_don: 1.35, bien_so: 3, anh_xe: 3 };
 /** Khung sau lệch khung trước ít hơn mức này là đang giữ yên: xê dịch chưa tới 1% bề ngang. */
 const YEN = 3;
 /** Lệch hơn mức này so với tấm vừa chụp là đã chuyển máy sang chỗ khác. */
@@ -331,7 +331,10 @@ export function xetKhung(loai: LoaiChup, k: NguonKhung, truoc: AnhXam | null, da
   const nho = thuNhoXam(k.xam, 6);
   const { rong, cao } = k.xam;
   const muc = NHOE_NHAT[loai] * Math.max(1, (Math.min(rong, cao) * k.tiLe) / 1080);
-  const net = (tam: Diem[], canh: number) => tam.some(([x, y]) => doNhoe(k.manh(Math.max(0, Math.round(x * k.tiLe - canh / 2)), Math.max(0, Math.round(y * k.tiLe - canh / 2)), canh, canh)) <= muc);
+  // Mảnh cắt luôn nằm trọn trong khung hình, vì mép khung cũng là một nét gấp và làm sai số đo.
+  const trong = (giua: number, canh: number, het: number) => Math.max(0, Math.min(Math.floor(het * k.tiLe) - canh, Math.round(giua * k.tiLe - canh / 2)));
+  /** Độ nhòe ở từng chỗ, bỏ những chỗ không có chữ hay cạnh nào để đo. */
+  const nhoe = (tam: Diem[], canh: number) => tam.map(([x, y]) => doNhoe(k.manh(trong(x, canh, rong), trong(y, canh, cao), canh, canh))).filter(Number.isFinite).toSorted((a, b) => a - b);
   let thay = true;
   let ro = false;
   if (loai === 'hoa_don') {
@@ -339,14 +342,15 @@ export function xetKhung(loai: LoaiChup, k: NguonKhung, truoc: AnhXam | null, da
     thay = !!g;
     if (g) {
       const [a, b, c, d] = g as [Diem, Diem, Diem, Diem];
-      // Chữ có thể chỉ ở nửa trên tờ giấy nên đo ở nhiều chỗ, chỗ nào có chữ rõ là được.
+      // Chữ có thể chỉ ở nửa trên tờ giấy nên đo ở nhiều chỗ rồi lấy mức ở giữa.
       const diem = (u: number, v: number): Diem => [0, 1].map((i) => (a[i] as number) * (1 - u) * (1 - v) + (b[i] as number) * u * (1 - v) + (c[i] as number) * u * v + (d[i] as number) * (1 - u) * v) as Diem;
-      ro = net([[0.5, 0.25], [0.25, 0.5], [0.5, 0.5], [0.75, 0.5], [0.5, 0.75]].map(([u, v]) => diem(u as number, v as number)), 280);
+      const n = nhoe([[0.5, 0.25], [0.25, 0.5], [0.5, 0.5], [0.75, 0.5], [0.5, 0.75]].map(([u, v]) => diem(u as number, v as number)), 280);
+      ro = (n[n.length >> 1] ?? Number.POSITIVE_INFINITY) <= muc;
     }
   } else if (loai === 'bien_so') {
     const b = timBien(k.xam);
     thay = !!b;
-    if (b) ro = net([[(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]], Math.min(640, Math.round((b.x1 - b.x0) * k.tiLe)));
-  } else ro = net([[0.5, 0.5], [0.3, 0.35], [0.7, 0.35], [0.3, 0.65], [0.7, 0.65]].map(([u, v]) => [rong * (u as number), cao * (v as number)]), 280);
+    if (b) ro = nhoe([[(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]], Math.min(640, Math.round((b.x1 - b.x0) * k.tiLe))).some((x) => x <= muc);
+  } else ro = nhoe([[0.5, 0.5], [0.3, 0.35], [0.7, 0.35], [0.3, 0.65], [0.7, 0.65]].map(([u, v]) => [rong * (u as number), cao * (v as number)]), 280).some((x) => x <= muc);
   return { thay, ro, yen: !!truoc && lechKhung(nho, truoc) < YEN, doiCanh: !!daChup && lechKhung(nho, daChup) > DOI_CANH, nho };
 }

@@ -63,8 +63,8 @@ async function tatMayChu(tienTrinh: ChildProcess) {
 }
 
 /** Chụp ảnh màn hình cho pull request. Chỉ chụp khi có biến CHUP_ANH, để CI không ghi file vào kho mã. */
-export async function chup(page: Page, ten: string) {
-  if (process.env.CHUP_ANH) await page.screenshot({ path: `docs/anh/${ten}.png`, fullPage: true, animations: 'disabled' });
+export async function chup(page: Page, ten: string, caTrang = true) {
+  if (process.env.CHUP_ANH) await page.screenshot({ path: `docs/anh/${ten}.png`, fullPage: caTrang, animations: 'disabled' });
 }
 
 export const MAT_KHAU = { chu: 'mat-khau-chu', keToan: 'mat-khau-ke-toan' };
