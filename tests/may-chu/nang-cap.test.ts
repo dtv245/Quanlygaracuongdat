@@ -9,7 +9,7 @@ import { type MayThu, taoThu } from './thu.ts';
  * Sổ mẫu do chính bản 1.1.0 tạo ra qua API: một xe đã giao còn bảo hiểm nợ, một xe đã trả bằng nút Trả xe cũ,
  * một báo giá có giảm từng dòng đang chờ khách, một xe thợ đang làm theo phân công, một đơn bán lẻ còn nợ.
  */
-const doc = (ten: string) => readFileSync(new URL(`../du-lieu/${ten}`, import.meta.url), 'utf8');
+const doc = (ten: string) => readFileSync(new URL(`../so-mau/${ten}`, import.meta.url), 'utf8');
 const SO_CU = doc('ban-1.1.0.sql');
 type DongSo = { ten: string; soLuong: number; donGia: number; giam: number; thanhTien?: number };
 const LUC_CU = JSON.parse(doc('ban-1.1.0.json')) as {
