@@ -6,6 +6,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router';
 import { usePhien } from '../chung/phien.tsx';
 import { MENU, mucDangMo } from './menu.tsx';
 import { OTim } from './OTim.tsx';
+import { HopChiChuGara, HopKhoiPhuc, HopSaoLuu } from './SaoLuu.tsx';
 import { TroLyProvider } from './troLy.tsx';
 import { NguoiDangDung } from './NguoiDangDung.tsx';
 import { ThongBao } from './ThongBao.tsx';
@@ -16,9 +17,10 @@ const { Text } = Typography;
 function ThanhBen({ khiChon }: { khiChon?: () => void }) {
   const { pathname } = useLocation();
   const di = useNavigate();
-  const { gara } = usePhien();
+  const { gara, laChu } = usePhien();
   const muc = mucDangMo(pathname);
   const [excel, datExcel] = useState(false);
+  const [mo, datMo] = useState<'sao-luu' | 'khoi-phuc' | null>(null);
   const laNhanVien = MENU.some((m) => m.key === 'nhan-vien' && m.children?.some((c) => c.key === muc));
   return (
     <Flex vertical style={{ minHeight: '100%' }}>
@@ -47,11 +49,13 @@ function ThanhBen({ khiChon }: { khiChon?: () => void }) {
       <Flex vertical gap={8} style={{ padding: 12, borderTop: '1px solid #f0f0f0' }}>
         <Button icon={<FileExcelOutlined aria-hidden />} block onClick={() => datExcel(true)}>Xuất Excel</Button>
         <Flex gap={8}>
-          <Button size="small" icon={<CloudDownloadOutlined aria-hidden />} style={{ flex: 1 }}>Sao lưu</Button>
-          <Button size="small" icon={<CloudUploadOutlined aria-hidden />} style={{ flex: 1 }}>Khôi phục</Button>
+          <Button size="small" icon={<CloudDownloadOutlined aria-hidden />} style={{ flex: 1 }} onClick={() => datMo('sao-luu')}>Sao lưu</Button>
+          <Button size="small" icon={<CloudUploadOutlined aria-hidden />} style={{ flex: 1 }} onClick={() => datMo('khoi-phuc')}>Khôi phục</Button>
         </Flex>
       </Flex>
       {excel && <XuatExcel dong={() => datExcel(false)} />}
+      {mo === 'sao-luu' && <HopSaoLuu dong={() => datMo(null)} />}
+      {mo === 'khoi-phuc' && (laChu ? <HopKhoiPhuc dong={() => datMo(null)} /> : <HopChiChuGara dong={() => datMo(null)} />)}
     </Flex>
   );
 }

@@ -96,6 +96,8 @@ export function dinhDangThang(thang: string): string {
   return `Tháng ${thang.slice(5)}/${thang.slice(0, 4)}`;
 }
 
+/** Lúc đầy đủ cả năm: 30/12/2026, 18:00. Dùng cho bản sao lưu, vì có bản của năm trước. */
+export const dinhDangLucDu = (luc: number): string => `${dinhDangNgay(ngayCua(luc))}, ${gioCua(luc)}`;
 /** "31/12, 17:12" */
 export function dinhDangLuc(luc: number): string {
   return `${dinhDangNgayNgan(ngayCua(luc))}, ${gioCua(luc)}`;

@@ -6,6 +6,7 @@ import { type ReactNode, useState } from 'react';
 import { guiTho } from '../../chung/api.ts';
 import { KhungLoi, O, useBieuMau } from '../../chung/bieuMau.tsx';
 import { Luoi } from '../../chung/hienThi.tsx';
+import { HopKhoiPhuc } from '../../khung/SaoLuu.tsx';
 import { FormGara } from '../caiDat/ThongTinGara.tsx';
 
 const { Text, Title } = Typography;
@@ -118,10 +119,13 @@ const TRONG = { ten: '', tenDangNhap: '', gmail: '', matKhau: '', nhapLai: '' };
 /** Lần mở đầu tiên: tài khoản chủ gara, tài khoản kế toán, thông tin gara. */
 export function CaiDatLanDau({ buoc, datBuoc }: { buoc: number; datBuoc: (b: number) => void }) {
   const xong = () => datBuoc(buoc + 1);
+  const [khoiPhuc, datKhoiPhuc] = useState(false);
   return (
     <KhungGiua ten="Bắt đầu dùng GaraPro" rong={680} phu="Làm một lần trên máy chính">
       <Steps size="small" current={buoc} items={[{ title: 'Chủ gara' }, { title: 'Kế toán' }, { title: 'Thông tin gara' }]} />
       {buoc === 0 && <FormTaiKhoanDau key="chu_gara" vaiTro="chu_gara" xong={xong} />}
+      {buoc === 0 && <Text type="secondary">Đổi máy, đã có bản sao lưu? <Button type="link" style={{ padding: 0 }} onClick={() => datKhoiPhuc(true)}>Khôi phục dữ liệu</Button></Text>}
+      {khoiPhuc && <HopKhoiPhuc mayMoi dong={() => datKhoiPhuc(false)} />}
       {buoc === 1 && <FormTaiKhoanDau key="ke_toan" vaiTro="ke_toan" xong={xong} deSau={xong} />}
       {buoc === 2 && <FormGara xong={xong} deSau={xong} />}
     </KhungGiua>

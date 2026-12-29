@@ -1,0 +1,128 @@
+# Hướng dẫn cài đặt và chạy thử GaraPro
+
+Dành cho chủ gara và kế toán. Làm lần lượt từ trên xuống. Mục 8 là danh sách việc phải thử, mục 9 là bảng so số trong bảy ngày.
+
+## 1. Chuẩn bị
+
+- Một máy tính Windows 10 hoặc 11, bản 64 bit. Máy này là **máy chính**, giữ toàn bộ dữ liệu. Nên có ổ D.
+- Tài khoản quản trị của Windows trên máy đó.
+- Một USB để sao lưu, cắm thường xuyên ở máy chính.
+- File sao lưu của bản HTML đang dùng. Mở bản HTML, bấm **Sao Lưu**, được file `GaraPro_CuongDat_Backup_….json`.
+- Lương tháng của từng nhân viên. Bản HTML tính lương theo giờ nên không chuyển sang được.
+
+## 2. Cài phần mềm
+
+1. Lấy file `GaraPro-Setup.exe`: mở kho mã trên GitHub, mục **Actions**, bấm lần chạy mới nhất của nhánh `main`, kéo xuống **Artifacts**, tải **GaraPro-Setup** rồi giải nén.
+2. Bấm đúp `GaraPro-Setup.exe` trên máy chính.
+3. Windows có thể hiện khung xanh "Windows protected your PC", vì bộ cài chưa mua chữ ký số. Bấm **More info**, rồi **Run anyway**. Chỉ làm vậy với file bạn tự tải ở bước 1.
+4. Windows hỏi có cho phần mềm thay đổi máy không, bấm **Yes**.
+5. Chọn nơi giữ dữ liệu. Để sẵn `D:\GaraPro` là được. Không chọn USB.
+6. Bấm **Cài đặt**, chờ xong rồi bấm **Xong**.
+
+Trên màn hình có biểu tượng **GaraPro**. Phần mềm tự chạy mỗi khi bật máy, không cần ai đăng nhập Windows.
+
+| Ở đâu | Có gì |
+| --- | --- |
+| `D:\GaraPro\DuLieu` | Dữ liệu và ảnh, đã khóa. Đừng sửa, đừng xóa |
+| `D:\GaraPro\SaoLuu` | Bản sao lưu mỗi ngày |
+| `C:\Program Files\GaraPro` | Phần mềm. Cập nhật thì thay thư mục này, không đụng tới dữ liệu |
+
+## 3. Mở lần đầu
+
+1. Bấm biểu tượng GaraPro trên máy chính.
+2. Tạo tài khoản chủ gara, rồi tài khoản kế toán. Mỗi người tự đặt mật khẩu của mình.
+3. **Ghi mật khẩu chủ gara ra giấy và cất ở nhà.** Bản sao lưu chỉ mở được bằng mật khẩu này. Quên thì không ai mở được.
+4. Vào **Cài đặt**, **Sao lưu**: nơi lưu thứ hai gõ đường dẫn USB, ví dụ `E:\GaraPro`, rồi bấm **Lưu nơi sao lưu**. Bấm **Sao lưu ngay**, cả hai nơi phải hiện dòng xanh.
+
+## 4. Mở bằng điện thoại và máy khác
+
+Máy khác phải dùng chung Wi-Fi với máy chính.
+
+1. Trên máy chính: Windows **Settings**, **Network & internet**, bấm vào mạng đang dùng, chọn **Private network**. Để Public thì máy khác không vào được.
+2. Trong phần mềm: **Hóa đơn mua vào**, **Hiện mã QR**. Quét bằng điện thoại, hoặc gõ địa chỉ hiện dưới mã.
+
+Phần mềm chỉ mở cho mạng của gara, không mở ra internet. Wi-Fi cho khách nên là một mạng riêng, khác mạng của máy chính.
+
+## 5. Chuyển dữ liệu từ bản HTML
+
+Làm vào buổi tối, sau khi đã nhập xong mọi phiếu trong ngày ở bản HTML và **trả xong lương tháng đó**. Phần mềm mới không lấy số tạm ứng của bản cũ.
+
+1. Đăng nhập tài khoản chủ gara. Vào **Cài đặt**, **Dữ liệu bản cũ**, bấm **Chọn file .json**.
+2. Dòng nào lỗi thì chọn cách xử lý ngay cạnh dòng đó.
+3. So bốn số: tổng quỹ, số món còn tồn, khách nợ, nợ nhà cung cấp. Phải bằng bản HTML.
+4. Bấm **Chuyển dữ liệu**. Lệch dù một đồng thì phần mềm báo lỗi và không chuyển gì.
+5. Vào **Nhân viên**, nhập lương tháng của từng người. Vào **Nhà cung cấp**, bổ sung số điện thoại.
+
+Phiếu cũ nằm ở cuối màn **Dữ liệu bản cũ**, chỉ để tra cứu.
+
+## 6. Sao lưu, khôi phục, đổi máy
+
+- Phần mềm tự sao lưu lúc 18:00 mỗi ngày ra hai nơi. Máy tắt lúc đó thì lần bật sau làm bù.
+- Có thông báo đỏ **Sao lưu tự động bị lỗi** thì cắm lại USB. Vài phút sau phần mềm tự làm bù.
+- Mỗi tháng một lần, bấm **Tải bản sao lưu** rồi cất file ở một nơi khác gara.
+
+**Khôi phục:** bấm **Khôi phục** ở cuối menu, chọn bản, gõ mật khẩu chủ gara, gõ `KHOI PHUC`. Phần mềm tự lưu bản hiện tại trước. Mọi phiếu nhập sau lúc sao lưu sẽ mất.
+
+**Đổi sang máy mới:** cài phần mềm lên máy mới, mở ra, đừng tạo tài khoản. Bấm **Khôi phục dữ liệu** ở cuối khung, chọn file trên USB, gõ mật khẩu chủ gara. Cắm nguyên USB thì có đủ ảnh. Xong thì gỡ phần mềm ở máy cũ, để không ai nhập nhầm vào hai nơi.
+
+## 7. Cập nhật và khi có trục trặc
+
+**Cập nhật:** tải `GaraPro-Setup.exe` mới rồi cài đè. Dữ liệu giữ nguyên. Nên bấm **Sao lưu ngay** trước khi cài.
+
+| Hiện tượng | Làm gì |
+| --- | --- |
+| Bấm biểu tượng mà trang không mở | Chờ một phút, Windows tự bật lại. Vẫn không được thì khởi động lại máy |
+| Vẫn không mở được | Gửi cho người cài hai file: `C:\ProgramData\GaraPro\loi-khoi-dong.txt` và `D:\GaraPro\DuLieu\nhat-ky-may-chu.txt` |
+| Máy chính mở được, điện thoại không | Xem lại mục 4. Điện thoại đang dùng 4G thì cũng không vào được |
+| Quên mật khẩu | Bấm **Quên mật khẩu**, mã gửi về Gmail. Phải khai Gmail gửi mã trước, xem `VIEC_CHU_GARA.md` việc 2 |
+| Mất điện lúc đang nhập | Bật máy, mở lại. Phiếu nào đã báo **Đã lưu** thì còn, phiếu đang gõ dở thì nhập lại |
+
+## 8. Danh sách việc chủ gara phải thử
+
+Làm trước khi bỏ bản HTML. Đánh dấu vào cột cuối.
+
+| Việc | Đạt khi | Đã thử |
+| --- | --- | --- |
+| Cài trên máy chính | Có biểu tượng, bấm vào thấy màn đăng nhập | ☐ |
+| Tắt máy, bật lại, không mở gì khác, bấm biểu tượng | Phần mềm chạy trong vòng một phút | ☐ |
+| Mở bằng iPhone và bằng Android | Đăng nhập được, chụp được một ảnh và ảnh hiện trên máy chính | ☐ |
+| In một phiếu ra giấy A5 | Chữ không bị cắt, đủ chỗ ký | ☐ |
+| Nhập một phiếu chi thử, thấy Đã lưu thì rút dây nguồn máy tính bàn. Bật lại | Phiếu còn nguyên. Vào **Báo cáo**, **Kiểm tra sổ sách**, mọi dòng đều khớp. Hủy phiếu thử | ☐ |
+| Để máy chạy qua 18:00 | Hai nơi lưu đều có bản của hôm nay | ☐ |
+| Rút USB, để qua 18:00 hôm sau | Có thông báo đỏ. Cắm lại thì vài phút sau có dòng xanh | ☐ |
+| Khôi phục bản trên USB vào một máy tính khác | Quỹ, tồn kho, công nợ trên máy đó bằng máy chính. Thử xong thì gỡ | ☐ |
+| Chuyển dữ liệu từ bản HTML | Bốn số ở mục 5 bằng bản HTML | ☐ |
+| Chạy song song bảy ngày | Bảng ở mục 9 không lệch, hoặc biết rõ vì sao lệch | ☐ |
+
+Việc cần khóa API, Gmail và hóa đơn thật nằm trong `VIEC_CHU_GARA.md`.
+
+## 9. Bảng so số trong bảy ngày chạy song song
+
+Ban ngày nhập mọi việc ở **cả hai bên**. Mỗi tối:
+
+1. Ở bản HTML bấm **Sao Lưu**.
+2. Ở phần mềm mới vào **Cài đặt**, **Dữ liệu bản cũ**, khung **So với bản HTML khi chạy song song**, chọn file vừa có.
+3. Bốn ô xanh là khớp. Ô đỏ thì bảng bên dưới chỉ ra quỹ nào, món nào, khách nào lệch và lệch bao nhiêu.
+4. Ghi vào bảng này.
+
+| Ngày | Tổng quỹ, HTML | Tổng quỹ, mới | Tồn kho | Khách nợ | Nợ nhà cung cấp | Lệch vì sao, đã sửa thế nào |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | | | ☐ khớp | ☐ khớp | ☐ khớp | |
+| 2 | | | ☐ khớp | ☐ khớp | ☐ khớp | |
+| 3 | | | ☐ khớp | ☐ khớp | ☐ khớp | |
+| 4 | | | ☐ khớp | ☐ khớp | ☐ khớp | |
+| 5 | | | ☐ khớp | ☐ khớp | ☐ khớp | |
+| 6 | | | ☐ khớp | ☐ khớp | ☐ khớp | |
+| 7 | | | ☐ khớp | ☐ khớp | ☐ khớp | |
+
+Những chỗ hai bên lệch mà phần mềm mới không sai:
+
+| Việc | Bản HTML | Phần mềm mới |
+| --- | --- | --- |
+| Xóa đơn bán, phiếu mua | Chỉ xóa phiếu, không trả lại kho và tiền | Hủy thì kho, quỹ, công nợ trở lại như trước |
+| Khách trả nợ một phần | Chỉ có nút trả hết cả đơn | Thu được từng phần, đơn còn nợ phần còn lại |
+| Bán lấy một phần tiền, nợ một phần | Cả đơn là đã trả, hoặc cả đơn là nợ | Ghi đúng cả hai phần |
+| Phiếu nhập trước 7 giờ sáng | Ghi vào ngày hôm trước, vì tính theo giờ quốc tế | Ghi đúng ngày Việt Nam |
+| Tên khách, nhà cung cấp gõ khác nhau ở hai bên | | Màn so sánh coi là hai người. Gõ giống nhau |
+
+Đủ bảy ngày không lệch thì ngừng dùng bản HTML. Giữ lại file HTML và file sao lưu cuối cùng của nó.

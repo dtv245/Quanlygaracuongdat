@@ -38,3 +38,4 @@ import './nhacViec.ts';
 import './xuatExcel.ts';
 import './hoaDonVao.ts';
 import './duBao.ts';
+import './chuyenHtml.ts';

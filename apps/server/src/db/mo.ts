@@ -1,3 +1,5 @@
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
@@ -21,6 +23,31 @@ export function moSqlite(tep: string, khoa: Buffer): Database.Database {
   } catch (e) {
     sqlite.close();
     throw e;
+  }
+}
+
+/** Số bước cập nhật dữ liệu mà phần mềm này biết, và số bước file dữ liệu đã qua. */
+export const SO_BUOC = (JSON.parse(readFileSync(join(THU_MUC_MIGRATION, 'meta', '_journal.json'), 'utf8')) as { entries: unknown[] }).entries.length;
+export function buocDaQua(sqlite: Database.Database): number {
+  if (!sqlite.prepare("SELECT 1 FROM sqlite_master WHERE name = '__drizzle_migrations'").get()) return 0;
+  return (sqlite.prepare('SELECT count(*) n FROM __drizzle_migrations').get() as { n: number }).n;
+}
+
+/** Phần mềm bản mới có thể đổi cấu trúc dữ liệu. Chép nguyên file cũ ra trước, để bản mới có lỗi thì vẫn quay lại được. */
+export function chepTruocCapNhat(tep: string, khoa: Buffer, thuMuc: string): string | null {
+  if (!existsSync(tep)) return null;
+  const sqlite = moSqlite(tep, khoa);
+  try {
+    const co = buocDaQua(sqlite);
+    if (co > SO_BUOC) throw new Error('Dữ liệu do bản phần mềm mới hơn tạo ra. Cài bản mới nhất rồi mở lại.');
+    if (co === 0 || co === SO_BUOC) return null;
+    sqlite.pragma('wal_checkpoint(TRUNCATE)');
+    mkdirSync(thuMuc, { recursive: true });
+    const den = join(thuMuc, `garapro-buoc-${co}.db`);
+    copyFileSync(tep, den);
+    return den;
+  } finally {
+    sqlite.close();
   }
 }
 

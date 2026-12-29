@@ -7,14 +7,16 @@ import type { DuLieu } from './db/mo.ts';
 import { duongAi } from './duong/ai.ts';
 import { duongChup } from './duong/chup.ts';
 import { duongCongKhai } from './duong/congKhai.ts';
+import { duongDuLieu } from './duong/duLieu.ts';
 import type { HopThu } from './khung/thu.ts';
 import { dangKyDuong, traLoi } from './khung/viec.ts';
 import './nghiepVu/tatCa.ts';
 import { batDocHoaDon } from './nghiepVu/docHoaDon.ts';
+import { batSaoLuu } from './nghiepVu/saoLuu.ts';
 import { docTep, luuTep, TEP_TOI_DA } from './nghiepVu/tep.ts';
 import { nguoiTuYeuCau } from './nghiepVu/phien.ts';
 
-export type HeThong = { cauHinh: CauHinh; duLieu: DuLieu; khoa: Buffer; dongHo: DongHo; guiThu: HopThu; /** Địa chỉ máy AI giả, chỉ dùng khi kiểm thử. */ aiDiaChi?: string | undefined };
+export type HeThong = { cauHinh: CauHinh; duLieu: DuLieu; khoa: Buffer; dongHo: DongHo; guiThu: HopThu; /** Địa chỉ máy AI giả, chỉ dùng khi kiểm thử. */ aiDiaChi?: string | undefined; /** Tắt và bật lại máy chủ trong cùng tiến trình, sau khi đã chuẩn bị xong dữ liệu khôi phục. */ khoiDongLai?: () => void };
 
 const CSP = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'self'";
 
@@ -41,8 +43,10 @@ export async function taoApp(ht: HeThong): Promise<FastifyInstance> {
   dangKyDuong(app, ht);
   duongChup(app, ht);
   duongAi(app, ht);
+  duongDuLieu(app, ht);
   const tatDoc = batDocHoaDon(ht);
-  app.addHook('onClose', tatDoc);
+  const tatSaoLuu = batSaoLuu(ht);
+  app.addHook('onClose', async () => { tatSaoLuu(); await tatDoc(); });
 
   app.post('/api/tep', async (req) => {
     const { nguoi } = nguoiTuYeuCau(ht, req);

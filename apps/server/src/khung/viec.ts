@@ -16,6 +16,8 @@ export type Viec<S extends z.ZodType = z.ZodType> = {
   ten: string;
   quyen: Quyen;
   schema: S;
+  /** Cỡ lớn nhất của nội dung gửi lên, khi nhiều hơn 2 MB. */
+  toiDa?: number;
   /** Chạy trước và ngoài giao dịch, để số lần nhập sai mật khẩu vẫn được đếm khi việc bị trả lại. Kết quả nằm ở nc.truoc. */
   truoc?: (ht: HeThong, dl: unknown) => unknown;
   lam: (nc: NguCanh, dl: z.output<S>) => unknown;
@@ -150,7 +152,7 @@ export function traLoi(tra: FastifyReply, e: unknown) {
 }
 
 export function dangKyDuong(app: FastifyInstance, ht: HeThong): void {
-  for (const v of moiViec.values()) app.post(`/api${v.duong}`, async (req) => xuLyViec(ht, v, req));
+  for (const v of moiViec.values()) app.post(`/api${v.duong}`, v.toiDa ? { bodyLimit: v.toiDa } : {}, async (req) => xuLyViec(ht, v, req));
   for (const x of moiXem.values()) {
     app.get(`/api${x.duong}`, async (req) => {
       const { nguoi, bam } = nguoiTuYeuCau(ht, req);

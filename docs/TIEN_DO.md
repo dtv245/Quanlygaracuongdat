@@ -12,8 +12,8 @@ Mở lại phiên thì đọc file này trước, rồi làm tiếp giai đoạn
 | 5. Thu chi và công nợ | Đã gộp | [#6](https://github.com/dtv245/Quanlygaracuongdat/pull/6) |
 | 6. Nhân viên và lương | Đã gộp | [#7](https://github.com/dtv245/Quanlygaracuongdat/pull/7) |
 | 7. Tổng quan, báo cáo, chốt sổ | Đã gộp | [#8](https://github.com/dtv245/Quanlygaracuongdat/pull/8) |
-| 8. Chụp hóa đơn, trợ lý AI | Đang chờ CI | [#9](https://github.com/dtv245/Quanlygaracuongdat/pull/9) |
-| 9. Bộ cài, sao lưu, chuyển dữ liệu | Chưa làm | |
+| 8. Chụp hóa đơn, trợ lý AI | Đã gộp | [#9](https://github.com/dtv245/Quanlygaracuongdat/pull/9) |
+| 9. Bộ cài, sao lưu, chuyển dữ liệu | Đã gộp | [#10](https://github.com/dtv245/Quanlygaracuongdat/pull/10) |
 
 ## Ghi chú cho người làm tiếp
 
@@ -309,3 +309,35 @@ Phần gọi AI chạy bằng thư viện thật của Anthropic, chỉ trỏ sa
 Để lại cho giai đoạn sau:
 
 - Máy chính phải nghe ở mọi địa chỉ (`GARAPRO_DIA_CHI=0.0.0.0`) và mở tường lửa thì điện thoại mới vào được: bộ cài ở giai đoạn 9.
+
+## Giai đoạn 9
+
+| Xong khi | Kiểm thử |
+| --- | --- |
+| Rút điện giữa lúc lưu rồi bật lại, dữ liệu vẫn đúng | `tests/may-chu/rut-dien.test.ts`: tắt ngang tiến trình lúc đang lưu, bốn lần, mọi phiếu đã báo Đã lưu đều còn, ba sổ vẫn khớp. Hỏng ở từng bước của lúc khôi phục thì bật lại vẫn đúng. CI trên Windows: `installer/thu-cai.ts` bước 5. Rút điện thật: việc 30 trong `VIEC_CHU_GARA.md` |
+| Khôi phục được bản sao lưu trên một máy khác | `tests/may-chu/sao-luu.test.ts`: khôi phục trên một máy khác. `tests/e2e/09-du-lieu.spec.ts`: khôi phục trên một máy khác chỉ bằng file tải về và mật khẩu chủ gara. Hai máy thật: việc 31 |
+| Bảy ngày chạy song song không lệch, hoặc giải thích được từng chỗ lệch | `09-du-lieu.spec.ts`: bảy ngày chạy song song với bản HTML, dùng chính file HTML cũ. Bảy ngày thật: việc 33 |
+
+Các việc khác của giai đoạn:
+
+| Việc | Kiểm thử |
+| --- | --- |
+| Bộ cài, tự chạy khi bật máy, cài đè không mất dữ liệu | Việc `bo-cai` trong `.github/workflows/kiem-tra.yml`: tạo `GaraPro-Setup.exe`, rồi `installer/thu-cai.ts` cài, nhập số, tắt ngang, cài đè, khôi phục, gỡ, cài lại trên Windows |
+| Sao lưu 18:00 ra hai nơi | `sao-luu.test.ts`: sao lưu 18:00, làm bù, một nơi hỏng thì nơi kia vẫn có bản |
+| Chuyển dữ liệu HTML: quỹ 134.550.000 đ, khách nợ 1.800.000 đ, nợ nhà cung cấp 2.400.000 đ | `packages/core/src/chuyenHtml.test.ts`, `tests/may-chu/chuyen-html.test.ts`, `09-du-lieu.spec.ts` |
+
+Chưa thử: Windows 10, 11 ở gara; khởi động lại cả máy; USB, máy in, iPhone, Android thật; dữ liệu thật của bản HTML.
+
+Đối chiếu từng form với màn đã làm. Ảnh nằm ở `docs/anh/giai-doan-9/`.
+
+| Form | Màn đã làm | Ảnh | Khác bản vẽ |
+| --- | --- | --- | --- |
+| Trang 10 form 9. Sao lưu và khôi phục | Nút Sao lưu, Khôi phục ở cuối menu | `sao-luu.png`, `khoi-phuc-loi.png`, `khoi-phuc.png`, `khoi-phuc-xong.png` | Tách thành hai nút như menu bản vẽ. Chọn được bản có sẵn ở hai nơi lưu |
+| Trang 10 màn 9. Sao lưu tự động | Cài đặt, Sao lưu | `cai-dat-sao-luu.png` | Thành một mục riêng |
+| Trang 10 form 11. Chuyển dữ liệu từ bản HTML cũ | Cài đặt, Dữ liệu bản cũ | `chuyen-html-loi.png`, `chuyen-html.png`, `chuyen-html-lan-hai.png` | Thêm ô ngày bắt đầu và dòng Báo giá |
+| Trang 9. Chỉ chủ gara khôi phục được | Kế toán bấm Khôi phục | `khoi-phuc-ke-toan.png` | Không |
+| Trang 9. Khôi phục từ bản sao lưu 28/12? | Gộp vào form Sao lưu và khôi phục | `khoi-phuc.png` | Một form thay cho hai |
+| Trang 9. Sao lưu tự động bị lỗi | Thông báo đỏ và chuông | `sao-luu-loi.png` | Nằm góc dưới để không che nút |
+| Trang 2 màn 10. Sao lưu dữ liệu | Cuối Báo cáo lãi lỗ | Chưa chụp | Không |
+| Không có trong bản vẽ | Khôi phục khi mở lần đầu trên máy mới | `khoi-phuc-may-khac.png` | Để đổi máy |
+| Không có trong bản vẽ | Phiếu của bản cũ, So với bản HTML | `phieu-cu.png`, `so-sanh-lech.png`, `so-sanh-khop.png` | Kế hoạch yêu cầu mà bản vẽ chưa có màn |

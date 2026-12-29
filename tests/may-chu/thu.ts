@@ -22,7 +22,7 @@ export async function taoThu(dau = '2026-12-31T17:15:00+07:00', aiDiaChi = 'http
   let luc = Date.parse(dau);
   const thu: Thu[] = [];
   const ht: HeThong = {
-    cauHinh: { thuMuc, tepDuLieu: join(thuMuc, 'garapro.db'), tepKhoa: join(thuMuc, 'khoa.bin'), cong: 0, diaChi: '127.0.0.1', thuMucWeb: join(thuMuc, 'khong-co') },
+    cauHinh: { thuMuc, tepDuLieu: join(thuMuc, 'garapro.db'), tepKhoa: join(thuMuc, 'khoa.bin'), cong: 0, diaChi: '127.0.0.1', thuMucWeb: join(thuMuc, 'khong-co'), thuMucSaoLuu: join(thuMuc, 'sao-luu'), tepNhatKy: null },
     duLieu,
     khoa,
     dongHo: () => luc,

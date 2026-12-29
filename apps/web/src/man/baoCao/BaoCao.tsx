@@ -1,8 +1,8 @@
-import { congThang, cuoiThang, dauThang, dinhDangLuc, dinhDangNgayNgan, dinhDangSo, dinhDangThang, dinhDangTien, thangCua, vietThang } from '@garapro/core';
+import { congThang, cuoiThang, dauThang, dinhDangLuc, dinhDangLucDu, dinhDangNgayNgan, dinhDangSo, dinhDangThang, dinhDangTien, thangCua, vietThang } from '@garapro/core';
 import { CheckCircleFilled, CloseCircleFilled, PrinterOutlined, ReloadOutlined, RobotOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Card, Select, Table, Tabs, Typography } from 'antd';
-import type { ReactNode } from 'react';
+import { Alert, Button, Card, Flex, Select, Table, Tabs, Typography } from 'antd';
+import { type ReactNode, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { hoi, lay } from '../../chung/api.ts';
 import { chonQuy, useDanhMuc } from '../../chung/danhMuc.ts';
@@ -10,6 +10,7 @@ import { Bang, Luoi, MAU, The, Vung } from '../../chung/hienThi.tsx';
 import { useTinhTrangAi } from '../../chung/oAi.tsx';
 import { usePhien } from '../../chung/phien.tsx';
 import { Trang } from '../../khung/Trang.tsx';
+import { HopKhoiPhuc, useSaoLuu } from '../../khung/SaoLuu.tsx';
 import { useTroLy } from '../../khung/troLy.tsx';
 import { ChonThang } from '../quy/QuyTien.tsx';
 
@@ -25,6 +26,22 @@ function useThangChon(): [string, (t: string) => void] {
   const { homNay } = usePhien();
   const [q, datQ] = useSearchParams();
   return [q.get('thang') ?? thangCua(homNay), (t) => datQ((cu) => { const m = new URLSearchParams(cu); m.set('thang', t); return m; }, { replace: true })];
+}
+
+/** Nhắc lần sao lưu gần nhất ngay dưới báo cáo tháng, vì cuối tháng là lúc nên cất một bản. */
+function KhungSaoLuu() {
+  const { data } = useSaoLuu();
+  const { laChu } = usePhien();
+  const [mo, datMo] = useState(false);
+  return (
+    <Card title="Sao lưu dữ liệu">
+      <Flex justify="space-between" align="center" gap={16} wrap>
+        <Text>{data?.ganNhat ? `Lần sao lưu gần nhất: ${dinhDangLucDu(data.ganNhat)}.` : 'Chưa sao lưu lần nào.'} Tải file dữ liệu về để cất giữ, hoặc khôi phục khi đổi máy.</Text>
+        <Flex gap={8}>{laChu && <Button onClick={() => datMo(true)}>Khôi phục từ file</Button>}<Button href="/api/sao-luu/tai-ve" disabled={!data?.coKhoa}>Tải bản sao lưu</Button></Flex>
+      </Flex>
+      {mo && <HopKhoiPhuc dong={() => datMo(false)} />}
+    </Card>
+  );
 }
 
 /** Mở trợ lý với câu hỏi sẵn. Tắt AI thì không hiện nút. */
@@ -60,6 +77,7 @@ export function BaoCaoLaiLo() {
           ]} />
       </Vung>
       <Card title="Vì sao lãi thay đổi"><Text>{d?.giaiThich}{(d?.khachNo ?? 0) > 0 && ` Cần chú ý: ${so(d?.khachNo)} khách còn nợ đã tính vào doanh thu nhưng chưa thu được tiền.`}</Text><HoiThem cau={`Vì sao lãi ${vietThang(thang)} thay đổi so với ${truoc}?`} nut="Hỏi thêm về báo cáo" /></Card>
+      <KhungSaoLuu />
     </TrangBaoCao>
   );
 }
