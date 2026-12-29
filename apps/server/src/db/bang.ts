@@ -956,11 +956,38 @@ export const nhanBaoHanh = sqliteTable('nhan_bao_hanh', {
 /** Đếm số lần in, để bản in lại có dòng chữ báo. */
 export const lanIn = sqliteTable('lan_in', { loai: text().notNull(), doiTuongId: integer('doi_tuong_id').notNull(), soLan: integer('so_lan').notNull(), luc: integer().notNull() }, (t) => [uniqueIndex('lan_in_mot').on(t.loai, t.doiTuongId)]);
 
+/** Khóa ký sổ ngày. Đổi mật khẩu bằng mã Gmail thì có khóa mới, khóa công khai cũ giữ lại để kiểm các ngày đã chốt trước đó. */
+export const khoaKy = sqliteTable('khoa_ky', {
+  id: integer().primaryKey({ autoIncrement: true }),
+  congKhai: text('cong_khai').notNull(),
+  /** Khóa riêng đã mã hóa bằng mật khẩu chốt sổ. Khóa thôi dùng thì bỏ phần này. */
+  biMat: text('bi_mat'),
+  nguoiId: integer('nguoi_id').notNull().references(() => nguoiDung.id),
+  luc: integer().notNull(),
+});
+
 /** Ngày đã chốt sổ. Không có dòng thì ngày đó đang mở. */
 export const soNgay = sqliteTable('so_ngay', {
   ngay: text().primaryKey(),
   trangThai: text('trang_thai', { enum: ['da_chot', 'dang_sua'] }).notNull(),
+  /** Lúc chốt gần nhất. */
   luc: integer().notNull(),
+  nguoi: text().notNull().default(''),
+  /** Tiền đếm trong két hôm chốt, và tiền trên sổ lúc đó, trước khi ghi phần lệch. */
+  tienDem: integer('tien_dem'),
+  tienSo: integer('tien_so'),
+  nguoiDem: text('nguoi_dem'),
+  lyDoLech: text('ly_do_lech'),
+  soLanSua: integer('so_lan_sua').notNull().default(0),
+  /** Bản chụp các dòng của ngày, mã hóa AES-256-GCM, và chữ ký Ed25519 của kế toán. */
+  banChup: text('ban_chup'),
+  chuKy: text('chu_ky'),
+  khoaId: integer('khoa_id').references(() => khoaKy.id),
+  moLuc: integer('mo_luc'),
+  moNguoi: text('mo_nguoi'),
+  moLyDo: text('mo_ly_do'),
+  moChuKy: text('mo_chu_ky'),
+  moKhoaId: integer('mo_khoa_id').references(() => khoaKy.id),
 });
 
 /** Phiếu đang nhập dở. Chưa có số chứng từ, chưa đụng đến sổ nào. */

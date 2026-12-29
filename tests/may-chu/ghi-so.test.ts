@@ -268,6 +268,8 @@ describe('Số mẫu trong kế hoạch, chạy qua sổ thật', () => {
   });
 
   it('Két ngày 31/12: đầu ngày 25.811.000, thu 2.039.000, chi 200.000 ra 27.650.000', () => {
+    // Phiếu thu ghi thẳng vào sổ quỹ, không có đơn bán đi kèm, nên không so với công nợ.
+    t.soSo = false;
     s.luu((nc) => ghiSo(nc, { ngay: NAY, dienGiai: 'A. Thắng thanh toán BH-140', quy: [{ quyId: s.q.tienMat, soTien: 1_539_000, nhom: 'khach_tra' }] }));
     luuDonBan();
     expect(soDuQuy(t.db, s.q.tienMat)).toBe(27_850_000);

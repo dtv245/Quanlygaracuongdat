@@ -1,5 +1,5 @@
 import { cong, dinhDangLuc, dinhDangTien, MUC_NHOM, thangCua } from '@garapro/core';
-import { PlusOutlined } from '@ant-design/icons';
+import { LockOutlined, PlusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Button, Card, Dropdown, Empty, Flex, Select, Tag, Typography } from 'antd';
 import { useState } from 'react';
@@ -23,7 +23,7 @@ export function ChonThang({ thang, doi }: { thang: string; doi: (t: string) => v
 }
 
 export function QuyTien() {
-  const { homNay } = usePhien();
+  const { homNay, laChu } = usePhien();
   const { data: dm } = useDanhMuc();
   const [thang, datThang] = useState(thangCua(homNay));
   const [quyId, datQuyId] = useState<number | null>(null);
@@ -43,6 +43,7 @@ export function QuyTien() {
     <Trang ten="Quỹ tiền" 
       nut={
         <>
+          {!laChu && <Link to="/chot-so"><Button icon={<LockOutlined aria-hidden />}>Chốt sổ hôm nay</Button></Link>}
           <Link to="/quy-tien/thu-chi"><Button>Sổ thu chi</Button></Link>
           <Link to="/quy-tien/dinh-ky"><Button>Khoản chi định kỳ</Button></Link>
           <Link to="/quy-tien/nhom"><Button>Nhóm thu, nhóm chi</Button></Link>

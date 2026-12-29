@@ -18,3 +18,5 @@ export * from './thuChi.ts';
 export * from './quyTac/thuChi.ts';
 export * from './quyTac/luong.ts';
 export * from './chamCong.ts';
+export * from './chotSo.ts';
+export * from './quyTac/chotSo.ts';

@@ -11,6 +11,7 @@ import { HopForm } from '../../chung/hopForm.tsx';
 import { OThang } from '../../chung/oNgay.tsx';
 import { usePhien } from '../../chung/phien.tsx';
 import { Trang } from '../../khung/Trang.tsx';
+import { CaiDatChotSo } from './ChotSo.tsx';
 import { BangGiaCong, GoiMauDs } from './GiaCong.tsx';
 import { FormGara } from './ThongTinGara.tsx';
 
@@ -25,6 +26,7 @@ const MUC = [
   { key: 'gia-cong', label: 'Bảng giá công' },
   { key: 'goi-mau', label: 'Gói mẫu' },
   { key: 'nguoi-dung', label: 'Người dùng và quyền' },
+  { key: 'chot-so', label: 'Chốt sổ' },
   { key: 'gmail', label: 'Gmail gửi mã' },
   { key: 'nhat-ky', label: 'Nhật ký thay đổi' },
 ];
@@ -35,13 +37,14 @@ export function CaiDat() {
   const { data } = useCaiDat();
   const { laChu } = usePhien();
   return (
-    <Trang ten="Cài đặt" phu={laChu || ['gia-cong', 'goi-mau'].includes(muc) ? undefined : 'Bạn xem được. Chỉ chủ gara sửa được cài đặt.'}>
+    <Trang ten="Cài đặt" phu={laChu || ['gia-cong', 'goi-mau', 'chot-so'].includes(muc) ? undefined : 'Bạn xem được. Chỉ chủ gara sửa được cài đặt.'}>
       <Tabs activeKey={muc} onChange={(k) => void di(`/cai-dat/${k}`)} items={MUC} style={{ marginBottom: -16 }} />
       {data && muc === 'quy-tac' && <FormQuyTac key={JSON.stringify(data.quyTac)} d={data} />}
       {data && muc === 'gara' && <Vung ten="Thông tin gara, in trên mọi phiếu"><FormGara cu={data.gara} khoa={!laChu} /></Vung>}
       {muc === 'gia-cong' && <BangGiaCong />}
       {muc === 'goi-mau' && <GoiMauDs />}
       {muc === 'nguoi-dung' && <NguoiDung />}
+      {muc === 'chot-so' && <CaiDatChotSo />}
       {data && muc === 'gmail' && <FormGmail d={data} />}
       {muc === 'nhat-ky' && <NhatKy />}
     </Trang>

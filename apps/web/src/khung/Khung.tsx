@@ -1,12 +1,13 @@
-import { BellOutlined, CloudDownloadOutlined, CloudUploadOutlined, FileExcelOutlined, MenuOutlined, RobotOutlined, ToolOutlined } from '@ant-design/icons';
+import { CloudDownloadOutlined, CloudUploadOutlined, FileExcelOutlined, MenuOutlined, RobotOutlined, ToolOutlined } from '@ant-design/icons';
 import { dinhDangNgayDay } from '@garapro/core';
-import { Badge, Button, Drawer, Flex, Input, Layout, Menu, Typography } from 'antd';
+import { Button, Drawer, Flex, Input, Layout, Menu, Typography } from 'antd';
 import { useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { usePhien } from '../chung/phien.tsx';
-import { useChoDuyet } from '../man/ChoDuyet.tsx';
 import { MENU, mucDangMo } from './menu.tsx';
 import { NguoiDangDung } from './NguoiDangDung.tsx';
+import { ThongBao } from './ThongBao.tsx';
+import { XuatExcel } from './XuatExcel.tsx';
 
 const { Text } = Typography;
 
@@ -15,6 +16,7 @@ function ThanhBen({ khiChon }: { khiChon?: () => void }) {
   const di = useNavigate();
   const { gara } = usePhien();
   const muc = mucDangMo(pathname);
+  const [excel, datExcel] = useState(false);
   const laNhanVien = MENU.some((m) => m.key === 'nhan-vien' && m.children?.some((c) => c.key === muc));
   return (
     <Flex vertical style={{ minHeight: '100%' }}>
@@ -41,21 +43,20 @@ function ThanhBen({ khiChon }: { khiChon?: () => void }) {
         />
       </nav>
       <Flex vertical gap={8} style={{ padding: 12, borderTop: '1px solid #f0f0f0' }}>
-        <Button icon={<FileExcelOutlined aria-hidden />} block>Xuất Excel</Button>
+        <Button icon={<FileExcelOutlined aria-hidden />} block onClick={() => datExcel(true)}>Xuất Excel</Button>
         <Flex gap={8}>
           <Button size="small" icon={<CloudDownloadOutlined aria-hidden />} style={{ flex: 1 }}>Sao lưu</Button>
           <Button size="small" icon={<CloudUploadOutlined aria-hidden />} style={{ flex: 1 }}>Khôi phục</Button>
         </Flex>
       </Flex>
+      {excel && <XuatExcel dong={() => datExcel(false)} />}
     </Flex>
   );
 }
 
 export function Khung() {
   const [moMenu, datMoMenu] = useState(false);
-  const { homNay, laChu } = usePhien();
-  const di = useNavigate();
-  const { data: cho } = useChoDuyet();
+  const { homNay } = usePhien();
   return (
     <Layout style={{ minHeight: '100vh' }}>
       <Layout.Sider width={232} theme="light" className="thanh-ben chi-may-tinh"><ThanhBen /></Layout.Sider>
@@ -71,7 +72,7 @@ export function Khung() {
             </Flex>
             <Flex gap={12} align="center">
               <Text type="secondary" className="chi-may-tinh">{dinhDangNgayDay(homNay)}</Text>
-              <Badge count={laChu ? cho?.length : 0} size="small"><Button type="text" shape="circle" icon={<BellOutlined style={{ fontSize: 18 }} />} aria-label="Thông báo" onClick={() => void di('/')} /></Badge>
+              <ThongBao />
               <NguoiDangDung />
             </Flex>
           </Flex>

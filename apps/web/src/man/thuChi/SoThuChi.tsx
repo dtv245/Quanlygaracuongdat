@@ -30,10 +30,11 @@ export function SoThuChi() {
   const [q, datQ] = useSearchParams();
   const di = useNavigate();
   const thangNay = { tu: dauThang(thangCua(homNay)), den: cuoiThang(thangCua(homNay)) };
-  const [ky, datKy] = useState(thangNay);
-  const [quyId, datQuyId] = useState<number | null>(null);
-  const [nhom, datNhom] = useState<string | null>(null);
-  const [tim, datTim] = useState('');
+  // Mở từ Báo cáo thu chi thì lọc sẵn đúng nhóm và tháng.
+  const [ky, datKy] = useState({ tu: q.get('tu') ?? thangNay.tu, den: q.get('den') ?? thangNay.den });
+  const [quyId, datQuyId] = useState<number | null>(Number(q.get('quy')) || null);
+  const [nhom, datNhom] = useState<string | null>(q.get('nhom'));
+  const [tim, datTim] = useState(q.get('tim') ?? '');
   const [loc, datLoc] = useState<keyof typeof LOC>('tat_ca');
   const [hien, datHien] = useState(MOI_LAN);
   const [chuyen, datChuyen] = useState(false);

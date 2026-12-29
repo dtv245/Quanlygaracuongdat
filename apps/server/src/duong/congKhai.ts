@@ -1,4 +1,4 @@
-import { gioCua, loiTheoO, ngayCua, QtDangNhap, QtDatLaiMatKhau, QtGuiMa, QtTaiKhoan } from '@garapro/core';
+import { gioCua, loiTheoO, ngayCua, QtDangNhap, QtDatLaiMatKhau, QtGuiMa, QtQuenMatKhauChot, QtTaiKhoan } from '@garapro/core';
 import { and, count, eq } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { z } from 'zod';
@@ -7,7 +7,9 @@ import { nguoiDung, nhapSai } from '../db/bang.ts';
 import { LoiNghiepVu, LoiO } from '../khung/loi.ts';
 import { bamMatKhau } from '../khung/matKhau.ts';
 import { NguCanh } from '../khung/nguCanh.ts';
+import { kiemQuyen } from '../khung/viec.ts';
 import { docCaiDat } from '../nghiepVu/caiDat.ts';
+import { datLaiMatKhauChot, kiemMatKhauChot } from '../nghiepVu/chotSo.ts';
 import { dungMa, guiMa } from '../nghiepVu/maXacNhan.ts';
 import { dangNhap, dangXuatCacMay, datMatKhau, HAN_PHIEN, nguoiTuYeuCau, taoPhien, TEN_COOKIE, xoaPhien } from '../nghiepVu/phien.ts';
 import { PHIEN_BAN } from '../phienBan.ts';
@@ -98,6 +100,32 @@ export function duongCongKhai(app: FastifyInstance, ht: HeThong): void {
       dangXuatCacMay(ht, n.id);
       db.delete(nhapSai).where(eq(nhapSai.khoa, `dang_nhap:${n.tenDangNhap}`)).run();
       new NguCanh({ ht, nguoi: { id: n.id, ten: n.ten, vaiTro: n.vaiTro } }).ghi('Đặt lại mật khẩu bằng mã Gmail', { loai: 'nguoi_dung', id: n.id, truocSau: tenMay(req) });
+    })();
+    return {};
+  });
+
+  // Quên mật khẩu chốt sổ. Phải đăng nhập bằng tài khoản kế toán, mã gửi về Gmail của chính tài khoản đó.
+  const keToan = (req: FastifyRequest) => {
+    const { nguoi } = nguoiTuYeuCau(ht, req);
+    kiemQuyen(nguoi, 'ke_toan');
+    return nguoi;
+  };
+  app.post('/api/chot-so/quen/gui-ma', async (req) => {
+    const nguoi = keToan(req);
+    const n = db.select().from(nguoiDung).where(eq(nguoiDung.id, nguoi.id)).get();
+    const { gmail, luc } = await guiMa(ht, n as typeof nguoiDung.$inferSelect, 'chot_so');
+    new NguCanh({ ht, nguoi }).ghi('Xin mã đặt lại mật khẩu chốt sổ', { loai: 'nguoi_dung', id: nguoi.id, truocSau: tenMay(req) });
+    return { gmail, gio: gioCua(luc) };
+  });
+  app.post('/api/chot-so/quen/dat-lai', async (req) => {
+    const nguoi = keToan(req);
+    const dl = doc(QtQuenMatKhauChot, req.body);
+    // Kiểm mật khẩu mới trước khi dùng mã, vì mã chỉ dùng được một lần.
+    kiemMatKhauChot(ht, nguoi.id, dl.matKhau);
+    dungMa(ht, nguoi.id, 'chot_so', dl.ma);
+    sqlite.transaction(() => {
+      datLaiMatKhauChot(new NguCanh({ ht, nguoi }), dl.matKhau);
+      db.delete(nhapSai).where(eq(nhapSai.khoa, 'chot_so')).run();
     })();
     return {};
   });

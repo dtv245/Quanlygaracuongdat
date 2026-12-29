@@ -8,6 +8,8 @@ export type MucCaiDat = {
   gara: ThongTinGara;
   quy_tac: QuyTac;
   gui_thu: { gmail: string; matKhauUngDung: string };
+  /** Khóa mã hóa bản chụp sổ ngày. Nằm trong file dữ liệu đã mã hóa nên đi theo khi sao lưu. */
+  khoa_ban_chup: string;
 };
 
 const MAC_DINH: Partial<MucCaiDat> = { quy_tac: QUY_TAC_MAC_DINH };

@@ -1,5 +1,5 @@
-import { CAU_THU, dinhDangLuc, dinhDangNgay, dinhDangTien, gioCua, LY_DO_HUY_THU, ngayCua, QtSuaPhieu, thuongDau } from '@garapro/core';
-import { App, Button, Drawer, Flex, Tag, Typography } from 'antd';
+import { CAU_THU, dinhDangLuc, dinhDangNgay, dinhDangNgayNgan, dinhDangTien, gioCua, LY_DO_HUY_THU, ngayCua, QtSuaPhieu, thuongDau } from '@garapro/core';
+import { Alert, App, Button, Drawer, Flex, Tag, Typography } from 'antd';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { BangNhap } from '../../chung/bangNhap.tsx';
@@ -11,7 +11,7 @@ import { HopForm } from '../../chung/hopForm.tsx';
 import { TaiTep } from '../../chung/TaiTep.tsx';
 import { NutKhoa } from '../muaHang/chung.tsx';
 import { HopHuy } from '../quy/form.tsx';
-import { type ChiTietPhieu, chonNhomTay, usePhieu } from './chung.tsx';
+import { type ChiTietPhieu, chonNhomTay, usePhieu, DUONG_CHI } from './chung.tsx';
 
 /** Chi tiết một phiếu: ai cũng xem được đã đổi những số nào, chỉ sửa được lý do, nhóm, người nhận và ảnh. */
 export function NganPhieu({ id, dong }: { id: number; dong: () => void }) {
@@ -43,6 +43,9 @@ export function NganPhieu({ id, dong }: { id: number; dong: () => void }) {
         </Flex>
       }>
       <Flex vertical gap={20}>
+        {p.daChot && !huy && (
+          <Alert type="warning" showIcon title={`Ngày ${dinhDangNgayNgan(p.ngay)} đã chốt sổ`} description={<><div>Phiếu {p.so} thuộc ngày đã chốt nên không sửa được. Có thể lập phiếu điều chỉnh ở ngày hôm nay, hoặc nhờ kế toán mở khóa.</div><Flex gap={8} style={{ marginTop: 8 }}><Button size="small" onClick={() => void di(`/so-ngay/${p.ngay}`)}>Mở sổ ngày</Button><Button size="small" onClick={() => void di(thu ? '/quy-tien/thu-chi?thu=1' : DUONG_CHI)}>Lập phiếu điều chỉnh</Button></Flex></>} />
+        )}
         <div>
           <Typography.Text type="secondary">{thu ? 'Số tiền thu' : 'Số tiền chi'}</Typography.Text>
           <Flex gap={12} align="center"><span style={{ fontSize: 28, fontWeight: 600, color: huy ? MAU.xam : thu ? MAU.xanh : MAU.do, textDecoration: huy ? 'line-through' : undefined }}>{thu ? '+' : '-'}{dinhDangTien(p.soTien)}</span>{huy && <Tag>Đã hủy</Tag>}</Flex>

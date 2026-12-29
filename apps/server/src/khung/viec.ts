@@ -16,6 +16,8 @@ export type Viec<S extends z.ZodType = z.ZodType> = {
   ten: string;
   quyen: Quyen;
   schema: S;
+  /** Chạy trước và ngoài giao dịch, để số lần nhập sai mật khẩu vẫn được đếm khi việc bị trả lại. Kết quả nằm ở nc.truoc. */
+  truoc?: (ht: HeThong, dl: unknown) => unknown;
   lam: (nc: NguCanh, dl: z.output<S>) => unknown;
 };
 export type Xem<S extends z.ZodType = z.ZodType> = {
@@ -94,6 +96,7 @@ function xuLyViec(ht: HeThong, v: Viec, req: FastifyRequest): unknown {
   // Đếm số lần sai mật khẩu phải nằm ngoài giao dịch, vì giao dịch lỗi thì bị trả lại.
   const nguoiDuyet = !kiemTra && pb.duyet?.matKhau !== undefined ? matKhauChuGara(ht, pb.duyet.matKhau) : null;
   const nc = new NguCanh({ ht, nguoi, nguoiDuyet, xacNhan: pb.xacNhan, kiemTra, phienBam: bam });
+  if (!kiemTra) nc.truoc = v.truoc?.(ht, pb.dl);
   const { db, sqlite } = ht.duLieu;
 
   let ketQua: unknown;

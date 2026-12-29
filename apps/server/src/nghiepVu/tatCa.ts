@@ -31,3 +31,8 @@ import './thuChiXem.ts';
 import './dinhKy.ts';
 import './thuNo.ts';
 import './congNoKhach.ts';
+import './chotSo.ts';
+import './tongQuan.ts';
+import './baoCao.ts';
+import './nhacViec.ts';
+import './xuatExcel.ts';

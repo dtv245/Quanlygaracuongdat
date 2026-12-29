@@ -10,8 +10,8 @@ Mở lại phiên thì đọc file này trước, rồi làm tiếp giai đoạn
 | 3. Mua hàng và kho | Đã gộp | [#4](https://github.com/dtv245/Quanlygaracuongdat/pull/4) |
 | 4. Nhận xe, báo giá, bán hàng, thu tiền | Đã gộp | [#5](https://github.com/dtv245/Quanlygaracuongdat/pull/5) |
 | 5. Thu chi và công nợ | Đã gộp | [#6](https://github.com/dtv245/Quanlygaracuongdat/pull/6) |
-| 6. Nhân viên và lương | Đang chờ CI | [#7](https://github.com/dtv245/Quanlygaracuongdat/pull/7) |
-| 7. Tổng quan, báo cáo, chốt sổ | Chưa làm | |
+| 6. Nhân viên và lương | Đã gộp | [#7](https://github.com/dtv245/Quanlygaracuongdat/pull/7) |
+| 7. Tổng quan, báo cáo, chốt sổ | Đang chờ CI | [#8](https://github.com/dtv245/Quanlygaracuongdat/pull/8) |
 | 8. Chụp hóa đơn, trợ lý AI | Chưa làm | |
 | 9. Bộ cài, sao lưu, chuyển dữ liệu | Chưa làm | |
 
@@ -227,3 +227,44 @@ Các giai đoạn sau làm theo:
 
 - Lương trong báo cáo lấy từ `chiPhiLuong` trong `apps/server/src/nghiepVu/luongTinh.ts`. Phiếu ứng, phiếu trả lương không cộng vào chi phí lần nữa.
 - Ngày gõ sai nằm ở `f.goc`, còn `f.gt` coi như chưa có ngày. Màn hình chỉ tính toán theo `f.gt`.
+
+## Giai đoạn 7
+
+| Xong khi | Kiểm thử |
+| --- | --- |
+| Chủ gara không chốt và không mở khóa được | `tests/may-chu/chot-so.test.ts`: chủ gara gọi thẳng API chốt, mở khóa, chốt lại, đặt và lấy lại mật khẩu đều bị từ chối. `tests/e2e/07-chot-so.spec.ts`: chủ gara chỉ xem sổ đã chốt |
+| Sửa thẳng một dòng của ngày đã chốt trong file dữ liệu thì phần mềm báo ngày đó bị thay đổi | `chot-so.test.ts`: sửa thẳng một dòng trong cơ sở dữ liệu thì báo đúng ngày bị thay đổi và chỗ bị sửa; sửa bản chụp hoặc chép bản chụp của ngày khác cũng bị phát hiện |
+| Tổng của các ngày bằng số của tháng và năm | `chot-so.test.ts`: tổng các ngày bằng tháng và năm, dịch vụ cộng phụ tùng bằng doanh thu |
+| Sửa một ngày cũ thì các ngày sau vẫn chốt | `chot-so.test.ts`: mở ngày 30/12, thêm phiếu cơm thợ 300.000 đ, chốt lại |
+| Quên mật khẩu chốt sổ vẫn kiểm được các ngày chốt trước đó | `chot-so.test.ts`: đổi bằng mã Gmail |
+| Két ngày 31/12 ra 27.650.000 đ | `chot-so.test.ts` và `07-chot-so.spec.ts`: ngày 31/12 của bản vẽ |
+
+Từ giai đoạn này, sau mỗi kiểm thử máy chủ đều tự so các sổ gốc với nhau (`kiemTraSo` gọi trong `tests/may-chu/thu.ts`). Nghiệp vụ nào ghi lệch quỹ, kho, công nợ thì kiểm thử đó hỏng, dù nó không hỏi tới.
+
+Đối chiếu từng form với màn đã làm. Ảnh nằm ở `docs/anh/giai-doan-7/`.
+
+| Form | Màn đã làm | Ảnh | Khác bản vẽ |
+| --- | --- | --- | --- |
+| Trang 13 màn 1, trang 2 màn 1. Tổng quan theo ngày | Tổng quan | `tong-quan-ngay.png`, `dien-thoai-tong-quan.png` | Nhắc việc tính bằng quy tắc, không ghi chữ AI |
+| Trang 13 màn 2. Theo tháng | Tổng quan, Tháng | `tong-quan-thang.png` | Không |
+| Trang 13 màn 3. Theo năm | Tổng quan, Năm | `tong-quan-nam.png` | Không |
+| Trang 13 màn 4. Chọn ngày trên lịch | Ô chọn ngày | `chon-ngay.png` | Không |
+| Trang 13 màn 5. Lọc nhiều điều kiện | Ba ô lọc | `bo-loc.png`, `in-don-loc.png` | Lọc được cả khi xem theo ngày, tháng, năm |
+| Trang 13 màn 6, trang 5 màn 3. Chốt sổ, kiểm tra trước | Quỹ tiền, Chốt sổ hôm nay | `chot-so-lech.png`, `chot-so-kiem-tra.png`, `dien-thoai-chot-so.png` | Đếm két và kiểm tra nằm chung một màn. Có thêm tờ 5.000, 2.000, 1.000 |
+| Trang 13 màn 7, form 11, trang 5 form 9. Chốt sổ, nhập mật khẩu | Nút Chốt sổ | `chot-so-loi.png`, `chot-so-mat-khau.png` | Không |
+| Trang 13 màn 8. Xem sổ ngày đã chốt | Nút Xem sổ ngày | `so-ngay-chu-gara.png`, `in-so-ngay.png` | Có thêm khối đỏ khi sổ bị sửa trộm |
+| Trang 13 màn 9, trang 5 form 10. Mở khóa để sửa | Nút Mở khóa để sửa | `mo-khoa-loi.png`, `mo-khoa.png` | Không |
+| Trang 13 màn 10. Đang sửa sổ đã chốt | Sổ ngày đang mở | `dang-sua.png`, `chot-lai.png` | Không |
+| Trang 13 form 12. Đặt mật khẩu chốt sổ | Cài đặt, Chốt sổ | `dat-mat-khau-loi.png`, `dat-mat-khau.png` | Không |
+| Trang 13 form 13. Quên mật khẩu chốt sổ | Chữ Quên mật khẩu ở các khung chốt sổ | `quen-mat-khau-loi.png`, `quen-mat-khau.png` | Bấm Gửi mã rồi mới gõ được các ô |
+| Trang 13 form 14. Ai được làm gì | Cài đặt, Chốt sổ | `cai-dat-chot-so.png` | Không |
+| Trang 2 màn 10. Báo cáo lãi lỗ | Báo cáo | `bao-cao-lai-lo.png`, `in-lai-lo.png` | Khối giải thích tính bằng quy tắc. Sao lưu làm ở giai đoạn 9 |
+| Trang 11 màn 12. Báo cáo thu chi | Báo cáo, Thu chi | `bao-cao-thu-chi.png` | Không |
+| Trang 10 màn 10. Kiểm tra sổ sách | Báo cáo, Kiểm tra sổ sách | `kiem-tra-so.png` | Có thêm mục Sổ các ngày đã chốt |
+| Trang 10 form 10. Xuất Excel | Nút Xuất Excel ở cuối menu | `xuat-excel-loi.png`, `xuat-excel.png` | Không |
+| Trang 9. Ngày đã chốt sổ, Đến giờ chốt sổ | Chi tiết phiếu, thông báo 17:30 | `phieu-ngay-da-chot.png`, `den-gio-chot.png` | Thông báo 17:30 nằm góc dưới để không che nút |
+
+Để lại cho giai đoạn sau:
+
+- Hỏi thêm về báo cáo, Hỏi thêm về thu chi: mở trợ lý AI, giai đoạn 8.
+- Nút Sao lưu, Khôi phục ở cuối menu: giai đoạn 9.
