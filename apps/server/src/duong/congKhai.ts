@@ -12,6 +12,7 @@ import { docCaiDat } from '../nghiepVu/caiDat.ts';
 import { datLaiMatKhauChot, kiemMatKhauChot } from '../nghiepVu/chotSo.ts';
 import { dungMa, guiMa } from '../nghiepVu/maXacNhan.ts';
 import { dangNhap, dangXuatCacMay, datMatKhau, HAN_PHIEN, nguoiTuYeuCau, taoPhien, TEN_COOKIE, xoaPhien } from '../nghiepVu/phien.ts';
+import { datKhoaSaoLuu } from '../nghiepVu/saoLuu.ts';
 import { PHIEN_BAN } from '../phienBan.ts';
 
 function doc<S extends z.ZodType>(schema: S, dl: unknown): z.output<S> {
@@ -27,7 +28,7 @@ export function tenMay(req: FastifyRequest): string {
   return `${loai}, ${req.ip.replace('::ffff:', '')}`;
 }
 
-const laMayChinh = (req: FastifyRequest) => /^(127\.|::1$|::ffff:127\.)/.test(req.ip);
+export const laMayChinh = (req: FastifyRequest) => /^(127\.|::1$|::ffff:127\.)/.test(req.ip);
 
 function ganPhien(tra: FastifyReply, ma: string) {
   tra.setCookie(TEN_COOKIE, ma, { path: '/', httpOnly: true, sameSite: 'strict', maxAge: HAN_PHIEN / 1000 });
@@ -62,6 +63,7 @@ export function duongCongKhai(app: FastifyInstance, ht: HeThong): void {
     const id = sqlite.transaction(() => {
       if (!chuaCoAi()) throw new LoiNghiepVu('DA_CAI_DAT', 'Phần mềm đã có tài khoản chủ gara. Đăng nhập để dùng.');
       const n = db.insert(nguoiDung).values({ ten: dl.ten, vaiTro: 'chu_gara', tenDangNhap: dl.tenDangNhap, gmail: dl.gmail, matKhau, taoLuc: ht.dongHo() }).returning().get();
+      datKhoaSaoLuu(ht, n.id, dl.matKhau);
       new NguCanh({ ht, nguoi: { id: n.id, ten: n.ten, vaiTro: n.vaiTro } }).ghi('Tạo tài khoản chủ gara', { loai: 'nguoi_dung', id: n.id, truocSau: n.tenDangNhap });
       return n.id;
     })();

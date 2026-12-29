@@ -1224,3 +1224,36 @@ export const aiGoi = sqliteTable(
   },
   (t) => [index('ai_goi_ngay').on(t.ngay), index('ai_goi_hoa_don').on(t.hoaDonId)],
 );
+
+// ---------- Dữ liệu từ bản HTML cũ
+/** Mỗi lần chuyển dữ liệu. Chạy lần hai thì ghi ngược lần trước rồi mới ghi lần mới, nên không bao giờ cộng hai lần. */
+export const lanChuyen = sqliteTable('lan_chuyen', {
+  id: integer().primaryKey({ autoIncrement: true }),
+  luc: integer().notNull(),
+  nguoiId: integer('nguoi_id').notNull(),
+  nguoi: text().notNull(),
+  tenTep: text('ten_tep').notNull(),
+  bam: text().notNull(),
+  ngay: text().notNull(),
+  trangThai: text('trang_thai', { enum: ['dang_dung', 'da_thay'] }).notNull(),
+  /** Các chứng từ số đầu kỳ đã ghi, để ghi ngược khi thay. */
+  chungTu: text('chung_tu', { mode: 'json' }).$type<{ loai: string; id: number; so: string }[]>().notNull(),
+  tong: text({ mode: 'json' }).$type<{ quy: number; phaiThu: number; phaiTra: number; soMon: number }>().notNull(),
+});
+/** Phiếu của bản HTML cũ, chỉ để tra cứu. Không vào sổ quỹ, kho, công nợ hay báo cáo nào. */
+export const phieuCu = sqliteTable(
+  'phieu_cu',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    lanId: integer('lan_id').notNull().references(() => lanChuyen.id),
+    loai: text({ enum: ['quy', 'mua', 'ban', 'bao_gia'] }).notNull(),
+    so: text().notNull(),
+    ngay: text(),
+    doiTuong: text('doi_tuong').notNull(),
+    noiDung: text('noi_dung').notNull(),
+    soTien: integer('so_tien').notNull(),
+    thanhToan: text('thanh_toan').notNull(),
+    chiTiet: text('chi_tiet', { mode: 'json' }).$type<string[]>().notNull(),
+  },
+  (t) => [index('phieu_cu_ngay').on(t.ngay)],
+);

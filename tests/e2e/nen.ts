@@ -13,25 +13,28 @@ export type MayChu = { diaChi: string; thuMuc: string; /** Máy AI giả của r
 const GOC = new URL('../..', import.meta.url);
 
 /** Mỗi kiểm thử có một máy chủ riêng, thư mục dữ liệu riêng và đồng hồ riêng. */
-export const test = goc.extend<{ mayChu: MayChu }>({
-  mayChu: async ({}, dung) => {
-    const thuMuc = mkdtempSync(join(tmpdir(), 'garapro-e2e-'));
-    const tepGio = join(thuMuc, 'gio.txt');
-    const datGio = (ngay: string, gio: string) => writeFileSync(tepGio, `${ngay}T${gio}:00+07:00`);
-    datGio('2026-12-31', '17:15');
-    const ai = await batAiGia();
-    const { tienTrinh, diaChi } = await batMayChu(thuMuc, tepGio, ai.diaChi);
-    const thuCuoi = () => {
-      const hop = join(thuMuc, 'thu');
-      return JSON.parse(readFileSync(join(hop, readdirSync(hop).toSorted().at(-1) as string), 'utf8'));
-    };
-    await dung({ diaChi, thuMuc, ai, datGio, thuCuoi });
-    await tatMayChu(tienTrinh);
-    await ai.tat();
-    rmSync(thuMuc, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
-  },
+export const test = goc.extend<{ mayChu: MayChu; /** Một máy thứ hai, chưa cài gì. */ mayKhac: MayChu }>({
+  mayChu: async ({}, dung) => motMay(dung),
+  mayKhac: async ({}, dung) => motMay(dung),
   baseURL: async ({ mayChu }, dung) => dung(mayChu.diaChi),
 });
+
+async function motMay(dung: (m: MayChu) => Promise<void>) {
+  const thuMuc = mkdtempSync(join(tmpdir(), 'garapro-e2e-'));
+  const tepGio = join(thuMuc, 'gio.txt');
+  const datGio = (ngay: string, gio: string) => writeFileSync(tepGio, `${ngay}T${gio}:00+07:00`);
+  datGio('2026-12-31', '17:15');
+  const ai = await batAiGia();
+  const { tienTrinh, diaChi } = await batMayChu(thuMuc, tepGio, ai.diaChi);
+  const thuCuoi = () => {
+    const hop = join(thuMuc, 'thu');
+    return JSON.parse(readFileSync(join(hop, readdirSync(hop).toSorted().at(-1) as string), 'utf8'));
+  };
+  await dung({ diaChi, thuMuc, ai, datGio, thuCuoi });
+  await tatMayChu(tienTrinh);
+  await ai.tat();
+  rmSync(thuMuc, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+}
 
 function batMayChu(thuMuc: string, tepGio: string, aiDiaChi: string): Promise<{ tienTrinh: ChildProcess; diaChi: string }> {
   const tienTrinh = spawn(process.execPath, ['apps/server/src/main.ts'], {

@@ -34,6 +34,17 @@ export function ThongBao() {
       btn: <Button size="small" type="primary" onClick={() => { notification.destroy(khoa); void di(`/chot-so?ngay=${homNay}`); }}>Chốt sổ</Button>,
     });
   }, [denGio, homNay, notification, di]);
+  // Cùng cách: sao lưu hỏng thì hiện một lần mỗi ngày, ở lại đến khi đóng.
+  const saoLuu = pathname !== '/cai-dat/sao-luu' ? (nhac ?? []).find((n) => n.ma === 'sao_luu')?.cau : undefined;
+  useEffect(() => {
+    const khoa = `garapro-sao-luu-${homNay}`;
+    if (!saoLuu || localStorage.getItem(khoa)) return;
+    localStorage.setItem(khoa, '1');
+    notification.error({
+      key: khoa, duration: 0, placement: 'bottomRight', title: 'Sao lưu tự động bị lỗi', description: saoLuu.replace(/^Sao lưu tự động bị lỗi\. /, ''),
+      btn: <Button size="small" type="primary" onClick={() => { notification.destroy(khoa); void di('/cai-dat/sao-luu'); }}>Chọn nơi lưu khác</Button>,
+    });
+  }, [saoLuu, homNay, notification, di]);
   return (
     <Popover open={mo} onOpenChange={datMo} trigger="click" placement="bottomRight" title="Việc cần làm"
       content={

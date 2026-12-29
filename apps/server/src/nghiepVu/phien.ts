@@ -7,6 +7,7 @@ import { nguoiDung, nhapSai, phien } from '../db/bang.ts';
 import { LoiNghiepVu, LoiO } from '../khung/loi.ts';
 import { bamMatKhau, dungMatKhau } from '../khung/matKhau.ts';
 import { type Nguoi, NguCanh } from '../khung/nguCanh.ts';
+import { datKhoaSaoLuu } from './saoLuu.ts';
 
 export const TEN_COOKIE = 'garapro_phien';
 /** Bảy ngày không dùng thì phải đăng nhập lại. */
@@ -80,6 +81,7 @@ export function dangNhap(ht: HeThong, tenDangNhap: string, matKhau: string, may:
     nc?.ghi(`Đăng nhập sai ${SAI_TOI_DA - (con ?? 0)} lần`, { loai: 'nguoi_dung', id: n?.id, truocSau: may });
     throw new LoiO({ matKhau: con ? `Sai tên hoặc mật khẩu. Còn ${con} lần thử.` : 'Sai tên hoặc mật khẩu. Đã khóa 5 phút.' });
   }
+  datKhoaSaoLuu(ht, n.id, matKhau);
   const ma = taoPhien(ht, n.id, may);
   nc.ghi('Đăng nhập', { loai: 'nguoi_dung', id: n.id, truocSau: may });
   return { ma, nguoi: nc.nguoi };
@@ -99,4 +101,5 @@ export function matKhauChuGara(ht: HeThong, matKhau: string): Nguoi {
 
 export function datMatKhau(ht: HeThong, nguoiId: number, matKhau: string): void {
   ht.duLieu.db.update(nguoiDung).set({ matKhau: bamMatKhau(matKhau) }).where(eq(nguoiDung.id, nguoiId)).run();
+  datKhoaSaoLuu(ht, nguoiId, matKhau);
 }

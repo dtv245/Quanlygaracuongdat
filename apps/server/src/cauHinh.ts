@@ -9,18 +9,29 @@ export type CauHinh = {
   cong: number;
   diaChi: string;
   thuMucWeb: string;
+  /** Nơi sao lưu thứ nhất khi chủ gara chưa chọn nơi khác. */
+  thuMucSaoLuu: string;
+  /** Bộ cài đặt file này để lỗi của máy chủ được ghi lại, vì chạy ngầm thì không có cửa sổ nào. */
+  tepNhatKy: string | null;
 };
 
+/** File do bộ cài tạo cạnh phần mềm. Cập nhật không ghi đè file này. */
+type TepCauHinh = { duLieu?: string; saoLuu?: string; cong?: number; diaChi?: string };
+
 export function docCauHinh(env: NodeJS.ProcessEnv = process.env): CauHinh {
-  const thuMuc = env.GARAPRO_DU_LIEU ?? join(process.cwd(), 'du-lieu');
+  const tep = env.GARAPRO_CAU_HINH;
+  const c: TepCauHinh = tep ? (JSON.parse(readFileSync(tep, 'utf8').replace(/^\uFEFF/, '')) as TepCauHinh) : {};
+  const thuMuc = env.GARAPRO_DU_LIEU ?? c.duLieu ?? join(process.cwd(), 'du-lieu');
   mkdirSync(thuMuc, { recursive: true });
   return {
     thuMuc,
     tepDuLieu: join(thuMuc, 'garapro.db'),
     tepKhoa: join(thuMuc, 'khoa.bin'),
-    cong: Number(env.GARAPRO_CONG ?? 8088),
-    diaChi: env.GARAPRO_DIA_CHI ?? '127.0.0.1',
+    cong: Number(env.GARAPRO_CONG ?? c.cong ?? 8088),
+    diaChi: env.GARAPRO_DIA_CHI ?? c.diaChi ?? '127.0.0.1',
     thuMucWeb: env.GARAPRO_WEB ?? fileURLToPath(new URL('../../web/dist', import.meta.url)),
+    thuMucSaoLuu: env.GARAPRO_SAO_LUU ?? c.saoLuu ?? join(thuMuc, 'sao-luu'),
+    tepNhatKy: tep ? join(thuMuc, 'nhat-ky-may-chu.txt') : null,
   };
 }
 

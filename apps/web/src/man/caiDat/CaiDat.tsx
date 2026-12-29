@@ -12,7 +12,9 @@ import { OThang } from '../../chung/oNgay.tsx';
 import { usePhien } from '../../chung/phien.tsx';
 import { Trang } from '../../khung/Trang.tsx';
 import { CaiDatChotSo } from './ChotSo.tsx';
+import { DuLieuCu } from './ChuyenHtml.tsx';
 import { BangGiaCong, GoiMauDs } from './GiaCong.tsx';
+import { CaiDatSaoLuu } from './SaoLuuTuDong.tsx';
 import { FormGara } from './ThongTinGara.tsx';
 import { CaiDatAi } from './TroLyAi.tsx';
 
@@ -30,6 +32,8 @@ const MUC = [
   { key: 'chot-so', label: 'Chốt sổ' },
   { key: 'ai', label: 'Trợ lý AI' },
   { key: 'gmail', label: 'Gmail gửi mã' },
+  { key: 'sao-luu', label: 'Sao lưu' },
+  { key: 'du-lieu-cu', label: 'Dữ liệu bản cũ' },
   { key: 'nhat-ky', label: 'Nhật ký thay đổi' },
 ];
 
@@ -39,7 +43,7 @@ export function CaiDat() {
   const { data } = useCaiDat();
   const { laChu } = usePhien();
   return (
-    <Trang ten="Cài đặt" phu={laChu || ['gia-cong', 'goi-mau', 'chot-so'].includes(muc) ? undefined : 'Bạn xem được. Chỉ chủ gara sửa được cài đặt.'}>
+    <Trang ten="Cài đặt" phu={laChu || ['gia-cong', 'goi-mau', 'chot-so', 'sao-luu', 'du-lieu-cu'].includes(muc) ? undefined : 'Bạn xem được. Chỉ chủ gara sửa được cài đặt.'}>
       <Tabs activeKey={muc} onChange={(k) => void di(`/cai-dat/${k}`)} items={MUC} style={{ marginBottom: -16 }} />
       {data && muc === 'quy-tac' && <FormQuyTac key={JSON.stringify(data.quyTac)} d={data} />}
       {data && muc === 'gara' && <Vung ten="Thông tin gara, in trên mọi phiếu"><FormGara cu={data.gara} khoa={!laChu} /></Vung>}
@@ -49,6 +53,8 @@ export function CaiDat() {
       {muc === 'chot-so' && <CaiDatChotSo />}
       {muc === 'ai' && <CaiDatAi />}
       {data && muc === 'gmail' && <FormGmail d={data} />}
+      {muc === 'sao-luu' && <CaiDatSaoLuu />}
+      {muc === 'du-lieu-cu' && <DuLieuCu />}
       {muc === 'nhat-ky' && <NhatKy />}
     </Trang>
   );

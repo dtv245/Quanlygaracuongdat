@@ -6,6 +6,7 @@ import { KHONG_CO_DL, xem } from '../khung/viec.ts';
 import { ngayChuaChot } from './chotSo.ts';
 import { bangLuong } from './luongTinh.ts';
 import { daChot } from './ngaySo.ts';
+import { nhacSaoLuu } from './saoLuu.ts';
 
 /** Giờ nhắc chốt sổ cuối ngày. */
 export const GIO_NHAC_CHOT = '17:30';
@@ -44,4 +45,7 @@ export function nhacViec(db: Db, homNay: string, gio: string): Nhac[] {
   for (const v of all<{ id: number; khachId: number; ten: string; noiDung: string }>(db, 'SELECT v.id, v.khach_id khachId, k.ten, v.noi_dung noiDung FROM viec_nho v JOIN khach k ON k.id = v.khach_id WHERE v.xong_luc IS NULL AND v.ngay <= ? ORDER BY v.ngay LIMIT 5', homNay)) ds.push({ ma: `nho_${v.id}`, cau: `${v.ten}: ${v.noiDung}`, nut: 'Mở công nợ', duong: `/cong-no/khach/${v.khachId}` });
   return ds;
 }
-xem({ duong: '/nhac-viec', quyen: 'ca_hai', hoi: KHONG_CO_DL, lam: ({ db, homNay, luc }) => nhacViec(db, homNay, gioCua(luc)) });
+xem({ duong: '/nhac-viec', quyen: 'ca_hai', hoi: KHONG_CO_DL, lam: ({ ht, db, homNay, luc }) => {
+  const saoLuu = nhacSaoLuu(ht);
+  return [...(saoLuu ? [{ ma: 'sao_luu', cau: `Sao lưu tự động bị lỗi. ${saoLuu}`, nut: 'Chọn nơi lưu khác', duong: '/cai-dat/sao-luu' }] : []), ...nhacViec(db, homNay, gioCua(luc))];
+} });

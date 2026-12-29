@@ -20,6 +20,7 @@
     "test": "vitest run",
     "check": "npm run kieu && npm run lint && npm run test",
     "e2e": "npm run build && playwright test",
+    "bo-cai": "node installer/dong-goi.ts",
     "db:tao": "drizzle-kit generate --config apps/server/drizzle.config.ts"
   },
   "devDependencies": {
@@ -32,6 +33,7 @@
     "concurrently": "^10.1.0",
     "drizzle-kit": "^0.31.11",
     "oxlint": "^1.100.0",
+    "rolldown": "^1.6.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
