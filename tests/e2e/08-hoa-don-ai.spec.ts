@@ -1,7 +1,7 @@
 import { CAU_AI, CAU_THIEU_KHOA, DIA_CHI_AI, MO_HINH_AI, MO_HINH_GEMINI, NGUON_AI } from '@garapro/core';
 import type { Browser, Page } from '@playwright/test';
 import { CHUA_TAI, HOA_DON_PPG, HOA_DON_PPG_SAI, LOI_KHOA_GEMINI, xmlHoaDon } from '../aiGia.ts';
-import { anhMau, chon, chup, expect, lamApi, nhanXe, taoTaiKhoan, test, vaiTro } from './nen.ts';
+import { anhMau, chon, chup, expect, lamApi, moDienThoai, nhanXe, taoTaiKhoan, test, vaiTro } from './nen.ts';
 
 const hop = (page: Page) => page.getByRole('dialog');
 const bam = (page: Page, ten: string) => page.getByRole('button', { name: ten, exact: true }).click();
@@ -22,7 +22,7 @@ async function nen(page: Page): Promise<Nen> {
   const tienMat = await id('/quy/them', { loai: 'tien_mat', ten: 'Tiền mặt', soDuDau: 27_850_000, tuNgay: '2026-12-01' });
   const ppg = await id('/ncc/luu', { ten: 'NPP Sơn PPG Chính Hãng', maSoThue: '0900000009', dienThoai: '0900000322', nhomHang: ['Sơn'], soNgayNo: 30 });
   const hungPhat = await id('/ncc/luu', { ten: 'Phụ Tùng Hùng Phát', dienThoai: '0900000321', nhomHang: ['Phụ tùng'], soNgayNo: 30 });
-  await lamApi(page, '/khach-xe/them', { ten: 'A. Dũng', dienThoai: '0900000112', loai: 'le', bienSo: '89C-112.99', dongXe: 'Toyota Vios', namSx: 2020 });
+  await lamApi(page, '/khach-xe/them', { ten: 'A. Dũng', dienThoai: '0900000112', bienSo: '89C-112.99', dongXe: 'Toyota Vios', soKm: 41_200 });
   const hang = Object.fromEntries((await xem(page, '/danh-muc')).matHang.map((m: { id: number; ma: string }) => [m.ma, m.id]));
   return { ppg, hungPhat, tienMat, hang };
 }
@@ -48,30 +48,18 @@ async function anhHoaDon(browser: Browser, { thieuCuoi = false, so = '0002841' }
   return { name: `hoa-don-${so}.jpg`, mimeType: 'image/jpeg', buffer };
 }
 
-/** Bấm Hiện mã QR trên máy tính rồi mở đúng đường dẫn đó trên một điện thoại riêng, không đăng nhập. */
-async function moDienThoai(page: Page, browser: Browser) {
+/** Bấm Hiện mã QR ở màn Hóa đơn rồi mở trang chụp trên điện thoại. */
+async function moChup(page: Page, browser: Browser) {
   await page.goto('/hoa-don');
-  // Máy chủ trả về địa chỉ mạng thật của máy đang chạy. Màn hình hiện địa chỉ mẫu, để ảnh chụp không lộ mạng của ai.
-  let diaChi: string[] = [];
-  await page.route('**/api/chup/tao-ma', async (r) => {
-    const tra = await r.fetch();
-    const nd = await tra.json();
-    diaChi = nd.diaChi;
-    await r.fulfill({ response: tra, json: { ...nd, chiMayNay: false, diaChi: [(diaChi.at(-1) as string).replace(/\/\/[^/]+/, '//192.168.1.10:8088')] } });
-  });
-  await bam(page, 'Hiện mã QR');
-  await expect(hop(page).getByText('192.168.1.10:8088')).toBeVisible();
-  const nc = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: 'vi-VN', timezoneId: 'Asia/Ho_Chi_Minh', reducedMotion: 'reduce', userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X)' });
-  const dt = await nc.newPage();
-  await dt.goto(diaChi.at(-1) as string);
-  await expect(dt.getByRole('button', { name: 'Chụp hóa đơn', exact: true })).toBeVisible();
-  return { dt, nc, duong: diaChi.at(-1) as string };
+  const kq = await moDienThoai(page, browser, () => bam(page, 'Hiện mã QR'));
+  await expect(kq.dt.getByRole('button', { name: 'Chụp hóa đơn', exact: true })).toBeVisible();
+  return kq;
 }
 
 test('chụp bằng điện thoại, sửa chỗ AI đọc nhầm, tạo mã mới, lưu một lần: kho và công nợ khớp hóa đơn 3.115.800 đ', async ({ page, browser, mayChu }) => {
   await lamApi(page, '/cong-no/no-dau', { ben: 'ncc', nccId: n.ppg, ngay: '2026-12-26', soTien: 5_600_000, hanTra: '2027-01-25', ghiChu: 'Sơn màu, dầu bóng 2K' });
   mayChu.ai.dan(() => ({ json: { ...HOA_DON_PPG, tongThanhToan: { giaTri: null, chac: false }, thieu: ['tong_thanh_toan'] } }));
-  const { dt, nc, duong } = await moDienThoai(page, browser);
+  const { dt, nc, duong } = await moChup(page, browser);
   await expect(hop(page).getByText('Đã nối: điện thoại của Hoa')).toBeVisible();
   await chup(page, 'giai-doan-8/ma-qr');
   await chup(dt, 'giai-doan-8/dien-thoai-1-chup');
@@ -141,7 +129,7 @@ test('chụp bằng điện thoại, sửa chỗ AI đọc nhầm, tạo mã m�
 
 test('điện thoại mất Wi-Fi thì giữ ảnh, có mạng lại thì tự gửi', async ({ page, browser, mayChu }) => {
   mayChu.ai.dan(() => ({ json: HOA_DON_PPG }));
-  const { dt, nc } = await moDienThoai(page, browser);
+  const { dt, nc } = await moChup(page, browser);
   await nc.setOffline(true);
   await dt.getByLabel('Chụp hóa đơn', { exact: true }).last().setInputFiles(await anhHoaDon(browser));
   await expect(dt.getByText('Mất Wi-Fi, ảnh đang giữ trên điện thoại')).toBeVisible();
@@ -281,7 +269,7 @@ test('viết một câu thì AI điền phiếu chi, số tiền lạ thì tô c
 test('AI gợi ý hạng mục báo giá từ ảnh, giá lấy từ danh mục. Soạn tin nhắc nợ, xem AI đã làm gì', async ({ page, mayChu }) => {
   const id = async (duong: string, dl: object): Promise<number> => (await lamApi(page, duong, dl)).id;
   const go = await id('/cong-tho/luu', { ten: 'Gò nắn phục hồi cản trước và tai xe', nhom: 'go', donGia: 870_000, baoHanhThang: 6 });
-  await nhanXe(page, '2027-01-02T17:00');
+  await nhanXe(page);
   mayChu.ai.dan(() => ({ json: { hangMuc: [{ loai: 'cong', id: go, soLuong: 1, viSao: 'Cản trước móp' }, { loai: 'hang', id: n.hang['PT-01'], soLuong: 1, viSao: 'Cản nứt' }], canThem: ['kiểm tra đèn sương mù trái'], luuY: 'Ảnh cản trước có thể kèm gãy giá đỡ cản. Nên cho thợ xem lại trước khi chốt giá.' }, dung: { vao: 3000, ra: 200 } }));
   await page.goto('/bao-gia/lap?bien=89C-112.99');
   await o(page, 'AI gợi ý hạng mục từ ảnh hoặc mô tả').fill('va nhẹ phía trước, móp cản và tai xe bên lái');
@@ -335,19 +323,19 @@ test('chụp biển số để nhận xe: xe quen tự điền chủ xe, xe lạ
   doc('89C 11299');
   await chupBien();
   await expect(o(page, 'Biển số')).toHaveValue('89C-112.99');
-  await expect(page.getByText('Toyota Vios 2020. Đã có hồ sơ, vào lần thứ 1')).toBeVisible();
-  await expect(o(page, 'Chủ xe')).toHaveValue('A. Dũng');
+  await expect(page.getByText('Đã có hồ sơ, vào lần thứ 1')).toBeVisible();
+  await expect(o(page, 'Tên chủ xe')).toHaveValue('A. Dũng');
   await chup(page, 'doc-bien-so/xe-quen');
 
   // Đọc nhầm 9 thành 6: không lặng lẽ lập hồ sơ mới. Sửa lại cho đúng thì hết nhắc.
   doc('89C-112.69');
   await chupBien();
   await expect(page.getByText('Gần giống 89C-112.99 của A. Dũng. So lại với biển trên xe.')).toBeVisible();
-  await expect(o(page, 'Chủ xe')).toHaveValue('');
+  await expect(o(page, 'Tên chủ xe')).toHaveValue('');
   await chup(page, 'doc-bien-so/gan-giong');
   await o(page, 'Biển số').fill('89C-112.99');
   await expect(page.getByText('Gần giống 89C-112.99', { exact: false })).toHaveCount(0);
-  await expect(o(page, 'Chủ xe')).toHaveValue('A. Dũng');
+  await expect(o(page, 'Tên chủ xe')).toHaveValue('A. Dũng');
 
   doc('30G-771.08');
   await chupBien();
@@ -439,7 +427,7 @@ test('chủ gara chọn Gemini: cảnh báo dữ liệu gửi ra ngoài, thử k
 });
 
 test('dự báo hàng sắp hết và tạo phiếu nhập từ dự báo, không cần AI', async ({ page }) => {
-  await nhanXe(page, '2027-01-02T17:00');
+  await nhanXe(page);
   const xe = (await xem(page, '/danh-muc')).xe[0].id;
   const tho = (await lamApi(page, '/nhan-vien/luu', { ten: 'Trần Văn Đạt', viTri: 'Thợ sơn', luongThang: 9_500_000 })).id;
   await lamApi(page, '/kho/xuat', { ngay: '2026-12-31', dungCho: `xe:${xe}`, nguoiNhanId: tho, ghiChu: '', dong: [{ matHangId: n.hang['SN-06'], soLuong: 10_000 }] });

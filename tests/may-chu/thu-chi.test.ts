@@ -8,11 +8,10 @@ import { MAT_KHAU, type MayThu, taoThu } from './thu.ts';
 
 let t: MayThu;
 let s: Nen;
-let thoId: number;
 beforeEach(async () => {
   t = await taoThu('2026-12-04T09:00:00+07:00');
   s = taoNen(t);
-  thoId = t.db.insert(b.nhanVien).values({ ten: 'Nguyễn Văn Cường', viTri: 'Thợ gò', taoLuc: 0 }).returning().get().id;
+  t.db.insert(b.nhanVien).values({ ten: 'Nguyễn Văn Cường', viTri: 'Thợ gò', taoLuc: 0 }).run();
   t.db.update(b.khach).set({ dienThoai: '0900000112' }).where(eq(b.khach.id, s.k.dung)).run();
 });
 afterEach(() => t.dong());
@@ -34,15 +33,14 @@ const laiThang12 = () => laiLoKy(t.db, '2026-12-01', '2026-12-31');
 
 const XE = { bienSo: '89C-112.99', tenKhach: 'A. Dũng', dienThoai: '0900000112', dongXe: 'Toyota Vios', soKm: 42_850 };
 type Dong = Record<string, unknown>;
-const cong = (ten: string, donGia: number, aiTra: string): Dong => ({ loai: 'dich_vu', ten, dvt: 'Lần', soLuong: 1000, donGia, aiTra });
-const hang = (matHangId: number, donGia: number): Dong => ({ loai: 'hang_hoa', matHangId, dvt: 'Cái', soLuong: 1000, donGia, aiTra: 'bao_hiem' });
+const cong = (ten: string, donGia: number, aiTra: string): Dong => ({ loai: 'dich_vu', phuongAn: 'sua_chua', ten, dvt: 'Lần', soLuong: 1000, donGia, aiTra });
+const hang = (matHangId: number, donGia: number): Dong => ({ loai: 'hang_hoa', phuongAn: 'thay_the', matHangId, dvt: 'Cái', soLuong: 1000, donGia, aiTra: 'bao_hiem' });
 /** Đi hết các bước từ báo giá đến đơn bán đã ghi. */
 async function donBaoHiem(ngay: string, soHoSo: string, dong: Dong[], mucTuTra: number): Promise<{ id: number; so: string; bgId: number }> {
-  const g = await lam('/bao-gia/luu', { ...XE, loaiKhach: 'bao_hiem', congTyBhId: s.k.baoViet, soHoSo, dong, chietKhau: 0, hieuLuc: '2027-01-15', henXong: '2027-01-02T17:00', tepIds: [tep()], chia: { mucTuTra, giamDinh: 'Anh Nam', dienThoaiGiamDinh: '0900000333', tepIds: [] } });
+  const g = await lam('/bao-gia/luu', { ...XE, loaiKhach: 'bao_hiem', congTyBhId: s.k.baoViet, soHoSo, dong, chietKhau: 0, hieuLucNgay: 15, henXong: '2027-01-02T17:00', tepIds: [tep()], chia: { mucTuTra, giamDinh: 'Anh Nam', dienThoaiGiamDinh: '0900000333', tepIds: [] } });
   await lam('/bao-gia/gui', { id: g.id });
   const ban = (await xem(`/bao-gia/chi-tiet?id=${g.id}`)).cacBan.at(-1);
   await lam('/bao-gia/duyet', { id: g.id, banId: ban.id, dong: ban.dong.map((d: { id: number }) => ({ id: d.id, dongY: true })), cach: 'dien_thoai', nguoi: 'A. Dũng', luc: `${ngay}T08:50`, henXong: '2027-01-02T17:00', tepIds: [] });
-  for (const v of (await xem(`/bao-gia/chi-tiet?id=${g.id}`)).viec) await lam('/phan-cong/luu', { id: v.id, thoId: v.thoId ?? thoId, henXong: v.henXong, trangThai: 'da_xong' });
   return { bgId: g.id, ...(await lam('/don-ban/tu-bao-gia', { baoGiaId: g.id, ngay })) };
 }
 const donXem = (id: number) => xem(`/don-ban/chi-tiet?id=${id}`);
@@ -315,7 +313,7 @@ describe('phiếu chi', () => {
 
   /** Một xe đang làm, chưa lên đơn. */
   async function donChuaXong() {
-    const g = await lam('/bao-gia/luu', { ...XE, loaiKhach: 'le', dong: [{ ...cong('Gò nắn tai xe trước', 900_000, 'khach') }], chietKhau: 0, hieuLuc: '2027-01-15', henXong: '2027-01-02T17:00', tepIds: [] });
+    const g = await lam('/bao-gia/luu', { ...XE, loaiKhach: 'le', dong: [{ ...cong('Gò nắn tai xe trước', 900_000, 'khach') }], chietKhau: 0, hieuLucNgay: 15, henXong: '2027-01-02T17:00', tepIds: [] });
     return { bgId: g.id as number, xeId: t.db.select().from(b.baoGia).where(eq(b.baoGia.id, g.id)).get()?.xeId as number };
   }
 });
@@ -377,14 +375,13 @@ describe('phiếu thu', () => {
   });
 
   it('phiếu cọc đã trừ vào đơn thì không hủy được, tiền trong quỹ và số nợ giữ nguyên', async () => {
-    const g = await lam('/bao-gia/luu', { ...XE, loaiKhach: 'le', congTyBhId: null, soHoSo: null, dong: [{ loai: 'dich_vu', ten: 'Sơn cả xe', dvt: 'Lần', soLuong: 1000, donGia: 6_400_000 }], chietKhau: 0, hieuLuc: '2027-01-15', henXong: '2027-01-02T17:00', tepIds: [], chia: null });
+    const g = await lam('/bao-gia/luu', { ...XE, loaiKhach: 'le', congTyBhId: null, soHoSo: null, dong: [{ loai: 'dich_vu', phuongAn: 'sua_chua', ten: 'Sơn cả xe', dvt: 'Lần', soLuong: 1000, donGia: 6_400_000 }], chietKhau: 0, hieuLucNgay: 15, henXong: '2027-01-02T17:00', tepIds: [], chia: null });
     await lam('/bao-gia/gui', { id: g.id });
     const ban = (await xem(`/bao-gia/chi-tiet?id=${g.id}`)).cacBan.at(-1);
     await lam('/bao-gia/duyet', { id: g.id, banId: ban.id, dong: ban.dong.map((d: { id: number }) => ({ id: d.id, dongY: true })), cach: 'dien_thoai', nguoi: 'A. Dũng', luc: '2026-12-04T08:50', henXong: '2027-01-02T17:00', tepIds: [] });
     const c = await lam('/coc/nhan', { baoGiaId: g.id, soTien: 1_920_000, quyId: s.q.tienMat, maGiaoDich: null, ngay: '2026-12-04', khiBo: 'tru_phu_tung' });
     // Cọc còn giữ thì hoàn được, nên có trong gợi ý khi lập phiếu chi. Xe có báo giá đang làm cũng được gợi ý.
     expect(await xem('/thu-chi/goi-y')).toMatchObject({ coc: [{ khoanId: c.khoanId, con: 1_920_000 }], don: [], xe: [expect.any(Number)] });
-    for (const v of (await xem(`/bao-gia/chi-tiet?id=${g.id}`)).viec) await lam('/phan-cong/luu', { id: v.id, thoId, henXong: v.henXong, trangThai: 'da_xong' });
     const d = await lam('/don-ban/tu-bao-gia', { baoGiaId: g.id, ngay: '2026-12-04' });
     const khoanId = await khoanCua(d.id, s.k.dung);
     await lam('/don-ban/thu', { donBanId: d.id, dong: [{ khoanId, cach: `coc:${c.khoanId}`, soTien: 1_920_000 }, { khoanId, cach: s.q.tienMat, soTien: 4_480_000 }] });

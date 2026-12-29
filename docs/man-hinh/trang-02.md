@@ -276,30 +276,37 @@
 - Báo giá
 - Lập báo giá
 - Khách hàng
-- [A. Thắng]
+- [A. Bình]
 - Biển số
-- [89A-345.67]
-- Dòng xe, đời xe
-- [Toyota Vios 2021]
+- [89A-205.19]
+- Loại xe
+- [Toyota Corolla Altis 2.0]
 - Loại khách
 - Khách lẻ thanh toán
-- AI gợi ý hạng mục từ ảnh hoặc mô tả
-- Thêm ảnh hư hỏng
-- [va nhẹ phía trước, móp cản và tai xe bên lái, xước sơn cản]
+- AI gợi ý hạng mục từ câu mô tả
+- [thay dầu, 4 lốp, má phanh sau, bi may ơ trước lái kêu, chụp bụi láp rách]
 - Gợi ý
-- Đã thêm 2 hạng mục theo giá các báo giá trước. Có thể cần thêm: kiểm tra đèn sương mù trái , vì thường hỏng khi móp tai xe.
-- Thêm hạng mục
+- Đã thêm 6 hạng mục theo giá các báo giá trước. Bạn sửa được từng ô ở bảng dưới.
 
-| Loại | Hạng mục | ĐVT | SL | Đơn giá | Thành tiền |  |
-|---|---|---|---|---|---|---|
-| Dịch vụ | [Gò nắn phục hồi cản trước và tai xe] AI gợi ý | [Cái] | [1] | [870.000] | 870.000 |  |
-| Hàng hóa | [Sơn dặm phủ bóng cản trước] AI gợi ý | [Cái] | [1] | [750.000] | 750.000 |  |
+| Hạng mục, tên phụ tùng | Phương án | Xuất xứ | ĐVT | SL | Đơn giá | Miễn phí | Thành tiền |  |
+|---|---|---|---|---|---|---|---|---|
+| [Dầu máy] | Thay thế | [Total] | [Lít] | [4] | [160.000] | [ ] | 640.000 |  |
+| [Bi may ơ trước lái] | Thay thế | [Nhật Bản] | [Cái] | [1] | [750.000] | [ ] | 750.000 |  |
+| [Chụp bụi láp trong] | Thay thế | [Nhật Bản] | [Cái] | [2] | [170.000] | [ ] | 340.000 |  |
+| [Chụp bụi láp ngoài] | Thay thế | [Nhật Bản] | [Cái] | [2] | [170.000] | [ ] | 340.000 |  |
+| [Má phanh sau] | Thay thế | [Toyota] | [Bộ] | [1] | [1.350.000] | [ ] | 1.350.000 |  |
+| [Lốp] | Thay thế | [Michelin] | [Quả] | [4] | [2.450.000] | [ ] | 9.800.000 |  |
+| [Chắn bùn lòng dè trước lái] | Thay thế | [Nhật Bản] | [Cái] | [1] | [400.000] | [ ] | 400.000 |  |
+| [Chắn bùn gầm máy giữa] | Thay thế | [Nhật Bản] | [Cái] | [1] | [400.000] | [ ] | 400.000 |  |
+| [Láng đĩa phanh sau] | Sửa chữa |  | [Cái] | [2] | [150.000] | [ ] | 300.000 |  |
+| [Công thợ] | Sửa chữa |  | [Công] | [1] | [400.000] | [ ] | 400.000 |  |
+| [Sơn quây xe (Khuyến mãi miễn phí)] | Sơn - Gò |  | [Xe] | [1] | [8.000.000] | [x] | Miễn phí |  |
 
-- Chiết khấu
-- [5]
+- Giảm giá
+- [0]
 - %
 - Thêm dòng
-- Tiền hàng 1.620.000 đ , giảm 81.000 đ Tổng thanh toán 1.539.000 đ
+- Tiền hàng 14.720.000 đ , giảm 0 đ Tổng thanh toán 14.720.000 đ
 - Lưu báo giá
 - Báo giá đã lập
 
@@ -307,7 +314,7 @@
 |---|---|---|---|---|---|---|
 | BG-142 | 30/12/2026 | 89C-112.99 | Bảo Việt Hưng Yên, Toyota Vios | Bảo hiểm | 5.200.000 đ | Xem và in Tạo đơn bán |
 | BG-141 | 29/12/2026 | 89A-118.36 | C. Thảo, Mazda CX-5 | Khách lẻ | 1.250.000 đ | Xem và in Tạo đơn bán |
-| BG-001 | 03/12/2026 | 89A-345.67 | A. Thắng, Toyota Vios 2021 | Khách lẻ | 1.539.000 đ | Xem và in Tạo đơn bán |
+| BG-261220-04 | 20/12/2026 | 89A-205.19 | A. Bình, Toyota Corolla Altis 2.0 | Khách lẻ | 14.720.000 đ | Xem và in Tạo đơn bán |
 
 ## Màn 6. Phiếu báo giá để in
 
@@ -315,30 +322,37 @@
 - Báo giá
 - Lập báo giá
 - Khách hàng
-- [A. Thắng]
+- [A. Bình]
 - Biển số
-- [89A-345.67]
-- Dòng xe, đời xe
-- [Toyota Vios 2021]
+- [89A-205.19]
+- Loại xe
+- [Toyota Corolla Altis 2.0]
 - Loại khách
 - Khách lẻ thanh toán
-- AI gợi ý hạng mục từ ảnh hoặc mô tả
-- Thêm ảnh hư hỏng
-- [va nhẹ phía trước, móp cản và tai xe bên lái, xước sơn cản]
+- AI gợi ý hạng mục từ câu mô tả
+- [thay dầu, 4 lốp, má phanh sau, bi may ơ trước lái kêu, chụp bụi láp rách]
 - Gợi ý
-- Đã thêm 2 hạng mục theo giá các báo giá trước. Có thể cần thêm: kiểm tra đèn sương mù trái , vì thường hỏng khi móp tai xe.
-- Thêm hạng mục
+- Đã thêm 6 hạng mục theo giá các báo giá trước. Bạn sửa được từng ô ở bảng dưới.
 
-| Loại | Hạng mục | ĐVT | SL | Đơn giá | Thành tiền |  |
-|---|---|---|---|---|---|---|
-| Dịch vụ | [Gò nắn phục hồi cản trước và tai xe] AI gợi ý | [Cái] | [1] | [870.000] | 870.000 |  |
-| Hàng hóa | [Sơn dặm phủ bóng cản trước] AI gợi ý | [Cái] | [1] | [750.000] | 750.000 |  |
+| Hạng mục, tên phụ tùng | Phương án | Xuất xứ | ĐVT | SL | Đơn giá | Miễn phí | Thành tiền |  |
+|---|---|---|---|---|---|---|---|---|
+| [Dầu máy] | Thay thế | [Total] | [Lít] | [4] | [160.000] | [ ] | 640.000 |  |
+| [Bi may ơ trước lái] | Thay thế | [Nhật Bản] | [Cái] | [1] | [750.000] | [ ] | 750.000 |  |
+| [Chụp bụi láp trong] | Thay thế | [Nhật Bản] | [Cái] | [2] | [170.000] | [ ] | 340.000 |  |
+| [Chụp bụi láp ngoài] | Thay thế | [Nhật Bản] | [Cái] | [2] | [170.000] | [ ] | 340.000 |  |
+| [Má phanh sau] | Thay thế | [Toyota] | [Bộ] | [1] | [1.350.000] | [ ] | 1.350.000 |  |
+| [Lốp] | Thay thế | [Michelin] | [Quả] | [4] | [2.450.000] | [ ] | 9.800.000 |  |
+| [Chắn bùn lòng dè trước lái] | Thay thế | [Nhật Bản] | [Cái] | [1] | [400.000] | [ ] | 400.000 |  |
+| [Chắn bùn gầm máy giữa] | Thay thế | [Nhật Bản] | [Cái] | [1] | [400.000] | [ ] | 400.000 |  |
+| [Láng đĩa phanh sau] | Sửa chữa |  | [Cái] | [2] | [150.000] | [ ] | 300.000 |  |
+| [Công thợ] | Sửa chữa |  | [Công] | [1] | [400.000] | [ ] | 400.000 |  |
+| [Sơn quây xe (Khuyến mãi miễn phí)] | Sơn - Gò |  | [Xe] | [1] | [8.000.000] | [x] | Miễn phí |  |
 
-- Chiết khấu
-- [5]
+- Giảm giá
+- [0]
 - %
 - Thêm dòng
-- Tiền hàng 1.620.000 đ , giảm 81.000 đ Tổng thanh toán 1.539.000 đ
+- Tiền hàng 14.720.000 đ , giảm 0 đ Tổng thanh toán 14.720.000 đ
 - Lưu báo giá
 - Báo giá đã lập
 
@@ -346,23 +360,64 @@
 |---|---|---|---|---|---|---|
 | BG-142 | 30/12/2026 | 89C-112.99 | Bảo Việt Hưng Yên, Toyota Vios | Bảo hiểm | 5.200.000 đ | Xem và in Tạo đơn bán |
 | BG-141 | 29/12/2026 | 89A-118.36 | C. Thảo, Mazda CX-5 | Khách lẻ | 1.250.000 đ | Xem và in Tạo đơn bán |
-| BG-001 | 03/12/2026 | 89A-345.67 | A. Thắng, Toyota Vios 2021 | Khách lẻ | 1.539.000 đ | Xem và in Tạo đơn bán |
+| BG-261220-04 | 20/12/2026 | 89A-205.19 | A. Bình, Toyota Corolla Altis 2.0 | Khách lẻ | 14.720.000 đ | Xem và in Tạo đơn bán |
 
 - Xem trước phiếu báo giá
-- Xưởng sửa chữa ô tô Cường Đạt Thôn Thổ Hoàng, xã Ân Thi, tỉnh Hưng Yên Hotline 0988.xxx.xxx, 0912.xxx.xxx
-- Báo giá sửa chữa BG-001 Ngày 03/12/2026
-- A. Thắng 89A-345.67 Toyota Vios 2021 Khách lẻ
+- GARA Ô TÔ CƯỜNG ĐẠT
+- Chuyên: Bảo dưỡng định kỳ – Sửa chữa Máy, Gầm, Điện – Đồng Sơn Ô tô
+- Địa chỉ: Dãn dân Thổ Hoàng, Xã Ân Thi, Tỉnh Hưng Yên / ĐT / Zalo: 0386.xxx.366
 
-| STT | Hạng mục | ĐVT | SL | Đơn giá | Thành tiền |
-|---|---|---|---|---|---|
-| 1 | Gò nắn phục hồi cản trước và tai xe | Cái | 1 | 870.000 | 870.000 |
-| 2 | Sơn dặm phủ bóng cản trước | Cái | 1 | 750.000 | 750.000 |
+| Số báo giá: | BG-261220-04 |
+|---|---|
+| Ngày lập: | 20/12/2026 |
+| Hiệu lực: | 15 ngày |
 
-- Cộng tiền hàng 1.620.000 đ
-- Chiết khấu 5% -81.000 đ
-- Tổng thanh toán 1.539.000 đ
-- Khách hàng Ký, ghi rõ họ tên
-- Đại diện gara Cường Đạt Ký, đóng dấu
+- BẢNG BÁO GIÁ SỬA CHỮA Ô TÔ
+- 1. THÔNG TIN KHÁCH HÀNG VÀ PHƯƠNG TIỆN
+
+| Khách hàng: | A. Bình | Biển kiểm soát: | 89A-205.19 |
+|---|---|---|---|
+| Số điện thoại: | 09xx.xxx.190 | Hãng / Dòng xe: | Toyota Corolla Altis 2.0 |
+| Địa chỉ: |  | Số km: | 228.400 km |
+| Tình trạng: |  | Số khung: |  |
+
+- 2. CHI TIẾT HẠNG MỤC BÁO GIÁ (Đơn vị tính: VNĐ)
+
+| STT | Hạng mục công việc / Tên phụ tùng | Phương án | Xuất xứ | ĐVT | SL | Đơn giá | Thành tiền |
+|---|---|---|---|---|---|---|---|
+| 1 | Dầu máy | Thay thế | Total | Lít | 4 | 160.000 | 640.000 |
+| 2 | Bi may ơ trước lái | Thay thế | Nhật Bản | Cái | 1 | 750.000 | 750.000 |
+| 3 | Chụp bụi láp trong | Thay thế | Nhật Bản | Cái | 2 | 170.000 | 340.000 |
+| 4 | Chụp bụi láp ngoài | Thay thế | Nhật Bản | Cái | 2 | 170.000 | 340.000 |
+| 5 | Má phanh sau | Thay thế | Toyota | Bộ | 1 | 1.350.000 | 1.350.000 |
+| 6 | Lốp | Thay thế | Michelin | Quả | 4 | 2.450.000 | 9.800.000 |
+| 7 | Chắn bùn lòng dè trước lái | Thay thế | Nhật Bản | Cái | 1 | 400.000 | 400.000 |
+| 8 | Chắn bùn gầm máy giữa | Thay thế | Nhật Bản | Cái | 1 | 400.000 | 400.000 |
+| 9 | Láng đĩa phanh sau | Sửa chữa |  | Cái | 2 | 150.000 | 300.000 |
+| 10 | Công thợ | Sửa chữa |  | Công | 1 | 400.000 | 400.000 |
+| 11 | Sơn quây xe (Khuyến mãi miễn phí) | Sơn - Gò |  | Xe | 1 | 8.000.000 | Miễn phí |
+|  |  |  |  |  |  |  |  |
+|  |  |  |  |  |  |  |  |
+|  |  |  |  |  |  |  |  |
+|  |  |  |  |  |  |  |  |
+|  |  |  |  |  |  |  |  |
+|  |  |  |  |  |  |  |  |
+|  |  |  |  |  |  |  |  |
+|  |  |  |  |  |  |  |  |
+|  |  |  |  |  |  |  |  |
+| Cộng tiền hàng | 14.720.000 |
+| Giảm giá | 0% | - |
+| TỔNG CỘNG THANH TOÁN | 14.720.000 |
+| Bằng chữ: Mười bốn triệu bảy trăm hai mươi nghìn đồng chẵn. |
+
+- 3. ĐIỀU KHOẢN THỰC HIỆN & BẢO HÀNH
+- • Chi phí phát sinh: Báo giá lập theo kiểm tra bên ngoài. Nếu quá trình tháo lắp phát hiện hư hỏng ẩn, gara sẽ chụp ảnh, báo trước.
+- • Bảo hành phụ tùng: Theo tiêu chuẩn nhà cung cấp (từ 06 tháng hoặc 10.000 km tùy hạng mục).
+- • Bảo hành sơn: 12 tháng đối với lỗi bong tróc, phồng rộp do kỹ thuật thi công (không bao gồm va quệt vật lý).
+- XÁC NHẬN CỦA KHÁCH HÀNG
+- (Ký, ghi rõ họ tên)
+- ĐẠI DIỆN GARA / NGƯỜI LẬP BÁO GIÁ
+- (Ký, ghi rõ họ tên)
 - Đóng
 - Gửi khách qua Zalo
 - In hoặc lưu PDF

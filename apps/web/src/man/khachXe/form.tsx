@@ -1,9 +1,9 @@
-import { CAU, chiSo, chuanBienSo, dinhDangDienThoai, dinhDangNgay, LOAI_KHACH, QtCongTyBh, QtDoiChu, QtGopKhach, QtKhach, QtKhachXe, QtXe } from '@garapro/core';
+import { CAU, chiSo, chuanBienSo, dinhDangDienThoai, dinhDangNgay, QtCongTyBh, QtDoiChu, QtGopKhach, QtKhach, QtKhachXe, QtXe } from '@garapro/core';
 import { App, AutoComplete, Button } from 'antd';
 import { type ReactNode, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { type BieuMau, O, useBieuMau } from '../../chung/bieuMau.tsx';
-import { chonKhach, type DanhMuc, type Khach, tuBang, type Xe } from '../../chung/danhMuc.ts';
+import { chonKhach, type DanhMuc, type Khach, type Xe } from '../../chung/danhMuc.ts';
 import { Dong, Luoi } from '../../chung/hienThi.tsx';
 import { HopForm } from '../../chung/hopForm.tsx';
 import { usePhien } from '../../chung/phien.tsx';
@@ -15,11 +15,13 @@ export const vietBien = (s: string) => chuanBienSo(s) ?? s.trim().toUpperCase();
 const trungSo = (dm: DanhMuc, so: unknown, tru?: number | null) => (typeof so === 'string' && chiSo(so).length === 10 ? dm.khach.find((k) => k.id !== tru && k.dienThoai === chiSo(so)) : undefined);
 const xeTheoBien = (dm: DanhMuc, bien: unknown) => (typeof bien === 'string' ? dm.xe.find((x) => x.bienSo === chuanBienSo(bien)) : undefined);
 
-/** Chọn dòng xe trong danh mục, gõ dòng mới cũng được. */
-export const ODongXe = ({ f, dm, batBuoc = true, o = 'dongXe', nhan = 'Hãng, dòng xe' }: { f: BieuMau; dm: DanhMuc; batBuoc?: boolean; o?: string; nhan?: string }) => (
+/** Chọn loại xe trong danh mục, gõ loại mới cũng được. */
+export const OLoaiXe = ({ f, dm, batBuoc = true, o = 'dongXe', nhan = 'Loại xe' }: { f: BieuMau; dm: DanhMuc; batBuoc?: boolean; o?: string; nhan?: string }) => (
   <O f={f} o={o} nhan={nhan} batBuoc={batBuoc}
     con={(p) => <AutoComplete id={p.id} style={{ width: '100%' }} status={p.status} value={p.value ?? ''} placeholder="Chọn" options={dm.dongXe.map((value) => ({ value }))} showSearch={{ filterOption: (tim, d) => String(d?.value).toLowerCase().includes(tim.toLowerCase()) }} onChange={p.onChange} onBlur={p.onBlur} />} />
 );
+
+export const OSoKhung = ({ f }: { f: BieuMau }) => <O f={f} o="soKhung" nhan="Số khung" goiY="Không có thì để trống" chuan={(s) => s.toUpperCase().replace(/\s/g, '')} />;
 
 /** Ô chọn công ty bảo hiểm, thêm công ty mới ngay tại chỗ. */
 export function OCongTyBh({ f, dm, o = 'congTyBhId' }: { f: BieuMau; dm: DanhMuc; o?: string }) {
@@ -32,41 +34,28 @@ export function OCongTyBh({ f, dm, o = 'congTyBhId' }: { f: BieuMau; dm: DanhMuc
   );
 }
 
-function OKhach({ f, dm, tru }: { f: BieuMau; dm: DanhMuc; tru?: number | null }) {
+function OKhach({ f, dm, tru, nhan = ['Tên khách', 'Điện thoại'] }: { f: BieuMau; dm: DanhMuc; tru?: number | null; nhan?: [string, string] }) {
   const trung = trungSo(dm, f.gt.dienThoai, tru);
   return (
     <>
-      <O f={f} o="ten" nhan="Tên khách" batBuoc />
-      <O f={f} o="dienThoai" nhan="Điện thoại" batBuoc tot={/^0\d{9}$/.test(chiSo(f.gt.dienThoai ?? '')) && !trung && 'Chưa có trong danh sách'} />
+      <O f={f} o="ten" nhan={nhan[0]} batBuoc />
+      <O f={f} o="dienThoai" nhan={nhan[1]} batBuoc tot={/^0\d{9}$/.test(chiSo(f.gt.dienThoai ?? '')) && !trung && 'Chưa có trong danh sách'} />
     </>
   );
 }
 
-const loaiVaBaoHiem = (f: BieuMau, dm: DanhMuc) => (
-  <>
-    <O f={f} o="loai" nhan="Loại khách" batBuoc kieu="chon" luaChon={tuBang(LOAI_KHACH)} />
-    {f.gt.loai === 'bao_hiem' && <OCongTyBh f={f} dm={dm} />}
-  </>
-);
-
 /** Thêm khách kèm xe. Số điện thoại đã có hồ sơ thì dùng luôn hồ sơ đó. */
 export function FormKhachXe({ dm, dong, xong, dau, chonSan }: Dong1<{ khachId: number; xeId: number }> & { dau?: { bienSo?: string }; chonSan?: Khach }) {
   const di = useNavigate();
-  const { homNay } = usePhien();
   const { notification } = App.useApp();
-  const tuKhach = (k: Khach) => ({ khachId: k.id, ten: k.ten, dienThoai: dinhDangDienThoai(k.dienThoai), loai: k.loai as keyof typeof LOAI_KHACH, congTyBhId: k.congTyBhId, diaChi: k.diaChi, maSoThue: k.maSoThue });
+  const tuKhach = (k: Khach) => ({ khachId: k.id, ten: k.ten, dienThoai: dinhDangDienThoai(k.dienThoai) });
   const f = useBieuMau<typeof QtKhachXe, { khachId: number; xeId: number }>({
     schema: QtKhachXe,
-    dau: { khachId: null, ten: '', dienThoai: '', loai: 'le', congTyBhId: null, bienSo: dau?.bienSo ?? '', dongXe: '', namSx: null, soKhung: '', ...(chonSan ? tuKhach(chonSan) : {}) },
+    dau: { khachId: null, bienSo: dau?.bienSo ?? '', dongXe: '', ten: '', dienThoai: '', soKm: null as never, soKhung: '', ...(chonSan ? tuKhach(chonSan) : {}) },
     duong: '/khach-xe/them',
     kiemThem: (gt) => {
       const [k, x] = [trungSo(dm, gt.dienThoai, gt.khachId), xeTheoBien(dm, gt.bienSo)];
-      const nam = gt.namSx;
-      return {
-        dienThoai: k && CAU.trungSoDt(k.ten),
-        bienSo: x && CAU.trungBien(dm.khach.find((c) => c.id === x.khachId)?.ten ?? ''),
-        namSx: typeof nam === 'number' && (nam < 1980 || nam > Number(homNay.slice(0, 4)) + 1) && CAU.namSx(homNay),
-      };
+      return { bienSo: x && CAU.trungBien(dm.khach.find((c) => c.id === x.khachId)?.ten ?? ''), dienThoai: k && CAU.trungSoDt(k.ten) };
     },
     xong: (kq, dl) => {
       notification.success({ title: 'Đã lưu khách và xe', description: `${dl.ten}, ${dl.bienSo}` });
@@ -78,17 +67,16 @@ export function FormKhachXe({ dm, dong, xong, dau, chonSan }: Dong1<{ khachId: n
   return (
     <HopForm f={f} ten={chonSan ? `Thêm xe cho ${chonSan.ten}` : 'Khách hàng và xe'} nut="Lưu khách và xe" dong={dong}>
       <Luoi>
-        <OKhach f={f} dm={dm} tru={f.gt.khachId} />
+        <O f={f} o="bienSo" nhan="Biển số" batBuoc chuan={vietBien} phai={x && <Button type="link" size="small" style={{ padding: 0 }} onClick={() => { dong(); void di(`/khach-xe/xe/${x.id}`); }}>Mở hồ sơ</Button>} />
+        <OLoaiXe f={f} dm={dm} />
+        <OKhach f={f} dm={dm} tru={f.gt.khachId} nhan={['Tên chủ xe', 'Số điện thoại']} />
         {k && (
           <div style={{ gridColumn: 'span 2', marginTop: -8 }}>
             <Button size="small" onClick={() => f.dat(tuKhach(k))}>Dùng hồ sơ {k.ten}, thêm xe này</Button>
           </div>
         )}
-        <O f={f} o="bienSo" nhan="Biển số" batBuoc chuan={vietBien} phai={x && <Button type="link" size="small" style={{ padding: 0 }} onClick={() => { dong(); void di(`/khach-xe/xe/${x.id}`); }}>Mở hồ sơ</Button>} />
-        <ODongXe f={f} dm={dm} />
-        <O f={f} o="namSx" nhan="Năm sản xuất" kieu="so" />
-        <O f={f} o="soKhung" nhan="Số khung" chuan={(s) => s.toUpperCase().replace(/\s/g, '')} />
-        {loaiVaBaoHiem(f, dm)}
+        <O f={f} o="soKm" nhan="Số km" batBuoc kieu="tien" hauTo="km" />
+        <OSoKhung f={f} />
       </Luoi>
     </HopForm>
   );
@@ -99,7 +87,7 @@ export function FormKhach({ dm, dong, xong, cu }: Dong1<{ id: number }> & { cu?:
   const { notification } = App.useApp();
   const f = useBieuMau<typeof QtKhach, { id: number }>({
     schema: QtKhach,
-    dau: { id: cu?.id ?? null, ten: cu?.ten ?? '', dienThoai: dinhDangDienThoai(cu?.dienThoai), loai: (cu?.loai as keyof typeof LOAI_KHACH) ?? 'le', congTyBhId: cu?.congTyBhId ?? null, diaChi: cu?.diaChi ?? '', maSoThue: cu?.maSoThue ?? '', ghiChu: cu?.ghiChu ?? '' },
+    dau: { id: cu?.id ?? null, ten: cu?.ten ?? '', dienThoai: dinhDangDienThoai(cu?.dienThoai), diaChi: cu?.diaChi ?? '', maSoThue: cu?.maSoThue ?? '', ghiChu: cu?.ghiChu ?? '' },
     duong: '/khach/luu',
     kiemThem: (gt) => {
       const k = trungSo(dm, gt.dienThoai, cu?.id);
@@ -115,7 +103,6 @@ export function FormKhach({ dm, dong, xong, cu }: Dong1<{ id: number }> & { cu?:
     <HopForm f={f} ten={cu ? `Sửa khách ${cu.ten}` : 'Thêm khách'} nut="Lưu khách" dong={dong}>
       <Luoi>
         <OKhach f={f} dm={dm} tru={cu?.id} />
-        {loaiVaBaoHiem(f, dm)}
         <O f={f} o="maSoThue" nhan="Mã số thuế" />
         <O f={f} o="diaChi" nhan="Địa chỉ" rong={2} />
         <O f={f} o="ghiChu" nhan="Ghi chú" kieu="dai" rong={2} />
@@ -149,19 +136,14 @@ export function FormCongTyBh({ dong, xong, cu }: { dong: () => void; xong?: (kq:
 }
 
 export function FormXe({ dm, xe, dong }: { dm: DanhMuc; xe: Xe; dong: () => void }) {
-  const { homNay } = usePhien();
   const { notification } = App.useApp();
   const f = useBieuMau({
     schema: QtXe,
-    dau: { id: xe.id, bienSo: xe.bienSo, dongXe: xe.dongXe, namSx: xe.namSx, soKhung: xe.soKhung ?? '', soKm: xe.soKm, baoDuongKm: xe.baoDuongKm },
+    dau: { id: xe.id, bienSo: xe.bienSo, dongXe: xe.dongXe, soKm: xe.soKm as never, soKhung: xe.soKhung ?? '' },
     duong: '/xe/luu',
     kiemThem: (gt) => {
       const x = xeTheoBien(dm, gt.bienSo);
-      const nam = gt.namSx;
-      return {
-        bienSo: x && x.id !== xe.id && CAU.trungBien(dm.khach.find((c) => c.id === x.khachId)?.ten ?? ''),
-        namSx: typeof nam === 'number' && (nam < 1980 || nam > Number(homNay.slice(0, 4)) + 1) && CAU.namSx(homNay),
-      };
+      return { bienSo: x && x.id !== xe.id && CAU.trungBien(dm.khach.find((c) => c.id === x.khachId)?.ten ?? '') };
     },
     xong: () => {
       notification.success({ title: 'Đã lưu hồ sơ xe' });
@@ -172,11 +154,9 @@ export function FormXe({ dm, xe, dong }: { dm: DanhMuc; xe: Xe; dong: () => void
     <HopForm f={f} ten={`Sửa hồ sơ xe ${xe.bienSo}`} nut="Lưu hồ sơ" dong={dong}>
       <Luoi>
         <O f={f} o="bienSo" nhan="Biển số" batBuoc chuan={vietBien} />
-        <ODongXe f={f} dm={dm} />
-        <O f={f} o="namSx" nhan="Năm sản xuất" kieu="so" />
-        <O f={f} o="soKhung" nhan="Số khung" chuan={(s) => s.toUpperCase().replace(/\s/g, '')} />
-        <O f={f} o="soKm" nhan="Số km" kieu="tien" hauTo="km" />
-        <O f={f} o="baoDuongKm" nhan="Lần bảo dưỡng tới" kieu="tien" hauTo="km" />
+        <OLoaiXe f={f} dm={dm} />
+        <O f={f} o="soKm" nhan="Số km" batBuoc kieu="tien" hauTo="km" />
+        <OSoKhung f={f} />
       </Luoi>
     </HopForm>
   );
@@ -200,7 +180,7 @@ export function FormDoiChu({ dm, xe, chuCu, dong }: { dm: DanhMuc; xe: Xe; chuCu
   return (
     <HopForm f={f} ten="Đổi chủ xe" nut="Lưu chủ mới" dong={dong}>
       <Luoi>
-        <ChiXem nhan="Biển số" gt={xe.bienSo} phu={`${xe.dongXe} ${xe.namSx ?? ''}`} />
+        <ChiXem nhan="Biển số" gt={xe.bienSo} phu={xe.dongXe} />
         <ChiXem nhan="Chủ cũ" gt={chuCu.ten} />
         <O f={f} o="khachId" nhan="Chủ mới" batBuoc kieu="chon" luaChon={chonKhach(dm.khach.filter((k) => k.loai !== 'cong_ty_bh'))} phai={<Button type="link" size="small" style={{ padding: 0 }} onClick={() => datThem(true)}>Thêm khách mới</Button>} />
         <O f={f} o="tuNgay" nhan="Từ ngày" batBuoc kieu="ngay" />

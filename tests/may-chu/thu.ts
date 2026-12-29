@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { ngayCua, type VaiTro } from '@garapro/core';
 import { type HeThong, taoApp } from '../../apps/server/src/app.ts';
 import { nhatKy } from '../../apps/server/src/db/bang.ts';
-import { moDuLieu } from '../../apps/server/src/db/mo.ts';
+import { moDuLieu, moSqlite } from '../../apps/server/src/db/mo.ts';
+import { bamMatKhau } from '../../apps/server/src/khung/matKhau.ts';
 import type { Thu } from '../../apps/server/src/khung/thu.ts';
 import { kiemTraSo } from '../../apps/server/src/nghiepVu/kiemTraSo.ts';
 
@@ -15,14 +16,21 @@ export type Tra = { ma: number; nd: any }; // oxlint-disable-line typescript/no-
 type TuyChon = { xacNhan?: Record<string, string | true>; duyet?: { matKhau?: string; cho?: boolean }; khoa?: string; kiemTra?: boolean };
 
 /** Máy chủ thật với file dữ liệu tạm, đồng hồ và hộp thư giả. */
-export async function taoThu(dau = '2026-12-31T17:15:00+07:00', aiDiaChi = 'http://127.0.0.1:1') {
+export async function taoThu(dau = '2026-12-31T17:15:00+07:00', aiDiaChi = 'http://127.0.0.1:1', /** Sổ của bản phần mềm cũ, viết bằng SQL. Có thì mở sổ đó ra cập nhật chứ không lập sổ mới. */ soCu?: string) {
   const thuMuc = mkdtempSync(join(tmpdir(), 'garapro-'));
   const khoa = randomBytes(32);
+  if (soCu) {
+    const cu = moSqlite(join(thuMuc, 'garapro.db'), khoa);
+    cu.pragma('foreign_keys = OFF');
+    cu.exec(soCu);
+    for (const [ten, vai] of [['chugara', 'chu_gara'], ['hoakt', 'ke_toan']] as const) cu.prepare('UPDATE nguoi_dung SET mat_khau = ? WHERE ten_dang_nhap = ?').run(bamMatKhau(MAT_KHAU[vai]), ten);
+    cu.close();
+  }
   const duLieu = moDuLieu(join(thuMuc, 'garapro.db'), khoa);
   let luc = Date.parse(dau);
   const thu: Thu[] = [];
   const ht: HeThong = {
-    cauHinh: { thuMuc, tepDuLieu: join(thuMuc, 'garapro.db'), tepKhoa: join(thuMuc, 'khoa.bin'), cong: 0, diaChi: '127.0.0.1', thuMucWeb: join(thuMuc, 'khong-co'), thuMucSaoLuu: join(thuMuc, 'sao-luu'), tepNhatKy: null },
+    cauHinh: { thuMuc, tepDuLieu: join(thuMuc, 'garapro.db'), tepKhoa: join(thuMuc, 'khoa.bin'), cong: 0, congHttps: 0, diaChi: '127.0.0.1', thuMucWeb: join(thuMuc, 'khong-co'), thuMucSaoLuu: join(thuMuc, 'sao-luu'), tepNhatKy: null },
     duLieu,
     khoa,
     dongHo: () => luc,
@@ -91,6 +99,10 @@ export async function taoThu(dau = '2026-12-31T17:15:00+07:00', aiDiaChi = 'http
     },
   };
 
+  if (soCu) {
+    for (const [vai, tenDangNhap] of [['chu_gara', 'chugara'], ['ke_toan', 'hoakt']] as const) cookie[vai] = (await tho('POST', '/dang-nhap', { tenDangNhap, matKhau: MAT_KHAU[vai] })).cookie as string;
+    return t;
+  }
   const r1 = await tho('POST', '/cai-dat-lan-dau', { ten: 'Chủ gara', tenDangNhap: 'chugara', gmail: 'chu@example.com', matKhau: MAT_KHAU.chu_gara, nhapLai: MAT_KHAU.chu_gara });
   cookie.chu_gara = r1.cookie as string;
   await t.lam('chu_gara', '/nguoi-dung/tao', { ten: 'Nguyễn Thị Hoa', vaiTro: 'ke_toan', tenDangNhap: 'hoakt', gmail: 'hoa.ke.toan@example.com', matKhau: MAT_KHAU.ke_toan, nhapLai: MAT_KHAU.ke_toan });

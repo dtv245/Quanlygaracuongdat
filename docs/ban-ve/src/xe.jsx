@@ -1,0 +1,102 @@
+// Xe trong gara: xe nào còn, xe nào vào ra trong ngày, xe nào đã ra mà chưa trả tiền, kiểm xe cuối ngày. Bộ x, X
+import React from 'react';
+import {Button,Input,Tag,Card,Flex,Segmented,Tabs,Radio} from 'antd';
+import {PlusOutlined,LeftOutlined,RightOutlined,CalendarOutlined,PrinterOutlined,SearchOutlined,CheckCircleFilled,CameraOutlined,PhoneOutlined,ArrowRightOutlined} from '@ant-design/icons';
+import {Shell,Text,vnd,sum,Plate,Stats} from './lib';
+import {T,rows,M,KV,FB,Board,C,Ln,Phone,PB} from './form';
+import {Box,Nut} from './conlai';
+import {Flow} from './nghiepvu';
+const GR='#237804',RED='#cf1322',OR='#ad4e00',HOA='Nguyễn Thị Hoa, kế toán';
+const Xe=({b,k})=><Flex vertical gap={4} align="flex-start"><Plate c={b}/><Text type="secondary" style={{fontSize:13}}>{k}</Text></Flex>;
+const Hai=({a,b,c,m})=><Flex vertical><Text style={{color:c}}>{a}</Text>{b&&<Text type={m?undefined:"secondary"} style={{fontSize:13,color:m}}>{b}</Text>}</Flex>;
+// ---------- Số liệu mẫu ngày 31/12/2026, khớp màn Báo giá, Bán hàng và Công nợ
+const TRONG=[
+ ['29D-560.18','Hyundai Accent','A. Quân','09xx xxx 518','61.200','RLUXXXXXXXXXXX518','22/12, 09:10',''],
+ ['89A-204.55','Honda City','C. Lan','09xx xxx 455','35.400','','26/12, 08:30','Đang ra tạm, hẹn về 17:00, đã trễ'],
+ ['99A-402.71','Ford Ranger','A. Tuấn','09xx xxx 271','88.150','RL0XXXXXXXXXXX271','27/12, 14:15',''],
+ ['89A-118.36','Mazda CX-5','C. Thảo','09xx xxx 836','47.900','','29/12, 10:00',''],
+ ['30G-771.08','Kia Seltos','PTI Hưng Yên','09xx xxx 108','22.300','RNYXXXXXXXXXXX108','31/12, 08:40','Còn nợ cũ 4.200.000 đ'],
+];
+const V89=['89C-112.99','Toyota Vios','A. Dũng','09xx xxx 112','42.850','RL4XXXXXXXXXXX001','30/12, 08:05',''];
+const NO=[
+ ['31/12, 17:25','89C-112.99','A. Dũng, Toyota Vios','BH-142','Bảo Việt Hưng Yên','Bảo hiểm',4850000,500000,'Hạn 15/01/2027',''],
+ ['31/12, 11:45','99A-318.20','A. Hùng','BH-141','A. Hùng','Khách tự trả',2650000,0,'Hạn 07/01/2027',''],
+ ['24/12, 17:10','30G-771.08','Kia Seltos','BH-133','PTI Hưng Yên','Bảo hiểm',4200000,0,'Hạn 08/01/2027','Xe đang ở gara'],
+ ['04/12, 16:45','89C-112.99','A. Dũng, Toyota Vios','BH-02','Bảo Việt Hưng Yên','Bảo hiểm',1800000,0,'Quá hạn 12 ngày','x'],
+];
+const no=rows(['g','b','k','m','n','l','t','p','h','x'],NO),CON=sum(no,r=>r.t-r.p);
+const st=(t,v,s,d,c)=>({t,v,s,d,c});
+const The=({ra=3,trong=5,mat='4 xe ngoài bãi, 1 xe ra tạm',noT=CON,noD='4 đơn của 3 xe'})=><Stats items={[st('Còn trong gara',trong,'xe',mat),st('Vào hôm nay',2,'xe','Lúc 08:10 và 08:40'),st('Ra hôm nay',ra,'xe','Không tính xe ra tạm'),st('Đã ra, chưa trả tiền',noT.toLocaleString('vi-VN'),'đ',noD,OR)]}/>;
+const nut=<><Button icon={<PrinterOutlined/>}>In danh sách</Button><Button>Kiểm xe</Button><Button type="primary" icon={<PlusOutlined/>}>Nhận xe</Button></>;
+const Tab=({k,n=5})=><Tabs activeKey={k} items={[['1',`Trong gara (${n})`],['2','Xe vào, xe ra'],['3',`Đã ra, chưa trả tiền (${n>5?3:4})`],['4','Các lần kiểm xe']].map(([key,label])=>({key,label}))} style={{marginBottom:0}} tabBarStyle={{marginBottom:0}}/>;
+const Khung=({name,k='1',children,overlay,n,the})=><Shell user={HOA} name={name} active="xg" title="Xe trong gara" sub="Tự lấy từ phiếu nhận xe, đơn bán và lần giao xe, không phải nhập lại" extra={nut} overlay={overlay}><The {...the}/><Card styles={{body:{paddingTop:4}}}><Flex vertical gap={16}><Tab k={k} n={n}/>{children}</Flex></Card></Shell>;
+// ---------- 1. Xe đang ở gara
+const Trong=({name='1. Xe đang ở trong gara',overlay,d=TRONG,the})=><Khung name={name} overlay={overlay} n={d.length} the={the}>
+ <Input prefix={<SearchOutlined/>} placeholder="Tìm biển số, tên chủ xe, số điện thoại" style={{width:320}}/>
+ <T dataSource={rows(['b','l','c','d','k','s','v','x'],d)} columns={[
+  C('Biển số','b',b=><Plate c={b}/>),C('Loại xe','l'),C('Tên chủ xe','c'),C('Số điện thoại','d'),
+  {title:'Số km',dataIndex:'k',align:'right'},C('Số khung','s',v=>v||<Text type="secondary">Không có</Text>),
+  C('Vào lúc','v',(v,r)=><Hai a={v} b={r.x} m={OR}/>),
+  {title:'',align:'right',render:(_,r)=>r.x.startsWith('Đang ra tạm')?<Button size="small" type="primary">Xe đã về</Button>:<Button size="small">Cho xe ra</Button>}]}/>
+</Khung>;
+// ---------- 2. Xe vào, xe ra trong ngày
+const Phep=()=><Flex align="center" gap={0} style={{background:'#f5f5f5',borderRadius:8,padding:'12px 24px'}}>{[['Còn từ hôm qua','6 xe'],['+','Vào hôm nay','2 xe'],['-','Ra hôm nay','3 xe'],['=','Còn trong gara','5 xe']].map((x,i)=>{const [d,a,b]=x.length===3?x:['',...x];return <Flex key={a} align="center" style={{flex:1}} gap={24}>{d&&<Text style={{fontSize:22,color:'#595959',width:16}}>{d}</Text>}<Flex vertical><Text type="secondary">{a}</Text><Text strong style={{fontSize:20}}>{b}</Text></Flex></Flex>})}</Flex>;
+const VaoRa=()=><Khung name="2. Xe vào, xe ra trong ngày" k="2">
+ <Flex gap={12} align="center"><Flex gap={4}><Button icon={<LeftOutlined/>} aria-label="Hôm trước"/><Button icon={<CalendarOutlined/>}>Thứ Năm, 31/12/2026</Button><Button icon={<RightOutlined/>} aria-label="Hôm sau"/></Flex><Button>Hôm nay</Button><Input prefix={<SearchOutlined/>} placeholder="Tìm một xe, xem mọi lần vào ra" style={{width:300}}/></Flex>
+ <Phep/>
+ <Text strong style={{fontSize:16}}>Xe ra, 3 xe và 1 lần ra tạm</Text>
+ <T dataSource={rows(['g','b','k','l','n','d','p','c'],[['17:25','89C-112.99','A. Dũng, Toyota Vios','Giao xe','A. Dũng','BH-142','500.000 đ',4350000],['16:35','89A-345.67','A. Thắng, Toyota Vios','Giao xe','A. Thắng','BH-140','1.539.000 đ',0],['14:00','89A-204.55','C. Lan, Honda City','Ra tạm','Lê Hữu Nam','Chưa có đơn','0 đ',-1],['11:45','99A-318.20','A. Hùng','Giao xe','A. Hùng','BH-141','0 đ',2650000]])} columns={[C('Giờ ra','g'),C('Xe','b',(b,r)=><Xe b={b} k={r.k}/>),C('Lý do ra','l',l=><Tag color={l==='Ra tạm'?'magenta':'green'} style={{margin:0}}>{l}</Tag>),C('Người lấy xe','n'),C('Đơn bán','d',d=>d.startsWith('BH')?<a>{d}</a>:<Text type="secondary">{d}</Text>),{title:'Đã trả',dataIndex:'p',align:'right'},{title:'Còn nợ',dataIndex:'c',align:'right',render:c=>c>0?<Text strong style={{color:OR}}>{vnd(c)}</Text>:c===0?<Text style={{color:GR}}>Đã trả đủ</Text>:<Text type="secondary">Xe còn quay lại</Text>}]}/>
+ <Text strong style={{fontSize:16}}>Xe vào, 2 xe</Text>
+ <T dataSource={rows(['g','b','k','p','t'],[['08:40','30G-771.08','PTI Hưng Yên, Kia Seltos','TN-090','Còn trong gara'],['08:10','89A-345.67','A. Thắng, Toyota Vios','TN-089','Đã ra lúc 16:35']])} columns={[C('Giờ vào','g'),C('Xe','b',(b,r)=><Xe b={b} k={r.k}/>),C('Phiếu nhận xe','p',p=><a>{p}</a>),C('Bây giờ','t')]}/>
+</Khung>;
+// ---------- 3. Xe đã ra, chưa trả tiền
+const ChuaTra=()=><Khung name="3. Xe đã ra, chưa trả tiền" k="3">
+ <Flex gap={12} align="center"><Segmented value="Tất cả (4)" options={['Tất cả (4)','Khách tự trả (1)','Bảo hiểm (3)','Quá hạn (1)']}/><Input prefix={<SearchOutlined/>} placeholder="Tìm biển số, khách, mã đơn" style={{width:280}}/><div style={{flex:1}}/><Text>Còn phải thu <Text strong style={{fontSize:18,color:OR}}>{vnd(CON)}</Text></Text></Flex>
+ <T dataSource={no} columns={[C('Ra lúc','g'),C('Xe','b',(b,r)=><Xe b={b} k={r.k}/>),C('Đơn bán','m',m=><a>{m}</a>),C('Ai còn nợ','n',(n,r)=><Hai a={n} b={r.l}/>),{title:'Tổng đơn',dataIndex:'t',align:'right',render:vnd},{title:'Đã trả',dataIndex:'p',align:'right',render:vnd},{title:'Còn nợ',align:'right',render:(_,r)=><Text strong style={{color:OR,whiteSpace:'nowrap'}}>{vnd(r.t-r.p)}</Text>},C('Hạn trả','h',(h,r)=><Flex vertical gap={4} align="flex-start"><Text style={{color:r.x==='x'?RED:undefined}}>{h}</Text>{r.x&&r.x!=='x'&&<Tag color="blue" style={{margin:0}}>{r.x}</Tag>}</Flex>),{title:'',align:'right',render:()=><Flex gap={8} justify="flex-end"><Button size="small" type="primary">Thu tiền</Button><Button size="small">Nhắc nợ</Button></Flex>}]}/>
+ <Box d={[['Tổng này bằng ô Phải thu ở màn Công nợ',vnd(CON),1,GR]]}/>
+ <Text type="secondary">Khoản nợ không gắn với xe nào thì chỉ xem ở màn Công nợ.</Text>
+</Khung>;
+// ---------- 4, 5. Cho xe ra
+const Chon=({on,t,d})=><Flex gap={12} style={{border:`1px solid ${on?'#1677ff':'#d9d9d9'}`,background:on?'#e6f4ff':'#fff',borderRadius:8,padding:'12px 16px'}}><Radio checked={!!on} style={{marginInlineEnd:0,alignSelf:'flex-start'}}/><Flex vertical><Text strong>{t}</Text><Text type="secondary">{d}</Text></Flex></Flex>;
+const luc17={ra:2,trong:6,mat:'5 xe ngoài bãi, 1 xe ra tạm',noT:CON-4350000,noD:'3 đơn của 3 xe'};
+const ChoRa=()=><Trong name="4. Cho xe ra, chọn lý do" d={[TRONG[0],TRONG[1],TRONG[2],TRONG[3],V89,TRONG[4]]} the={luc17} overlay={<M w={640} title="Cho xe 89C-112.99 ra khỏi gara" footer={<><Button>Hủy</Button><Button type="primary">Tiếp, ghi giao xe</Button></>}>
+ <Text>Xe này ra vì sao?</Text><Flex vertical gap={8}><Chon on t="Giao xe cho khách" d="Đã sửa xong. Mở form Giao xe để ghi người nhận, số km."/><Chon t="Ra tạm, còn quay lại" d="Chạy thử, đưa sang xưởng khác, đi đăng kiểm, khách mượn xe."/><Chon t="Khách không sửa nữa" d="Chỉ chọn được khi khách chưa duyệt báo giá và chưa xuất phụ tùng."/></Flex>
+ <div style={{background:'#fffbe6',border:'1px solid #ffe58f',borderRadius:8,padding:'8px 16px'}}><KV a="Đơn BH-142" b="4.850.000 đ"/><KV a="Đã thu" b="500.000 đ"/><KV a="Bảo Việt còn nợ, hạn 15/01/2027" b="4.350.000 đ" c={OR} s/></div>
+ <Ln>Phần còn lại đã ghi nợ có hạn trả, nên xe được ra. Xe tự vào danh sách Đã ra, chưa trả tiền.</Ln></M>}/>;
+const luc14={ra:1,trong:7,mat:'7 xe ngoài bãi',noT:CON-4350000,noD:'3 đơn của 3 xe'};
+const D14=[TRONG[0],[...TRONG[1].slice(0,7),''],TRONG[2],TRONG[3],V89,['89A-345.67','Toyota Vios','A. Thắng','09xx xxx 567','54.600','','31/12, 08:10',''],TRONG[4]];
+const Chan=()=><Trong name="5. Chưa tính tiền thì xe chưa được ra" d={D14} the={luc14} overlay={<M w={600} title="Xe 89A-204.55 chưa cho ra hẳn được" footer={<><Button>Đóng</Button><Button>Cho ra tạm</Button><Button type="primary">Lập đơn bán</Button></>}>
+ <Ln k="e">Khách đã duyệt báo giá nhưng chưa lập đơn bán, nên chưa có số tiền phải thu.</Ln>
+ <Box bad d={[['Báo giá BG-138, khách đã duyệt','2.600.000 đ'],['Phụ tùng đã xuất kho','1 món'],['Đơn bán','Chưa lập'],['Đã thu','0 đ']]}/>
+ <Text>Lập đơn bán rồi thu tiền, hoặc ghi nợ có hạn trả. Sau đó mới giao xe.</Text></M>}/>;
+// ---------- 6. Kiểm xe
+const Co=({v})=><Segmented value={v} options={['Có xe','Không thấy']}/>;
+const KIEM=[['30G-771.08','PTI Hưng Yên, Kia Seltos','Có xe',''],['89A-118.36','C. Thảo, Mazda CX-5','Có xe',''],['99A-402.71','A. Tuấn, Ford Ranger','Có xe',''],['29D-560.18','A. Quân, Hyundai Accent','Không thấy','Có trong sổ mà không thấy xe'],['89A-204.55','C. Lan, Honda City','','Ra tạm lúc 14:00, hẹn về 17:00, đã trễ']];
+const Kiem=()=><Shell user={HOA} name="6. Kiểm xe cuối ngày" active="xg" crumbs={['Xe trong gara']} title="Kiểm xe cuối ngày" sub="31/12/2026, 17:40. Đi một vòng bãi, đánh dấu từng xe" extra={<><Button icon={<CameraOutlined/>}>Kiểm bằng điện thoại</Button><Button type="primary">Xong, xem chỗ lệch</Button></>}>
+ <Stats items={[st('Trong sổ',5,'xe','Gồm 1 xe đang ra tạm'),st('Đã thấy ngoài bãi',3,'xe','Khớp với sổ',GR),st('Không thấy',1,'xe','Cần xem lại',RED),st('Ngoài bãi, chưa có trong sổ',1,'xe','Cần xem lại',RED)]}/>
+ <Card title="Xe trong sổ"><T dataSource={rows(['b','k','c','x'],KIEM)} columns={[C('Xe','b',(b,r)=><Xe b={b} k={r.k}/>),C('Ngoài bãi','c',c=>c?<Co v={c}/>:<Text type="secondary">Không cần tìm</Text>),C('Ghi chú','x',(x,r)=>x?<Text style={{color:r.c?RED:OR}}>{x}</Text>:<Text style={{color:GR}}>Khớp</Text>)]}/></Card>
+ <Card title="Xe thấy ngoài bãi mà không có trong danh sách trên"><Flex gap={12} align="center"><Input placeholder="Gõ biển số" style={{width:220}}/><Button icon={<PlusOutlined/>}>Thêm</Button><Button icon={<CameraOutlined/>}>Chụp biển số</Button><div style={{width:24}}/><Plate c="89A-477.20"/><Text style={{color:RED}}>Chưa có phiếu nhận xe</Text><a>Bỏ</a></Flex></Card></Shell>;
+const MucXe=({b,k,s})=><Flex align="center" justify="space-between" style={{padding:'9px 0',borderBottom:'1px solid #f0f0f0'}}><Flex vertical gap={2} align="flex-start"><Plate c={b}/><Text type="secondary" style={{fontSize:13}}>{k}</Text></Flex>{s==='1'?<CheckCircleFilled style={{fontSize:26,color:GR}}/>:<Button>Có xe</Button>}</Flex>;
+const DienThoai=()=><Board name="7. Kiểm xe trên điện thoại" title="Kiểm xe trên điện thoại" sub="Mở bằng mã QR như khi chụp hóa đơn. Kế toán hoặc chủ gara cầm điện thoại đi quanh bãi."><Flex justify="space-between">
+ <Phone gio="17:41" t="Bước 1. Đánh dấu xe" cap="Thấy xe nào thì bấm Có xe. Xe chưa làm nằm trên cùng." foot={<><PB p>Xong, còn 2 xe chưa thấy</PB><PB icon={<CameraOutlined/>}>Xe không có trong sổ</PB></>}><Text strong style={{fontSize:20}}>Kiểm xe, 2 trên 4</Text><div><MucXe b="99A-402.71" k="A. Tuấn, Ford Ranger"/><MucXe b="29D-560.18" k="A. Quân, Hyundai Accent"/><MucXe b="30G-771.08" k="PTI, Kia Seltos" s="1"/><MucXe b="89A-118.36" k="C. Thảo, Mazda CX-5" s="1"/></div><Text type="secondary">89A-204.55 đang ra tạm, không cần tìm.</Text></Phone>
+ <Phone gio="17:44" t="Bước 2. Xe lạ" cap="Máy tự chụp khi thấy biển số, hoặc tự bấm. Xem lại rồi mới thêm." foot={<><PB p>Thêm vào lần kiểm</PB><PB icon={<CameraOutlined/>}>Chụp lại</PB></>}><Text strong style={{fontSize:20}}>Xe không có trong sổ</Text><Flex align="center" justify="center" style={{height:150,background:'#d9d9d9',borderRadius:8}}><span style={{background:'#fff',border:'2px solid #262626',borderRadius:6,padding:'8px 16px',fontSize:26,fontWeight:700}}>89A-477.20</span></Flex><div><Text>Biển số</Text><Input size="large" defaultValue="89A-477.20" style={{marginTop:6}}/></div><Text>Xe này từng đến gara, tháng 11. Lần này chưa có phiếu nhận xe.</Text></Phone>
+ <Phone gio="17:47" t="Bước 3. Chỗ lệch" cap="Xử lý ngay trên điện thoại hoặc để máy tính làm tiếp." foot={<><PB p>Lưu lần kiểm</PB><PB>Kiểm tiếp</PB></>}><Text strong style={{fontSize:20}}>Có 2 chỗ lệch</Text><div style={{background:'#fff2f0',border:'1px solid #ffccc7',borderRadius:8,padding:12}}><Plate c="29D-560.18"/><div style={{marginTop:6}}><Text>Trong sổ còn, ngoài bãi không thấy.</Text></div></div><div style={{background:'#fff2f0',border:'1px solid #ffccc7',borderRadius:8,padding:12}}><Plate c="89A-477.20"/><div style={{marginTop:6}}><Text>Ngoài bãi có, trong sổ chưa có.</Text></div></div></Phone>
+ <Phone gio="17:48" t="Bước 4. Đã lưu" cap="Lần kiểm lưu lại ai kiểm, lúc nào, lệch xe nào." foot={<><PB p>Xong</PB></>}><Flex vertical align="center" gap={12} style={{paddingTop:48,textAlign:'center'}}><CheckCircleFilled style={{fontSize:56,color:GR}}/><Text strong style={{fontSize:20}}>Đã lưu lần kiểm xe</Text><Text>3 xe khớp, 1 xe ra tạm, 2 chỗ lệch chờ xử lý trên máy tính.</Text></Flex><div style={{background:'#f5f5f5',borderRadius:8,padding:12}}><KV a="Người kiểm" b="Nguyễn Thị Hoa"/><KV a="Lúc" b="17:48, 31/12"/></div></Phone>
+ </Flex></Board>;
+// ---------- 8. Chỗ lệch
+const Lech=({b,k,t,d,nut,c=RED})=><Flex gap={24} align="center" style={{border:'1px solid #f0f0f0',borderLeft:`4px solid ${c}`,borderRadius:8,padding:'16px 20px'}}><div style={{width:210}}><Xe b={b} k={k}/></div><Flex vertical style={{flex:1}}><Text strong>{t}</Text><Text type="secondary">{d}</Text></Flex><Flex gap={8}>{nut.map((n,i)=><Button key={n} type={i?'default':'primary'}>{n}</Button>)}</Flex></Flex>;
+const KetQua=()=><Khung name="8. Chỗ lệch và các lần kiểm xe" k="4">
+ <Text strong style={{fontSize:16}}>Lần kiểm 31/12, 17:48, còn 3 việc cần xử lý</Text>
+ <Flex vertical gap={12}><Lech b="29D-560.18" k="A. Quân, Hyundai Accent" t="Có trong sổ, không thấy ngoài bãi" d="Khách không sửa từ 23/12, có thể đã lấy xe mà quên ghi." nut={['Khách đã lấy xe','Xe ra tạm','Đã tìm thấy']}/><Lech b="89A-477.20" k="Chưa có phiếu nhận xe" t="Có ngoài bãi, chưa có trong sổ" d="Nhận xe, hoặc bỏ qua nếu khách chỉ gửi nhờ." nut={['Nhận xe','Bỏ qua']}/><Lech c="#d46b08" b="89A-204.55" k="C. Lan, Honda City" t="Ra tạm quá giờ hẹn về" d="Ra lúc 14:00, hẹn về 17:00. Người lái Lê Hữu Nam." nut={['Xe đã về','Sửa giờ hẹn']}/></Flex>
+ <Text strong style={{fontSize:16}}>Các lần kiểm trước</Text>
+ <T dataSource={rows(['g','n','s','l','x'],[['30/12, 17:35','Nguyễn Thị Hoa','6 xe','Khớp',''],['29/12, 17:42','Nguyễn Thị Hoa','4 xe','Lệch 1 xe','99A-318.20 vào lúc trưa quên ghi, đã nhận xe'],['28/12, 17:30','Chủ gara','3 xe','Khớp','']])} columns={[C('Lúc kiểm','g'),C('Người kiểm','n'),C('Xe trong sổ','s'),C('Kết quả','l',l=><Tag color={l==='Khớp'?'green':'orange'} style={{margin:0}}>{l}</Tag>),C('Đã xử lý','x',x=>x||<Text type="secondary">Không có gì phải xử lý</Text>)]}/>
+</Khung>;
+// ---------- 9 đến 11. Form và quy tắc
+const RaTam=<FB no="9" t="Cho xe ra tạm" sub="Màn Xe trong gara, nút Cho xe ra, chọn Ra tạm. Giờ ra tự lấy lúc bấm. Xe về thì bấm Xe đã về" btn="Ghi xe ra tạm" f={[['Biển số',1,'s','','Chọn xe đang ở gara','89A-204.55, C. Lan','Xe đang trong gara và chưa ra tạm.'],['Người lái',1,'','','Nhập tên người lái','Lê Hữu Nam','Nhân viên hoặc khách.'],['Hẹn về',1,'','31/12/2026, 13:00','Giờ hẹn đã qua','31/12/2026, 17:00','Sau lúc này. Quá giờ thì nhắc ở Tổng quan.']]} info={[['Xe vẫn tính là còn trong gara','Có'],['Kho, quỹ, công nợ','Không đổi']]}/>;
+const BB=({v})=>v==='1'?<Tag color="green">Có</Tag>:<Text type="secondary">Không</Text>;
+const Tinh=()=><Board name="10. Xe nào tính là còn trong gara" title="10. Xe nào tính là còn trong gara" sub="Phần mềm tự xếp theo phiếu đã ghi, không ai phải chọn tay"><div style={{background:'#fff',borderRadius:8,padding:16}}><T dataSource={rows(['a','b','c','d','e'],[['Vừa bấm Nhận xe','1','1','Chưa có','Tự hiện ở Trong gara và ở Xe vào'],['Đang ra tạm','1','0','Chưa tính','Nhắc khi quá giờ hẹn về'],['Đã giao xe, trả đủ tiền','0','0','Đã trả đủ','Chỉ còn trong Xe ra và lịch sử xe'],['Đã giao xe, còn nợ','0','0','Còn nợ','Tự vào Đã ra, chưa trả tiền đến khi thu đủ'],['Khách không sửa nữa, đã lấy xe','0','0','Không phải thu','Chỉ còn trong Xe ra và lịch sử xe'],['Xe còn nợ cũ quay lại gara','1','1','Nợ cũ','Hiện nợ cũ ngay lúc nhận xe để kế toán hỏi khách']])} columns={[C('Tình huống','a',t=><Text strong>{t}</Text>,300),C('Còn trong gara','b',v=><BB v={v}/>,150),C('Phải có ngoài bãi','c',v=><BB v={v}/>,160),C('Tiền','d',null,150),C('Hiện ở đâu','e')]}/></div>
+ <Flex gap={16} align="stretch">{[['Xe ra phải có một trong ba lý do',['Giao xe, ra tạm, hoặc khách không sửa nữa.','Giao xe cần thu đủ, hoặc ghi nợ có hạn trả.','Khách không sửa nữa chỉ chọn được khi khách chưa duyệt báo giá, chưa xuất phụ tùng.']],['Kiểm xe mỗi ngày',['Không bắt buộc. Đến 17:30 chưa kiểm thì Tổng quan nhắc.','Màn Chốt sổ hiện kết quả kiểm xe, còn lệch vẫn chốt được.','Kiểm xe không làm thay đổi tiền, kho, công nợ.']],['Ô Xe trong gara ở Tổng quan',['Hiện số xe còn trong gara, vào, ra hôm nay.','Hiện tổng tiền của xe đã ra mà chưa trả.','Bấm vào ô thì mở đúng danh sách.']]].map(([a,b])=><div key={a} style={{flex:1,background:'#fff',borderRadius:8,padding:20}}><Text strong style={{fontSize:16,display:'block',marginBottom:8}}>{a}</Text><Flex vertical gap={6}>{b.map(x=><Text key={x}>{x}</Text>)}</Flex></div>)}</Flex></Board>;
+const NutXe=<Nut no="11" t="Nút nào hiện ở trạng thái nào" sub="Màn Xe trong gara" d={[['Xe','Khách chưa duyệt báo giá','Ra tạm, Khách không sửa nữa','Giao xe','Chưa có đơn bán. Bấm Khách không sửa nữa nếu khách lấy xe về.'],['Xe','Khách đã duyệt, chưa có đơn','Lập đơn bán, Ra tạm','Giao xe, Khách không sửa nữa','Lập đơn bán trước. Khách đổi ý thì hủy báo giá.'],['Xe','Có đơn, chưa thu','Thu tiền, Ra tạm','Giao xe','Thu tiền, hoặc ghi nợ có hạn trả rồi mới giao xe.'],['Xe','Có đơn, đã thu hoặc ghi nợ','Giao xe, Ra tạm','Khách không sửa nữa','Đơn đã lập. Muốn bỏ thì hủy đơn trước.'],['Xe','Đang ra tạm','Xe đã về, Sửa giờ hẹn','Cho xe ra','Xe đang ở ngoài. Bấm Xe đã về trước.'],['Xe','Đã ra, còn nợ','Thu tiền, Nhắc nợ','Cho xe ra','Xe đã ra rồi.'],['Kiểm xe','Đã lưu','Xử lý chỗ lệch, In','Sửa kết quả','Lần kiểm đã lưu. Kiểm lại thì tạo lần mới.']]}/>;
+const all=[<Flow title="Xe trong gara" sub="Biết xe nào còn, xe nào vào, xe nào ra, xe nào đã ra mà chưa trả tiền" steps={[['Xem xe còn trong gara','Màn 1'],['Xe vào, xe ra trong ngày','Màn 2'],['Đã ra, chưa trả tiền','Màn 3'],['Cho xe ra','Màn 4, 5 và form 9'],['Kiểm xe cuối ngày','Màn 6 đến 8'],['Quy tắc','Bảng 10 và 11']]}/>,<Trong/>,<VaoRa/>,<ChuaTra/>,<ChoRa/>,<Chan/>,<Kiem/>,<DienThoai/>,<KetQua/>,RaTam,<Tinh/>,NutXe];
+export default {x:all.slice(0,7),X:all.slice(7)};
+export const Gon=[4,5,10,11].map(i=>all[i]);

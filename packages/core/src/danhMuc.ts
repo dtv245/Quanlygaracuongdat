@@ -13,7 +13,7 @@ export type NhomCong = keyof typeof NHOM_CONG;
 
 /** Đơn vị nào cho nhập số lẻ. Cái, bộ, hộp phải là số tròn. */
 export const DON_VI: Record<string, boolean> = {
-  Cái: false, Bộ: false, Hộp: false, Đôi: false, Chai: false, Can: false, Thùng: false, Cuộn: false, Tờ: false, Lít: true, Kg: true, Mét: true,
+  Cái: false, Bộ: false, Hộp: false, Đôi: false, Chai: false, Can: false, Thùng: false, Cuộn: false, Tờ: false, Quả: false, Lít: true, Kg: true, Mét: true,
 };
 export const choSoLe = (dvt: string): boolean => DON_VI[dvt] ?? true;
 

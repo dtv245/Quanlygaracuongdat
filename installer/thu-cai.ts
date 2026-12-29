@@ -4,7 +4,9 @@
  */
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
+import { X509Certificate } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { request } from 'node:https';
 import { networkInterfaces } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from '@playwright/test';
@@ -60,12 +62,23 @@ assert.equal(chu, 'LOCAL SERVICE');
 console.log('Chạy ngầm bằng tài khoản LOCAL SERVICE, không cần ai đăng nhập Windows');
 const luat = ps(`$r = Get-NetFirewallRule -DisplayName GaraPro; "$($r.Enabled) $($r.Direction) $($r.Action) $($r.Profile) $(($r | Get-NetFirewallPortFilter).LocalPort) $(($r | Get-NetFirewallAddressFilter).RemoteAddress)"`);
 console.log('Tường lửa:', luat);
-assert.match(luat, /^True Inbound Allow (Domain, Private|Private, Domain) 8088 LocalSubnet/);
+assert.match(luat, /^True Inbound Allow (Domain, Private|Private, Domain) 8088 8443 LocalSubnet/);
 const quyen = execFileSync('icacls', [`${GOC}\\DuLieu`], { encoding: 'utf8' });
 assert.doesNotMatch(quyen, /Users|Everyone/);
 const lan = Object.values(networkInterfaces()).flat().find((n) => n?.family === 'IPv4' && !n.internal)?.address;
 assert.equal((await fetch(`http://${lan}:8088/api/he-thong`)).status, 200);
 console.log(`Mở được bằng địa chỉ trong mạng ${lan}, điện thoại dùng địa chỉ này`);
+
+/** Vào cổng HTTPS như điện thoại đã cài chứng chỉ của gara: chỉ tin đúng chứng chỉ đó. */
+const layChungChi = async () => Buffer.from(await (await fetch(`${DIA_CHI}/chung-chi/garapro.crt`)).arrayBuffer());
+const vaoHttps = (goc: Buffer) => new Promise<number | undefined>((xong, hong) => {
+  request({ host: lan, port: 8443, path: '/api/he-thong', ca: [new X509Certificate(goc).toString()], agent: false }, (r) => { r.resume(); xong(r.statusCode); }).on('error', hong).end();
+});
+buoc('Cổng HTTPS cho điện thoại, chứng chỉ riêng của gara');
+const chungChi = await layChungChi();
+assert.equal(await vaoHttps(chungChi), 200);
+assert.equal(JSON.parse(readFileSync(`${GOC}\\DuLieu\\chung-chi\\khoa.bin`, 'utf8')).kieu, 'dpapi');
+console.log(`https://${lan}:8443 mở được khi đã tin chứng chỉ ${new X509Certificate(chungChi).subject.replaceAll('\n', ', ')}`);
 
 buoc('Tạo tài khoản, nhập quỹ, hàng, phiếu mua ghi nợ');
 await goi('POST', '/cai-dat-lan-dau', { ten: 'Chủ gara', tenDangNhap: 'chugara', gmail: 'chu@example.com', matKhau: MK, nhapLai: MK });
@@ -95,6 +108,7 @@ assert.equal(sl.kq[0].loi, null, JSON.stringify(sl));
 assert.equal(sl.kq[0].duong, `${GOC}\\SaoLuu`);
 const tepSaoLuu = sl.kq[0].ten as string;
 assert.ok(existsSync(join(GOC, 'SaoLuu', tepSaoLuu)));
+assert.deepEqual(readdirSync(join(GOC, 'SaoLuu'), { recursive: true }).map(String).filter((x) => /chung-chi|khoa\.bin|\.crt/.test(x)), []);
 const usb = await fetch(`${DIA_CHI}/api/sao-luu/noi`, { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ dl: { noi1: null, noi2: 'Q:\\GaraPro' } }) });
 assert.equal(((await usb.json()) as { loi: Record<string, string> }).loi.noi2, 'Chưa cắm USB');
 
@@ -117,6 +131,9 @@ assert.equal(cai(moi, 'cai-de'), 0);
 assert.deepEqual([(await choLen(60)).phienBan, (await heThong())?.chuaCaiDat], [banMoi, false]);
 assert.deepEqual(await so(), so2);
 console.log('Cài đè xong, vẫn đăng nhập sẵn, số không đổi:', JSON.stringify(so2));
+assert.ok((await layChungChi()).equals(chungChi));
+assert.equal(await vaoHttps(chungChi), 200);
+console.log('Vẫn là chứng chỉ cũ, điện thoại không phải cài lại');
 
 buoc(`Cài bản ${banCu} đè lên bản ${banMoi} thì bộ cài từ chối`);
 assert.notEqual(cai(cu, 'cai-ban-cu'), 0);

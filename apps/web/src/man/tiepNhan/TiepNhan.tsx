@@ -10,8 +10,9 @@ import { useDanhMuc } from '../../chung/danhMuc.ts';
 import { Bang, BienSo, MAU } from '../../chung/hienThi.tsx';
 import { bayGio } from '../../chung/phien.tsx';
 import { Trang } from '../../khung/Trang.tsx';
+import { ChoXeRa } from '../xeTrongGara/ChoXeRa.tsx';
 import type { TiepNhanXem } from './chung.tsx';
-import { FormNhanBaoHanh, FormTraXe, NganTiepNhan } from './form.tsx';
+import { FormNhanBaoHanh, NganTiepNhan } from './form.tsx';
 
 const MOI_LAN = 30;
 export function TiepNhan() {
@@ -23,7 +24,7 @@ export function TiepNhan() {
   const [tim, datTim] = useState('');
   const [so, datSo] = useState(MOI_LAN);
   const [baoHanh, datBaoHanh] = useState(q.has('bao-hanh'));
-  const [traXe, datTraXe] = useState<TiepNhanXem | null>(null);
+  const [choRa, datChoRa] = useState<number | null>(null);
   const mo = Number(q.get('phieu')) || null;
   const xem = (id: number | null) => datQ(id ? { phieu: String(id) } : {}, { replace: true });
   const [oXuong, daXong] = [(data ?? []).filter((t) => t.trangThai === 'dang_o_xuong'), (data ?? []).filter((t) => t.trangThai !== 'dang_o_xuong')];
@@ -39,18 +40,18 @@ export function TiepNhan() {
             { title: 'Phiếu', render: (_, t) => <Flex vertical align="flex-start"><Button type="link" style={{ padding: 0, height: 'auto' }} onClick={() => xem(t.id)}>{t.so}</Button><Typography.Text type="secondary" style={{ fontSize: 13 }}>{dinhDangLuc(t.luc)}</Typography.Text></Flex> },
             { title: 'Biển số', render: (_, t) => <BienSo so={t.bienSo} /> },
             { title: 'Khách, xe', render: (_, t) => <Flex vertical><span>{t.khach}</span><Typography.Text type="secondary" style={{ fontSize: 13 }}>{[t.dongXe, dinhDangDienThoai(t.dienThoai)].filter(Boolean).join(', ')}</Typography.Text></Flex> },
-            { title: 'Yêu cầu', render: (_, t) => <div style={{ maxWidth: 320, whiteSpace: 'normal' }}>{t.baoHanh && <Tag color="purple">Bảo hành</Tag>}{t.yeuCau}</div> },
+            { title: 'Việc cần sửa', render: (_, t) => <div style={{ maxWidth: 320, whiteSpace: 'normal' }}>{t.baoHanh && <Tag color="purple">Bảo hành</Tag>}{t.viec.map((v, i) => (i ? thuongDau(v) : v)).join(', ')}</div> },
             muc === 'xuong'
-              ? { title: 'Hẹn trả', render: (_, t) => t.henTra && <span style={{ color: lucTu(t.henTra) < bayGio() ? MAU.do : undefined }}>{dinhDangNgayGio(t.henTra)}{lucTu(t.henTra) < bayGio() ? ', đã trễ' : ''}</span> }
+              ? { title: 'Hẹn xong', render: (_, t) => t.henXong && <span style={{ color: lucTu(t.henXong) < bayGio() ? MAU.do : undefined }}>{dinhDangNgayGio(t.henXong)}{lucTu(t.henXong) < bayGio() ? ', đã trễ' : ''}</span> }
               : { title: 'Rời xưởng', render: (_, t) => <Flex vertical><span>{t.trangThai === 'da_giao' ? 'Đã giao xe' : 'Đã trả xe'}{t.dongLuc ? `, ${dinhDangLuc(t.dongLuc)}` : ''}</span>{t.lyDoTra && <Typography.Text type="secondary" style={{ fontSize: 13 }}>{thuongDau(t.lyDoTra)}</Typography.Text>}</Flex> },
             { title: 'Báo giá', render: (_, t) => <Flex vertical>{t.baoGia.filter((b) => b.trangThai !== 'da_huy').map((b) => <Link key={b.id} to={`/bao-gia/${b.id}`}>{b.so}</Link>)}</Flex> },
-            { title: '', align: 'right', render: (_, t) => t.trangThai === 'dang_o_xuong' && <Flex gap={8} justify="flex-end">{!t.baoGia.some((b) => b.trangThai !== 'da_huy') && (!t.baoHanh || t.baoHanh.aiChiu === 'khach') && <Button size="small" type="primary" onClick={() => void di(`/bao-gia/lap?bien=${t.bienSo}`)}>Lập báo giá</Button>}<Button size="small" onClick={() => datTraXe(t)}>Trả xe</Button></Flex> },
+            { title: '', align: 'right', render: (_, t) => t.trangThai === 'dang_o_xuong' && <Flex gap={8} justify="flex-end">{!t.baoGia.some((b) => b.trangThai !== 'da_huy') && (!t.baoHanh || t.baoHanh.aiChiu === 'khach') && <Button size="small" type="primary" onClick={() => void di(`/bao-gia/lap?bien=${t.bienSo}`)}>Lập báo giá</Button>}<Button size="small" onClick={() => datChoRa(t.id)}>Cho xe ra</Button></Flex> },
           ]} />
         {so < loc.length && <Flex justify="center" style={{ marginTop: 12 }}><Button type="link" onClick={() => datSo(so + MOI_LAN)}>Xem thêm</Button></Flex>}
       </Card>
       {baoHanh && dm && <FormNhanBaoHanh dm={dm} bien={q.get('bao-hanh') ?? undefined} dong={() => { datBaoHanh(false); datQ({}, { replace: true }); }} />}
-      {mo && <NganTiepNhan id={mo} dong={() => xem(null)} traXe={(t) => { xem(null); datTraXe(t); }} />}
-      {traXe && <FormTraXe t={traXe} dong={() => datTraXe(null)} />}
+      {mo && <NganTiepNhan id={mo} dong={() => xem(null)} choRa={(id) => { xem(null); datChoRa(id); }} />}
+      {choRa && <ChoXeRa id={choRa} dong={() => datChoRa(null)} />}
     </Trang>
   );
 }

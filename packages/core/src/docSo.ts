@@ -29,3 +29,6 @@ export function tienBangChu(n: number): string {
   const cau = `${n < 0 ? 'âm ' : ''}${chu} đồng`;
   return cau.charAt(0).toUpperCase() + cau.slice(1);
 }
+
+/** Câu trên tờ báo giá: "Mười bốn triệu bảy trăm hai mươi nghìn đồng chẵn" */
+export const tienBangChuChan = (n: number): string => (Math.round(n) === 0 ? tienBangChu(n) : `${tienBangChu(n)} chẵn`);

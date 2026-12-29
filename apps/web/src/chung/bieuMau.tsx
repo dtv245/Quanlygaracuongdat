@@ -313,6 +313,8 @@ type OProps = {
   /** Tên ô trong khung lỗi, khi cần nói rõ hơn nhãn. Ví dụ "Hải, chưa chọn quỹ". */
   nhanLoi?: string | undefined;
   batBuoc?: boolean;
+  /** Số dòng của ô nhập dài. */
+  hang?: number;
   kieu?: 'chu' | 'dai' | 'matKhau' | 'tien' | 'sl' | 'pt' | 'so' | 'chon' | 'chonNhieu' | 'ngay' | 'ngayGio';
   luaChon?: LuaChon[];
   /** Chữ xám dưới ô. */
@@ -370,7 +372,7 @@ export function O(p: OProps) {
         onChange={(v) => { doi(v ?? null); roi(); }} onBlur={roi} {...p.chon} />
     );
   else if (kieu === 'ngay' || kieu === 'ngayGio') oNhap = <ONgay {...chung} style={day} status={status} placeholder={cho ?? 'Chưa nhập'} giaTri={gt} gio={kieu === 'ngayGio'} doi={(v) => { doi(v); roi(); }} onBlur={roi} />;
-  else if (kieu === 'dai') oNhap = <Input.TextArea {...chung} rows={2} status={status} value={gt ?? ''} placeholder={cho} onChange={(e) => doi(e.target.value)} onBlur={roi} />;
+  else if (kieu === 'dai') oNhap = <Input.TextArea {...chung} rows={p.hang ?? 2} status={status} value={gt ?? ''} placeholder={cho} onChange={(e) => doi(e.target.value)} onBlur={roi} />;
   else if (kieu === 'matKhau') oNhap = <Input.Password {...chung} status={status} value={gt ?? ''} autoComplete={p.tuDien ?? 'new-password'} onChange={(e) => doi(e.target.value)} onBlur={roi} />;
   else if (kieu === 'chu') oNhap = <Input {...chung} status={status} value={gt ?? ''} placeholder={cho} suffix={p.hauTo} autoComplete={p.tuDien ?? 'off'} autoFocus={p.tuDong} onChange={(e) => doi(e.target.value)} onBlur={roi} />;
   else oNhap = <OSo {...chung} kieu={kieu} status={status} giaTri={gt} doi={doi} placeholder={cho} suffix={p.hauTo ?? (kieu === 'tien' ? 'đ' : kieu === 'pt' ? '%' : undefined)} onBlur={roi} canPhai={p.anNhan} />;

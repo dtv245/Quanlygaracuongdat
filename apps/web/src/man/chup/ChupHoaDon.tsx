@@ -4,40 +4,22 @@ import { Alert, Button, Flex, Image, Result, Spin, Typography } from 'antd';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { guiTho, lay, LoiApi, taiLen } from '../../chung/api.ts';
 import { Cau, Dong, KhoiKq } from '../../chung/hienThi.tsx';
+import { type CongHttps, layCongHttps } from './https.ts';
+import { KhungDt, NutTo, type Toi } from './khungDienThoai.tsx';
 import { type AnhCho, catAnh, layAnh, thuNho, xoaAnh } from './khoAnh.ts';
+import { useMayAnh } from './MayAnh.tsx';
 
 const { Text, Title } = Typography;
-type Toi = { nguoi: string; gara: string | null; daGui: number };
 type KetQua = {
   trangThai: 'cho_doc' | 'dang_doc' | 'doc_xong' | 'chua_doc_duoc' | 'da_luu' | 'da_bo'; loi: string | null; luc: number;
   doc: { ncc: string | null; soHoaDon: string | null; ngay: string | null; soDong: number; tong: number | null; chuaChac: string[]; thieu: [string, string][] } | null;
 };
 
-const Khung = ({ ten, children }: { ten?: string | undefined; children: ReactNode }) => (
-  <main style={{ minHeight: '100vh', maxWidth: 520, margin: '0 auto', background: '#fff', padding: 20, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 16 }}>
-    <div><Text type="secondary">{ten ?? 'GaraPro'}</Text><Title level={3} style={{ margin: 0 }}>Hóa đơn mua vào</Title></div>
-    {children}
-  </main>
-);
-const NutTo = ({ children, chinh, onClick }: { children: ReactNode; chinh?: boolean; onClick: () => void }) => <Button size="large" block type={chinh ? 'primary' : 'default'} onClick={onClick} style={{ height: 52, fontSize: 16 }}>{children}</Button>;
-
-/** Trang trên điện thoại, mở bằng mã QR. Không cần tài khoản, chỉ gửi được ảnh hóa đơn. */
-export function ChupHoaDon() {
-  const [toi, datToi] = useState<Toi | null>(null);
-  const [loi, datLoi] = useState<string | null>(null);
-  const taiToi = useCallback(async () => datToi(await lay<Toi>('/chup/toi')), []);
-  useEffect(() => {
-    const ma = window.location.pathname.split('/')[2] ?? '';
-    // Quét mã mới thì nối bằng mã đó. Mở lại trang cũ thì dùng lần nối trước.
-    guiTho('/chup/noi', { ma }).catch(async (e: LoiApi) => { if (e.http === 0) throw e; await lay('/chup/toi').catch(() => { throw e; }); }).then(taiToi).catch((e: Error) => datLoi(e.message));
-  }, [taiToi]);
-  if (loi) return <Khung><Result status="warning" title="Chưa nối được" subTitle={loi} extra={<Button size="large" onClick={() => window.location.reload()}>Thử lại</Button>} /></Khung>;
-  if (!toi) return <Khung><Flex justify="center" style={{ padding: 80 }}><Spin size="large" /></Flex></Khung>;
-  return <Chup toi={toi} taiToi={taiToi} />;
-}
+const Khung = (p: { ten?: string | undefined; children: ReactNode }) => <KhungDt tieuDe="Hóa đơn mua vào" {...p} />;
 
 const TRONG: AnhCho = { hoaDonId: null, trang: [] };
-function Chup({ toi, taiToi }: { toi: Toi; taiToi: () => Promise<void> }) {
+/** Chụp hóa đơn trên điện thoại: chỉ gửi được ảnh hóa đơn và xem kết quả đọc của tờ vừa gửi. */
+export function ChupHoaDon({ toi, taiToi }: { toi: Toi; taiToi: () => Promise<void> }) {
   const [anh, datAnh] = useState<AnhCho>(TRONG);
   const [matMang, datMatMang] = useState(false);
   const [loi, datLoi] = useState<string | null>(null);
@@ -103,8 +85,8 @@ function Chup({ toi, taiToi }: { toi: Toi; taiToi: () => Promise<void> }) {
     return () => clearInterval(h);
   }, [choDoc, dangDoc, anh.hoaDonId]);
 
-  const them = async (files: FileList | null) => {
-    if (!files?.length) return;
+  const them = async (files: File[]) => {
+    if (!files.length) return;
     datXuLy(true);
     const moi = [];
     for (const f of files) moi.push({ nd: await thuNho(f), tepId: null });
@@ -116,7 +98,11 @@ function Chup({ toi, taiToi }: { toi: Toi; taiToi: () => Promise<void> }) {
     await catAnh(a);
     void gui.current(a);
   };
-  const chup = (lai: boolean) => { lamLai.current = lai; oChup.current?.click(); };
+  const { mo: moMayAnh, khung: khungAnh } = useMayAnh({ loai: 'hoa_don', xong: (a) => void them(a), mayCuaMay: () => oChup.current?.click(), coSan: () => oChon.current?.click() });
+  const chup = (lai: boolean) => { lamLai.current = lai; moMayAnh(); };
+  // Đang ở cổng thường nghĩa là điện thoại này chưa cài chứng chỉ của gara.
+  const [https, datHttps] = useState<CongHttps | null>(null);
+  useEffect(() => { if (!window.isSecureContext) void layCongHttps().then(datHttps); }, []);
   const khac = () => { datAnh(TRONG); datKq(null); datDaGui(false); datLoi(null); void xoaAnh(); void taiToi().catch(() => undefined); };
   const xemAnh = useMemo(() => anh.trang.map((t) => URL.createObjectURL(t.nd)), [anh.trang]);
   useEffect(() => () => xemAnh.forEach((u) => URL.revokeObjectURL(u)), [xemAnh]);
@@ -124,8 +110,9 @@ function Chup({ toi, taiToi }: { toi: Toi; taiToi: () => Promise<void> }) {
 
   const oAn = (
     <>
-      <input ref={oChup} type="file" accept="image/*" capture="environment" hidden aria-label="Chụp hóa đơn" onChange={(e) => { void them(e.target.files); e.target.value = ''; }} />
-      <input ref={oChon} type="file" accept="image/*" multiple hidden aria-label="Chọn ảnh có sẵn" onChange={(e) => { lamLai.current = false; void them(e.target.files); e.target.value = ''; }} />
+      <input ref={oChup} type="file" accept="image/*" capture="environment" hidden aria-label="Chụp hóa đơn" onChange={(e) => { void them([...(e.target.files ?? [])]); e.target.value = ''; }} />
+      <input ref={oChon} type="file" accept="image/*" multiple hidden aria-label="Chọn ảnh có sẵn" onChange={(e) => { void them([...(e.target.files ?? [])]); e.target.value = ''; }} />
+      {khungAnh}
     </>
   );
   const ten = toi.gara ?? undefined;
@@ -140,8 +127,9 @@ function Chup({ toi, taiToi }: { toi: Toi; taiToi: () => Promise<void> }) {
         {toi.daGui > 0 && <Text type="secondary">Hôm nay đã gửi {toi.daGui} hóa đơn</Text>}
         <Flex vertical gap={12} style={{ marginTop: 'auto' }}>
           <Button size="large" block type="primary" loading={xuLy} icon={<CameraOutlined aria-hidden />} onClick={() => chup(false)} style={{ height: 56, fontSize: 17 }}>Chụp hóa đơn</Button>
-          <NutTo onClick={() => oChon.current?.click()}>Chọn ảnh có sẵn</NutTo>
+          <NutTo onClick={() => { lamLai.current = false; oChon.current?.click(); }}>Chọn ảnh có sẵn</NutTo>
           <Text type="secondary" style={{ textAlign: 'center' }}>Có thể chụp nhiều trang cho một hóa đơn.</Text>
+          {https?.cong && <Text type="secondary" style={{ textAlign: 'center' }}>Lần đầu muốn chụp tự động thì <a href="/cai-chung-chi">cài một lần cho điện thoại</a>.</Text>}
         </Flex>
       </Khung>
     );

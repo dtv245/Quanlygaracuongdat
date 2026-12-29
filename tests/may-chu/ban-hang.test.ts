@@ -28,17 +28,17 @@ async function quaNgay(ngay: string) {
 let soTep = 0;
 const anh = () => t.db.insert(b.tepDinhKem).values({ ten: `anh${++soTep}.jpg`, kieu: 'image/jpeg', kichThuoc: 10, bam: `ma${soTep}`, luc: 0, nguoiId: 1 }).returning().get().id;
 const XE = { bienSo: '89C-112.99', tenKhach: 'A. Dũng', dienThoai: '0900000112', dongXe: 'Toyota Vios', soKm: 42_850 };
-const nhanXe = (tc: Record<string, unknown> = {}) => ({ ...XE, mucXang: 'nua', henTra: '2027-01-02T17:00', yeuCau: 'Gò, sơn tai xe trước bên lái', kiemTra: [], anh: { truoc: anh(), sau: anh(), trai: anh(), phai: anh() }, anhHong: [], ...tc });
+const nhanXe = (tc: Record<string, unknown> = {}) => ({ ...XE, ...tc });
 
 type DongBg = Record<string, unknown>;
-const cong = (ten: string, donGia: number, tc: DongBg = {}): DongBg => ({ loai: 'dich_vu', ten, dvt: 'Lần', soLuong: 1000, donGia, ...tc });
-const hang = (matHangId: number, donGia: number, tc: DongBg = {}): DongBg => ({ loai: 'hang_hoa', matHangId, dvt: 'Cái', soLuong: 1000, donGia, ...tc });
-const baoGia = (dong: DongBg[], tc: Record<string, unknown> = {}) => ({ ...XE, loaiKhach: 'le', dong, chietKhau: 0, hieuLuc: '2027-01-15', henXong: '2027-01-02T17:00', tepIds: [], ...tc });
+const cong = (ten: string, donGia: number, tc: DongBg = {}): DongBg => ({ loai: 'dich_vu', phuongAn: 'sua_chua', ten, dvt: 'Lần', soLuong: 1000, donGia, ...tc });
+const hang = (matHangId: number, donGia: number, tc: DongBg = {}): DongBg => ({ loai: 'hang_hoa', phuongAn: 'thay_the', matHangId, dvt: 'Cái', soLuong: 1000, donGia, ...tc });
+const baoGia = (dong: DongBg[], tc: Record<string, unknown> = {}) => ({ ...XE, loaiKhach: 'le', dong, chietKhau: 0, hieuLucNgay: 15, henXong: '2027-01-02T17:00', tepIds: [], ...tc });
 /** Báo giá BG-142: gò 900, sơn 1.200, cản 1.800, đèn 950 bảo hiểm trả, kiểm đèn 350 khách trả, tự trả 500. */
 const BG142 = () =>
   baoGia(
     [
-      cong('Gò nắn tai xe trước', 900_000, { aiTra: 'bao_hiem', thoId: nv.cuong }), cong('Sơn tai xe trước', 1_200_000, { aiTra: 'bao_hiem', thoId: nv.dat, baoHanhThang: 6 }), hang(s.h.can, 1_800_000, { aiTra: 'bao_hiem' }),
+      cong('Gò nắn tai xe trước', 900_000, { aiTra: 'bao_hiem' }), cong('Sơn tai xe trước', 1_200_000, { aiTra: 'bao_hiem', baoHanhThang: 6 }), hang(s.h.can, 1_800_000, { aiTra: 'bao_hiem' }),
       hang(s.h.den, 950_000, { aiTra: 'bao_hiem', baoHanhThang: 3 }), cong('Kiểm tra, cân chỉnh đèn', 350_000, { aiTra: 'khach' }),
     ],
     { loaiKhach: 'bao_hiem', congTyBhId: s.k.baoViet, soHoSo: 'BV-HY-2612-045', chia: { mucTuTra: 500_000, giamDinh: 'Anh Nam', dienThoaiGiamDinh: '0900000333', tepIds: [] }, tepIds: [anh()] },
@@ -52,9 +52,6 @@ async function dlDuyet(id: number, bo: string[] = [], tc: Record<string, unknown
   return { id, banId: ban.id, dong: ban.dong.map((d: { id: number; ten: string }) => (bo.includes(d.ten) ? { id: d.id, dongY: false, lyDoBo: 'Khách không cần làm' } : { id: d.id, dongY: true })), cach: 'dien_thoai', nguoi: 'A. Dũng', luc: '2026-12-30T08:50', henXong: '2027-01-02T17:00', tepIds: [], ...tc };
 }
 const duyet = async (id: number, bo?: string[], tc?: Record<string, unknown>) => t.lam('ke_toan', '/bao-gia/duyet', await dlDuyet(id, bo, tc));
-async function xongViec(id: number) {
-  for (const v of (await bg(id)).viec) if (v.trangThai !== 'da_xong') await t.lam('ke_toan', '/phan-cong/luu', { id: v.id, thoId: v.thoId ?? nv.cuong, henXong: v.henXong, trangThai: 'da_xong' });
-}
 const taoDon = (baoGiaId: number, tc: Record<string, unknown> = {}): Promise<{ id: number; so: string; tong: number }> => t.lam('ke_toan', '/don-ban/tu-bao-gia', { baoGiaId, ngay: t.ht.dongHo() ? new Date(t.ht.dongHo() + 7 * 3_600_000).toISOString().slice(0, 10) : '', ...tc });
 const don = (id: number) => t.xem('ke_toan', `/don-ban/chi-tiet?id=${id}`);
 const khoan = async (donId: number, i = 0): Promise<number> => (await don(donId)).khoan[i].id;
@@ -64,7 +61,6 @@ async function xongDon(dl: unknown, bo?: string[]) {
   const g = await lap(dl);
   await gui(g.id);
   await duyet(g.id, bo);
-  await xongViec(g.id);
   return { bgId: g.id, ...(await taoDon(g.id)) };
 }
 
@@ -74,7 +70,7 @@ describe('Trọn vẹn xe 89C-112.99', () => {
     const tn = await t.lam('ke_toan', '/tiep-nhan/nhan', nhanXe());
     expect(tn.so).toBe('TN-001');
     const g = await lap(BG142());
-    expect(g).toMatchObject({ so: 'BG-001', tong: 5_200_000 });
+    expect(g).toMatchObject({ so: 'BG-261230-01', tong: 5_200_000 });
     await gui(g.id);
     expect((await bg(g.id)).tien.chia).toMatchObject({ baoHiem: 4_350_000, khach: 850_000 });
     const d = await duyet(g.id, ['Kiểm tra, cân chỉnh đèn']);
@@ -86,8 +82,7 @@ describe('Trọn vẹn xe 89C-112.99', () => {
     const xeId = (await bg(g.id)).baoGia.xeId;
     await t.lam('ke_toan', '/kho/xuat', { nguoiNhanId: nv.dat, dungCho: `xe:${xeId}`, ngay: '2026-12-30', dong: [{ matHangId: s.h.ba, soLuong: 2000 }, { matHangId: s.h.dau, soLuong: 500 }] });
     t.datGio('2026-12-31', '17:10');
-    await xongViec(g.id);
-    expect((await bg(g.id)).trangThai).toBe('cho_thu');
+    expect((await bg(g.id)).trangThai).toBe('da_duyet');
     const truocDon = s.chup();
     const o = await taoDon(g.id);
     expect(o).toMatchObject({ so: 'BH-001', tong: 4_850_000 });
@@ -127,13 +122,13 @@ describe('Trọn vẹn xe 89C-112.99', () => {
 describe('Báo giá', () => {
   it('kiểm đủ các ô của form, đúng câu trong bảng quy tắc', async () => {
     await t.lam('ke_toan', '/tiep-nhan/nhan', nhanXe());
-    expect(await loi('/bao-gia/luu', baoGia([cong('Gò tai xe', 900_000)], { soKm: 41_200, hieuLuc: '2026-12-30', henXong: '2026-12-30T08:00' }))).toEqual({ hieuLuc: 'Phải sau ngày lập 30/12/2026', henXong: 'Giờ này đã qua', soKm: 'Lần trước là 42.850 km. Kiểm tra lại.' });
+    expect(await loi('/bao-gia/luu', baoGia([cong('Gò tai xe', 900_000)], { hieuLucNgay: 0 }))).toEqual({ hieuLucNgay: 'Từ 1 ngày trở lên' });
+    expect(await loi('/bao-gia/luu', baoGia([cong('Gò tai xe', 900_000)], { soKm: 41_200, henXong: '2026-12-30T08:00' }))).toEqual({ henXong: 'Giờ này đã qua', soKm: 'Lần trước là 42.850 km. Kiểm tra lại.' });
     expect(await loi('/bao-gia/luu', baoGia([cong('', 0), hang(s.h.can, 1_800_000, { soLuong: 1500 })], { bienSo: '89C-112', dienThoai: '090000011', tenKhach: '' }))).toMatchObject({
       bienSo: 'Thiếu số. Ví dụ đúng: 89C-112.99', dienThoai: 'Mới có 9 số, cần đủ 10 số', tenKhach: 'Nhập tên chủ xe', 'dong.0.ten': 'Nhập tên việc, hoặc xóa dòng này', 'dong.0.donGia': 'Chưa có giá.', 'dong.1.soLuong': 'Tính theo cái, nhập số tròn',
     });
     const bh = BG142();
     expect(await loi('/bao-gia/luu', { ...bh, congTyBhId: null, soHoSo: '', dong: bh.dong.map((d) => ({ ...d, aiTra: null })) })).toMatchObject({ congTyBhId: 'Chọn công ty bảo hiểm', soHoSo: 'Khách bảo hiểm phải có số hồ sơ', 'dong.0.aiTra': 'Chọn ai trả' });
-    expect(await loi('/bao-gia/luu', { ...bh, tepIds: [] })).toEqual({ tepIds: 'Chưa có ảnh hư hỏng cho bảo hiểm' });
     expect(s.demDong().so_chung_tu).toMatchObject({ n: 1 }); // chỉ có TN-001, báo giá lỗi không tốn số
   });
 
@@ -165,7 +160,7 @@ describe('Báo giá', () => {
   });
 
   it('quá hạn hiệu lực thì không duyệt được, sửa thành bản mới thì có hạn mới', async () => {
-    const g = await lap(baoGia([cong('Bảo dưỡng định kỳ', 870_000)], { hieuLuc: '2027-01-05' }));
+    const g = await lap(baoGia([cong('Bảo dưỡng định kỳ', 870_000)], { hieuLucNgay: 6 }));
     await gui(g.id);
     await quaNgay('2027-01-06');
     expect((await t.goi('ke_toan', '/bao-gia/duyet', await dlDuyet(g.id, [], { henXong: '2027-01-08T17:00' }))).nd.ma).toBe('HET_HIEU_LUC');
@@ -185,20 +180,18 @@ describe('Báo giá', () => {
     expect((await bg(g.id)).trangThai).toBe('tu_choi');
   });
 
-  it('phát sinh: khách chưa đồng ý thì chưa lên đơn, đồng ý rồi mới cộng vào tổng và giao thợ', async () => {
+  it('phát sinh: khách chưa đồng ý thì chưa lên đơn, đồng ý rồi mới cộng vào tổng', async () => {
     const g = await lap(BG142());
     await gui(g.id);
     await duyet(g.id, ['Kiểm tra, cân chỉnh đèn']);
     const ps = { id: g.id, dong: [cong('Thay giá đỡ cản trước', 450_000, { aiTra: 'khach' })], nguoiPhatHienId: nv.cuong, henXong: '2027-01-03T17:00', moTa: 'Tháo cản ra thấy giá đỡ bên trong bị gãy', tepIds: [anh()] };
-    expect(await loi('/bao-gia/phat-sinh', { ...ps, moTa: 'gãy', tepIds: [], henXong: '2026-12-30T09:30' })).toMatchObject({ moTa: 'Ghi rõ vì sao phát sinh, ít nhất 10 chữ cái', tepIds: 'Cần ít nhất 1 ảnh để khách tin và đồng ý' });
+    expect(await loi('/bao-gia/phat-sinh', { ...ps, moTa: 'gãy', tepIds: [], henXong: '2026-12-30T09:30' })).toEqual({ moTa: 'Ghi rõ vì sao phát sinh, ít nhất 10 chữ cái' });
     expect(await t.lam('ke_toan', '/bao-gia/phat-sinh', ps)).toMatchObject({ them: 450_000, tong: 5_300_000 });
-    await xongViec(g.id);
     expect((await t.goi('ke_toan', '/don-ban/tu-bao-gia', { baoGiaId: g.id, ngay: '2026-12-30' })).nd.ma).toBe('CON_PHAT_SINH');
     expect((await bg(g.id)).tong).toBe(4_850_000);
     await t.lam('ke_toan', '/bao-gia/gui', { id: g.id, banId: (await banCuoi(g.id)).id });
     await duyet(g.id, [], { henXong: '2027-01-03T17:00' });
-    expect(await bg(g.id)).toMatchObject({ tong: 5_300_000, trangThai: 'dang_lam' });
-    await xongViec(g.id);
+    expect(await bg(g.id)).toMatchObject({ tong: 5_300_000, trangThai: 'da_duyet' });
     expect((await taoDon(g.id)).tong).toBe(5_300_000);
   });
 
@@ -210,10 +203,10 @@ describe('Báo giá', () => {
     await gui(c.id);
     await duyet(a.id);
     expect(await duyet(c.id)).toMatchObject({ thieu: [{ matHangId: s.h.den, thieu: 1000 }] });
-    expect([(await bg(a.id)).trangThai, (await bg(c.id)).trangThai]).toEqual(['cho_thu', 'cho_hang']);
+    expect([(await bg(a.id)).trangThai, (await bg(c.id)).trangThai]).toEqual(['da_duyet', 'cho_hang']);
     expect(await loi('/don-ban/tu-bao-gia', { baoGiaId: c.id, ngay: '2026-12-30' })).toHaveProperty(['dong.0.soLuong']);
     await t.lam('ke_toan', '/bao-gia/huy', { id: a.id, lyDo: 'Khách không làm nữa' });
-    expect((await bg(c.id)).trangThai).toBe('cho_thu');
+    expect((await bg(c.id)).trangThai).toBe('da_duyet');
   });
 
   it('mua cho xe nào: chỉ chọn được báo giá đang chờ món đó', async () => {
@@ -221,11 +214,11 @@ describe('Báo giá', () => {
     await gui(g.id);
     expect(await t.xem('ke_toan', '/mua-hang/cho-hang')).toEqual([]);
     await duyet(g.id);
-    expect(await t.xem('ke_toan', '/mua-hang/cho-hang')).toEqual([{ baoGiaId: g.id, matHangId: s.h.den, so: 'BG-001', bienSo: '89C-112.99' }]);
+    expect(await t.xem('ke_toan', '/mua-hang/cho-hang')).toEqual([{ baoGiaId: g.id, matHangId: s.h.den, so: 'BG-261230-01', bienSo: '89C-112.99' }]);
     const mua = (matHangId: number) => ({ nccId: s.n.hungPhat, ngayDat: '2026-12-30', henGiao: '2026-12-31', cachTra: 'ghi_no', hanTra: '2027-01-29', dong: [{ matHangId, dvt: 'Cái', soLuong: 2000, donGia: matHangId === s.h.den ? 620_000 : 1_250_000, baoGiaId: g.id }] });
     expect(await loi('/mua-hang/luu', mua(s.h.can))).toEqual({ 'dong.0.baoGiaId': 'Báo giá này không chờ món này' });
     const m = await t.lam('ke_toan', '/mua-hang/luu', mua(s.h.den));
-    expect((await t.xem('ke_toan', `/mua-hang/chi-tiet?id=${m.id}`)).dong[0].muaCho).toEqual({ id: g.id, so: 'BG-001', bienSo: '89C-112.99' });
+    expect((await t.xem('ke_toan', `/mua-hang/chi-tiet?id=${m.id}`)).dong[0].muaCho).toEqual({ id: g.id, so: 'BG-261230-01', bienSo: '89C-112.99' });
   });
 
   it('đổi hàng khác khi món đã duyệt hết: giá với khách giữ nguyên, giữ món mới', async () => {
@@ -251,7 +244,6 @@ describe('Đặt cọc', () => {
     const c = await t.lam('ke_toan', '/coc/nhan', coc);
     expect(c).toMatchObject({ so: 'PT-001', tongCoc: 1_920_000 });
     expect(s.chup()).toMatchObject({ quy: { vcb: 98_120_000 }, no: { coc: 1_920_000 }, laiLo: { laiRong: 0 } });
-    await xongViec(g.id);
     const o = await taoDon(g.id);
     const k = await khoan(o.id);
     expect(await loi('/don-ban/thu', thu(o.id, [{ khoanId: k, cach: `coc:${c.khoanId}`, soTien: 2_000_000 }, { khoanId: k, cach: s.q.tienMat, soTien: 4_400_000 }]))).toHaveProperty(['dong.0.soTien']);
@@ -333,10 +325,9 @@ describe('Thu tiền', () => {
     const o1 = await xongDon(baoGia([cong('Bảo dưỡng định kỳ', 870_000)]));
     await t.lam('ke_toan', '/don-ban/thu', thu(o1.id, [{ khoanId: await khoan(o1.id), cach: 'ghi_no', soTien: 870_000, hanTra: '2026-12-31' }]));
     await quaNgay('2027-01-10');
-    const g = await lap(baoGia([cong('Sơn ba đờ sốc', 1_500_000)], { hieuLuc: '2027-01-25', henXong: '2027-01-12T17:00' }));
+    const g = await lap(baoGia([cong('Sơn ba đờ sốc', 1_500_000)], { hieuLucNgay: 15, henXong: '2027-01-12T17:00' }));
     await gui(g.id);
     await duyet(g.id, [], { henXong: '2027-01-12T17:00' });
-    await xongViec(g.id);
     const o2 = await taoDon(g.id);
     const dl = thu(o2.id, [{ khoanId: await khoan(o2.id), cach: 'ghi_no', soTien: 1_500_000, hanTra: '2027-01-30' }]);
     const r = await t.goi('ke_toan', '/don-ban/thu', dl);
@@ -371,7 +362,6 @@ describe('Hủy đơn', () => {
     const g = await lap(BG142());
     await gui(g.id);
     await duyet(g.id, ['Kiểm tra, cân chỉnh đèn']);
-    await xongViec(g.id);
     const truoc = s.chup();
     const o = await taoDon(g.id);
     const [a, bh] = (await don(o.id)).khoan;
@@ -382,7 +372,7 @@ describe('Hủy đơn', () => {
     // Hàng về kho và lại được giữ cho xe này như lúc chưa lên đơn.
     expect(s.chup()).toEqual(truoc);
     expect(s.phieu()[0]).toMatchObject({ trangThai: 'da_huy' });
-    expect((await bg(g.id)).trangThai).toBe('cho_thu');
+    expect((await bg(g.id)).trangThai).toBe('da_duyet');
     expect((await t.goi('chu_gara', '/don-ban/huy', huy)).nd.ma).toBe('DA_HUY');
     // Lên đơn lại được, số cũ không dùng lại.
     expect((await taoDon(g.id)).so).toBe('BH-002');
@@ -412,7 +402,7 @@ describe('Trả hàng, bảo hành', () => {
   it('đèn lỗi đổi cái mới: kho xuất 1 đèn, quỹ và công nợ không đổi, món lỗi chờ trả nhà cung cấp', async () => {
     const o = await xongBh142();
     const truoc = s.chup();
-    const dl = { donBanId: o.id, dong: [{ id: o.den, soLuong: 1000, tinhTrang: 'loi' }], lyDo: 'Hàng lỗi, trong hạn bảo hành', cachXuLy: 'doi', nccId: s.n.hungPhat, thoId: nv.minh, tepIds: [] };
+    const dl = { donBanId: o.id, dong: [{ id: o.den, soLuong: 1000, tinhTrang: 'loi' }], lyDo: 'Hàng lỗi, trong hạn bảo hành', cachXuLy: 'doi', nccId: s.n.hungPhat, tepIds: [] };
     expect(await loi('/don-ban/tra-hang', { ...dl, dong: [{ id: o.den, soLuong: 2000, tinhTrang: null }] })).toEqual({ 'dong.0.tinhTrang': 'Chọn để biết có nhập lại kho không' });
     expect(await loi('/don-ban/tra-hang', { ...dl, dong: [{ id: o.den, soLuong: 2000, tinhTrang: 'loi' }] })).toEqual({ 'dong.0.soLuong': 'Đơn chỉ bán 1 cái' });
     expect(await t.lam('ke_toan', '/don-ban/tra-hang', dl)).toMatchObject({ so: 'TH-001', soTien: 0 });
@@ -479,12 +469,12 @@ describe('Trả hàng, bảo hành', () => {
     const xeId = (await don(o.id)).don.xeId;
     await quaNgay('2027-02-10');
     const dl = { xeId, donBanId: o.id, donBanDongId: o.son, loiGi: 'Sơn phồng một chỗ', aiChiu: 'gara', tepIds: [anh()] };
-    expect(await loi('/tiep-nhan/nhan-bao-hanh', { ...dl, loiGi: 'hỏng', tepIds: [], aiChiu: null })).toEqual({ loiGi: 'Ghi rõ hơn, ít nhất 5 chữ cái', tepIds: 'Cần ít nhất 1 ảnh', aiChiu: 'Chọn gara, nhà cung cấp hoặc khách' });
+    expect(await loi('/tiep-nhan/nhan-bao-hanh', { ...dl, loiGi: 'hỏng', tepIds: [], aiChiu: null })).toEqual({ loiGi: 'Ghi rõ hơn, ít nhất 5 chữ cái', aiChiu: 'Chọn gara, nhà cung cấp hoặc khách' });
     expect((await t.goi('ke_toan', '/tiep-nhan/nhan-bao-hanh', { ...dl, donBanDongId: o.can })).nd.canhBao[0].ngan).toBe('Món này không có bảo hành. Vẫn nhận được, khách trả tiền.');
     await t.lam('ke_toan', '/tiep-nhan/nhan-bao-hanh', dl);
     await t.lam('ke_toan', '/kho/xuat', { nguoiNhanId: nv.dat, dungCho: `xe:${xeId}`, ngay: '2027-02-10', dong: [{ matHangId: s.h.ba, soLuong: 1000 }] });
     expect(s.chup().laiLo).toMatchObject({ giaVon: 1_870_000, haoHut: 150_000, laiRong: 4_850_000 - 1_870_000 - 150_000 });
-    expect((await loi('/tiep-nhan/nhan', nhanXe({ henTra: '2027-02-12T17:00', soKm: 43_000 }))).bienSo).toContain('TN-001');
+    expect((await loi('/tiep-nhan/nhan', nhanXe({ soKm: 43_000 }))).bienSo).toContain('TN-001');
   });
 });
 
@@ -493,21 +483,19 @@ describe('Bản in cho khách', () => {
     const g = await lap({ ...BG142(), ghiChuNoiBo: 'Khách hay trả giá, giữ mức này' });
     await gui(g.id);
     await duyet(g.id, ['Kiểm tra, cân chỉnh đèn']);
-    await xongViec(g.id);
     const o = await taoDon(g.id);
     const [a, bh] = (await don(o.id)).khoan;
     const p = await t.lam('ke_toan', '/don-ban/thu', thu(o.id, [{ khoanId: a.id, cach: s.q.tienMat, soTien: 500_000 }, { khoanId: bh.id, cach: 'ghi_no', soTien: 4_350_000, hanTra: '2027-01-15' }]));
     t.troi(5 * 60_000);
     await t.lam('ke_toan', '/don-ban/giao-xe', { donBanId: o.id, nguoiNhan: 'A. Dũng', soKm: 42_855, luc: '2026-12-30T09:05', phuTungCu: 'tra_khach', tepIds: [anh()] });
-    const tn = await t.lam('ke_toan', '/tiep-nhan/nhan', nhanXe({ soKm: 42_900 }));
-    const ban = [await t.xem('ke_toan', `/in/bao-gia?id=${g.id}`), await t.xem('ke_toan', `/in/phieu?id=${p.phieu[0].id}`), await t.xem('ke_toan', `/in/giao-xe?donBanId=${o.id}`), await t.xem('ke_toan', `/in/bien-nhan?id=${tn.id}`)];
+    const ban = [await t.xem('ke_toan', `/in/bao-gia?id=${g.id}`), await t.xem('ke_toan', `/in/phieu?id=${p.phieu[0].id}`), await t.xem('ke_toan', `/in/giao-xe?donBanId=${o.id}`)];
     for (const x of ban) {
       const chu = JSON.stringify(x);
       expect(chu).not.toMatch(/giaVon|gia_von|tonKho|"ton"|noiBo|lai(Gop|Rong)|Khách hay trả giá/);
       // Giá vốn của cản và đèn cũng không được nằm dưới tên khác.
       expect(chu).not.toMatch(/1250000|620000/);
     }
-    expect(ban[0]).toMatchObject({ so: 'BG-001', tien: { tong: 5_200_000 }, chia: { baoHiem: 4_350_000, khach: 850_000 }, baoHiem: { congTy: 'Bảo Việt Hưng Yên', soHoSo: 'BV-HY-2612-045' }, soLan: 0 });
+    expect(ban[0]).toMatchObject({ so: 'BG-261230-01', tien: { tong: 5_200_000 }, chia: { baoHiem: 4_350_000, khach: 850_000 }, baoHiem: 'Bảo Việt Hưng Yên', soLan: 0 });
     expect(await t.lam('ke_toan', '/in/dem', { loai: 'bao_gia', id: ban[0].banId })).toEqual({ soLan: 1 });
     expect((await t.xem('ke_toan', `/in/bao-gia?id=${g.id}`)).soLan).toBe(1);
   });
@@ -520,7 +508,6 @@ describe('Bản in cho khách', () => {
     const banId = (await banCuoi(g.id)).id;
     await t.lam('ke_toan', '/bao-gia/gui', { id: g.id, banId });
     await t.lam('ke_toan', '/bao-gia/tu-choi', { id: g.id, banId, lyDo: 'Khách chưa muốn sửa' });
-    await xongViec(g.id);
     const o = await taoDon(g.id);
     expect(o.tong).toBe(900_000);
     await t.lam('ke_toan', '/don-ban/thu', thu(o.id, [{ khoanId: await khoan(o.id), cach: s.q.tienMat, soTien: 900_000 }]));

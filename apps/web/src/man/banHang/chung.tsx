@@ -1,11 +1,11 @@
-import type { AiTra, CachTraHang, LoaiDong, PhuTungCu, TinhTrangHangTra, TrangThaiDon, TrangThaiViec, XuLyHangLoi } from '@garapro/core';
+import type { AiTra, CachTraHang, LoaiDong, PhuongAn, PhuTungCu, TinhTrangHangTra, TrangThaiDon, XuLyHangLoi } from '@garapro/core';
 import { useQuery } from '@tanstack/react-query';
 import { lay, type Tep } from '../../chung/api.ts';
 import type { DanhMuc, Khach, Quy, Xe } from '../../chung/danhMuc.ts';
 import type { ChiaTien, LoaiKhachBan, NhatKyDong } from '../baoGia/chung.tsx';
 
 export type DonTom = { id: number; so: string; ngay: string; luc: number; bienSo: string | null; dongXe: string | null; khach: string; congTy: string | null; loaiKhach: LoaiKhachBan; tong: number; conNo: number; hanTra: string | null; trangThai: TrangThaiDon; daGiao: boolean; baoGiaId: number | null };
-export type DongDon = { id: number; loai: LoaiDong; matHangId: number | null; congThoId: number | null; ten: string; dvt: string; soLuong: number; donGia: number; giam: number; aiTra: AiTra; giaVon: number; baoHanhThang: number; ma: string | null; thanhTien: number; tho: string | null; daTra: number; giaTra: number };
+export type DongDon = { id: number; loai: LoaiDong; matHangId: number | null; congThoId: number | null; ten: string; dvt: string; soLuong: number; donGia: number; giam: number; phuongAn: PhuongAn | null; xuatXu: string | null; mienPhi: boolean; aiTra: AiTra; giaVon: number; baoHanhThang: number; ma: string | null; thanhTien: number; tho: string | null; daTra: number; giaTra: number };
 export type KhoanDon = { id: number; khachId: number | null; ten: string; loaiKhach: string | null; dienThoai: string | null; hanTra: string | null; con: number; phaiTra: number; noCu: { quaHan: { gocSo: string; hanTra: string; con: number }[]; tongNo: number } | null };
 export type CocKhach = { khoanId: number; khachId: number; baoGiaId: number | null; baoGia: string | null; so: string; khach: string; con: number };
 export type PhieuTra = {
@@ -24,8 +24,8 @@ export type ChiTietDon = DonTom & {
 export const useDon = (id: string | number | undefined) => useQuery({ queryKey: ['don-ban', 'chi-tiet', String(id)], queryFn: () => lay<ChiTietDon>(`/don-ban/chi-tiet?id=${id}`), enabled: Boolean(id) });
 
 export type DongXem = {
-  id: number; loai: LoaiDong; ten: string; ma: string | null; dvt: string; soLuong: number; donGia: number; giam: number; aiTra: AiTra; phatSinh: boolean; thanhTien: number; matHangId: number | null; giaVon: number | null;
-  hang: { ton: number; giuXeKhac: number; dungDuoc: number } | null; viec: { id: number; trangThai: TrangThaiViec; tho: string | null } | null; baoHanhThang: number; thieu: number;
+  id: number; loai: LoaiDong; ten: string; ma: string | null; dvt: string; soLuong: number; donGia: number; giam: number; phuongAn: PhuongAn | null; xuatXu: string | null; mienPhi: boolean; aiTra: AiTra; phatSinh: boolean; thanhTien: number; matHangId: number | null; giaVon: number | null;
+  hang: { ton: number; giuXeKhac: number; dungDuoc: number } | null; baoHanhThang: number; thieu: number;
 };
 export type MonThieu = { dongId: number; matHangId: number; ma: string; ten: string; dvt: string; ton: number; dungDuoc: number; can: number; thieu: number; ncc: { nccId: number; ten: string; donGia: number; ngay: string; soNgay: number }[] };
 export type XemTruoc = {

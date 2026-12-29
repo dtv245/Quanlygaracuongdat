@@ -10,7 +10,7 @@ import { useGui } from '../../chung/gui.tsx';
 import { Bang, cotTien, Dong, Luoi, Vung } from '../../chung/hienThi.tsx';
 import { HopForm } from '../../chung/hopForm.tsx';
 import { useXoa } from '../../chung/xoa.tsx';
-import { ODongXe } from '../khachXe/form.tsx';
+import { OLoaiXe } from '../khachXe/form.tsx';
 
 export function FormCongTho({ dm, cu, dong, xong, ten = '' }: { dm: DanhMuc; cu?: CongTho; ten?: string; dong: () => void; xong?: (kq: { id: number }) => void }) {
   const { notification } = App.useApp();
@@ -98,7 +98,7 @@ function FormGoi({ dm, cu, dong }: { dm: DanhMuc; cu?: GoiMau; dong: () => void 
     <HopForm f={f} ten="Gói sửa chữa mẫu" nut="Lưu gói" dong={dong} rong={980}>
       <Luoi cot={3}>
         <O f={f} o="ten" nhan="Tên gói" batBuoc cho="Ví dụ: Bảo dưỡng 5.000 km, Vios" />
-        <ODongXe f={f} dm={dm} nhan="Dùng cho xe" batBuoc={false} />
+        <OLoaiXe f={f} dm={dm} nhan="Dùng cho xe" batBuoc={false} />
         <O f={f} o="nhacKm" nhan="Nhắc làm lại sau" kieu="tien" hauTo="km" />
       </Luoi>
       <BangNhap f={f} dongMoi={() => ({ ...DONG_TRONG })}

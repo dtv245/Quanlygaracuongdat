@@ -352,7 +352,7 @@ test('tháng cũ đã trả lương: sửa ngày công thì mở form ghi vào t
   expect((await xem(page, '/bang-luong?thang=2026-12')).dong[0].conNhan).toBe(9_940_000);
 });
 
-test('người nghỉ phép: nhắc khi thêm công thợ, chặn khi xuất kho', async ({ page }) => {
+test('người nghỉ phép: chặn khi xuất kho, form Thêm công thợ không còn hỏi thợ nào làm', async ({ page }) => {
   const n = await thang12(page, 31, false, false);
   await vaiTro(page, 'chu');
   await lamApi(page, '/kho/ton-dau', { dong: [{ ma: 'SN-02', ten: 'Bả Matit', kho: 'son_go', dvt: 'Hộp', soLuong: 5000, giaVon: 150_000 }] });
@@ -368,10 +368,8 @@ test('người nghỉ phép: nhắc khi thêm công thợ, chặn khi xuất kho
   await chup(page, 'giai-doan-6/xuat-kho-nghi-phep');
   await page.goto('/bao-gia/lap');
   await bam(page, 'Thêm công thợ');
-  await chon(page, 'Thợ dự kiến', 'Phạm Văn Hải');
-  await expect(page.getByText('Hải nghỉ phép ngày 31/12')).toBeVisible();
-  await chup(page, 'giai-doan-6/tho-nghi-phep');
-  await chon(page, 'Thợ dự kiến', 'Trần Văn Đạt');
-  await expect(page.getByText('Đang rảnh')).toBeVisible();
+  // Giai đoạn 10 bỏ phân công việc, nên form này không còn ô chọn thợ để mà nhắc.
+  await expect(page.getByLabel('Tên việc', { exact: true })).toBeVisible();
+  await expect(page.getByText('Thợ dự kiến')).toHaveCount(0);
   expect(n.tienMat).toBeTruthy();
 });

@@ -17,13 +17,13 @@ type ToProps = { kho: Kho; so?: string; ten: string; phu?: ReactNode; ky?: strin
 export const BanIn = ({ ngang, ...to }: ToProps & { ngang?: ReactNode }) => <KhungIn kho={to.kho} ten={[to.ten, to.so].filter(Boolean).join(' ')} ngang={ngang}><ToGiay {...to} /></KhungIn>;
 
 /** Khung quanh các tờ giấy: nút In, nút Đóng và cỡ giấy. */
-export function KhungIn({ kho, ten, ngang, children }: { kho: Kho; ten: string; ngang?: ReactNode; children: ReactNode }) {
+export function KhungIn({ kho, ten, ngang, le, children }: { kho: Kho; ten: string; ngang?: ReactNode; /** Lề giấy, không ghi thì lấy lề chung của khổ giấy. */ le?: string; children: ReactNode }) {
   useEffect(() => {
     document.title = ten;
   }, [ten]);
   return (
     <div className="nen-in">
-      <style>{`@page { size: ${CO_GIAY[kho]}; margin: ${LE[kho]}; }`}</style>
+      <style>{`@page { size: ${CO_GIAY[kho]}; margin: ${le ?? LE[kho]}; }`}</style>
       <Flex className="khong-in" gap={8} justify="center" align="center" wrap style={{ padding: 16 }}>
         <Button type="primary" icon={<PrinterOutlined aria-hidden />} onClick={() => window.print()}>In</Button>
         {ngang}

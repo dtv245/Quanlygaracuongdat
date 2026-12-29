@@ -32,7 +32,7 @@ async function nen(page: Page): Promise<Nen> {
   await id('/quy/them', { loai: 'ngan_hang', ten: 'Techcombank', nganHang: 'Techcombank', soTaiKhoan: '0022000002', chuTaiKhoan: 'GARA CUONG DAT', soDuDau: 0, tuNgay: '2026-12-01' });
   await lamApi(page, '/kho/ton-dau', { dong: [{ ma: 'PT-01', ten: 'Cản trước Toyota Vios', kho: 'phu_tung', dvt: 'Cái', soLuong: 2000, giaVon: 1_250_000 }, { ma: 'PT-11', ten: 'Đèn sương mù trái Vios', kho: 'phu_tung', dvt: 'Cái', soLuong: 1000, giaVon: 620_000 }] });
   const tho = await id('/nhan-vien/luu', { ten: 'Nguyễn Văn Cường', viTri: 'Thợ gò', luongThang: 9_500_000 });
-  await lamApi(page, '/khach-xe/them', { ten: 'A. Dũng', dienThoai: '0900000112', loai: 'le', bienSo: '89C-112.99', dongXe: 'Toyota Vios', namSx: 2020 });
+  await lamApi(page, '/khach-xe/them', { ten: 'A. Dũng', dienThoai: '0900000112', bienSo: '89C-112.99', dongXe: 'Toyota Vios', soKm: 41_200 });
   const baoViet = await id('/khach/luu-bao-hiem', { ten: 'Bảo Việt Hưng Yên', dienThoai: '0900000500' });
   const dm = await xem(page, '/danh-muc');
   const hang = (ma: string) => dm.matHang.find((m: { ma: string }) => m.ma === ma).id;
@@ -40,15 +40,14 @@ async function nen(page: Page): Promise<Nen> {
 }
 
 type Dong = Record<string, unknown>;
-const cong = (ten: string, donGia: number): Dong => ({ loai: 'dich_vu', ten, dvt: 'Lần', soLuong: 1000, donGia, aiTra: 'bao_hiem' });
-const hang = (matHangId: number, donGia: number): Dong => ({ loai: 'hang_hoa', matHangId, dvt: 'Cái', soLuong: 1000, donGia, aiTra: 'bao_hiem' });
+const cong = (ten: string, donGia: number): Dong => ({ loai: 'dich_vu', phuongAn: 'sua_chua', ten, dvt: 'Lần', soLuong: 1000, donGia, aiTra: 'bao_hiem' });
+const hang = (matHangId: number, donGia: number): Dong => ({ loai: 'hang_hoa', phuongAn: 'thay_the', matHangId, dvt: 'Cái', soLuong: 1000, donGia, aiTra: 'bao_hiem' });
 /** Làm trọn một xe bảo hiểm qua API, trả về đơn bán đã ghi và khoản nợ của từng người. */
 async function donBaoHiem(page: Page, ngay: string, soHoSo: string, dong: Dong[], mucTuTra: number) {
-  const g = await lamApi(page, '/bao-gia/luu', { bienSo: '89C-112.99', tenKhach: 'A. Dũng', dienThoai: '0900000112', dongXe: 'Toyota Vios', soKm: 42_850, loaiKhach: 'bao_hiem', congTyBhId: n.baoViet, soHoSo, dong, chietKhau: 0, hieuLuc: '2027-01-15', henXong: '2027-01-02T17:00', tepIds: [await taiAnh(page)], chia: { mucTuTra, giamDinh: 'Anh Nam', dienThoaiGiamDinh: '0900000333', tepIds: [] } });
+  const g = await lamApi(page, '/bao-gia/luu', { bienSo: '89C-112.99', tenKhach: 'A. Dũng', dienThoai: '0900000112', dongXe: 'Toyota Vios', soKm: 42_850, loaiKhach: 'bao_hiem', congTyBhId: n.baoViet, soHoSo, dong, chietKhau: 0, hieuLucNgay: 15, henXong: '2027-01-02T17:00', tepIds: [await taiAnh(page)], chia: { mucTuTra, giamDinh: 'Anh Nam', dienThoaiGiamDinh: '0900000333', tepIds: [] } });
   await lamApi(page, '/bao-gia/gui', { id: g.id });
   const ban = (await xem(page, `/bao-gia/chi-tiet?id=${g.id}`)).cacBan.at(-1);
   await lamApi(page, '/bao-gia/duyet', { id: g.id, banId: ban.id, dong: ban.dong.map((d: { id: number }) => ({ id: d.id, dongY: true })), cach: 'dien_thoai', nguoi: 'A. Dũng', luc: `${ngay}T08:50`, henXong: '2027-01-02T17:00', tepIds: [] });
-  for (const v of (await xem(page, `/bao-gia/chi-tiet?id=${g.id}`)).viec) await lamApi(page, '/phan-cong/luu', { id: v.id, thoId: v.thoId ?? n.tho, henXong: v.henXong, trangThai: 'da_xong' });
   const don = await lamApi(page, '/don-ban/tu-bao-gia', { baoGiaId: g.id, ngay });
   const khoan = (await xem(page, `/don-ban/chi-tiet?id=${don.id}`)).khoan as { id: number; khachId: number }[];
   return { id: don.id as number, cua: (khachId: number) => khoan.find((k) => k.khachId === khachId)?.id };

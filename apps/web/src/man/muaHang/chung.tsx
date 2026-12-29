@@ -55,7 +55,7 @@ export const chonCachTra = (dm: DanhMuc, traTruoc: number, ghiNo = true): LuaCho
 ];
 
 /** Nút bị khóa thì rê chuột vào sẽ thấy lý do. */
-export function NutKhoa({ khoa, children, onClick, chinh, nguyHiem }: { khoa?: string | false | undefined; children: ReactNode; onClick: () => void; chinh?: boolean; nguyHiem?: boolean }) {
-  const nut = <Button type={chinh ? 'primary' : 'default'} danger={nguyHiem} disabled={Boolean(khoa)} onClick={onClick}>{children}</Button>;
+export function NutKhoa({ khoa, children, onClick, chinh, nguyHiem, nho }: { khoa?: string | false | null | undefined; children: ReactNode; onClick: () => void; chinh?: boolean; nguyHiem?: boolean; nho?: boolean }) {
+  const nut = <Button size={nho ? 'small' : 'middle'} type={chinh ? 'primary' : 'default'} danger={nguyHiem} disabled={Boolean(khoa)} onClick={onClick}>{children}</Button>;
   return khoa ? <Tooltip title={khoa}><span>{nut}</span></Tooltip> : nut;
 }

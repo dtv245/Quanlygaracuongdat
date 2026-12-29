@@ -15,6 +15,7 @@ import { quyTac } from './caiDat.ts';
 import { ghiSo } from './ghiSo.ts';
 import { khoaDangDung, kyTen, moKhoaKy, type MoKhoaKy, taoKhoaKy } from './khoaKySo.ts';
 import { kiemTraSo } from './kiemTraSo.ts';
+import { kiemXeTrongNgay } from './kiemXe.ts';
 import { cheGmail } from './maXacNhan.ts';
 import { maNgay } from './ngaySo.ts';
 import { cuoiNgay, donTrongKy, ketTrongNgay, tienKet, tongKy, traHangTrongKy } from './soLieu.ts';
@@ -200,6 +201,8 @@ xem({
       /** Ngày đã qua mà chưa chốt, để kế toán không bỏ sót. */
       chuaChot: ngayChuaChot(db, nc.homNay).filter((n) => n !== h.ngay),
       kiemTra: kiemTraSo(db, nc.homNay),
+      /** Chỉ để xem. Chưa kiểm hoặc còn lệch vẫn chốt được. */
+      kiemXe: kiemXeTrongNgay(db, h.ngay),
       nguoiDemGoiY: db.select().from(nhanVien).where(and(eq(nhanVien.ten, nc.nguoi.ten), eq(nhanVien.hoatDong, true))).get()?.id ?? null,
     };
   },

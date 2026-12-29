@@ -2,8 +2,8 @@ import { z } from 'zod';
 import { chamSoLe, chiaBaoHiem, type DongBan, type LoaiDong } from '../banHang.ts';
 import { dinhDangNgay, dinhDangNgayNgan } from '../ngay.ts';
 import { dinhDangSo, dinhDangTien } from '../tien.ts';
-import { chu, chuTuyChon, dienThoaiDem, KIEM_LUON, ma, maTuyChon, ngay, tien, tienDuong } from './chung.ts';
-import { bienSo, laSoTron } from './danhMuc.ts';
+import { chu, chuTuyChon, dienThoai, dienThoaiDem, KIEM_LUON, ma, maTuyChon, ngay, tien, tienDuong } from './chung.ts';
+import { bienSo, cotXe, laSoTron } from './danhMuc.ts';
 import { maGiaoDich, ngayTuyChon, tepIds } from './muaKho.ts';
 
 export const CAU_BAN = {
@@ -11,13 +11,11 @@ export const CAU_BAN = {
   lanTruocKm: (km: string) => `Lần trước là ${km} km. Kiểm tra lại.`,
   gioQua: 'Giờ hẹn đã qua',
   gioNayQua: 'Giờ này đã qua',
-  sauNgayLap: (n: string) => `Phải sau ngày lập ${dinhDangNgay(n)}`,
   thieuGia: (lanTruoc?: number | null) => `Chưa có giá.${lanTruoc ? ` Lần trước ${dinhDangTien(lanTruoc)}.` : ''}`,
   duoiVon: (von: number) => `Thấp hơn giá vốn ${dinhDangTien(von)}`,
   thieuViec: 'Nhập tên việc, hoặc xóa dòng này',
   hoSoTrung: (xe: string) => `Số hồ sơ này đã dùng cho xe ${xe}`,
   vuotTong: (tong: number) => `Lớn hơn tổng báo giá ${dinhDangTien(tong)}`,
-  chuaXong: 'Việc phải xong mới đưa vào đơn. Đổi trạng thái ở màn Phân công việc.',
   chiDuyet: (sl: string, dvt: string) => `Khách chỉ duyệt ${sl} ${dvt.toLowerCase()}. Cần thêm thì báo phát sinh.`,
   duyetNhieuHon: (sl: string, dvt: string) => `Khách đã duyệt ${sl} ${dvt.toLowerCase()}. Tổng đơn phải bằng tổng khách duyệt.`,
   quaHan: (tien: number, don: string) => `còn ${dinhDangTien(tien)} quá hạn ở đơn ${don}, vẫn ghi nợ được.`,
@@ -52,7 +50,7 @@ const soKm = z.number({ error: 'Nhập số km trên đồng hồ' }).int('Nhậ
 const dungSai = z.boolean().default(false);
 const thang = z.number({ error: 'Nhập từ 0 đến 36 tháng' }).int('Nhập từ 0 đến 36 tháng').min(0, 'Nhập từ 0 đến 36 tháng').max(36, 'Nhập từ 0 đến 36 tháng').nullish().transform((v) => v ?? 0);
 
-/** Biển số, chủ xe và số điện thoại. Xe chưa có hồ sơ thì thêm dòng xe để lập hồ sơ mới. */
+/** Biển số, chủ xe và số điện thoại trên báo giá. Xe chưa có hồ sơ thì thêm loại xe để lập hồ sơ mới. */
 const cotXeKhach = {
   bienSo,
   tenKhach: chu('Nhập tên chủ xe', 2, 120),
@@ -64,19 +62,8 @@ const cotXeKhach = {
 };
 
 // ---------- Tiếp nhận xe
-export const QtTiepNhan = z.object({
-  nhapId: maTuyChon,
-  ...cotXeKhach,
-  mucXang: z.enum(['het', 'mot_phan_tu', 'nua', 'ba_phan_tu', 'day'], { error: 'Chọn mức xăng khi nhận' }),
-  henTra: ngayGio('Chọn giờ hẹn trả xe'),
-  yeuCau: chu('Ghi khách muốn sửa gì', 5, 500),
-  doDeLai: chuTuyChon(300),
-  kiemTra: z.array(z.string().max(80)).max(20).default([]),
-  anh: z.object({ truoc: maTuyChon, sau: maTuyChon, trai: maTuyChon, phai: maTuyChon }),
-  anhHong: tepIds,
-}).superRefine((d, nc) => {
-  if (d.anh && !(d.anh.truoc && d.anh.sau && d.anh.trai && d.anh.phai)) nc.addIssue({ code: 'custom', path: ['anh'], message: 'Cần ít nhất 4 ảnh: trước, sau, trái, phải' });
-}, KIEM_LUON);
+/** Chỉ hỏi thông tin xe. Loại khách, công ty bảo hiểm và việc cần sửa nhập ở báo giá. */
+export const QtTiepNhan = z.object({ nhapId: maTuyChon, ...cotXe, tenKhach: chu('Nhập tên chủ xe', 2, 120), dienThoai, thayDongHo: dungSai });
 
 export const AI_CHIU = { gara: 'Gara', ncc: 'Nhà cung cấp', khach: 'Khách' } as const;
 export const QtNhanBaoHanh = z.object({
@@ -85,11 +72,9 @@ export const QtNhanBaoHanh = z.object({
   donBanDongId: ma('Chọn việc hoặc món bị lỗi'),
   loiGi: chu('Ghi rõ hơn, ít nhất 5 chữ cái', 5, 300),
   aiChiu: z.enum(['gara', 'ncc', 'khach'], { error: 'Chọn gara, nhà cung cấp hoặc khách' }),
-  thoId: maTuyChon,
-  tepIds: z.array(z.number().int().positive()).min(1, 'Cần ít nhất 1 ảnh').max(20, 'Tối đa 20 ảnh'),
+  /** Ảnh tình trạng xe không bắt buộc ở mọi form. */
+  tepIds,
 });
-export const LY_DO_TRA_XE = ['Khách không sửa nữa', 'Khách chờ báo giá, mang xe về trước', 'Đã làm xong bảo hành', 'Khác'];
-export const QtTraXe = z.object({ id: ma('Chọn phiếu tiếp nhận'), lyDo: chu('Chọn lý do trả xe', 3, 200), ghiChu: chuTuyChon(300) });
 
 // ---------- Báo giá
 export const LOAI_KHACH_BAN = ['le', 'cong_ty', 'bao_hiem'] as const;
@@ -104,11 +89,13 @@ const DongBaoGia = z
     dvt: chu('Chọn đơn vị', 1, 20),
     soLuong: z.number({ error: 'Nhập số lượng' }).int('Nhập số lượng').max(1e10, 'Số lượng quá lớn'),
     donGia: tien('Chưa có giá.', 'Giá không được âm'),
+    /** Giảm từng dòng đã bỏ. Máy chủ chỉ nhận khi dòng đó có sẵn trong phiếu cũ, để số tiền cũ không đổi. */
     giam: z.number({ error: 'Chỉ từ 0 đến 100%' }).int('Chỉ từ 0 đến 100%').min(0, 'Chỉ từ 0 đến 100%').max(10_000, 'Chỉ từ 0 đến 100%').nullish().transform((v) => v ?? 0),
+    phuongAn: z.enum(['thay_the', 'sua_chua', 'son_go'], { error: 'Chọn phương án' }),
+    xuatXu: chuTuyChon(60),
+    mienPhi: dungSai,
     aiTra: z.enum(['bao_hiem', 'khach'], { error: 'Chọn ai trả' }).nullish().transform((v) => v ?? null),
-    thoId: maTuyChon,
     baoHanhThang: thang,
-    ghiChuTho: chuTuyChon(300),
   })
   .superRefine((d, nc) => {
     if (d.loai === 'hang_hoa' && !d.matHangId) nc.addIssue({ code: 'custom', path: ['matHangId'], message: 'Chọn mã hàng' });
@@ -140,7 +127,11 @@ export const QtBaoGia = z
     soHoSo: chuTuyChon(60),
     dong: z.array(DongBaoGia).min(1, 'Báo giá chưa có hạng mục nào').max(200),
     chietKhau,
-    hieuLuc: ngay('Chọn ngày hết hiệu lực'),
+    /** Báo giá có hiệu lực mấy ngày, tính từ ngày lập. */
+    hieuLucNgay: z.number({ error: 'Từ 1 ngày trở lên' }).int('Từ 1 ngày trở lên').min(1, 'Từ 1 ngày trở lên').max(365, 'Nhập từ 1 đến 365 ngày'),
+    /** Hai ô này chỉ in trên báo giá, không ghi vào hồ sơ xe. */
+    diaChi: chuTuyChon(200),
+    tinhTrang: chuTuyChon(200),
     henXong: ngayGio('Chọn giờ hẹn xong'),
     ghiChuNoiBo: chuTuyChon(500),
     ghiChuKhach: chuTuyChon(500),
@@ -178,14 +169,12 @@ export const QtChiaBaoHiem = z
 
 /** Popup Thêm công thợ trong màn Lập báo giá. */
 export const QtThemCong = z.object({
-  nhomCong: z.enum(['go', 'son', 'may', 'dien', 'khac'], { error: 'Chọn nhóm việc' }),
+  phuongAn: z.enum(['thay_the', 'sua_chua', 'son_go'], { error: 'Chọn phương án' }),
   ten: z.string({ error: 'Nhập tên việc' }).trim(),
   donGia: tienDuong('Phải lớn hơn 0'),
-  thoId: maTuyChon,
   baoHanhThang: thang,
-  ghiChuTho: chuTuyChon(300),
 }).superRefine((d, nc) => {
-  if (typeof d.ten === 'string' && d.ten.length < 5) nc.addIssue({ code: 'custom', path: ['ten'], message: d.nhomCong === 'go' ? 'Ghi rõ gò chỗ nào, từ 5 ký tự' : d.nhomCong === 'son' ? 'Ghi rõ sơn chỗ nào, từ 5 ký tự' : 'Ghi rõ hơn, từ 5 ký tự' });
+  if (typeof d.ten === 'string' && d.ten.length < 5) nc.addIssue({ code: 'custom', path: ['ten'], message: d.phuongAn === 'son_go' ? 'Ghi rõ sơn chỗ nào, từ 5 ký tự' : 'Ghi rõ hơn, từ 5 ký tự' });
 }, KIEM_LUON);
 
 export const LY_DO_SUA_BG = ['Khách xin bớt giá', 'Khách đổi hạng mục', 'Gara tính nhầm giá', 'Giá phụ tùng thay đổi', 'Khác'];
@@ -232,24 +221,11 @@ export const QtPhatSinh = z.object({
   nguoiPhatHienId: ma('Chọn người phát hiện'),
   henXong: ngayGio('Chọn giờ hẹn mới'),
   moTa: chu('Ghi rõ vì sao phát sinh, ít nhất 10 chữ cái', 10, 500),
-  tepIds: z.array(z.number().int().positive()).min(1, 'Cần ít nhất 1 ảnh để khách tin và đồng ý').max(20, 'Tối đa 20 ảnh'),
+  tepIds,
 });
 
 export const QtDoiHang = z.object({ id: ma('Chọn báo giá'), dongId: ma('Chọn hàng cần đổi'), matHangId: ma('Chọn mã hàng') });
 export const LY_DO_HUY_BG = ['Khách không làm nữa', 'Lập nhầm', 'Lập lại phiếu khác', 'Khác'];
-
-// ---------- Phân công
-export const QtPhanCong = z.object({
-  id: maTuyChon,
-  xeId: maTuyChon,
-  viec: chuTuyChon(200),
-  thoId: maTuyChon,
-  henXong: ngayGio('Chọn giờ hẹn xong').nullish().transform((v) => v ?? null),
-  trangThai: z.enum(['cho_lam', 'dang_lam', 'da_xong']).default('cho_lam'),
-}).superRefine((d, nc) => {
-  if (!d.id && !d.xeId) nc.addIssue({ code: 'custom', path: ['xeId'], message: 'Chọn xe' });
-  if (!d.id && (typeof d.viec !== 'string' || d.viec.trim().length < 3)) nc.addIssue({ code: 'custom', path: ['viec'], message: 'Ghi rõ việc cần làm' });
-}, KIEM_LUON);
 
 // ---------- Đặt cọc, hoàn tiền
 export const QtDatCoc = z.object({
@@ -349,7 +325,6 @@ export const QtTraHang = z
     lyDo: chu('Chọn lý do trả', 2, 200),
     cachXuLy: z.enum(['doi', 'tru_no', 'hoan_tien'], { error: 'Chọn cách xử lý' }),
     nccId: maTuyChon,
-    thoId: maTuyChon,
     quyId: maTuyChon,
     maGiaoDich,
     tepIds,
@@ -380,5 +355,5 @@ export const QtGiaoXe = z.object({
   luc: ngayGio('Nhập giờ giao xe'),
   phuTungCu: z.enum(['tra_khach', 'khach_bo', 'bao_hiem_thu'], { error: 'Chọn đã trả hay khách bỏ lại' }),
   kiemTra: z.array(z.string().max(80)).max(20).default([]),
-  tepIds: z.array(z.number().int().positive()).min(1, 'Cần chữ ký hoặc ảnh lúc giao').max(20, 'Tối đa 20 ảnh'),
+  tepIds,
 });

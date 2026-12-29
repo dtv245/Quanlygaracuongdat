@@ -56,7 +56,7 @@ export function GiaoXe({ d, kiem, nhacKm, dong }: { d: ChiTietDon; kiem: string[
         <O f={f} o="luc" nhan="Thời điểm giao" batBuoc kieu="ngayGio" />
         <O f={f} o="phuTungCu" nhan="Phụ tùng cũ" batBuoc kieu="chon" luaChon={tuBang(PHU_TUNG_CU)} />
         <O f={f} o="thanhToan" nhan="Thanh toán" batBuoc con={(p) => <Input id={p.id} disabled value={tt.cau} status={p.status} />} />
-        <O f={f} o="tepIds" nhan="Chữ ký hoặc ảnh giao xe" batBuoc rong={2} goiY="Ký trên giấy rồi chụp lại" con={(p) => <TaiTep id={p.id} ds={tep} doi={(ds) => { datTep(ds); f.dat({ tepIds: ds.map((t) => t.id) }); }} />} />
+        <O f={f} o="tepIds" nhan="Ảnh lúc giao xe" rong={2} con={(p) => <TaiTep anhXe id={p.id} ds={tep} doi={(ds) => { datTep(ds); f.dat({ tepIds: ds.map((t) => t.id) }); }} />} />
       </Luoi>
       <Flex vertical gap={6}><b>Kiểm tra trước khi giao</b>{d.kiemGiao.map((k) => <Checkbox key={k} checked={daKiem.includes(k)} onChange={(e) => f.dat({ kiemTra: e.target.checked ? [...daKiem, k] : daKiem.filter((x) => x !== k) })}>{k}</Checkbox>)}</Flex>
       {(coBh.length > 0 || nhacKm) && ngayGiao && (

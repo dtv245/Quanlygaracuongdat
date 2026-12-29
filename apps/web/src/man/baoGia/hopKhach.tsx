@@ -1,10 +1,10 @@
 import {
-  CACH_XAC_NHAN, CAU_BAN, chiSo, cong, dinhDangDienThoai, dinhDangSo, dinhDangSoLuong, dinhDangTien, KHI_BO, lucTu, LY_DO_BO, LY_DO_TU_CHOI, ngayGioCua, phanTram, QtDatCoc, QtDoiHang, QtDuyet, QtHoanCoc, QtTuChoi, thuongDau, tinGuiBaoGia, tinPhatSinh,
+  CACH_XAC_NHAN, cachNgay, CAU_BAN, chiSo, cong, dinhDangDienThoai, dinhDangSoLuong, dinhDangTien, KHI_BO, lucTu, LY_DO_BO, LY_DO_TU_CHOI, ngayGioCua, phanTram, QtDatCoc, QtDoiHang, QtDuyet, QtHoanCoc, QtTuChoi, thuongDau, tienDongBan, tinGuiBaoGia, tinPhatSinh,
 } from '@garapro/core';
 import { PrinterOutlined, SendOutlined } from '@ant-design/icons';
 import { Alert, App, Button, Checkbox, Drawer, Flex, Input, Modal, Typography } from 'antd';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+
 import type { Tep } from '../../chung/api.ts';
 import { O, useBieuMau } from '../../chung/bieuMau.tsx';
 import { OChonHang } from '../../chung/chonHang.tsx';
@@ -14,7 +14,7 @@ import { Bang, Cau, Dong, KhoiKq, Luoi, MAU } from '../../chung/hienThi.tsx';
 import { HopForm } from '../../chung/hopForm.tsx';
 import { bayGio, usePhien } from '../../chung/phien.tsx';
 import { TaiTep } from '../../chung/TaiTep.tsx';
-import { type BanBg, type ChiTietBg, type Coc, dongDuyet } from './chung.tsx';
+import { type BanBg, type ChiTietBg, type Coc, dongDuyet, vietTienDong } from './chung.tsx';
 
 /** Chép chữ vào bộ nhớ tạm. Máy khác mở bằng địa chỉ http nên không có navigator.clipboard, phải dùng cách cũ. */
 async function chepChu(s: string): Promise<boolean> {
@@ -78,7 +78,7 @@ export function NganGui({ d, ban, dong }: { d: ChiTietBg; ban: BanBg; dong: () =
   const [tin, datTin] = useState(
     laPs
       ? tinPhatSinh({ ten: d.chuXe.ten, so: d.so, moTa: ban.moTa ?? '', them: ban.tien.tong, tong: d.tien.tong + ban.tien.tong, tenGara })
-      : tinGuiBaoGia({ ten: d.chuXe.ten, so: d.so, bienSo: d.bienSo, tong: ban.tien.tong, phanKhach: chia?.khach ?? null, hieuLuc: d.hieuLuc, tenGara }),
+      : tinGuiBaoGia({ ten: d.chuXe.ten, so: d.so, bienSo: d.bienSo, tong: ban.tien.tong, phanKhach: chia?.khach ?? null, soNgay: cachNgay(d.ngay, d.hieuLuc), tenGara }),
   );
   const [daBam, datDaBam] = useState(false);
   const [dang, datDang] = useState(false);
@@ -118,7 +118,7 @@ export function NganGui({ d, ban, dong }: { d: ChiTietBg; ban: BanBg; dong: () =
         <Flex vertical gap={4}>
           <b>File gửi kèm</b>
           <span>{laPs ? 'Phần phát sinh' : `Báo giá ${d.so}`} dạng PDF: bấm Tải PDF rồi thả vào Zalo.</span>
-          {anh.length > 0 && <span>{anh.length} ảnh hư hỏng: mở ở khối Ảnh hư hỏng của phiếu.</span>}
+          {anh.length > 0 && <span>{anh.length} ảnh tình trạng xe: mở ở khối Ảnh tình trạng xe của phiếu.</span>}
           <Cau k="tot">Bản gửi khách không có giá vốn, tồn kho và ghi chú nội bộ.</Cau>
         </Flex>
         <Alert type="info" showIcon title="Gửi xong bấm Đã gửi để phiếu chuyển sang Chờ khách duyệt." description="Phần mềm chỉ mở Zalo với nội dung có sẵn, không tự gửi thay bạn." />
@@ -143,10 +143,9 @@ export function HopTuChoi({ d, ban, dong }: { d: ChiTietBg; ban: BanBg; dong: ()
   );
 }
 
-/** Khách trả lời từng hạng mục. Xong thì giữ hàng, giao việc cho thợ, nhận cọc nếu có. */
+/** Khách trả lời từng hạng mục. Xong thì giữ hàng, nhận cọc nếu có. */
 export function HopDongY({ d, dm, ban, dong }: { d: ChiTietBg; dm: DanhMuc; ban: BanBg; dong: () => void }) {
   const { homNay } = usePhien();
-  const di = useNavigate();
   const { notification } = App.useApp();
   const [tep, datTep] = useState<Tep[]>([]);
   const [luc] = useState(() => ngayGioCua(bayGio()));
@@ -174,13 +173,12 @@ export function HopDongY({ d, dm, ban, dong }: { d: ChiTietBg; dm: DanhMuc; ban:
         ...(kq.coc ? { btn: <Button size="small" href={`/in/phieu/${kq.coc.phieuId}`} target="_blank">In phiếu thu</Button> } : {}),
       });
       dong();
-      void di(kq.thieu.length ? `/bao-gia/${d.id}` : `/phan-cong?xe=${d.bienSo}`);
     },
   });
   const ds = f.gt.dong as { id: number; dongY: boolean; lyDoBo: string | null }[];
   function tongY(dongY: unknown) {
     const y = (dongY as typeof ds).filter((x) => x.dongY).map((x) => x.id);
-    const hang = cong(ban.dong.filter((x) => y.includes(x.id)), (x) => thanhTienDong(x));
+    const hang = cong(ban.dong.filter((x) => y.includes(x.id)), tienDongBan);
     return hang - phanTram(hang, ban.chietKhau);
   }
   const soY = ds.filter((x) => x.dongY).length;
@@ -194,7 +192,7 @@ export function HopDongY({ d, dm, ban, dong }: { d: ChiTietBg; dm: DanhMuc; ban:
     return giu >= x.soLuong ? `Giữ ${dinhDangSoLuong(giu)} ${x.dvt.toLowerCase()} cho phiếu này` : giu > 0 ? `Giữ ${dinhDangSoLuong(giu)}, thiếu ${dinhDangSoLuong(x.soLuong - giu)}, cần mua` : 'Hết hàng, cần mua';
   };
   return (
-    <HopForm f={f} ten={laPs ? `Ghi nhận khách đồng ý phần phát sinh, ${d.so}` : `Ghi nhận khách đồng ý, ${d.so}`} nut="Xác nhận và giao thợ" dong={dong} rong={860}>
+    <HopForm f={f} ten={laPs ? `Ghi nhận khách đồng ý phần phát sinh, ${d.so}` : `Ghi nhận khách đồng ý, ${d.so}`} nut="Xác nhận khách đồng ý" dong={dong} rong={860}>
       <div>
         <table className="bang-nhap">
           <thead><tr>
@@ -208,7 +206,7 @@ export function HopDongY({ d, dm, ban, dong }: { d: ChiTietBg; dm: DanhMuc; ban:
                 <tr key={x.id}>
                   <td><Checkbox aria-label={`Khách làm ${x.ten}`} checked={y} onChange={(e) => f.datO(`dong.${i}`, { ...ds[i], dongY: e.target.checked, lyDoBo: e.target.checked ? null : ds[i]?.lyDoBo })} /></td>
                   <td>{x.ten}{!y && <O f={f} o={`dong.${i}.lyDoBo`} nhan={`Lý do bỏ hạng mục ${i + 1}`} anNhan kieu="chon" cho="Vì sao khách không làm" luaChon={tuDs(LY_DO_BO)} />}</td>
-                  <td style={{ textAlign: 'right' }}>{dinhDangSo(thanhTienDong(x))}</td>
+                  <td style={{ textAlign: 'right' }}>{vietTienDong(x, tienDongBan(x))}</td>
                   <td>{hangCong(x, y)}</td>
                 </tr>
               );
@@ -237,7 +235,6 @@ export function HopDongY({ d, dm, ban, dong }: { d: ChiTietBg; dm: DanhMuc; ban:
     </HopForm>
   );
 }
-const thanhTienDong = (x: BanBg['dong'][number]) => { const t = Math.round((x.soLuong * x.donGia) / 1000); return t - phanTram(t, x.giam); };
 
 export function HopNhanCoc({ d, dm, dong }: { d: ChiTietBg; dm: DanhMuc; dong: () => void }) {
   const { homNay } = usePhien();
@@ -347,7 +344,7 @@ export function HopDoiHang({ d, dm, dong }: { d: ChiTietBg; dm: DanhMuc; dong: (
     <HopForm f={f} ten="Đổi hàng khác" nut="Đổi hàng" lam="đổi" dong={dong} rong={560}>
       <O f={f} o="dongId" nhan="Hàng cần đổi" batBuoc kieu="chon" luaChon={ds.map((x) => ({ value: x.id, label: `${x.ma}, ${x.ten}` }))} />
       <OChonHang f={f} o="matHangId" nhan="Đổi sang" batBuoc ds={dm.matHang.filter((x) => x.dvt === cu?.dvt)} goiY={m && `Kho còn ${dinhDangSoLuong(Math.max(0, m.ton - m.giu))}, giá vốn ${dinhDangTien(m.giaVon)}`} />
-      {cu && <Dong a={`Giá với khách, ${dinhDangSoLuong(cu.soLuong)} ${thuongDau(cu.dvt)}`} tien={thanhTienDong(cu)} />}
+      {cu && <Dong a={`Giá với khách, ${dinhDangSoLuong(cu.soLuong)} ${thuongDau(cu.dvt)}`} tien={tienDongBan(cu)} />}
     </HopForm>
   );
 }

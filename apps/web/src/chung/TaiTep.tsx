@@ -1,21 +1,22 @@
 import { CameraOutlined, DeleteOutlined, FileOutlined, FilePdfOutlined } from '@ant-design/icons';
 import { App, Button, Flex, Image, Typography } from 'antd';
 import { useEffect, useRef, useState } from 'react';
+import { useMayAnh } from '../man/chup/MayAnh.tsx';
 import { ghiDangTai, LoiApi, taiLen, type Tep } from './api.ts';
 
-type Props = { id?: string; ds: Tep[]; doi: (ds: Tep[]) => void; nhieu?: boolean; nhan?: string; nhanFile?: string; chupAnh?: boolean; khoa?: boolean };
+type Props = { id?: string; ds: Tep[]; doi: (ds: Tep[]) => void; nhieu?: boolean; nhan?: string; nhanFile?: string; /** Ảnh xe: trên điện thoại thì mở khung camera chụp được nhiều tấm. */ anhXe?: boolean; khoa?: boolean };
 
 export const duongTep = (id: number) => `/api/tep/${id}`;
 
 /** Chọn hoặc chụp ảnh, file. Tải lên ngay, form chỉ giữ mã file. */
-export function TaiTep({ id, ds, doi, nhieu = true, nhan = 'Thêm ảnh', nhanFile = 'image/*,application/pdf', chupAnh, khoa }: Props) {
+export function TaiTep({ id, ds, doi, nhieu = true, nhan = 'Thêm ảnh', nhanFile = 'image/*,application/pdf', anhXe, khoa }: Props) {
   const o = useRef<HTMLInputElement>(null);
   const [dangTai, datDangTai] = useState(false);
   const { message } = App.useApp();
   // Ảnh tải xong sau vài giây, lúc đó danh sách có thể đã khác lúc bấm chọn.
   const moiNhat = useRef({ ds, doi });
   useEffect(() => void (moiNhat.current = { ds, doi }));
-  const them = async (files: FileList): Promise<boolean> => {
+  const them = async (files: File[]): Promise<boolean> => {
     datDangTai(true);
     const moi: Tep[] = [];
     let duoc = true;
@@ -26,11 +27,17 @@ export function TaiTep({ id, ds, doi, nhieu = true, nhan = 'Thêm ảnh', nhanFi
       void message.error(e instanceof LoiApi ? e.message : 'Chưa tải được file');
     } finally {
       datDangTai(false);
-      if (o.current) o.current.value = '';
-      if (moi.length) moiNhat.current.doi(nhieu ? [...moiNhat.current.ds, ...moi] : moi.slice(-1));
+      if (moi.length) {
+        // Hai lượt tải xong cùng lúc thì màn hình chưa kịp vẽ lại, nên tự nhớ danh sách mới để lượt sau không ghi đè mất ảnh của lượt trước.
+        moiNhat.current.ds = nhieu ? [...moiNhat.current.ds, ...moi] : moi.slice(-1);
+        moiNhat.current.doi(moiNhat.current.ds);
+      }
     }
     return duoc;
   };
+  const chonFile = () => o.current?.click();
+  const { mo, khung } = useMayAnh({ loai: 'anh_xe', xong: (a) => ghiDangTai(them(a)), mayCuaMay: chonFile, coSan: chonFile });
+  const camTay = window.matchMedia('(pointer: coarse)').matches;
   return (
     <Flex gap={8} wrap align="center">
       {ds.map((t) => (
@@ -39,8 +46,9 @@ export function TaiTep({ id, ds, doi, nhieu = true, nhan = 'Thêm ảnh', nhanFi
           {!khoa && <Button type="text" size="small" icon={<DeleteOutlined aria-hidden />} aria-label={`Bỏ ${t.ten}`} onClick={() => doi(ds.filter((x) => x.id !== t.id))} />}
         </Flex>
       ))}
-      {!khoa && <Button id={id} icon={<CameraOutlined aria-hidden />} loading={dangTai} onClick={() => o.current?.click()}>{nhan}</Button>}
-      <input ref={o} type="file" hidden multiple={nhieu} accept={nhanFile} aria-label={nhan} capture={chupAnh ? 'environment' : undefined} onChange={(e) => { if (e.target.files?.length) ghiDangTai(them(e.target.files)); }} />
+      {!khoa && <Button id={id} icon={<CameraOutlined aria-hidden />} loading={dangTai} onClick={anhXe && camTay ? mo : chonFile}>{nhan}</Button>}
+      <input ref={o} type="file" hidden multiple={nhieu} accept={nhanFile} aria-label={nhan} onChange={(e) => { const chon = [...(e.target.files ?? [])]; e.target.value = ''; if (chon.length) ghiDangTai(them(chon)); }} />
+      {khung}
     </Flex>
   );
 }

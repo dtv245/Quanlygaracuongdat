@@ -3,7 +3,7 @@ import { type ChildProcess, spawn } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, test as goc, type Page } from '@playwright/test';
+import { type Browser, expect, test as goc, type Page } from '@playwright/test';
 import { type AiGia, batAiGia } from '../aiGia.ts';
 
 export { expect } from '@playwright/test';
@@ -63,8 +63,8 @@ async function tatMayChu(tienTrinh: ChildProcess) {
 }
 
 /** Chụp ảnh màn hình cho pull request. Chỉ chụp khi có biến CHUP_ANH, để CI không ghi file vào kho mã. */
-export async function chup(page: Page, ten: string) {
-  if (process.env.CHUP_ANH) await page.screenshot({ path: `docs/anh/${ten}.png`, fullPage: true, animations: 'disabled' });
+export async function chup(page: Page, ten: string, caTrang = true) {
+  if (process.env.CHUP_ANH) await page.screenshot({ path: `docs/anh/${ten}.png`, fullPage: caTrang, animations: 'disabled' });
 }
 
 export const MAT_KHAU = { chu: 'mat-khau-chu', keToan: 'mat-khau-ke-toan' };
@@ -132,9 +132,24 @@ export async function taiAnh(page: Page, tep = anhMau('anh.png', [120, 140, 160]
   return (await r.json()).id;
 }
 
-/** Xe 89C-112.99 của A. Dũng vào xưởng, đủ bốn ảnh. */
-export async function nhanXe(page: Page, henTra: string) {
-  const anh: Record<string, number> = {};
-  for (const [i, goc] of ['truoc', 'sau', 'trai', 'phai'].entries()) anh[goc] = await taiAnh(page, anhMau(`${goc}.png`, [100 + i * 20, 140, 160]));
-  return lamApi(page, '/tiep-nhan/nhan', { bienSo: '89C-112.99', tenKhach: 'A. Dũng', dienThoai: '0900000112', soKm: 42_850, mucXang: 'nua', henTra, yeuCau: 'Gò, sơn tai xe trước', kiemTra: [], anh, anhHong: [] });
+/** Xe 89C-112.99 của A. Dũng vào xưởng. */
+export const nhanXe = (page: Page) => lamApi(page, '/tiep-nhan/nhan', { bienSo: '89C-112.99', dongXe: 'Toyota Vios', tenKhach: 'A. Dũng', dienThoai: '0900000112', soKm: 42_850 });
+
+/** Hiện mã QR trên máy tính rồi mở đúng đường dẫn đó trên một điện thoại riêng, không đăng nhập. */
+export async function moDienThoai(page: Page, browser: Browser, hienMa: () => Promise<void>) {
+  // Máy chủ trả về địa chỉ mạng thật của máy đang chạy. Màn hình hiện địa chỉ mẫu, để ảnh chụp không lộ mạng của ai.
+  let diaChi: string[] = [];
+  await page.route('**/api/chup/tao-ma', async (r) => {
+    const tra = await r.fetch();
+    const nd = await tra.json();
+    diaChi = nd.diaChi;
+    await r.fulfill({ response: tra, json: { ...nd, chiMayNay: false, diaChi: [(diaChi.at(-1) as string).replace(/\/\/[^/]+/, '//192.168.1.10:8088')] } });
+  });
+  await hienMa();
+  await expect(page.getByRole('dialog').getByText('192.168.1.10:8088')).toBeVisible();
+  const nc = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: 'vi-VN', timezoneId: 'Asia/Ho_Chi_Minh', reducedMotion: 'reduce', userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X)' });
+  const dt = await nc.newPage();
+  const duong = diaChi.at(-1) as string;
+  await dt.goto(duong);
+  return { dt, nc, duong };
 }

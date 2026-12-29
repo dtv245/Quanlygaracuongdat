@@ -150,7 +150,7 @@ function ThuCoc({ dm, dong, chonLoai }: Chung) {
   const { data } = useQuery({ queryKey: ['bao-gia', homNay.slice(0, 7)], queryFn: () => lay<{ ds: BgTom[] }>(hoi('/bao-gia', { thang: homNay.slice(0, 7) })) });
   const { data: d } = useBaoGia(id);
   if (d) return <HopNhanCoc d={d} dm={dm} dong={dong} />;
-  const ds = (data?.ds ?? []).filter((b) => !b.don && ['da_duyet', 'cho_hang', 'dang_lam', 'cho_thu'].includes(b.trangThai));
+  const ds = (data?.ds ?? []).filter((b) => !b.don && ['da_duyet', 'cho_hang'].includes(b.trangThai));
   return (
     <Modal open width={640} title={TEN} onCancel={dong} mask={{ closable: false }} footer={<Button onClick={dong}>Hủy</Button>}>
       <Luoi cot={1} style={{ paddingTop: 8 }}>

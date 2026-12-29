@@ -7,7 +7,7 @@ import { type DanhMuc, tuDs, useDanhMuc } from '../../chung/danhMuc.ts';
 import { Cau, Dong, HaiCot, MAU, Vung } from '../../chung/hienThi.tsx';
 import { RoiTrang } from '../../chung/roiTrang.tsx';
 import { Trang } from '../../khung/Trang.tsx';
-import { BangHangMuc, banChinh, boDongTrong, boTrongTruoc, canhBaoGiaBan, cauDongSai, type ChiTietBg, type DongForm, dongCu, dongSai, dongTinh, loiGia, tienDong, useBaoGia, useGiaTruoc } from './chung.tsx';
+import { BangHangMuc, banChinh, boDongTrong, boTrongTruoc, canhBaoGiaBan, cauDongSai, type ChiTietBg, type DongForm, dongCu, dongSai, dongTinh, loiGia, tienDong, useBaoGia, useGiaTruoc, vietTienDong } from './chung.tsx';
 import { NganGui } from './hopKhach.tsx';
 import { HopChonPhuTung, HopThemCong } from './hopThem.tsx';
 
@@ -60,9 +60,9 @@ function Form({ d, dm, xong }: { d: ChiTietBg; dm: DanhMuc; xong: () => void }) 
     ...dong.map((x, i) => {
       const goc = cu.dong.find((c) => c.id === x.gocId);
       const [a, b] = [goc ? tienDong(dongCu(goc)) : 0, tienDong(x)];
-      return { khoa: `m${i}`, ten: x.ten || `Dòng ${i + 1}`, cu: goc ? dinhDangSo(a) : '', moi: dinhDangSo(b), doi: !goc ? 'Thêm mới' : a === b ? 'Giữ nguyên' : `${b < a ? 'Giảm' : 'Tăng'} ${dinhDangSo(Math.abs(b - a))}` };
+      return { khoa: `m${i}`, ten: x.ten || `Dòng ${i + 1}`, cu: goc ? vietTienDong(goc, a) : '', moi: vietTienDong(x, b), doi: !goc ? 'Thêm mới' : a === b ? 'Giữ nguyên' : `${b < a ? 'Giảm' : 'Tăng'} ${dinhDangSo(Math.abs(b - a))}` };
     }),
-    ...cu.dong.filter((c) => !dong.some((x) => x.gocId === c.id)).map((c) => ({ khoa: `c${c.id}`, ten: c.ten, cu: dinhDangSo(tienDong(dongCu(c))), moi: '', doi: 'Bỏ' })),
+    ...cu.dong.filter((c) => !dong.some((x) => x.gocId === c.id)).map((c) => ({ khoa: `c${c.id}`, ten: c.ten, cu: vietTienDong(c, tienDong(dongCu(c))), moi: '', doi: 'Bỏ' })),
   ];
   return (
     <Trang duong={[<Link key="b" to="/bao-gia">Báo giá</Link>, <Link key="c" to={`/bao-gia/${d.id}`}>{d.so}</Link>]} ten={`Sửa báo giá ${d.so}, bản ${moi}`} phu={`${d.khach}, ${d.dongXe}, ${d.bienSo}. Bản ${cu.ban} đã gửi ngày ${cu.guiLuc ? dinhDangNgay(ngayCua(cu.guiLuc)) : dinhDangNgay(d.ngay)}`}
@@ -86,7 +86,7 @@ function Form({ d, dm, xong }: { d: ChiTietBg; dm: DanhMuc; xong: () => void }) 
             <Flex vertical gap={16}>
               <O f={f} o="lyDo" nhan="Lý do sửa" batBuoc kieu="chon" luaChon={tuDs(LY_DO_SUA_BG)} />
               <O f={f} o="ghiChuKhach" nhan="Ghi chú cho khách" kieu="dai" />
-              <O f={f} o="chietKhau" nhan="Chiết khấu" kieu="pt" />
+              <O f={f} o="chietKhau" nhan="Giảm giá" kieu="pt" />
               <div>
                 <Dong a={`Tổng bản ${cu.ban}`} tien={cu.tien.tong} />
                 {sai.length ? <Cau>{cauDongSai(sai)}</Cau> : <><Dong a={`${lech > 0 ? 'Tăng' : 'Giảm'} so với bản ${cu.ban}`} tien={lech} /><Dong a={`Tổng bản ${moi}`} tien={tong} dam mau={MAU.lam} /></>}

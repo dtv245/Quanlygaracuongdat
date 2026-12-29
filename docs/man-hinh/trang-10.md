@@ -28,7 +28,7 @@
 
 | Chứng từ | Các trạng thái | Sửa được khi | Hủy được khi | Ai làm |
 |---|---|---|---|---|
-| Báo giá, BG | Nháp Chờ duyệt Đã duyệt Đang làm Đã xong | Trước khi khách duyệt. Sau đó phải tạo bản sửa và gửi lại. | Khi chưa có đơn bán | Kế toán |
+| Báo giá, BG | Nháp Chờ duyệt Đã duyệt Đã xong | Trước khi khách duyệt. Sau đó phải tạo bản sửa và gửi lại. | Khi chưa có đơn bán | Kế toán |
 | Đơn bán, BH | Nháp Đã ghi sổ Đã thu đủ Đã giao xe | Chỉ khi còn nháp | Trong ngày chưa chốt sổ. Sau đó dùng phiếu trả hàng. | Kế toán lập, chủ gara hủy |
 | Phiếu mua, MH | Nháp Chờ giao Đã nhập kho Đã trả đủ | Trước khi nhập kho | Khi hàng chưa bán ra | Kế toán lập, chủ gara hủy |
 | Hóa đơn mua vào | Mới nhận Cần sửa Đã xác nhận | Trước khi xác nhận | Theo phiếu mua | Chủ gara, kế toán |
@@ -42,81 +42,50 @@
 - Tiếp nhận xe
 - Tiếp nhận xe
 - Phiếu TN-088, 30/12/2026, 08:05
-- Lưu nháp
-- Nhận xe, in biên nhận
-- Xe và khách
-- Biển số *
+- Nhận xe
+- Thông tin xe
+- Mở hồ sơ xe
+- Biển số * Chụp biển số
 - [89C-112.99]
 - Đã có hồ sơ, vào lần thứ 3
-- Khách hàng *
-- [A. Dũng, 09xx xxx 112]
-- Dòng xe *
-- [Toyota Vios 2020]
+- Loại xe *
+- [Toyota Vios]
+- Tên chủ xe *
+- [A. Dũng]
+- Số điện thoại *
+- [09xx xxx 112]
 - Số km *
 - [42.850]
 - Lần trước 41.200 km
-- Mức xăng *
-- Nửa bình
-- Hẹn trả xe *
-- [31/12/2026, 17:00]
-- Yêu cầu của khách *
-- [Gò, sơn tai xe trước bên lái. Thay cản trước và đèn sương mù trái.]
-- Ảnh xe lúc nhận, 4 trên 4
-- Phía trước
-- Phía sau
-- Bên trái
-- Bên phải
-- Kiểm tra cùng khách
-- [x]
-- Vết xước, móp có sẵn đã ghi
-- [x]
-- Giấy tờ xe khách giữ
-- [x]
-- Đồ trong xe đã kiểm
-- [x]
-- Đèn báo lỗi trên đồng hồ
-- [ ]
-- Khách đã ký biên nhận
-- Lịch sử xe
-- 04/12/2026: thay cản trước, 1.800.000 đ 12/08/2026: bảo dưỡng 40.000 km Mở hồ sơ xe
-- AI nhắc
-- Cản trước mới thay ngày 04/12. Hỏi khách có phải va chạm mới không, vì liên quan đến bảo hành.
+- Số khung
+- [RL4XXXXXXXXXXX001]
+- Không có thì để trống
+- Xe này còn nợ 1.800.000 đ , đơn BH-02 ngày 04/12/2026.
 
 ## Màn 4. Hồ sơ khách và xe
 
 - Khách và xe
-- 89C-112.99, Toyota Vios 2020
-- 89C-112.99, Toyota Vios 2020
-- Chủ xe: A. Dũng, 09xx xxx 112
+- 89C-112.99
+- 89C-112.99
+- Hồ sơ xe
 - Sửa hồ sơ
 - Nhận xe vào xưởng
-- Số lần vào xưởng
-- 3 lần
-- Từ tháng 8/2026
-- Tổng tiền đã sửa
-- 7.850.000 đ
-- 3 đơn
-- Đang nợ
-- 6.150.000 đ
-- Bảo Việt trả
-- Lần bảo dưỡng tới
-- 45 .000 km
-- Hiện 42.850 km
+- Thông tin xe
+- Loại xe Toyota Vios
+- Tên chủ xe A. Dũng
+- Số điện thoại 09xx xxx 112
+- Số km 42.850 km
+- Số khung RL4XXXXXXXXXXX001
+- Đang nợ 6.150.000 đ
 - Lịch sử sửa chữa
 - Báo giá
 - Bảo hành
-- Hồ sơ bảo hiểm
-- Ảnh
 
-| Ngày | Đơn | Nội dung | Thợ làm | Số tiền |
-|---|---|---|---|---|
-| 31/12/2026 | BH-142 | Gò, sơn tai xe, thay cản và đèn sương mù | Cường, Đạt, Minh | 4.850.000 đ |
-| 04/12/2026 | BH-02 | Thay cản trước Toyota Vios | Cường | 1.800.000 đ |
-| 12/08/2026 | BH-061 | Bảo dưỡng 40.000 km | Nam | 1.200.000 đ |
-
-- AI nhắc chăm sóc
-- Xe đi khoảng 350 km mỗi tháng, chưa cần nhắc bảo dưỡng. Bảo hành đèn sương mù hết ngày 31/03/2027, nên hỏi thăm trước 1 tuần.
-- Soạn tin nhắc
+| Ngày | Đơn | Nội dung | Số tiền |
+|---|---|---|---|
+| 31/12/2026 | BH-142 | Gò, sơn tai xe, thay cản và đèn sương mù | 4.850.000 đ |
+| 04/12/2026 | BH-02 | Thay cản trước Toyota Vios | 1.800.000 đ |
+| 12/08/2026 | BH-061 | Bảo dưỡng 40.000 km | 1.200.000 đ |
 
 ## Màn 5. Hồ sơ nhà cung cấp
 
@@ -184,8 +153,6 @@
 - Đổi cái mới, không thu tiền
 - Hàng lỗi *
 - Gửi trả Phụ Tùng Hùng Phát
-- Thợ làm lại
-- Đỗ Quang Minh
 - Sau khi xác nhận
 - Kho xuất 1 đèn mới, còn 0 cái
 - Đèn lỗi vào mục chờ trả nhà cung cấp
@@ -402,9 +369,9 @@
 - Đổi chủ xe Nhập sai
 - Chưa lưu được, còn 3 chỗ cần sửa
 - Chủ mới Từ ngày Nợ cũ của xe
-- Biển số *
+- Biển số * Không sửa ở đây
 - [89A-345.67]
-- Chủ cũ
+- Chủ cũ Không sửa ở đây
 - [A. Thắng]
 - Chủ mới *
 - A. Thắng
@@ -418,10 +385,10 @@
 - Hủy
 - Lưu chủ mới
 - Đổi chủ xe Nhập đúng
-- Biển số *
+- Biển số * Không sửa ở đây
 - [89A-345.67]
-- Toyota Vios 2021
-- Chủ cũ
+- Toyota Vios
+- Chủ cũ Không sửa ở đây
 - [A. Thắng]
 - Chủ mới *
 - C. Hạnh, 09xx.xxx.518
@@ -449,7 +416,7 @@
 - Gộp khách bị trùng Nhập sai
 - Chưa lưu được, còn 2 chỗ cần sửa
 - Khách gộp vào Số điện thoại dùng
-- Khách giữ lại *
+- Khách giữ lại * Chọn khách giữ lại
 - A. Dũng, 09xx.xxx.112
 - Khách gộp vào *
 - A. Dũng, 09xx.xxx.112
@@ -462,7 +429,7 @@
 - Hủy
 - Gộp thành một
 - Gộp khách bị trùng Nhập đúng
-- Khách giữ lại *
+- Khách giữ lại * Chọn khách giữ lại
 - A. Dũng, 09xx.xxx.112
 - 2 đơn, 1 xe
 - Khách gộp vào *
@@ -489,9 +456,9 @@
 - 5. Nhận xe bảo hành
 - Màn Tiếp nhận xe, khi xe quay lại vì lỗi đã sửa
 - Nhận xe bảo hành Nhập sai
-- Chưa lưu được, còn 4 chỗ cần sửa
-- Hạng mục lỗi Lỗi thế nào Ảnh chỗ lỗi Ai chịu chi phí
-- Biển số *
+- Chưa lưu được, còn 3 chỗ cần sửa
+- Hạng mục lỗi Lỗi thế nào Ai chịu chi phí
+- Biển số * Xe này chưa sửa ở gara
 - [89C-112.99]
 - Đơn gốc *
 - BH-02, cản trước
@@ -502,16 +469,15 @@
 - Lỗi thế nào *
 - [hỏng]
 - Ghi rõ hơn, ít nhất 5 chữ cái
-- Ảnh chỗ lỗi *
+- Ảnh chỗ lỗi
 - [trống: Chưa nhập]
-- Cần ít nhất 1 ảnh
 - Ai chịu chi phí *
 - Chọn
 - Chọn gara, nhà cung cấp hoặc khách
 - Hủy
 - Nhận bảo hành
 - Nhận xe bảo hành Nhập đúng
-- Biển số *
+- Biển số * Xe này chưa sửa ở gara
 - [89C-112.99]
 - Toyota Vios, A. Dũng
 - Đơn gốc *
@@ -521,8 +487,8 @@
 - Sơn tai xe trước
 - Lỗi thế nào *
 - [Sơn phồng một chỗ]
-- Ảnh chỗ lỗi *
-- [2 ảnh]
+- Ảnh chỗ lỗi
+- [trống: Chưa nhập]
 - Ai chịu chi phí *
 - Gara
 - Khách phải trả 0 đ
@@ -536,7 +502,7 @@
 | Đơn gốc | Có | Đơn của xe này. | Món này không có bảo hành. Vẫn nhận được, khách trả tiền. |
 | Hạng mục lỗi | Có | Có trong đơn gốc. | Chọn việc hoặc món bị lỗi |
 | Lỗi thế nào | Có | Từ 5 ký tự. | Ghi rõ hơn, ít nhất 5 chữ cái |
-| Ảnh chỗ lỗi | Có | Ít nhất 1 ảnh. | Cần ít nhất 1 ảnh |
+| Ảnh chỗ lỗi | Không | Không bắt buộc. |  |
 | Ai chịu chi phí | Có | Gara, nhà cung cấp hoặc khách. | Chọn gara, nhà cung cấp hoặc khách |
 
 ## Form 6. Danh mục công thợ
@@ -648,13 +614,17 @@
 - Khổ giấy in *
 - Chọn
 - Chọn khổ giấy
+- Dòng giới thiệu
+- [trống: Chưa nhập]
+- Điều khoản in trên báo giá
+- [trống: Chưa nhập]
 - Hủy
 - Lưu thông tin
 - Thông tin gara Nhập đúng
 - Tên gara *
-- [Gara Cường Đạt]
+- [Gara ô tô Cường Đạt]
 - Địa chỉ *
-- [Thôn Thổ Hoàng, Xã Ân Thi, Hưng Yên]
+- [Dãn dân Thổ Hoàng, Xã Ân Thi, Tỉnh Hưng Yên]
 - Điện thoại *
 - [09xx.xxx.888]
 - Mã số thuế
@@ -662,7 +632,11 @@
 - Ảnh logo
 - [logo.png]
 - Khổ giấy in *
-- A5
+- A4
+- Dòng giới thiệu
+- [Chuyên: Bảo dưỡng định kỳ, sửa chữa máy, gầm, điện, đồng sơn ô tô]
+- Điều khoản in trên báo giá
+- [Chi phí phát sinh, bảo hành phụ tùng, bảo hành sơn]
 - Hủy
 - Lưu thông tin
 
@@ -673,7 +647,9 @@
 | Điện thoại | Có | Đủ 10 số. | Số điện thoại cần đủ 10 số |
 | Mã số thuế | Không | Công ty 10 số, hộ kinh doanh 12 số. | Mới có 5 số. Cần 10, 12 hoặc 13 số. |
 | Ảnh logo | Không | PNG hoặc JPG, dưới 2 MB. | Chỉ nhận PNG hoặc JPG dưới 2 MB |
-| Khổ giấy in | Có | A4, A5 hoặc giấy cuộn 80 mm. | Chọn khổ giấy |
+| Khổ giấy in | Có | Báo giá in A4. Phiếu thu, phiếu chi in A5. | Chọn khổ giấy |
+| Dòng giới thiệu | Không | In dưới tên gara. |  |
+| Điều khoản in trên báo giá | Không | Sửa được. Để trống thì không in mục 3. |  |
 
 ## Form 9. Sao lưu và khôi phục
 
@@ -685,7 +661,7 @@
 - File sao lưu *
 - [baocao.xlsx]
 - Không phải file sao lưu. Chọn file có đuôi .json
-- Dữ liệu trong file đến
+- Dữ liệu trong file đến File bị hỏng, chọn bản khác
 - [trống: Chưa nhập]
 - Mật khẩu chủ gara *
 - [••••]
@@ -699,7 +675,7 @@
 - File sao lưu *
 - [GaraPro_CuongDat_Backup_2026-12-30.json]
 - Đọc được, đủ 8 phần dữ liệu
-- Dữ liệu trong file đến
+- Dữ liệu trong file đến File bị hỏng, chọn bản khác
 - [30/12/2026, 18:00]
 - Mật khẩu chủ gara *
 - [••••••••••]
@@ -727,7 +703,7 @@
 - Xuất phần nào *
 - Chọn
 - Chọn ít nhất 1 phần
-- Từ ngày *
+- Từ ngày * Không có ngày này
 - [31/12/2026]
 - Đến ngày *
 - [01/12/2026]
@@ -740,7 +716,7 @@
 - Xuất Excel Nhập đúng
 - Xuất phần nào *
 - Quỹ, mua, bán, kho, công nợ, lương
-- Từ ngày *
+- Từ ngày * Không có ngày này
 - [01/12/2026]
 - Đến ngày *
 - [31/12/2026]

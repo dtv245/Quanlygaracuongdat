@@ -84,7 +84,7 @@ function Form({ d, dm, xong }: { d: ChiTietBg; dm: DanhMuc; xong: () => void }) 
               <O f={f} o="nguoiPhatHienId" nhan="Người phát hiện" batBuoc kieu="chon" luaChon={chonNhanVien(dm.nhanVien)} />
               <O f={f} o="henXong" nhan="Giờ hẹn mới" batBuoc kieu="ngayGio" />
               <O f={f} o="moTa" nhan="Mô tả cho khách" batBuoc kieu="dai" rong={2} />
-              <O f={f} o="tepIds" nhan="Ảnh chỗ hỏng" batBuoc rong={2} con={(p) => <TaiTep id={p.id} ds={tep} nhanFile="image/*" doi={(ds) => { datTep(ds); f.dat({ tepIds: ds.map((t) => t.id) }); }} />} />
+              <O f={f} o="tepIds" nhan="Ảnh chỗ hỏng, không bắt buộc" rong={2} con={(p) => <TaiTep anhXe id={p.id} ds={tep} nhanFile="image/*" doi={(ds) => { datTep(ds); f.dat({ tepIds: ds.map((t) => t.id) }); }} />} />
             </Luoi>
           </Vung>
         }

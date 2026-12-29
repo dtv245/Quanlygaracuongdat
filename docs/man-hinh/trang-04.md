@@ -579,9 +579,9 @@
 - Đơn vị mua và đơn vị xuất Nhập sai
 - Chưa lưu được, còn 2 chỗ cần sửa
 - Đơn vị khi mua 1 can bằng mấy lít
-- Mặt hàng *
+- Mặt hàng * Chọn mặt hàng
 - SN-04, Dầu bóng 2K
-- Đơn vị trong kho *
+- Đơn vị trong kho * Chọn đơn vị
 - Lít
 - Đơn vị khi mua *
 - Lít
@@ -596,9 +596,9 @@
 - Hủy
 - Lưu cách đổi
 - Đơn vị mua và đơn vị xuất Nhập đúng
-- Mặt hàng *
+- Mặt hàng * Chọn mặt hàng
 - SN-04, Dầu bóng 2K
-- Đơn vị trong kho *
+- Đơn vị trong kho * Chọn đơn vị
 - Lít
 - Đơn vị khi mua *
 - Can
@@ -722,9 +722,9 @@
 - Trả hàng nhà cung cấp Nhập sai
 - Chưa lưu được, còn 4 chỗ cần sửa
 - Số lượng trả Lý do Cách xử lý Ngày trả
-- Phiếu mua *
+- Phiếu mua * Phiếu này chưa nhập kho
 - MH-120, Phụ Tùng Hùng Phát
-- Mặt hàng *
+- Mặt hàng * Chọn hàng cần trả
 - PT-11, đèn sương mù trái
 - Số lượng trả *
 - [3]
@@ -738,14 +738,14 @@
 - Ngày trả *
 - [29/12/2026]
 - Trước ngày nhập hàng 30/12/2026
-- Ảnh hàng lỗi
+- Ảnh hàng lỗi Chỉ nhận ảnh JPG, PNG, HEIC
 - [trống: Chưa nhập]
 - Hủy
 - Xác nhận trả hàng
 - Trả hàng nhà cung cấp Nhập đúng
-- Phiếu mua *
+- Phiếu mua * Phiếu này chưa nhập kho
 - MH-120, Phụ Tùng Hùng Phát
-- Mặt hàng *
+- Mặt hàng * Chọn hàng cần trả
 - PT-11, đèn sương mù trái
 - Kho còn 1 cái
 - Số lượng trả *
@@ -756,7 +756,7 @@
 - Trừ vào nợ
 - Ngày trả *
 - [31/12/2026]
-- Ảnh hàng lỗi
+- Ảnh hàng lỗi Chỉ nhận ảnh JPG, PNG, HEIC
 - [loi-pt11.jpg]
 - Kho PT-11 từ 1 còn 0 cái
 - Nợ Hùng Phát từ 6.140.000 còn 5.520.000 đ
@@ -879,7 +879,7 @@
 - Xuất kho nhiều món cho xưởng Nhập đúng
 - Người nhận *
 - Trần Văn Đạt
-- Đang làm xe này
+- Có trong danh sách nhân viên
 - Dùng cho xe *
 - 89C-112.99, BG-142
 - Ngày xuất *
@@ -908,9 +908,9 @@
 - Thợ trả lại vật tư thừa Nhập sai
 - Chưa lưu được, còn 2 chỗ cần sửa
 - Số lượng trả lại Tình trạng
-- Phiếu xuất *
+- Phiếu xuất * Chọn phiếu xuất
 - XK-031, xe 89C-112.99
-- Mặt hàng *
+- Mặt hàng * Chọn món trả lại
 - SN-04, dầu bóng 2K
 - Số lượng trả lại *
 - [1]
@@ -918,21 +918,21 @@
 - Tình trạng *
 - Chọn
 - Chọn còn dùng được hay đã hỏng
-- Người trả *
+- Người trả * Chọn người trả
 - Trần Văn Đạt
 - Hủy
 - Nhập lại kho
 - Thợ trả lại vật tư thừa Nhập đúng
-- Phiếu xuất *
+- Phiếu xuất * Chọn phiếu xuất
 - XK-031, xe 89C-112.99
-- Mặt hàng *
+- Mặt hàng * Chọn món trả lại
 - SN-04, dầu bóng 2K
 - Đã xuất 0,5 lít
 - Số lượng trả lại *
 - [0,2]
 - Tình trạng *
 - Còn dùng được
-- Người trả *
+- Người trả * Chọn người trả
 - Trần Văn Đạt
 - Kho SN-04 từ 1,5 lên 1,7 lít
 - Giá vốn của xe 89C-112.99 giảm 68.000 đ
@@ -954,12 +954,12 @@
 - Chuyển hàng giữa hai kho Nhập sai
 - Chưa lưu được, còn 3 chỗ cần sửa
 - Đến kho Số lượng Người chuyển
-- Từ kho *
+- Từ kho * Chọn kho chuyển đi
 - Kho Sơn Gò
 - Đến kho *
 - Kho Sơn Gò
 - Phải khác kho chuyển đi
-- Mặt hàng *
+- Mặt hàng * Chọn mặt hàng
 - SN-07, giấy ráp P240
 - Số lượng *
 - [5]
@@ -972,11 +972,11 @@
 - Hủy
 - Chuyển kho
 - Chuyển hàng giữa hai kho Nhập đúng
-- Từ kho *
+- Từ kho * Chọn kho chuyển đi
 - Kho Sơn Gò
 - Đến kho *
 - Kho Phụ Tùng
-- Mặt hàng *
+- Mặt hàng * Chọn mặt hàng
 - SN-07, giấy ráp P240
 - Kho Sơn Gò còn 3 hộp
 - Số lượng *
@@ -1006,12 +1006,12 @@
 - Sửa giá bán Nhập sai
 - Chưa lưu được, còn 1 chỗ cần sửa
 - Áp dụng từ
-- Mặt hàng *
+- Mặt hàng * Chọn mặt hàng
 - PT-01, cản trước Toyota Vios
-- Giá vốn hiện tại
+- Giá vốn hiện tại Không sửa tay được
 - [1.250.000]
 - đ
-- Giá bán cũ
+- Giá bán cũ Không sửa tay được
 - [1.800.000]
 - đ
 - Giá bán mới *
@@ -1026,12 +1026,12 @@
 - Hủy
 - Lưu giá mới
 - Sửa giá bán Nhập đúng
-- Mặt hàng *
+- Mặt hàng * Chọn mặt hàng
 - PT-01, cản trước Toyota Vios
-- Giá vốn hiện tại
+- Giá vốn hiện tại Không sửa tay được
 - [1.250.000]
 - đ
-- Giá bán cũ
+- Giá bán cũ Không sửa tay được
 - [1.800.000]
 - đ
 - Giá bán mới *
@@ -1073,7 +1073,7 @@
 - Người đếm *
 - Chọn
 - Chọn người đếm
-- Số trên sổ *
+- Số trên sổ * Chọn ẩn hoặc hiện
 - Ẩn khi đếm
 - Hủy
 - Bắt đầu đếm
@@ -1086,7 +1086,7 @@
 - [31/12/2026]
 - Người đếm *
 - Lê Hữu Nam
-- Số trên sổ *
+- Số trên sổ * Chọn ẩn hoặc hiện
 - Ẩn khi đếm
 - Mã đợt KK-12
 - Trong lúc đếm Vẫn bán hàng được, phần mềm tự trừ

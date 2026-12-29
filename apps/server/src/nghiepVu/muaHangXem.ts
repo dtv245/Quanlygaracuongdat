@@ -153,7 +153,7 @@ xem({
   }),
 });
 
-xem({ duong: '/so-tiep', quyen: 'ca_hai', hoi: KHONG_CO_DL, lam: ({ db }) => Object.fromEntries(soTiepTheo(db).map((x) => [x.loai, x.so])) });
+xem({ duong: '/so-tiep', quyen: 'ca_hai', hoi: KHONG_CO_DL, lam: ({ db, homNay }) => Object.fromEntries(soTiepTheo(db, homNay).map((x) => [x.loai, x.so])) });
 
 /** Món nào đã từng có trong kho, để phân biệt "Mua lần đầu" với "Lần trước". */
 export const daTungCo = (db: Db): Set<number> => new Set(db.selectDistinct({ id: theKho.matHangId }).from(theKho).where(sql`${theKho.soLuong} > 0`).all().map((x) => x.id));

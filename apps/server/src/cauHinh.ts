@@ -7,6 +7,8 @@ export type CauHinh = {
   tepDuLieu: string;
   tepKhoa: string;
   cong: number;
+  /** Cổng HTTPS cho điện thoại dùng camera trong trang. */
+  congHttps: number;
   diaChi: string;
   thuMucWeb: string;
   /** Nơi sao lưu thứ nhất khi chủ gara chưa chọn nơi khác. */
@@ -16,18 +18,21 @@ export type CauHinh = {
 };
 
 /** File do bộ cài tạo cạnh phần mềm. Cập nhật không ghi đè file này. */
-type TepCauHinh = { duLieu?: string; saoLuu?: string; cong?: number; diaChi?: string };
+type TepCauHinh = { duLieu?: string; saoLuu?: string; cong?: number; congHttps?: number; diaChi?: string };
 
 export function docCauHinh(env: NodeJS.ProcessEnv = process.env): CauHinh {
   const tep = env.GARAPRO_CAU_HINH;
   const c: TepCauHinh = tep ? (JSON.parse(readFileSync(tep, 'utf8').replace(/^\uFEFF/, '')) as TepCauHinh) : {};
   const thuMuc = env.GARAPRO_DU_LIEU ?? c.duLieu ?? join(process.cwd(), 'du-lieu');
   mkdirSync(thuMuc, { recursive: true });
+  const cong = Number(env.GARAPRO_CONG ?? c.cong ?? 8088);
   return {
     thuMuc,
     tepDuLieu: join(thuMuc, 'garapro.db'),
     tepKhoa: join(thuMuc, 'khoa.bin'),
-    cong: Number(env.GARAPRO_CONG ?? c.cong ?? 8088),
+    cong,
+    // Cổng 0 là lấy cổng trống bất kỳ, dùng khi chạy kiểm thử.
+    congHttps: Number(env.GARAPRO_CONG_HTTPS ?? c.congHttps ?? (cong ? 8443 : 0)),
     diaChi: env.GARAPRO_DIA_CHI ?? c.diaChi ?? '127.0.0.1',
     thuMucWeb: env.GARAPRO_WEB ?? fileURLToPath(new URL('../../web/dist', import.meta.url)),
     thuMucSaoLuu: env.GARAPRO_SAO_LUU ?? c.saoLuu ?? join(thuMuc, 'sao-luu'),

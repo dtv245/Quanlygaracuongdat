@@ -1,24 +1,27 @@
-import { CAU_AI, CAU_BAN, chuanBienSo, dinhDangDienThoai, dinhDangNgay, dinhDangSo, type GocChup, thuongDau } from '@garapro/core';
+import { CAU_AI, CAU_BAN, chuanBienSo, dinhDangDienThoai, dinhDangSo } from '@garapro/core';
 import { CameraOutlined, RobotOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { App, Button, Checkbox, Flex, Typography } from 'antd';
+import { Button, Checkbox, Flex } from 'antd';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
-import { guiAnh, hoi, lay, LoiApi, type Tep } from '../../chung/api.ts';
+import { hoi, lay, type Tep } from '../../chung/api.ts';
 import { type BieuMau, O } from '../../chung/bieuMau.tsx';
 import type { DanhMuc, Khach, Xe } from '../../chung/danhMuc.ts';
 import { useTinhTrangAi } from '../../chung/oAi.tsx';
-import { thuNho } from '../chup/khoAnh.ts';
-import { ODongXe, vietBien } from '../khachXe/form.tsx';
+import { type BienDoc, useDocBien } from '../chup/docBien.tsx';
+import { OLoaiXe, vietBien } from '../khachXe/form.tsx';
 
 export type LichSuSua = { id: number; so: string; ngay: string; tong: number; giao: { luc: number; soKm: number | null } | null; dong: { id: number; ten: string; loai: 'dich_vu' | 'hang_hoa'; baoHanhThang: number; denNgay: string | null }[] };
-type XeTra = { xe: Xe; khach: Khach | null; soLanVao: number; phieu: { id: number; so: string; ngay: string; soKm: number; henTra: string | null; yeuCau: string; tep: (Tep & { nhom: string | null })[] } | null; lichSu: LichSuSua[] };
+export type XeTra = {
+  xe: Xe; khach: Khach | null; soLanVao: number; phieu: { id: number; so: string; ngay: string; soKm: number; tep: Tep[] } | null; lichSu: LichSuSua[];
+  no: { khoanId: number; so: string; ngay: string; con: number }[]; dangNo: number; loaiKhach: 'le' | 'cong_ty' | 'bao_hiem'; congTyBhId: number | null;
+};
 export type TraBien = XeTra | { xe: null };
 export type TiepNhanXem = {
-  id: number; so: string; ngay: string; xeId: number; khachId: number; soKm: number; mucXang: string | null; henTra: string | null; yeuCau: string; doDeLai: string | null; kiemTra: string[]; trangThai: 'dang_o_xuong' | 'da_giao' | 'da_tra'; luc: number; dongLuc: number | null; lyDoTra: string | null;
-  bienSo: string; dongXe: string; namSx: number | null; khach: string; dienThoai: string | null; baoHanh: { aiChiu: 'gara' | 'ncc' | 'khach'; donBanId: number; loiGi: string } | null; baoGia: { id: number; so: string; trangThai: string }[];
+  id: number; so: string; ngay: string; xeId: number; khachId: number; soKm: number; trangThai: 'dang_o_xuong' | 'da_giao' | 'da_tra'; luc: number; dongLuc: number | null; lyDoTra: string | null;
+  bienSo: string; dongXe: string; soKhung: string | null; khach: string; dienThoai: string | null; henXong: string | null; viec: string[];
+  baoHanh: { aiChiu: 'gara' | 'ncc' | 'khach'; donBanId: number; loiGi: string } | null; baoGia: { id: number; so: string; trangThai: string }[];
 };
-export type TiepNhanDayDu = TiepNhanXem & { tep: (Tep & { nhom: GocChup | 'hong' | null })[] };
+export type TiepNhanDayDu = TiepNhanXem & { tep: Tep[] };
 
 type XeOXuong = { tiepNhanId: number; xeId: number; bienSo: string; dongXe: string; khach: string };
 export const useXeOXuong = () => useQuery({ queryKey: ['tiep-nhan', 'xe-o-xuong'], queryFn: () => lay<XeOXuong[]>('/tiep-nhan/xe-o-xuong') });
@@ -33,7 +36,7 @@ export function useTraBien(bienSo: string | null | undefined) {
 export const loiKm = (tra: TraBien | undefined, gt: { soKm: unknown; thayDongHo?: boolean | undefined }) =>
   tra?.xe && tra.xe.soKm !== null && typeof gt.soKm === 'number' && gt.soKm < tra.xe.soKm && !gt.thayDongHo ? CAU_BAN.lanTruocKm(dinhDangSo(tra.xe.soKm)) : undefined;
 
-/** Xe đã có hồ sơ thì tự điền chủ xe, điện thoại, dòng xe. Đổi sang biển lạ thì bỏ những gì đã tự điền. */
+/** Xe đã có hồ sơ thì tự điền chủ xe, điện thoại, loại xe. Đổi sang biển lạ thì bỏ những gì đã tự điền. */
 export function useDienXe(f: BieuMau, tra: TraBien | undefined, them?: (x: XeTra) => object) {
   const daDien = useRef<string | null>(null);
   const giuLanDau = useRef(Boolean(f.gt.tenKhach));
@@ -57,40 +60,26 @@ export function useDienXe(f: BieuMau, tra: TraBien | undefined, them?: (x: XeTra
   }, [xeId]);
 }
 
-type BienDoc = { bienSo: string; gan: { bienSo: string; khach: string } | null };
 type ChupBien = { nut: ReactNode; nhac: (tra: TraBien | undefined) => string | undefined };
 /** Chụp biển số để AI đọc rồi điền vào ô. Người dùng so lại rồi mới lưu, AI không tự nhận xe. */
 export function useChupBien(f: BieuMau, dien: (bien: string) => void): ChupBien {
-  const { message } = App.useApp();
   const san = useTinhTrangAi() === 'san_sang';
-  const [dang, datDang] = useState(false);
-  const o = useRef<HTMLInputElement>(null);
   const [doc, datDoc] = useState<BienDoc | null>(null);
   // AI đọc mất một lúc. Trong lúc đó người dùng gõ biển khác thì giữ cái họ gõ.
   const dangCo = useRef('');
+  const lucChup = useRef('');
   useEffect(() => void (dangCo.current = f.gt.bienSo ?? ''));
-  const docAnh = async (tep: File) => {
-    const luc = dangCo.current;
-    datDang(true);
-    try {
-      const kq = await guiAnh<BienDoc>('/ai/doc-bien-so', await thuNho(tep));
-      if (dangCo.current !== luc) return;
+  const { dang, mo, anh, o } = useDocBien({
+    truoc: () => void (lucChup.current = dangCo.current),
+    xong: (kq) => {
+      if (dangCo.current !== lucChup.current) return;
       datDoc(kq);
       f.datO('bienSo', kq.bienSo);
       dien(kq.bienSo);
-    } catch (e) {
-      void message.error(e instanceof LoiApi ? e.message : CAU_AI.khongBien, 8);
-    } finally {
-      datDang(false);
-    }
-  };
+    },
+  });
   return {
-    nut: san && (
-      <>
-        <Button type="link" size="small" icon={<CameraOutlined aria-hidden />} loading={dang} onClick={() => o.current?.click()} style={{ padding: 0, height: 22 }}>{dang ? 'Đang đọc biển số' : 'Chụp biển số'}</Button>
-        <input ref={o} type="file" hidden accept="image/*" aria-label="Ảnh biển số" onChange={(e) => { const t = e.target.files?.[0]; e.target.value = ''; if (t) void docAnh(t); }} />
-      </>
-    ),
+    nut: san && <Flex gap={8} align="center">{anh}<Button type="link" size="small" icon={<CameraOutlined aria-hidden />} loading={dang} onClick={mo} style={{ padding: 0, height: 22 }}>{dang ? 'Đang đọc biển số' : 'Chụp biển số'}</Button>{o}</Flex>,
     nhac: (tra) => {
       if (!doc || f.gt.bienSo !== doc.bienSo) return undefined;
       return doc.gan ? CAU_AI.bienGan(doc.gan) : tra && !tra.xe ? CAU_AI.soLaiBien : undefined;
@@ -98,32 +87,27 @@ export function useChupBien(f: BieuMau, dien: (bien: string) => void): ChupBien 
   };
 }
 
-/** Biển số, chủ xe, điện thoại, dòng xe, số km. */
-export function OXeKhach({ f, dm, tra, doiBien, thu, giua, khoaBien, chupBien }: { f: BieuMau; dm: DanhMuc; tra: TraBien | undefined; doiBien: (v: string) => void; thu: (soLan: number) => string; giua?: ReactNode; khoaBien?: boolean; chupBien?: ChupBien }) {
-  const x = tra?.xe;
-  const kmTruoc = x?.soKm ?? null;
-  const nhoHon = kmTruoc !== null && typeof f.gt.soKm === 'number' && f.gt.soKm < kmTruoc;
+export function OBienSo({ f, tra, doiBien, thu, chupBien }: { f: BieuMau; tra: TraBien | undefined; doiBien: (v: string) => void; thu: (soLan: number) => string; chupBien?: ChupBien }) {
+  return <O f={f} o="bienSo" nhan="Biển số" batBuoc chuan={vietBien} khiDoi={(v) => doiBien(v ?? '')} phai={chupBien?.nut} canhBao={chupBien?.nhac(tra)} tot={tra?.xe && thu(tra.soLanVao)} goiY={tra && !tra.xe && 'Xe mới, phần mềm sẽ lập hồ sơ'} />;
+}
+export function OSoKm({ f, tra }: { f: BieuMau; tra: TraBien | undefined }) {
+  const truoc = tra?.xe?.soKm ?? null;
+  const nhoHon = truoc !== null && typeof f.gt.soKm === 'number' && f.gt.soKm < truoc;
   return (
-    <>
-      <O f={f} o="bienSo" nhan="Biển số" batBuoc chuan={vietBien} khiDoi={doiBien} khoa={khoaBien} phai={chupBien?.nut} canhBao={chupBien?.nhac(tra)} tot={x && thu((tra as XeTra).soLanVao)} goiY={tra && !x && 'Xe mới, phần mềm sẽ lập hồ sơ'} />
-      <O f={f} o="tenKhach" nhan="Chủ xe" batBuoc />
-      <O f={f} o="dienThoai" nhan="Điện thoại" batBuoc />
-      {giua}
-      {tra && !x && <ODongXe f={f} dm={dm} nhan="Dòng xe" />}
-      <O f={f} o="soKm" nhan="Số km" batBuoc kieu="tien" hauTo="km" goiY={kmTruoc !== null && `Lần trước ${dinhDangSo(kmTruoc)} km`}
-        phai={(nhoHon || f.gt.thayDongHo) && <Checkbox checked={Boolean(f.gt.thayDongHo)} onChange={(e) => f.dat({ thayDongHo: e.target.checked })}>Xe đã thay đồng hồ</Checkbox>} />
-    </>
+    <O f={f} o="soKm" nhan="Số km" batBuoc kieu="tien" hauTo="km" goiY={truoc !== null && `Lần trước ${dinhDangSo(truoc)} km`}
+      phai={(nhoHon || f.gt.thayDongHo) && <Checkbox checked={Boolean(f.gt.thayDongHo)} onChange={(e) => f.dat({ thayDongHo: e.target.checked })}>Xe đã thay đồng hồ</Checkbox>} />
   );
 }
-
-export const LichSuXe = ({ tra }: { tra: TraBien | undefined }) =>
-  tra?.xe ? (
-    <Flex vertical gap={6}>
-      {(tra as XeTra).lichSu.slice(0, 5).map((l) => <span key={l.id}>{dinhDangNgay(l.ngay)}: {l.dong.slice(0, 3).map((d) => thuongDau(d.ten)).join(', ')}{l.dong.length > 3 ? ` và ${l.dong.length - 3} việc khác` : ''}, {dinhDangSo(l.tong)} đ</span>)}
-      {!(tra as XeTra).lichSu.length && <Typography.Text type="secondary">Xe chưa sửa lần nào ở gara</Typography.Text>}
-      <Link to={`/khach-xe/xe/${tra.xe.id}`}>Mở hồ sơ xe</Link>
-    </Flex>
-  ) : <Typography.Text type="secondary">Gõ biển số để xem lịch sử</Typography.Text>;
+/** Biển số, chủ xe, điện thoại, số km trên báo giá. Xe lạ thì hỏi thêm loại xe để lập hồ sơ. */
+export const OXeKhach = ({ f, dm, tra, doiBien, thu }: { f: BieuMau; dm: DanhMuc; tra: TraBien | undefined; doiBien: (v: string) => void; thu: (soLan: number) => string }) => (
+  <>
+    <OBienSo f={f} tra={tra} doiBien={doiBien} thu={thu} />
+    <O f={f} o="tenKhach" nhan="Chủ xe" batBuoc />
+    <O f={f} o="dienThoai" nhan="Điện thoại" batBuoc />
+    {tra && !tra.xe && <OLoaiXe f={f} dm={dm} />}
+    <OSoKm f={f} tra={tra} />
+  </>
+);
 
 /** Khối xanh nhắc việc. Nội dung tính từ sổ, không cần nối AI. */
 export function TheNhac({ ten, children, nut }: { ten: string; children: ReactNode; nut?: ReactNode }) {

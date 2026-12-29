@@ -62,6 +62,16 @@ Máy khác phải dùng chung Wi-Fi với máy chính.
 2. Trong phần mềm: **Hóa đơn mua vào**, **Hiện mã QR**. Quét bằng điện thoại, hoặc gõ địa chỉ hiện dưới mã. Trang này chỉ để chụp hóa đơn.
 3. Muốn mở cả phần mềm trên điện thoại hoặc máy khác, ví dụ để chụp biển số lúc nhận xe: gõ phần đầu của địa chỉ dưới mã, bỏ đoạn từ `/chup`, ví dụ `http://192.168.1.10:8088`, rồi đăng nhập.
 
+### Để điện thoại tự chụp, không bắt buộc
+
+Không làm phần này thì điện thoại vẫn chụp được bằng máy ảnh của nó. Làm một lần cho mỗi điện thoại thì chụp ngay trong trang, máy tự chụp khi thấy đủ hóa đơn hoặc biển số.
+
+1. Trên máy chính: **Hóa đơn mua vào**, **Hiện mã QR**, bấm **cài một lần cho điện thoại**.
+2. Quét mã trong khung vừa hiện, bấm **Tải chứng chỉ của gara**, rồi làm theo các bước ghi trên điện thoại. iPhone phải mở bằng Safari.
+3. Quét lại mã chụp hóa đơn, bấm **Cho phép** khi điện thoại hỏi dùng camera.
+
+Chứng chỉ này do phần mềm trên máy chính tự làm, chỉ dùng được trong mạng của gara. Đổi sang máy chính khác thì phải cài lại.
+
 Phần mềm chỉ mở cho mạng của gara, không mở ra internet. Wi-Fi cho khách nên là một mạng riêng, khác mạng của máy chính.
 
 ## 5. Chuyển dữ liệu từ bản HTML
@@ -95,6 +105,7 @@ Phiếu cũ nằm ở cuối màn **Dữ liệu bản cũ**, chỉ để tra c�
 | Bấm biểu tượng mà trang không mở | Chờ một phút, Windows tự bật lại. Vẫn không được thì khởi động lại máy |
 | Vẫn không mở được | Gửi cho người cài hai file: `C:\ProgramData\GaraPro\loi-khoi-dong.txt` và `D:\GaraPro\DuLieu\nhat-ky-may-chu.txt` |
 | Máy chính mở được, điện thoại không | Xem lại mục 4. Điện thoại đang dùng 4G thì cũng không vào được |
+| Điện thoại đã cài chứng chỉ mà không tự chụp, chỉ mở máy ảnh | Xem địa chỉ trang có bắt đầu bằng https không. Không có thì cài lại chứng chỉ theo mục 4. iPhone hay quên bước **Cài đặt tin cậy chứng nhận** |
 | Báo Ollama chưa chạy, hoặc chưa tải mô hình AI | Mở **Ollama** trong menu Start. Vẫn báo thì chạy lại lệnh ở mục 3, phần Cài AI |
 | Báo khóa API Gemini không đúng, hết lượt hoặc hết tiền | Chủ gara vào **Cài đặt**, **Trợ lý AI**, xem lại khóa, hoặc chọn lại Ollama. Trong lúc đó vẫn nhập tay được |
 | Quên mật khẩu | Bấm **Quên mật khẩu**, mã gửi về Gmail. Phải khai Gmail gửi mã trước, xem `VIEC_CHU_GARA.md` việc 2 |

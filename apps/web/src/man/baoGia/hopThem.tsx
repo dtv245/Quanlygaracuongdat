@@ -1,16 +1,14 @@
-import { CAU_LUONG, cong, dinhDangDienThoai, dinhDangNgayGioNgan, dinhDangSoLuong, dinhDangTien, boDau, khopTim, lucTu, NHOM_CONG, QtChiaBaoHiem, QtThemCong, thanhTien, thuongDau } from '@garapro/core';
-import { useQuery } from '@tanstack/react-query';
+import { cong, dinhDangDienThoai, dinhDangSoLuong, dinhDangTien, boDau, khopTim, PHUONG_AN, phuongAnCuaNhom, QtChiaBaoHiem, QtThemCong, thanhTien, thuongDau } from '@garapro/core';
 import { AutoComplete, Button, Checkbox, Flex, Input, Modal, Select, Typography } from 'antd';
 import { useState } from 'react';
-import { hoi, lay, type Tep } from '../../chung/api.ts';
+import type { Tep } from '../../chung/api.ts';
 import { O, useBieuMau, useChuSo } from '../../chung/bieuMau.tsx';
-import { CHON_KHO, chonNhanVien, type DanhMuc, type GoiMau, type MatHang, tuBang } from '../../chung/danhMuc.ts';
+import { CHON_KHO, type DanhMuc, type GoiMau, type MatHang, tuBang } from '../../chung/danhMuc.ts';
 import { Bang, Cau, Dong, KhoiKq, Luoi } from '../../chung/hienThi.tsx';
 import { HopForm } from '../../chung/hopForm.tsx';
-import { bayGio, usePhien } from '../../chung/phien.tsx';
 import { TaiTep } from '../../chung/TaiTep.tsx';
 import { FormMatHang } from '../kho/form.tsx';
-import { cauLech, type DongForm, dongCong, dongGoi, dongHang, giaTruoc, useGiaTruoc, type ViecXem } from './chung.tsx';
+import { cauLech, type DongForm, dongCong, dongGoi, dongHang, giaTruoc, useGiaTruoc } from './chung.tsx';
 
 const sl = dinhDangSoLuong;
 
@@ -75,16 +73,13 @@ export function HopChonPhuTung({ dm, dongXe, noi = 'báo giá', dong, them }: { 
   );
 }
 
-/** Thêm một việc của thợ. Tên có trong danh mục thì tự lấy giá, bảo hành. */
+/** Thêm một công việc. Tên có trong danh mục thì tự lấy giá, bảo hành. */
 export function HopThemCong({ dm, noi = 'báo giá', dong, them }: { dm: DanhMuc; noi?: string; dong: () => void; them: (d: DongForm) => void }) {
   const gia = useGiaTruoc();
-  const { data: viec } = useQuery({ queryKey: ['phan-cong'], queryFn: () => lay<ViecXem[]>('/phan-cong') });
-  const { homNay } = usePhien();
-  const { data: nghi } = useQuery({ queryKey: ['cham-cong', 'nghi', homNay], queryFn: () => lay<{ nhanVienId: number; loai: string }[]>(hoi('/cham-cong/nghi', { ngay: homNay })) });
   const cong1 = (ten: unknown) => dm.congTho.find((c) => c.hoatDong && typeof ten === 'string' && boDau(c.ten) === boDau(ten.trim()));
   const f = useBieuMau({
     schema: QtThemCong,
-    dau: { nhomCong: null as never, ten: '', donGia: null as never, thoId: null, baoHanhThang: 0, ghiChuTho: '' },
+    dau: { phuongAn: null as never, ten: '', donGia: null as never, baoHanhThang: 0 },
     canhBaoThem: (gt) => {
       const c = cong1(gt.ten);
       return { donGia: gt.donGia ? cauLech(dm, gt.donGia, giaTruoc(dm, gia, { congThoId: c?.id ?? null, matHangId: null })) : undefined };
@@ -92,30 +87,23 @@ export function HopThemCong({ dm, noi = 'báo giá', dong, them }: { dm: DanhMuc
     khiGui: async () => ({}),
     xong: (_, dl) => {
       const c = cong1(dl.ten);
-      them(dongCong(c ?? { ten: dl.ten }, { donGia: dl.donGia, thoId: dl.thoId, baoHanhThang: dl.baoHanhThang, ghiChuTho: dl.ghiChuTho }));
+      them(dongCong(c ?? { ten: dl.ten }, { phuongAn: dl.phuongAn, donGia: dl.donGia, baoHanhThang: dl.baoHanhThang }));
       dong();
     },
   });
   const c = cong1(f.gt.ten);
-  const dangLam = (viec ?? []).filter((v) => v.thoId === f.gt.thoId && v.trangThai !== 'da_xong');
-  const tho = dm.nhanVien.find((n) => n.id === f.gt.thoId);
-  // Mọi việc đang làm đều có hẹn xong thì biết lúc nào thợ rảnh. Có việc trễ hẹn hoặc chưa hẹn thì không đoán.
-  const cuoi = dangLam.every((v) => v.henXong && lucTu(v.henXong) > bayGio()) ? dangLam.map((v) => v.henXong as string).toSorted().at(-1) : undefined;
-  const ranhTu = cuoi && `Rảnh từ ${cuoi.startsWith(homNay) ? cuoi.slice(11, 16) : dinhDangNgayGioNgan(cuoi)}`;
   return (
     <HopForm f={f} ten="Thêm công thợ" nut={`Thêm vào ${noi}`} dong={dong}>
       <Luoi>
-        <O f={f} o="nhomCong" nhan="Nhóm việc" batBuoc kieu="chon" luaChon={tuBang(NHOM_CONG)} />
+        <O f={f} o="phuongAn" nhan="Phương án" batBuoc kieu="chon" luaChon={tuBang(PHUONG_AN)} />
         <O f={f} o="ten" nhan="Tên việc" batBuoc tot={c && 'Có trong danh mục'}
           con={(p) => (
             <AutoComplete id={p.id} style={{ width: '100%' }} status={p.status} value={p.value ?? ''} placeholder="Chưa nhập" onBlur={p.onBlur}
-              options={dm.congTho.filter((x) => x.hoatDong && (!f.gt.nhomCong || x.nhom === f.gt.nhomCong)).map((x) => ({ value: x.ten }))} showSearch={{ filterOption: (t, d) => t.trim().length >= 2 && khopTim(String(d?.value), t) }}
-              onChange={(v) => { p.onChange(v); const x = cong1(v); if (x) f.dat({ nhomCong: x.nhom, donGia: x.donGia, baoHanhThang: x.baoHanhThang }); }} />
+              options={dm.congTho.filter((x) => x.hoatDong && (!f.gt.phuongAn || phuongAnCuaNhom(x.nhom) === f.gt.phuongAn)).map((x) => ({ value: x.ten }))} showSearch={{ filterOption: (t, d) => t.trim().length >= 2 && khopTim(String(d?.value), t) }}
+              onChange={(v) => { p.onChange(v); const x = cong1(v); if (x) f.dat({ phuongAn: phuongAnCuaNhom(x.nhom), donGia: x.donGia, baoHanhThang: x.baoHanhThang }); }} />
           )} />
         <O f={f} o="donGia" nhan="Đơn giá" batBuoc kieu="tien" tot={c && f.gt.donGia === c.donGia && 'Bằng giá trong danh mục'} />
-        <O f={f} o="thoId" nhan="Thợ dự kiến" kieu="chon" luaChon={chonNhanVien(dm.nhanVien)} chon={{ allowClear: true }} canhBao={tho && (nghi?.some((n) => n.nhanVienId === tho.id && n.loai === 'nghi') ? CAU_LUONG.nghiPhep(tho.ten, homNay) : dangLam.length > 0 && !ranhTu && `${tho.ten} đang có ${dangLam.length} việc chưa xong`)} tot={tho && viec && (dangLam.length ? ranhTu : 'Đang rảnh')} />
         <O f={f} o="baoHanhThang" nhan="Bảo hành" kieu="so" hauTo="tháng" />
-        <O f={f} o="ghiChuTho" nhan="Ghi chú cho thợ" kieu="dai" rong={2} />
       </Luoi>
       <KhoiKq><Dong a={`Cộng vào ${noi}`} tien={Math.max(0, f.gt.donGia ?? 0)} /></KhoiKq>
     </HopForm>

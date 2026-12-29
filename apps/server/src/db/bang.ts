@@ -1,4 +1,4 @@
-import type { AiChiuChenh, AiTra, CachXacNhan, HoaDonDoc, KhiBo, LapLai, LoaiDong, LoaiKho, LoaiNo, LuongMotNguoi, MucXang, SoNo, TrangThaiViec } from '@garapro/core';
+import type { AiChiuChenh, AiTra, CachXacNhan, HoaDonDoc, KhiBo, LapLai, LoaiDong, LoaiKho, LoaiNo, LuongMotNguoi, PhuongAn, SoNo } from '@garapro/core';
 import { sql } from 'drizzle-orm';
 import { type AnySQLiteColumn, index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
@@ -193,6 +193,8 @@ export const matHang = sqliteTable('mat_hang', {
   giaBan: integer('gia_ban').notNull(),
   tonToiThieu: integer('ton_toi_thieu'),
   viTri: text('vi_tri'),
+  /** Xuất xứ ghi ở báo giá gần nhất, để lần sau tự điền. */
+  xuatXu: text('xuat_xu'),
   hoatDong: integer('hoat_dong', { mode: 'boolean' }).notNull().default(true),
   taoLuc: integer('tao_luc').notNull(),
 });
@@ -676,7 +678,7 @@ export const tiepNhan = sqliteTable(
     xeId: integer('xe_id').notNull().references(() => xe.id),
     khachId: integer('khach_id').notNull().references(() => khach.id),
     soKm: integer('so_km').notNull(),
-    mucXang: text('muc_xang').$type<MucXang>(),
+    mucXang: text('muc_xang').$type<'het' | 'mot_phan_tu' | 'nua' | 'ba_phan_tu' | 'day'>(),
     /** Ngày và giờ hẹn: "2026-12-31T17:00" */
     henTra: text('hen_tra'),
     yeuCau: text('yeu_cau').notNull(),
@@ -685,10 +687,54 @@ export const tiepNhan = sqliteTable(
     trangThai: text('trang_thai', { enum: ['dang_o_xuong', 'da_giao', 'da_tra'] }).notNull().default('dang_o_xuong'),
     dongLuc: integer('dong_luc'),
     lyDoTra: text('ly_do_tra'),
+    /** Người nhận xe bảo hành không có đơn bán. Xe có đơn thì người nhận nằm ở lần giao xe. */
+    nguoiLay: text('nguoi_lay'),
+    dienThoaiLay: text('dien_thoai_lay'),
+    kmRa: integer('km_ra'),
     ...cotGhi(),
   },
   // Một xe chỉ có một phiếu đang mở.
   (t) => [uniqueIndex('tiep_nhan_dang_mo').on(t.xeId).where(sql`trang_thai = 'dang_o_xuong'`), index('tiep_nhan_ngay').on(t.ngay)],
+);
+
+/** Xe ra tạm rồi quay lại: chạy thử, đưa sang xưởng khác, đi đăng kiểm. Xe vẫn tính là còn trong gara. */
+export const xeRaTam = sqliteTable(
+  'xe_ra_tam',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    tiepNhanId: integer('tiep_nhan_id').notNull().references(() => tiepNhan.id),
+    nguoiLai: text('nguoi_lai').notNull(),
+    raLuc: integer('ra_luc').notNull(),
+    /** Ngày và giờ hẹn: "2026-12-31T17:00" */
+    henVe: text('hen_ve').notNull(),
+    veLuc: integer('ve_luc'),
+    ...cotGhi(),
+  },
+  // Một xe chỉ có một lần đang ở ngoài.
+  (t) => [uniqueIndex('xe_ra_tam_dang_mo').on(t.tiepNhanId).where(sql`ve_luc IS NULL`), index('xe_ra_tam_ra_luc').on(t.raLuc)],
+);
+
+/** Một lần đi quanh bãi đếm xe. Không đụng đến tiền, kho, công nợ. */
+export const kiemXe = sqliteTable(
+  'kiem_xe',
+  { id: integer().primaryKey({ autoIncrement: true }), ngay: text().notNull(), nguoi: text().notNull(), may: text({ enum: ['may_tinh', 'dien_thoai'] }).notNull(), ...cotGhi() },
+  (t) => [index('kiem_xe_ngay').on(t.ngay)],
+);
+export const kiemXeDong = sqliteTable(
+  'kiem_xe_dong',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    kiemXeId: integer('kiem_xe_id').notNull().references(() => kiemXe.id),
+    /** Xe lạ ngoài bãi thì chưa có phiếu nhận. */
+    tiepNhanId: integer('tiep_nhan_id').references(() => tiepNhan.id),
+    bienSo: text('bien_so').notNull(),
+    ketQua: text('ket_qua', { enum: ['co_xe', 'khong_thay', 'ra_tam', 'xe_la'] }).notNull(),
+    /** Chỗ lệch đã xử lý ra sao: "đã nhận xe", "ra tạm". */
+    xuLy: text('xu_ly'),
+    xuLyLuc: integer('xu_ly_luc'),
+    xuLyNguoi: text('xu_ly_nguoi'),
+  },
+  (t) => [index('kiem_xe_dong_lan').on(t.kiemXeId)],
 );
 
 // ---------- Báo giá
@@ -707,7 +753,10 @@ export const baoGia = sqliteTable(
     henXong: text('hen_xong').notNull(),
     ghiChuNoiBo: text('ghi_chu_noi_bo'),
     nhacKm: integer('nhac_km'),
-    /** Các bước sau khi khách duyệt (Chờ hàng, Đang làm, Chờ thu tiền, Đã xong) tính từ hàng giữ, việc của thợ và đơn bán. */
+    /** Chỉ in trên báo giá, không thuộc hồ sơ khách và xe. */
+    diaChi: text('dia_chi'),
+    tinhTrang: text('tinh_trang'),
+    /** Các bước sau khi khách duyệt (Chờ hàng, Chờ thu tiền, Đã xong) tính từ hàng giữ và đơn bán. */
     trangThai: text('trang_thai', { enum: ['nhap', 'cho_duyet', 'da_duyet', 'tu_choi', 'da_huy'] }).notNull().default('nhap'),
     lyDoTuChoi: text('ly_do_tu_choi'),
     ...cotGhi(),
@@ -755,6 +804,11 @@ export const baoGiaDong = sqliteTable(
     soLuong: integer('so_luong').notNull(),
     donGia: integer('don_gia').notNull(),
     giam: integer().notNull().default(0),
+    /** Phiếu lập trước Giai đoạn 10 không có phương án. */
+    phuongAn: text('phuong_an').$type<PhuongAn>(),
+    xuatXu: text('xuat_xu'),
+    /** Vẫn giữ đơn giá, không cộng vào tổng, đơn bán và công nợ. */
+    mienPhi: integer('mien_phi', { mode: 'boolean' }).notNull().default(false),
     aiTra: text('ai_tra').$type<AiTra>().notNull(),
     thoId: integer('tho_id').references(() => nhanVien.id),
     baoHanhThang: integer('bao_hanh_thang').notNull().default(0),
@@ -805,7 +859,7 @@ export const hoanCoc = sqliteTable('hoan_coc', {
   ...cotGhi(),
 });
 
-// ---------- Việc của thợ
+// ---------- Việc của thợ. Từ giai đoạn 10 không ghi, không hiện nữa, chỉ giữ dữ liệu cũ.
 export const phanCong = sqliteTable(
   'phan_cong',
   {
@@ -817,7 +871,7 @@ export const phanCong = sqliteTable(
     ghiChu: text('ghi_chu'),
     thoId: integer('tho_id').references(() => nhanVien.id),
     henXong: text('hen_xong'),
-    trangThai: text('trang_thai').$type<TrangThaiViec>().notNull().default('cho_lam'),
+    trangThai: text('trang_thai').$type<'cho_lam' | 'dang_lam' | 'da_xong'>().notNull().default('cho_lam'),
     xongLuc: integer('xong_luc'),
     ...cotGhi(),
   },
@@ -865,6 +919,10 @@ export const donBanDong = sqliteTable(
     donGia: integer('don_gia').notNull(),
     giam: integer().notNull().default(0),
     chietKhau: integer('chiet_khau').notNull().default(0),
+    phuongAn: text('phuong_an').$type<PhuongAn>(),
+    xuatXu: text('xuat_xu'),
+    /** Vẫn giữ đơn giá, không cộng vào tổng, đơn bán và công nợ. */
+    mienPhi: integer('mien_phi', { mode: 'boolean' }).notNull().default(false),
     aiTra: text('ai_tra').$type<AiTra>().notNull(),
     /** Giá vốn lúc lưu đơn, giữ nguyên từ đó. */
     giaVon: integer('gia_von').notNull().default(0),
@@ -1199,6 +1257,8 @@ export const maChup = sqliteTable('ma_chup', {
   nguoiId: integer('nguoi_id').notNull().references(() => nguoiDung.id),
   taoLuc: integer('tao_luc').notNull(),
   hetHan: integer('het_han').notNull(),
+  /** Mã mở để làm gì. Điện thoại nối bằng mã nào thì chỉ làm được việc đó. */
+  viec: text({ enum: ['hoa_don', 'kiem_xe'] }).notNull().default('hoa_don'),
   noiLuc: integer('noi_luc'),
   may: text(),
   phienBam: text('phien_bam').unique(),

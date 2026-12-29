@@ -1,16 +1,17 @@
 import {
-  boDau, CAU_BAN, chuanBienSo, dinhDangLuc, dinhDangNgay, dinhDangNgayGio, dinhDangSo, GOC_CHUP, type GocChup, lucTu, MUC_XANG, QtIdHoi, QtNhanBaoHanh, QtTiepNhan, QtTraXe,
+  boDau, CAU_BAN, chuanBienSo, cong, dinhDangNgay, dinhDangSo, QtIdHoi, QtNhanBaoHanh, QtTiepNhan,
 } from '@garapro/core';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { baoGia, baoHanh, donBan, donBanDong, giaoXe, khach, nhanBaoHanh, nhanVien, phanCong, tepDinhKem, tiepNhan, xe } from '../db/bang.ts';
+import { baoGia, baoGiaBan, baoGiaDong, baoHanh, donBan, donBanDong, giaoXe, hoSoBaoHiem, khach, nhanBaoHanh, tepDinhKem, tiepNhan, xe } from '../db/bang.ts';
 import type { Db } from '../db/mo.ts';
-import { khongCo, LoiNghiepVu } from '../khung/loi.ts';
+import { khongCo } from '../khung/loi.ts';
 import { viec, xem } from '../khung/viec.ts';
-import { xeVaKhach } from './khachXe.ts';
+import { khoanPhaiThu, xeVaKhach } from './khachXe.ts';
 import { xoaNhap } from './nhap.ts';
 import { capSo } from './soChungTu.ts';
 import { ganTep, tepCua } from './tep.ts';
+import { xuLyLech } from './xeChung.ts';
 
 export const layTiepNhan = (db: Db, id: number) => {
   const t = db.select().from(tiepNhan).where(eq(tiepNhan.id, id)).get();
@@ -36,14 +37,12 @@ viec({
     const cu = db.select().from(xe).where(eq(xe.bienSo, dl.bienSo)).get();
     const mo = cu && phieuDangMo(db, cu.id);
     if (mo) nc.loi('bienSo', CAU_BAN.dangOXuong(mo.so));
-    if (lucTu(dl.henTra) <= nc.luc) nc.loi('henTra', CAU_BAN.gioQua);
     const { xe: x, khach: k } = xeVaKhach(nc, dl);
     const so = capSo(db, 'TN');
-    const t = db.insert(tiepNhan).values({ so, ngay: nc.homNay, xeId: x.id, khachId: k.id, soKm: dl.soKm, mucXang: dl.mucXang, henTra: dl.henTra, yeuCau: dl.yeuCau, doDeLai: dl.doDeLai, kiemTra: dl.kiemTra, luc: nc.luc, nguoiId: nc.nguoi.id }).returning().get();
-    for (const goc of Object.keys(GOC_CHUP) as GocChup[]) ganTep(nc, [dl.anh[goc] as number], 'tiep_nhan', t.id, goc);
-    ganTep(nc, dl.anhHong, 'tiep_nhan', t.id, 'hong');
+    const t = db.insert(tiepNhan).values({ so, ngay: nc.homNay, xeId: x.id, khachId: k.id, soKm: dl.soKm, yeuCau: '', kiemTra: [], luc: nc.luc, nguoiId: nc.nguoi.id }).returning().get();
     if (dl.nhapId) xoaNhap(nc, dl.nhapId);
-    nc.ghi('Nhận xe', { loai: 'tiep_nhan', id: t.id, truocSau: `${so}, xe ${x.bienSo}, ${k.ten}, ${dinhDangSo(dl.soKm)} km, ${MUC_XANG[dl.mucXang].toLowerCase()}, hẹn trả ${dinhDangNgayGio(dl.henTra)}` });
+    xuLyLech(nc, { bienSo: x.bienSo }, 'đã nhận xe');
+    nc.ghi('Nhận xe', { loai: 'tiep_nhan', id: t.id, truocSau: `${so}, xe ${x.bienSo}, ${k.ten}, ${dinhDangSo(dl.soKm)} km` });
     return { id: t.id, so };
   },
 });
@@ -63,7 +62,6 @@ viec({
     if (!don) nc.loi('donBanId', 'Chọn đơn gốc');
     const d = db.select().from(donBanDong).where(and(eq(donBanDong.id, dl.donBanDongId), eq(donBanDong.donBanId, dl.donBanId))).get();
     if (!d) nc.loi('donBanDongId', 'Chọn việc hoặc món bị lỗi');
-    if (dl.thoId && !db.select().from(nhanVien).where(eq(nhanVien.id, dl.thoId)).get()?.hoatDong) nc.loi('thoId', 'Chọn thợ');
     nc.dungNeuLoi();
     if (!don || !d) throw khongCo('đơn gốc này');
     const bh = db.select().from(baoHanh).where(eq(baoHanh.donBanDongId, d.id)).get();
@@ -75,35 +73,29 @@ viec({
     const t = db.insert(tiepNhan).values({ so, ngay: nc.homNay, xeId: x.id, khachId: x.khachId, soKm: x.soKm ?? 0, yeuCau: `Bảo hành ${d.ten}: ${dl.loiGi}`, kiemTra: [], luc: nc.luc, nguoiId: nc.nguoi.id }).returning().get();
     db.insert(nhanBaoHanh).values({ tiepNhanId: t.id, donBanId: don.id, donBanDongId: d.id, loiGi: dl.loiGi, aiChiu: dl.aiChiu }).run();
     ganTep(nc, dl.tepIds, 'tiep_nhan', t.id, 'hong');
-    // Khách trả tiền thì lập báo giá như bình thường, việc của thợ có khi khách duyệt.
-    if (dl.aiChiu !== 'khach') db.insert(phanCong).values({ xeId: x.id, viec: `Làm lại: ${d.ten}`, ghiChu: dl.loiGi, thoId: dl.thoId, luc: nc.luc, nguoiId: nc.nguoi.id }).run();
+    xuLyLech(nc, { bienSo: x.bienSo }, 'đã nhận xe');
     nc.ghi('Nhận xe bảo hành', { loai: 'tiep_nhan', id: t.id, truocSau: `${so}, xe ${x.bienSo}, đơn gốc ${don.so}, ${d.ten}: ${dl.loiGi}. ${dl.aiChiu === 'khach' ? 'Khách trả tiền' : dl.aiChiu === 'ncc' ? 'Nhà cung cấp chịu chi phí' : 'Gara chịu chi phí'}` });
     return { id: t.id, so };
   },
 });
 
-viec({
-  duong: '/tiep-nhan/tra-xe',
-  ten: 'Trả xe',
-  quyen: 'ca_hai',
-  schema: QtTraXe,
-  lam: (nc, dl) => {
-    const t = layTiepNhan(nc.db, dl.id);
-    if (t.trangThai !== 'dang_o_xuong') throw new LoiNghiepVu('DA_DONG', `${t.so} đã đóng rồi`);
-    nc.db.update(tiepNhan).set({ trangThai: 'da_tra', dongLuc: nc.luc, lyDoTra: dl.lyDo }).where(eq(tiepNhan.id, t.id)).run();
-    nc.ghi('Trả xe', { loai: 'tiep_nhan', id: t.id, truocSau: `${t.so} đóng lại, xe rời danh sách đang làm`, lyDo: [dl.lyDo, dl.ghiChu].filter(Boolean).join('. ') });
-    return { so: t.so };
-  },
-});
-
 // ---------- Xem
-const tomTat = (db: Db, t: typeof tiepNhan.$inferSelect) => {
+/** Việc của xe: lấy từ báo giá mới nhất còn dùng, hoặc từ lỗi bảo hành. Phiếu nhận xe không hỏi việc nữa. */
+function tomTat(db: Db, t: typeof tiepNhan.$inferSelect) {
   const x = db.select().from(xe).where(eq(xe.id, t.xeId)).get();
   const k = db.select().from(khach).where(eq(khach.id, t.khachId)).get();
   const bh = db.select().from(nhanBaoHanh).where(eq(nhanBaoHanh.tiepNhanId, t.id)).get();
-  const bg = db.select({ id: baoGia.id, so: baoGia.so, trangThai: baoGia.trangThai }).from(baoGia).where(eq(baoGia.tiepNhanId, t.id)).orderBy(desc(baoGia.id)).all();
-  return { ...t, bienSo: x?.bienSo ?? '', dongXe: x?.dongXe ?? '', namSx: x?.namSx ?? null, khach: k?.ten ?? '', dienThoai: k?.dienThoai ?? null, baoHanh: bh ? { aiChiu: bh.aiChiu, donBanId: bh.donBanId, loiGi: bh.loiGi } : null, baoGia: bg };
-};
+  const mon = bh && db.select({ ten: donBanDong.ten }).from(donBanDong).where(eq(donBanDong.id, bh.donBanDongId)).get();
+  const bg = db.select({ id: baoGia.id, so: baoGia.so, trangThai: baoGia.trangThai, henXong: baoGia.henXong }).from(baoGia).where(eq(baoGia.tiepNhanId, t.id)).orderBy(desc(baoGia.id)).all();
+  const dung = bg.find((b) => b.trangThai !== 'da_huy' && b.trangThai !== 'tu_choi');
+  const ban = dung && db.select({ id: baoGiaBan.id }).from(baoGiaBan).where(and(eq(baoGiaBan.baoGiaId, dung.id), eq(baoGiaBan.loai, 'chinh'))).orderBy(desc(baoGiaBan.ban)).get();
+  return {
+    id: t.id, so: t.so, ngay: t.ngay, xeId: t.xeId, khachId: t.khachId, soKm: t.soKm, trangThai: t.trangThai, luc: t.luc, dongLuc: t.dongLuc, lyDoTra: t.lyDoTra,
+    bienSo: x?.bienSo ?? '', dongXe: x?.dongXe ?? '', soKhung: x?.soKhung ?? null, khach: k?.ten ?? '', dienThoai: k?.dienThoai ?? null,
+    baoHanh: bh ? { aiChiu: bh.aiChiu, donBanId: bh.donBanId, loiGi: bh.loiGi } : null, baoGia: bg, henXong: dung?.henXong ?? null,
+    viec: [...(bh ? [`${mon?.ten ?? 'Bảo hành'}: ${bh.loiGi}`] : []), ...(ban ? db.select({ ten: baoGiaDong.ten }).from(baoGiaDong).where(eq(baoGiaDong.banId, ban.id)).orderBy(asc(baoGiaDong.id)).all().map((d) => d.ten) : [])],
+  };
+}
 export type TiepNhanXem = ReturnType<typeof tomTat>;
 
 xem({
@@ -121,7 +113,7 @@ xem({
   hoi: QtIdHoi,
   lam: (nc, { id }) => {
     const t = tomTat(nc.db, layTiepNhan(nc.db, id));
-    return { ...t, tep: tepCua(nc, 'tiep_nhan', id), nhan: dinhDangLuc(t.luc) };
+    return { ...t, tep: tepCua(nc, 'tiep_nhan', id).filter((x) => x.nhom === 'hong') };
   },
 });
 
@@ -143,7 +135,7 @@ export const lichSuSua = (db: Db, xeId: number) =>
         .all(),
     }));
 
-/** Gõ biển số là hiện chủ xe, số km lần trước, lịch sử sửa. Biển lạ thì trả null để lập hồ sơ mới. */
+/** Gõ biển số là hiện chủ xe, số km lần trước, nợ cũ, lịch sử sửa. Biển lạ thì trả null để lập hồ sơ mới. */
 xem({
   duong: '/xe/tra-bien',
   quyen: 'ca_hai',
@@ -156,11 +148,18 @@ xem({
     const k = db.select().from(khach).where(eq(khach.id, x.khachId)).get();
     const mo = phieuDangMo(db, x.id);
     const lan = db.select({ n: sql<number>`count(*)` }).from(tiepNhan).where(eq(tiepNhan.xeId, x.id)).get()?.n ?? 0;
+    const no = khoanPhaiThu(db).filter((n) => n.xeId === x.id);
+    // Loại khách chỉ nhập ở báo giá, nên lần sau điền sẵn theo báo giá gần nhất của xe.
+    const truoc = db.select({ loaiKhach: baoGia.loaiKhach, congTyId: hoSoBaoHiem.congTyId }).from(baoGia).leftJoin(hoSoBaoHiem, eq(hoSoBaoHiem.baoGiaId, baoGia.id)).where(eq(baoGia.xeId, x.id)).orderBy(desc(baoGia.id)).get();
     return {
       xe: x,
       khach: k ?? null,
       soLanVao: lan,
-      phieu: mo ? { id: mo.id, so: mo.so, ngay: mo.ngay, soKm: mo.soKm, henTra: mo.henTra, yeuCau: mo.yeuCau, tep: db.select({ id: tepDinhKem.id, ten: tepDinhKem.ten, kieu: tepDinhKem.kieu, nhom: tepDinhKem.nhom }).from(tepDinhKem).where(and(eq(tepDinhKem.loai, 'tiep_nhan'), eq(tepDinhKem.doiTuongId, mo.id))).all() } : null,
+      phieu: mo ? { id: mo.id, so: mo.so, ngay: mo.ngay, soKm: mo.soKm, tep: db.select({ id: tepDinhKem.id, ten: tepDinhKem.ten, kieu: tepDinhKem.kieu, nhom: tepDinhKem.nhom }).from(tepDinhKem).where(and(eq(tepDinhKem.loai, 'tiep_nhan'), eq(tepDinhKem.doiTuongId, mo.id), eq(tepDinhKem.nhom, 'hong'))).all() } : null,
+      no: no.map((n) => ({ khoanId: n.khoanId, so: n.gocSo, ngay: n.ngay, con: n.con })),
+      dangNo: cong(no, (n) => n.con),
+      loaiKhach: truoc?.loaiKhach ?? (k && k.loai !== 'cong_ty_bh' ? k.loai : 'le'),
+      congTyBhId: truoc ? truoc.congTyId : (k?.congTyBhId ?? null),
       lichSu: lichSuSua(db, x.id),
     };
   },

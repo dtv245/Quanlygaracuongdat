@@ -17,7 +17,7 @@ xem({
   hoi: KHONG_CO_DL,
   lam: (nc) => {
     const thu = docCaiDat(nc.db, 'gui_thu');
-    return { gara: docCaiDat(nc.db, 'gara'), quyTac: quyTac(nc.db), soTiepTheo: soTiepTheo(nc.db), guiThu: thu && { gmail: thu.gmail } };
+    return { gara: docCaiDat(nc.db, 'gara'), quyTac: quyTac(nc.db), soTiepTheo: soTiepTheo(nc.db, nc.homNay), guiThu: thu && { gmail: thu.gmail } };
   },
 });
 

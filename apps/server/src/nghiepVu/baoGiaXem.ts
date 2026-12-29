@@ -11,7 +11,6 @@ import { trangThaiDon } from './donBanChung.ts';
 import { tonKho } from './ghiSo.ts';
 import { conDungDuoc, dangGiu, thieuHang } from './giuHang.ts';
 import { nccGanNhat } from './muaHangXem.ts';
-import { cacViec } from './phanCong.ts';
 import { tepCua } from './tep.ts';
 
 function tomTat(db: Db, b: BaoGia, homNay: string) {
@@ -25,12 +24,20 @@ function tomTat(db: Db, b: BaoGia, homNay: string) {
   const trangThai = trangThaiBaoGia(db, b);
   const guiLuc = ps?.guiLuc ?? (b.trangThai === 'cho_duyet' ? ban.guiLuc : null);
   return {
-    id: b.id, so: b.so, ngay: b.ngay, xeId: b.xeId, bienSo: x?.bienSo ?? '', dongXe: x?.dongXe ?? '', namSx: x?.namSx ?? null, khach: k?.ten ?? '', dienThoai: k?.dienThoai ?? null, nguoiTra: bh?.ten ?? k?.ten ?? '', loaiKhach: b.loaiKhach,
+    id: b.id, so: b.so, ngay: b.ngay, xeId: b.xeId, bienSo: x?.bienSo ?? '', dongXe: x?.dongXe ?? '', khach: k?.ten ?? '', dienThoai: k?.dienThoai ?? null, nguoiTra: bh?.ten ?? k?.ten ?? '', loaiKhach: b.loaiKhach,
     tong: tienBaoGia(db, b).tong, trangThai, ban: ban.ban, guiLuc, hieuLuc: b.hieuLuc, henXong: b.henXong, hetHan: b.trangThai === 'cho_duyet' && b.hieuLuc < homNay,
     phatSinhCho: Boolean(ps), coc: tongCoc(db, b.id), thieu: thieuHang(db, b.id).length, don: don ? { id: don.id, so: don.so } : null, tiepNhanId: b.tiepNhanId,
   };
 }
 export type BaoGiaTom = ReturnType<typeof tomTat>;
+
+/** Các báo giá của một xe, mới nhất trước. */
+xem({
+  duong: '/bao-gia/cua-xe',
+  quyen: 'ca_hai',
+  hoi: QtIdHoi,
+  lam: ({ db }, { id }) => db.select().from(baoGia).where(eq(baoGia.xeId, id)).orderBy(desc(baoGia.id)).all().map((b) => ({ id: b.id, so: b.so, ngay: b.ngay, trangThai: trangThaiBaoGia(db, b), tong: tienBaoGia(db, b).tong })),
+});
 
 /** Báo giá của một tháng, cộng mọi báo giá cũ hơn chưa xong. */
 xem({
@@ -91,7 +98,6 @@ xem({
       cacBan: ban,
       tien: tienBaoGia(db, b),
       tep: { hong: [...tep.filter((t) => t.nhom === 'hong'), ...(tn ? tepCua(nc, 'tiep_nhan', tn.id).filter((t) => t.nhom === 'hong') : [])], baoLanh: tep.filter((t) => t.nhom === 'bao_lanh'), dongY: tep.filter((t) => t.nhom === 'dong_y') },
-      viec: cacViec(db, { baoGiaId: id }),
       hangThieu: thieuHang(db, id).map((t) => ({ ...t, ma: hang.get(t.matHangId)?.ma ?? '', ten: hang.get(t.matHangId)?.ten ?? '', dvt: hang.get(t.matHangId)?.dvt ?? '', ncc: ganNhat.get(t.matHangId) ?? null })),
       cacCoc: cocCuaBaoGia(db, id),
       donBan: don ? { id: don.id, so: don.so, trangThai: trangThaiDon(db, don) } : null,
@@ -111,7 +117,7 @@ xem({
   lam: ({ db }) => db.$client.prepare(`SELECT d.cong_tho_id congThoId, d.mat_hang_id matHangId, d.don_gia donGia, max(d.id) id FROM bao_gia_dong d WHERE d.don_gia > 0 GROUP BY d.cong_tho_id, d.mat_hang_id`).all() as { congThoId: number | null; matHangId: number | null; donGia: number }[],
 });
 
-/** Xe đang ở xưởng, để chọn khi xuất vật tư và phân công. */
+/** Xe đang ở xưởng, để chọn khi xuất vật tư. */
 export const xeOXuong = (nc: NguCanh) =>
   nc.db
     .select({ tiepNhanId: tiepNhan.id, xeId: xe.id, bienSo: xe.bienSo, dongXe: xe.dongXe, khach: khach.ten })

@@ -22,9 +22,11 @@ import { KhachNo } from './man/congNo/KhachNo.tsx';
 import { CaiDatLanDau, DangNhap } from './man/dangNhap/DangNhap.tsx';
 import { HoSoXe } from './man/khachXe/HoSoXe.tsx';
 import { KhachXe } from './man/khachXe/KhachXe.tsx';
-import { InBaoGia, InBienNhan, InDoiChieuKhach, InGiaoXe, InPhieuThuChi, InSoThuChi } from './man/in/InKhach.tsx';
+import { InBaoGia } from './man/in/InBaoGia.tsx';
+import { InDoiChieuKhach, InGiaoXe, InPhieuThuChi, InSoThuChi } from './man/in/InKhach.tsx';
 import { InBaoCaoThuChi, InDonLoc, InLaiLo, InSoNgay } from './man/in/InSo.tsx';
 import { InBangLuong, InPhieuLuong } from './man/in/InLuong.tsx';
+import { InKiemXe, InXeTrongGara } from './man/in/InXe.tsx';
 import { InDoiChieuNcc, InPhieuDem, InPhieuNhap, InPhieuXuat, InTheKho } from './man/in/InKho.tsx';
 import { Kho } from './man/kho/Kho.tsx';
 import { DotKiemKe, KiemKe } from './man/kho/KiemKe.tsx';
@@ -43,7 +45,6 @@ import { NhaCungCap } from './man/nhaCungCap/NhaCungCap.tsx';
 import { BangLuong } from './man/nhanVien/BangLuong.tsx';
 import { ChamCong } from './man/nhanVien/ChamCong.tsx';
 import { NhanVien } from './man/nhanVien/NhanVien.tsx';
-import { PhanCong } from './man/nhanVien/PhanCong.tsx';
 import { UngLuong } from './man/nhanVien/UngLuong.tsx';
 import { NhomThu, QuyTien } from './man/quy/QuyTien.tsx';
 import { NhanXe } from './man/tiepNhan/NhanXe.tsx';
@@ -55,11 +56,15 @@ import { BaoCaoLaiLo, BaoCaoThuChi, KiemTraSo } from './man/baoCao/BaoCao.tsx';
 import { ChotSo } from './man/tongQuan/ChotSo.tsx';
 import { SoNgay } from './man/tongQuan/SoNgay.tsx';
 import { TongQuan } from './man/tongQuan/TongQuan.tsx';
+import { KiemXe } from './man/xeTrongGara/KiemXe.tsx';
+import { XeTrongGara } from './man/xeTrongGara/XeTrongGara.tsx';
 
 const MAN: RouteObject[] = [
   { path: '/', element: <TongQuan /> },
   { path: '/tiep-nhan', element: <TiepNhan /> },
   { path: '/tiep-nhan/nhan', element: <NhanXe /> },
+  { path: '/xe-trong-gara', element: <XeTrongGara /> },
+  { path: '/xe-trong-gara/kiem-xe', element: <KiemXe /> },
   { path: '/bao-gia', element: <BaoGia /> },
   { path: '/bao-gia/lap', element: <LapBaoGia /> },
   { path: '/bao-gia/:id', element: <BaoGiaChiTiet /> },
@@ -105,14 +110,12 @@ const MAN: RouteObject[] = [
   { path: '/cham-cong', element: <ChamCong /> },
   { path: '/ung-luong', element: <UngLuong /> },
   { path: '/bang-luong', element: <BangLuong /> },
-  { path: '/phan-cong', element: <PhanCong /> },
   { path: '/cai-dat/:muc?', element: <CaiDat /> },
 ];
 /** Bản in mở ở cửa sổ riêng, không có menu. */
 const IN: RouteObject[] = [
   { path: '/in/bao-gia/:id', element: <InBaoGia /> },
   { path: '/in/phieu/:id', element: <InPhieuThuChi /> },
-  { path: '/in/bien-nhan/:id', element: <InBienNhan /> },
   { path: '/in/giao-xe/:id', element: <InGiaoXe /> },
   { path: '/in/phieu-nhap/:id', element: <InPhieuNhap /> },
   { path: '/in/phieu-xuat/:id', element: <InPhieuXuat /> },
@@ -127,6 +130,8 @@ const IN: RouteObject[] = [
   { path: '/in/bao-cao-thu-chi/:thang', element: <InBaoCaoThuChi /> },
   { path: '/in/phieu-luong/:ids', element: <InPhieuLuong /> },
   { path: '/in/bang-luong/:thang', element: <InBangLuong /> },
+  { path: '/in/xe-trong-gara', element: <InXeTrongGara /> },
+  { path: '/in/kiem-xe/:id', element: <InKiemXe /> },
 ];
 const daCo = new Set(MAN.map((m) => m.path?.split('/:')[0]));
 const duong = createBrowserRouter([

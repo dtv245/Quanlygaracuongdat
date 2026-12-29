@@ -19,7 +19,7 @@ async function phieuChi(page: Page, ngay: string, soTien: number, lyDo: string, 
 }
 /** Đơn chỉ có tiền công. Thu ngay một phần, còn lại ghi nợ. */
 async function banLe(page: Page, ngay: string, ten: string, bienSo: string, dienThoai: string, tong: number, thuNgay: number, quyId: number | null, maGiaoDich: string | null = null) {
-  const { khachId } = (await lamApi(page, '/khach-xe/them', { ten, dienThoai, loai: 'le', bienSo, dongXe: 'Toyota Vios', namSx: 2020 })) as { khachId?: number };
+  const { khachId } = (await lamApi(page, '/khach-xe/them', { ten, dienThoai, bienSo, dongXe: 'Toyota Vios', soKm: 41_200 })) as { khachId?: number };
   const id = khachId ?? (await xem(page, '/danh-muc')).khach.find((k: { ten: string }) => k.ten === ten).id;
   return lamApi(page, '/don-ban/ban-le', { khachId: id, loaiKhach: 'le', ngay, dong: [{ loai: 'dich_vu', ten: 'Sơn cửa xe', dvt: 'Lần', soLuong: 1000, donGia: tong }], thuNgay, quyId, maGiaoDich, ghiNo: tong - thuNgay, hanTra: tong > thuNgay ? '2027-01-15' : null });
 }
@@ -56,12 +56,10 @@ async function ngay31(page: Page, mayChu: MayChu): Promise<Nen> {
   mayChu.datGio('2026-12-31', '17:10');
   await lamApi(page, '/khach/luu-bao-hiem', { ten: 'Bảo Việt Hưng Yên', dienThoai: '0900000500' });
   const baoViet = (await xem(page, '/danh-muc')).khach.find((k: { loai: string }) => k.loai === 'cong_ty_bh').id;
-  const g = await lamApi(page, '/bao-gia/luu', { bienSo: '89C-112.99', tenKhach: 'A. Dũng', dienThoai: '0900000112', dongXe: 'Toyota Vios', soKm: 42_850, loaiKhach: 'bao_hiem', congTyBhId: baoViet, soHoSo: 'BV-HY-2612-045', dong: [{ loai: 'dich_vu', ten: 'Gò, sơn tai xe trước', dvt: 'Lần', soLuong: 1000, donGia: 4_850_000, aiTra: 'bao_hiem' }], chietKhau: 0, hieuLuc: '2027-01-15', henXong: '2027-01-02T17:00', tepIds: [await taiAnh(page)], chia: { mucTuTra: 500_000, giamDinh: 'Anh Nam', dienThoaiGiamDinh: '0900000333', tepIds: [] } });
+  const g = await lamApi(page, '/bao-gia/luu', { bienSo: '89C-112.99', tenKhach: 'A. Dũng', dienThoai: '0900000112', dongXe: 'Toyota Vios', soKm: 42_850, loaiKhach: 'bao_hiem', congTyBhId: baoViet, soHoSo: 'BV-HY-2612-045', dong: [{ loai: 'dich_vu', phuongAn: 'sua_chua', ten: 'Gò, sơn tai xe trước', dvt: 'Lần', soLuong: 1000, donGia: 4_850_000, aiTra: 'bao_hiem' }], chietKhau: 0, hieuLucNgay: 15, henXong: '2027-01-02T17:00', tepIds: [await taiAnh(page)], chia: { mucTuTra: 500_000, giamDinh: 'Anh Nam', dienThoaiGiamDinh: '0900000333', tepIds: [] } });
   await lamApi(page, '/bao-gia/gui', { id: g.id });
   const ban = (await xem(page, `/bao-gia/chi-tiet?id=${g.id}`)).cacBan.at(-1);
   await lamApi(page, '/bao-gia/duyet', { id: g.id, banId: ban.id, dong: ban.dong.map((d: { id: number }) => ({ id: d.id, dongY: true })), cach: 'dien_thoai', nguoi: 'A. Dũng', luc: '2026-12-31T08:50', henXong: '2027-01-02T17:00', tepIds: [] });
-  const nv = (await xem(page, '/danh-muc')).nhanVien[0].id;
-  for (const v of (await xem(page, `/bao-gia/chi-tiet?id=${g.id}`)).viec) await lamApi(page, '/phan-cong/luu', { id: v.id, thoId: nv, henXong: v.henXong, trangThai: 'da_xong' });
   const don = await lamApi(page, '/don-ban/tu-bao-gia', { baoGiaId: g.id, ngay: '2026-12-31' });
   const khoan = (await xem(page, `/don-ban/chi-tiet?id=${don.id}`)).khoan as { id: number; khachId: number; con: number }[];
   await lamApi(page, '/don-ban/thu', { donBanId: don.id, dong: khoan.map((k) => (k.khachId === baoViet ? { khoanId: k.id, cach: 'ghi_no', soTien: k.con, hanTra: '2027-01-15' } : { khoanId: k.id, cach: n.tienMat, soTien: k.con })) });

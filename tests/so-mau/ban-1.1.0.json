@@ -1,0 +1,220 @@
+{
+ "chup": {
+  "quy": {
+   "tienMat": 26411000,
+   "vcb": 96200000
+  },
+  "kho": {
+   "can": 2000,
+   "den": 1000,
+   "ba": 4000,
+   "dau": 1500
+  },
+  "giaVon": {
+   "PT-01": 1250000,
+   "PT-11": 620000,
+   "SN-02": 150000,
+   "SN-04": 340000
+  },
+  "giu": {
+   "can": 0,
+   "den": 1000
+  },
+  "no": {
+   "phai_thu": 4640000,
+   "phai_tra": 0,
+   "tra_truoc": 0,
+   "coc": 0,
+   "ung_luong": 0
+  },
+  "laiLo": {
+   "doanhThu": 5240000,
+   "giaVon": 2640000,
+   "chiPhi": 0,
+   "thuKhac": 0,
+   "haoHut": 0,
+   "luong": 0,
+   "laiGop": 2600000,
+   "laiRong": 2600000
+  }
+ },
+ "don": [
+  {
+   "id": 1,
+   "so": "BH-001",
+   "khoan": [
+    [
+     500000,
+     0
+    ],
+    [
+     4350000,
+     4350000
+    ]
+   ],
+   "dong": [
+    {
+     "ten": "Gò nắn tai xe trước",
+     "soLuong": 1000,
+     "donGia": 900000,
+     "giam": 0,
+     "thanhTien": 900000
+    },
+    {
+     "ten": "Sơn tai xe trước",
+     "soLuong": 1000,
+     "donGia": 1200000,
+     "giam": 0,
+     "thanhTien": 1200000
+    },
+    {
+     "ten": "Cản trước Toyota Vios",
+     "soLuong": 1000,
+     "donGia": 1800000,
+     "giam": 0,
+     "thanhTien": 1800000
+    },
+    {
+     "ten": "Đèn sương mù trái Vios",
+     "soLuong": 1000,
+     "donGia": 950000,
+     "giam": 0,
+     "thanhTien": 950000
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "so": "BH-002",
+   "khoan": [
+    [
+     390000,
+     290000
+    ]
+   ],
+   "dong": [
+    {
+     "ten": "Bả Matit trét Autowave",
+     "soLuong": 2000,
+     "donGia": 195000,
+     "giam": 0,
+     "thanhTien": 390000
+    }
+   ]
+  }
+ ],
+ "baoGia": [
+  {
+   "id": 1,
+   "so": "BG-001",
+   "trangThai": "da_xong",
+   "tien": {
+    "congTho": 2100000,
+    "phuTung": 2750000,
+    "tienHang": 4850000,
+    "chietKhau": 0,
+    "tong": 4850000,
+    "chia": {
+     "tong": 4850000,
+     "khongTra": 0,
+     "phanBaoHiem": 4850000,
+     "tuTra": 500000,
+     "baoHiem": 4350000,
+     "khach": 500000
+    }
+   },
+   "dong": [
+    {
+     "ten": "Gò nắn tai xe trước",
+     "soLuong": 1000,
+     "donGia": 900000,
+     "giam": 0
+    },
+    {
+     "ten": "Sơn tai xe trước",
+     "soLuong": 1000,
+     "donGia": 1200000,
+     "giam": 0
+    },
+    {
+     "ten": "Cản trước Toyota Vios",
+     "soLuong": 1000,
+     "donGia": 1800000,
+     "giam": 0
+    },
+    {
+     "ten": "Đèn sương mù trái Vios",
+     "soLuong": 1000,
+     "donGia": 950000,
+     "giam": 0
+    },
+    {
+     "ten": "Kiểm tra, cân chỉnh đèn",
+     "soLuong": 1000,
+     "donGia": 350000,
+     "giam": 0
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "so": "BG-002",
+   "trangThai": "cho_duyet",
+   "tien": {
+    "congTho": 1533000,
+    "phuTung": 1710000,
+    "tienHang": 3243000,
+    "chietKhau": 162150,
+    "tong": 3080850,
+    "chia": null
+   },
+   "dong": [
+    {
+     "ten": "Cân bằng động 4 bánh",
+     "soLuong": 1000,
+     "donGia": 870000,
+     "giam": 1000
+    },
+    {
+     "ten": "Cản trước Toyota Vios",
+     "soLuong": 1000,
+     "donGia": 1800000,
+     "giam": 500
+    },
+    {
+     "ten": "Thay dầu, lọc dầu",
+     "soLuong": 1000,
+     "donGia": 750000,
+     "giam": 0
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "so": "BG-003",
+   "trangThai": "dang_lam",
+   "tien": {
+    "congTho": 540000,
+    "phuTung": 950000,
+    "tienHang": 1490000,
+    "chietKhau": 0,
+    "tong": 1490000,
+    "chia": null
+   },
+   "dong": [
+    {
+     "ten": "Gò nắn cản sau",
+     "soLuong": 1000,
+     "donGia": 600000,
+     "giam": 1000
+    },
+    {
+     "ten": "Đèn sương mù trái Vios",
+     "soLuong": 1000,
+     "donGia": 950000,
+     "giam": 0
+    }
+   ]
+  }
+ ]
+}

@@ -1,5 +1,5 @@
 import {
-  AuditOutlined, BarChartOutlined, CameraOutlined, CarOutlined, ContactsOutlined, FileTextOutlined, HomeOutlined, InboxOutlined,
+  AuditOutlined, BarChartOutlined, CameraOutlined, CarFilled, CarOutlined, ContactsOutlined, FileTextOutlined, HomeOutlined, InboxOutlined,
   SettingOutlined, ShopFilled, ShopOutlined, ShoppingCartOutlined, TeamOutlined, WalletOutlined,
 } from '@ant-design/icons';
 import type { ReactNode } from 'react';
@@ -10,6 +10,7 @@ export type MucMenu = { key: string; label: string; icon?: ReactNode; children?:
 export const MENU: MucMenu[] = [
   { key: '/', icon: <HomeOutlined aria-hidden />, label: 'Tổng quan' },
   { key: '/tiep-nhan', icon: <CarOutlined aria-hidden />, label: 'Tiếp nhận xe' },
+  { key: '/xe-trong-gara', icon: <CarFilled aria-hidden />, label: 'Xe trong gara' },
   { key: '/bao-gia', icon: <FileTextOutlined aria-hidden />, label: 'Báo giá' },
   { key: '/ban-hang', icon: <ShopOutlined aria-hidden />, label: 'Bán hàng, xuất kho' },
   { key: '/mua-hang', icon: <ShoppingCartOutlined aria-hidden />, label: 'Mua hàng' },
@@ -28,7 +29,6 @@ export const MENU: MucMenu[] = [
       { key: '/cham-cong', label: 'Chấm công' },
       { key: '/ung-luong', label: 'Ứng lương' },
       { key: '/bang-luong', label: 'Bảng lương' },
-      { key: '/phan-cong', label: 'Phân công việc' },
     ],
   },
   { key: '/bao-cao', icon: <BarChartOutlined aria-hidden />, label: 'Báo cáo' },

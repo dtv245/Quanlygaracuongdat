@@ -35,7 +35,7 @@ async function nenKho(page: Page): Promise<Nen> {
   await lamApi(page, '/nhan-vien/luu', { ten: 'Nguyễn Thị Hoa', viTri: 'Kế toán', luongThang: 9_000_000 });
   await lamApi(page, '/nhan-vien/luu', { ten: 'Trần Văn Đạt', viTri: 'Thợ sơn', luongThang: 9_500_000 });
   const nam = await id('/nhan-vien/luu', { ten: 'Lê Hữu Nam', viTri: 'Thợ máy', luongThang: 10_000_000 });
-  await lamApi(page, '/khach-xe/them', { ten: 'A. Dũng', dienThoai: '0900000112', loai: 'le', bienSo: '89C-112.99', dongXe: 'Toyota Vios', namSx: 2020 });
+  await lamApi(page, '/khach-xe/them', { ten: 'A. Dũng', dienThoai: '0900000112', bienSo: '89C-112.99', dongXe: 'Toyota Vios', soKm: 41_200 });
   return { hungPhat, ppg, vcb, tienMat, nam, hang };
 }
 
@@ -305,7 +305,7 @@ test('nhập nhanh bằng bàn phím: đọc cả đoạn, sửa mã sai, Ctrl S
 
 test('kho nội bộ: xuất nhiều món cho xe 89C-112.99 tính 470.000 đ, trả lại 0,2 lít, chuyển kho, đổi giá bán, thẻ kho', async ({ page }) => {
   // Từ giai đoạn 4, chỉ xuất vật tư cho xe đang ở xưởng nên phải nhận xe trước.
-  await nhanXe(page, '2027-01-02T17:00');
+  await nhanXe(page);
   await page.goto('/kho');
   await bam(page, 'Xuất kho nội bộ');
   await chon(page, 'Dòng 1, mặt hàng', 'SN-02');

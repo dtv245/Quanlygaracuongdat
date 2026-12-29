@@ -17,7 +17,7 @@ const canhBao = async (duong: string, dl: object) => ((await t.goi(KT, duong, dl
 const phatSinhLai = () => laiLoKy(t.db, '2020-01-01', '2030-12-31').laiRong;
 
 const PPG = { ten: 'NPP Sơn PPG Chính Hãng', maSoThue: '0900000009', dienThoai: '0900000201', email: 'hoadon@example.com', nhomHang: ['Sơn', 'Vật tư sơn'], soNgayNo: 30, hanMucNo: 20_000_000, nganHang: 'Vietcombank', soTaiKhoan: '0011000000' };
-const DUNG = { ten: 'A. Dũng', dienThoai: '0900000112', loai: 'le', bienSo: '89C-112.99', dongXe: 'Toyota Vios', namSx: 2020 };
+const DUNG = { ten: 'A. Dũng', dienThoai: '0900000112', bienSo: '89C-112.99', dongXe: 'Toyota Vios', soKm: 42_850 };
 const CAN = { ma: 'PT-01', ten: 'Cản trước Toyota Vios', kho: 'phu_tung', dvt: 'Cái', giaVon: 1_250_000, giaBan: 1_800_000 };
 const TIEN_MAT = { loai: 'tien_mat', ten: 'Tiền mặt', soDuDau: 27_850_000, tuNgay: '2026-12-31' };
 const VCB = { loai: 'ngan_hang', ten: 'Vietcombank', nganHang: 'Vietcombank', soTaiKhoan: '0011000001', chuTaiKhoan: 'Gara Cường Đạt', soDuDau: 96_200_000, tuNgay: '2026-12-01' };
@@ -61,14 +61,14 @@ describe('Nhà cung cấp', () => {
 describe('Khách và xe', () => {
   it('báo đủ lỗi như bản vẽ, biển số đang có chủ thì chỉ cách đổi chủ', async () => {
     await t.lam(KT, '/khach-xe/them', { ...DUNG, ten: 'A. Thắng', dienThoai: '0900000345', bienSo: '89A-345.67' });
-    expect(await loi('/khach-xe/them', { ten: '', dienThoai: '0988111', bienSo: '89A-345.67', dongXe: '', namSx: 2062, soKhung: 'RL4BT9F3', loai: 'bao_hiem' })).toEqual({
-      ten: 'Nhập tên khách',
+    expect(await loi('/khach-xe/them', { ten: '', dienThoai: '0988111', bienSo: '89A-345.67', dongXe: '', soKhung: 'RL4BT9F3' })).toEqual({
+      dongXe: 'Chọn loại xe',
+      ten: 'Nhập tên chủ xe',
       dienThoai: 'Số điện thoại cần đủ 10 số',
-      dongXe: 'Chọn dòng xe',
+      soKm: 'Nhập số km',
       soKhung: 'Số khung có 17 ký tự, mới nhập 8',
-      congTyBhId: 'Khách bảo hiểm thì phải chọn công ty',
     });
-    expect(await loi('/khach-xe/them', { ...DUNG, bienSo: '89a 34567', namSx: 2062 })).toEqual({ bienSo: 'Biển này đang thuộc A. Thắng. Mở hồ sơ hoặc đổi chủ xe.', namSx: 'Từ 1980 đến 2027' });
+    expect(await loi('/khach-xe/them', { ...DUNG, bienSo: '89a 34567' })).toEqual({ bienSo: 'Biển này đang thuộc A. Thắng. Mở hồ sơ hoặc đổi chủ xe.' });
     expect(await loi('/khach-xe/them', { ...DUNG, bienSo: '89C-112', soKhung: 'RL4XXXXXXXXXXXO01' })).toEqual({ bienSo: 'Thiếu số. Ví dụ đúng: 89C-112.99', soKhung: 'Số khung không có chữ I, O, Q' });
   });
 
@@ -84,7 +84,7 @@ describe('Khách và xe', () => {
 
   it('đổi chủ xe: báo lỗi đúng ô, giữ lịch sử các đời chủ', async () => {
     const { xeId, khachId } = await t.lam(KT, '/khach-xe/them', DUNG);
-    const { id: hanh } = await t.lam(KT, '/khach/luu', { ten: 'C. Hạnh', dienThoai: '0900000518', loai: 'le' });
+    const { id: hanh } = await t.lam(KT, '/khach/luu', { ten: 'C. Hạnh', dienThoai: '0900000518' });
     expect(await loi('/xe/doi-chu', { xeId, khachId, tuNgay: '2027-01-10', noCu: 'chu_cu' })).toEqual({ khachId: 'Phải khác chủ cũ', tuNgay: 'Ngày này chưa tới' });
     expect(await loi('/xe/doi-chu', { xeId, khachId: hanh, tuNgay: '2026-12-31' })).toEqual({ noCu: 'Chọn ai trả phần nợ cũ' });
     await t.lam(KT, '/xe/doi-chu', { xeId, khachId: hanh, tuNgay: '2026-12-31', noCu: 'chu_cu' });
@@ -95,7 +95,7 @@ describe('Khách và xe', () => {
 
   it.each([['chu_cu', 3_200_000, 0], ['chu_moi', 0, 3_200_000]] as const)('đổi chủ, nợ cũ do %s trả thì tổng phải thu và lãi không đổi', async (noCu, conCu, conMoi) => {
     const { xeId, khachId } = await t.lam(KT, '/khach-xe/them', DUNG);
-    const { id: hanh } = await t.lam(KT, '/khach/luu', { ten: 'C. Hạnh', dienThoai: '0900000518', loai: 'le' });
+    const { id: hanh } = await t.lam(KT, '/khach/luu', { ten: 'C. Hạnh', dienThoai: '0900000518' });
     await t.lam(KT, '/cong-no/no-dau', { ben: 'khach', khachId, xeId, soTien: 3_200_000, ngay: '2026-11-20', hanTra: '2027-01-20' });
     await t.lam(KT, '/xe/doi-chu', { xeId, khachId: hanh, tuNgay: '2026-12-31', noCu });
     const ds = (await t.xem(KT, '/khach')) as { id: number; dangNo: number }[];
@@ -263,7 +263,7 @@ describe('Nợ cũ khi bắt đầu dùng', () => {
     expect(await loi('/cong-no/no-dau', { soTien: 0, ngay: '2027-01-15', hanTra: '2026-11-01' })).toEqual({
       ben: 'Chọn khách nợ gara hay gara nợ nhà cung cấp', khachId: 'Chọn khách, hoặc thêm khách mới', soTien: 'Phải lớn hơn 0', hanTra: 'Trước ngày bắt đầu nợ',
     });
-    const { id } = await t.lam(KT, '/khach/luu', { ten: 'A. Bình', dienThoai: '0900000310', loai: 'le' });
+    const { id } = await t.lam(KT, '/khach/luu', { ten: 'A. Bình', dienThoai: '0900000310' });
     expect(await loi('/cong-no/no-dau', { ben: 'khach', khachId: id, soTien: 1, ngay: '2027-01-15', hanTra: '2027-01-20' })).toEqual({ ngay: 'Ngày này chưa tới' });
   });
 

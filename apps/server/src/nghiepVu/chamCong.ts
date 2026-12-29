@@ -1,4 +1,4 @@
-import { CAU, CAU_LUONG, cuoiThang, dauThang, dinhDangNgay, LOAI_CONG, ngay, QtChamCong, thang, thangCua } from '@garapro/core';
+import { CAU, CAU_LUONG, cuoiThang, dauThang, dinhDangNgay, LOAI_CONG, QtChamCong, thang, thangCua } from '@garapro/core';
 import { and, asc, between, eq, inArray, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { chamCong, nhanVien } from '../db/bang.ts';
@@ -59,7 +59,6 @@ xem({
 /** Ai nghỉ, ai làm nửa ngày trong một ngày, để cảnh báo khi giao việc hoặc xuất kho. */
 export const nghiNgay = (db: Db, ng: string) =>
   db.select({ nhanVienId: chamCong.nhanVienId, loai: chamCong.loai }).from(chamCong).where(and(eq(chamCong.ngay, ng), ne(chamCong.loai, 'ca_ngay'))).orderBy(asc(chamCong.nhanVienId)).all();
-xem({ duong: '/cham-cong/nghi', quyen: 'ca_hai', hoi: z.object({ ngay: ngay() }), lam: ({ db }, h) => nghiNgay(db, h.ngay) });
 
 /** Những người đã có ngày công, để khóa nút Xóa. */
 export const coNgayCong = (db: Db, ids: number[]) => new Set(ids.length ? db.select({ id: sql<number>`DISTINCT ${chamCong.nhanVienId}` }).from(chamCong).where(inArray(chamCong.nhanVienId, ids)).all().map((x) => x.id) : []);

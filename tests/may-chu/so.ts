@@ -40,7 +40,7 @@ export function taoNen(t: MayThu) {
   luu((c) => ghiSo(c, { ct: ct('dau_ky', 'Tồn đầu'), ngay: NGAY_DAU, dienGiai: 'Tồn ban đầu', kho: [dauKho(h.can, 'phu_tung', 3000), dauKho(h.den, 'phu_tung', 2000), dauKho(h.ba, 'son_go', 8000), dauKho(h.dau, 'son_go', 2000)] }));
 
   /** Khoản nợ đã có sẵn trước khi kiểm thử. */
-  const noCu = (so: SoNo, ai: { khachId?: number; nccId?: number; nhanVienId?: number }, goc: string, soTien: number, ngay = NGAY_DAU) =>
+  const noCu = (so: SoNo, ai: { khachId?: number; nccId?: number; nhanVienId?: number; xeId?: number; hanTra?: string }, goc: string, soTien: number, ngay = NGAY_DAU) =>
     luu((c) => {
       const khoanId = moKhoan(c, { so, ...ai, gocLoai: 'dau_ky', gocId: ++dem, gocSo: goc, ngay });
       ghiSo(c, { ct: { loai: 'no_dau_ky', id: khoanId, so: goc }, ngay, dienGiai: 'Nợ cũ', no: [{ khoanId, soTien, loai: 'dau_ky' }] });
