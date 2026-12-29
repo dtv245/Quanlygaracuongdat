@@ -16,3 +16,5 @@ export * from './banHang.ts';
 export * from './quyTac/banHang.ts';
 export * from './thuChi.ts';
 export * from './quyTac/thuChi.ts';
+export * from './quyTac/luong.ts';
+export * from './chamCong.ts';

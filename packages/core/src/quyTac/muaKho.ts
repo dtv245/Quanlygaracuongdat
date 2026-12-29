@@ -1,9 +1,11 @@
 import { z } from 'zod';
+import { boDau } from '../chu.ts';
 import { choSoLe } from '../danhMuc.ts';
 import { dinhDangNgay } from '../ngay.ts';
 import { dinhDangTien } from '../tien.ts';
-import { chu, chuTuyChon, dienThoai, KIEM_LUON, ma, maTuyChon, ngay, tien, tienDuong } from './chung.ts';
+import { chiSo, chu, chuTuyChon, KIEM_LUON, ma, maTuyChon, ngay, tien, tienDuong } from './chung.ts';
 import { laSoTron, soLuongDuong } from './danhMuc.ts';
+import { CAU_LUONG, QtPhuCap } from './luong.ts';
 
 export const CAU_MUA = {
   trungHoaDon: (so: string, phieu: string) => `Hóa đơn ${so} đã nhập ở phiếu ${phieu}`,
@@ -249,9 +251,17 @@ export const VI_TRI = ['Thợ gò', 'Thợ sơn', 'Thợ máy', 'Thợ điện',
 export const QtNhanVien = z.object({
   id: maTuyChon,
   ten: chu('Nhập tên nhân viên', 2, 80),
-  dienThoai: z.string().nullish().transform((s) => s?.trim() || null).pipe(z.union([z.null(), dienThoai], { error: 'Thiếu số, cần đủ 10 số' })),
+  dienThoai: z.string().nullish().transform((s) => chiSo(s ?? '') || null).refine((s) => s === null || /^0\d{9}$/.test(s), 'Thiếu số, cần đủ 10 số'),
   viTri: chuTuyChon(60),
   ngayVao: ngayTuyChon,
   luongThang: tien('Nhập lương tháng', 'Không được âm'),
   nhanQua: z.enum(['tien_mat', 'chuyen_khoan']).default('tien_mat'),
+  /** Không gửi lên thì giữ nguyên phụ cấp đang có. */
+  phuCap: z
+    .array(QtPhuCap)
+    .max(20, 'Tối đa 20 khoản')
+    .superRefine((ds, nc) => ds.forEach((k, i) => {
+      if (k?.ten && ds.findIndex((x) => boDau(String(x?.ten ?? '')) === boDau(k.ten)) !== i) nc.addIssue({ code: 'custom', path: [i, 'ten'], message: CAU_LUONG.trungKhoan(k.ten) });
+    }), KIEM_LUON)
+    .optional(),
 });

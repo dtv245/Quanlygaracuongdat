@@ -1,4 +1,5 @@
-import { cong, HE_SO_SL, nhanChia } from './tien.ts';
+import { congThang } from './ngay.ts';
+import { cong, HE_SO_SL, nhanChia, thanhTien } from './tien.ts';
 
 /** Lương theo công: lương tháng ÷ số công đủ tháng × số công. Số công nhân 1.000, 26,5 công là 26500. */
 export const luongTheoCong = (luongThang: number, soCong: number, congDuThang = 26 * HE_SO_SL): number => nhanChia(luongThang, soCong, congDuThang);
@@ -16,3 +17,51 @@ export function tinhLuong(v: LuongVao): LuongRa {
   const ungTru = Math.min(daUng, Math.max(chiPhi, 0));
   return { theoCong, tongCong, tongTru, chiPhi, ungTru, conNhan: chiPhi - ungTru, ungConLai: daUng - ungTru };
 }
+
+/** Tiền của một khoản trong tháng: theo ngày thì nhân số công, cả tháng thì giữ nguyên. */
+export const tienKhoan = (k: { theo: 'thang' | 'ngay'; soTien: number }, soCong: number): number => (k.theo === 'ngay' ? thanhTien(soCong, k.soTien) : k.soTien);
+
+/**
+ * Chi phí lương dồn từ đầu tháng đến hết một ngày. Phần theo công chia theo ngày công đã chấm, phần cả tháng chia đều theo ngày.
+ * Lấy số dồn hai ngày trừ nhau thì ra từng ngày, nên các ngày cộng lại luôn đúng bằng cả tháng.
+ */
+export function chiaLuongTheoNgay(v: { theoNgay: number; caThang: number; congCaThang: number }, congDen: number, ngayThu: number, soNgay: number): number {
+  const theoNgay = v.congCaThang > 0 ? nhanChia(v.theoNgay, congDen, v.congCaThang) : nhanChia(v.theoNgay, ngayThu, soNgay);
+  return theoNgay + nhanChia(v.caThang, ngayThu, soNgay);
+}
+
+type PhieuUng = { khoanId: number; thang: string; con: number };
+/**
+ * Tiền ứng phải trừ vào lương một tháng. Đi lần lượt từ tháng cũ: mỗi tháng chưa trả giữ lại phần sẽ trừ vào lương tháng đó,
+ * phiếu cũ trừ trước. Tháng nào ứng quá lương thì phần thừa sang tháng sau.
+ */
+export function ungCuaThang<T extends PhieuUng>(phieu: readonly T[], thang: string, luongChuaTra: (thang: string) => number): (T & { con: number })[] {
+  let cho: (T & { con: number })[] = [];
+  const cacThang = [...new Set(phieu.map((p) => p.thang).filter((t) => t < thang))].toSorted();
+  const dau = cacThang[0];
+  const duyet: string[] = [];
+  if (dau) for (let t = dau; t < thang; t = congThang(t, 1)) duyet.push(t);
+  for (const t of duyet) {
+    cho.push(...phieu.filter((p) => p.thang === t && p.con > 0));
+    let giu = cho.length ? Math.max(luongChuaTra(t), 0) : 0;
+    cho = cho.map((p) => {
+      const lay = Math.min(p.con, giu);
+      giu -= lay;
+      return { ...p, con: p.con - lay };
+    }).filter((p) => p.con > 0);
+  }
+  return [...cho, ...phieu.filter((p) => p.thang === thang && p.con > 0)];
+}
+
+/** Một dòng bảng lương, cũng là bản chép lại khi trả lương. */
+export type LuongMotNguoi = LuongRa & {
+  soCong: number;
+  /** Số công cộng từ bảng chấm công. Khác soCong khi ô ngày công đã sửa tay. */
+  congCham: number;
+  luongThang: number;
+  congDuThang: number;
+  /** muc là mức một ngày hoặc cả tháng, null khi người này không có trong khoản. tay là ô đã sửa tay. */
+  khoan: { khoanId: number; ten: string; dau: 'cong' | 'tru'; theo: 'thang' | 'ngay'; muc: number | null; soTien: number; moiThang: boolean; tay: boolean }[];
+  ung: { khoanId: number; so: string; ngay: string; soTien: number }[];
+  daUng: number;
+};

@@ -1,6 +1,7 @@
 import { DatePicker, type DatePickerProps } from 'antd';
+import { laNgay } from '@garapro/core';
 import dayjs from 'dayjs';
-import { useMemo } from 'react';
+import { type FocusEvent, useEffect, useMemo, useRef, useState } from 'react';
 
 type Chung = Omit<DatePickerProps, 'value' | 'onChange' | 'picker' | 'multiple' | 'format' | 'showTime' | 'defaultValue'>;
 
@@ -10,10 +11,38 @@ type Chung = Omit<DatePickerProps, 'value' | 'onChange' | 'picker' | 'multiple' 
  */
 const useNgay = (s: string | null | undefined) => useMemo(() => (s ? dayjs(s) : null), [s]);
 
-/** Ô ngày, hoặc ngày kèm giờ. Giá trị là chữ "2026-12-31" hoặc "2026-12-31T17:00". */
-export function ONgay({ giaTri, doi, gio, ...p }: Chung & { giaTri: string | null | undefined; doi: (v: string | null) => void; gio?: boolean }) {
-  const value = useNgay(giaTri);
-  return <DatePicker needConfirm={false} {...p} value={value} format={gio ? 'DD/MM/YYYY, HH:mm' : 'DD/MM/YYYY'} showTime={gio ? { format: 'HH:mm' } : false} onChange={(d) => doi(d ? d.format(gio ? 'YYYY-MM-DDTHH:mm' : 'YYYY-MM-DD') : null)} />;
+const DAU_SAI = '!';
+/** Chữ người dùng gõ mà không phải ngày có thật, ví dụ 30/02. */
+export const laNgaySai = (v: unknown): v is string => typeof v === 'string' && v.startsWith(DAU_SAI);
+/** Đọc chữ trong ô ngày. Sai thì giữ nguyên chữ đã gõ, thêm dấu ở đầu, để form báo "Không có ngày này". */
+function docChu(chu: string, gio: boolean | undefined): string | null {
+  if (!chu) return null;
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})(?:, (\d{2}:\d{2}))?$/.exec(chu);
+  const ngay = m && `${m[3]}-${m[2]}-${m[1]}`;
+  if (!ngay || !laNgay(ngay) || Boolean(gio) !== Boolean(m[4]) || (m[4] && !/^([01]\d|2[0-3]):[0-5]\d$/.test(m[4]))) return `${DAU_SAI}${chu}`;
+  return gio ? `${ngay}T${m[4]}` : ngay;
+}
+
+/**
+ * Ô ngày, hoặc ngày kèm giờ. Giá trị là chữ "2026-12-31" hoặc "2026-12-31T17:00".
+ * Gõ ngày không có thật thì chữ vẫn nằm trong ô và form báo sai, không lặng lẽ quay về ngày cũ.
+ */
+export function ONgay({ giaTri, doi, gio, onBlur, ...p }: Omit<Chung, 'onBlur'> & { giaTri: string | null | undefined; doi: (v: string | null) => void; gio?: boolean; onBlur?: () => void }) {
+  const [dung, datDung] = useState(laNgaySai(giaTri) ? null : giaTri);
+  if (!laNgaySai(giaTri) && giaTri !== dung) datDung(giaTri);
+  const value = useNgay(dung);
+  const cuoi = useRef(giaTri ?? null);
+  useEffect(() => void (cuoi.current = giaTri ?? null), [giaTri]);
+  const dat = (v: string | null) => {
+    if (v === cuoi.current) return;
+    cuoi.current = v;
+    doi(v);
+  };
+  return (
+    <DatePicker needConfirm={false} {...p} preserveInvalidOnBlur value={value} format={gio ? 'DD/MM/YYYY, HH:mm' : 'DD/MM/YYYY'} showTime={gio ? { format: 'HH:mm' } : false}
+      onChange={(d) => dat(d ? d.format(gio ? 'YYYY-MM-DDTHH:mm' : 'YYYY-MM-DD') : null)}
+      onBlur={(e: FocusEvent<HTMLElement>) => { dat(docChu((e.target as HTMLInputElement).value.trim(), gio)); onBlur?.(); }} />
+  );
 }
 
 /** Ô chọn tháng. Giá trị là chữ "2026-12". */

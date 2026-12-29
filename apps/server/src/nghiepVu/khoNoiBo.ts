@@ -1,5 +1,5 @@
 import {
-  boDau, CAU_MUA, choSoLe, cong, dinhDangNgay, dinhDangSoLuong, dinhDangTien, laSoTron, QtChuyenKho, QtGiaBan, QtHuy, QtIdHoi, QtTraXuong, QtXuatKho, TEN_KHO, TINH_TRANG_TRA, thanhTien, thuongDau, trungDong,
+  boDau, CAU_LUONG, CAU_MUA, choSoLe, cong, dinhDangNgay, dinhDangSoLuong, dinhDangTien, laSoTron, QtChuyenKho, QtGiaBan, QtHuy, QtIdHoi, QtTraXuong, QtXuatKho, TEN_KHO, TINH_TRANG_TRA, thanhTien, thuongDau, trungDong,
 } from '@garapro/core';
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -9,6 +9,7 @@ import { khongCo } from '../khung/loi.ts';
 import type { NguCanh } from '../khung/nguCanh.ts';
 import { viec, xem } from '../khung/viec.ts';
 import { banDaDuyet, baoGiaDangLam, layBaoGia } from './baoGia.ts';
+import { nghiNgay } from './chamCong.ts';
 import { ghiSo, huySo, tonKho } from './ghiSo.ts';
 import { dangGiu, lieuKho } from './giuHang.ts';
 import { kiemNgay } from './ngaySo.ts';
@@ -54,6 +55,7 @@ viec({
   lam: (nc, dl) => {
     const { db } = nc;
     const nguoi = layNguoi(nc, dl.nguoiNhanId, 'nguoiNhanId', 'Chọn người nhận');
+    if (nguoi && nghiNgay(db, dl.ngay).some((n) => n.nhanVienId === nguoi.id && n.loai === 'nghi')) nc.loi('nguoiNhanId', CAU_LUONG.dangNghiPhep(nguoi.ten, dl.ngay));
     const cho = docDungCho(nc, dl.dungCho);
     kiemNgay(nc, dl.ngay);
     const day = dl.dong.map((d, i) => {
