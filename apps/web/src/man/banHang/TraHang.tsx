@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import type { Tep } from '../../chung/api.ts';
 import { KhungLoi, O, useBieuMau } from '../../chung/bieuMau.tsx';
-import { chonNcc, chonNhanVien, chonQuySoDu, type DanhMuc, tuBang, tuDs, useDanhMuc } from '../../chung/danhMuc.ts';
+import { chonNcc, chonQuySoDu, type DanhMuc, tuBang, tuDs, useDanhMuc } from '../../chung/danhMuc.ts';
 import { Bang, Cau, HaiCot, Luoi, MAU, Vung } from '../../chung/hienThi.tsx';
 import { usePhien } from '../../chung/phien.tsx';
 import { DA_LUU, RoiTrang } from '../../chung/roiTrang.tsx';
@@ -32,7 +32,7 @@ function Form({ d, dm }: { d: ChiTietDon; dm: DanhMuc }) {
   const ds = d.dong.toSorted((a, b) => Number(a.loai === 'dich_vu') - Number(b.loai === 'dich_vu'));
   const f = useBieuMau<typeof QtTraHang, { id: number; so: string; soTien: number; traMat: number; phieu: { id: number; so: string }[]; choDuyet?: number }>({
     schema: QtTraHang,
-    dau: { donBanId: d.id, dong: ds.map((x) => ({ id: x.id, soLuong: 0, tinhTrang: null, laViec: x.loai === 'dich_vu' })), lyDo: null as never, cachXuLy: null as never, nccId: null, thoId: null, quyId: null, maGiaoDich: '', tepIds: [] },
+    dau: { donBanId: d.id, dong: ds.map((x) => ({ id: x.id, soLuong: 0, tinhTrang: null, laViec: x.loai === 'dich_vu' })), lyDo: null as never, cachXuLy: null as never, nccId: null, quyId: null, maGiaoDich: '', tepIds: [] },
     duong: '/don-ban/tra-hang',
     hoiMayChu: true,
     doi: (gt) => ({ ...gt, tepIds: tep.map((t) => t.id) }),
@@ -84,7 +84,6 @@ function Form({ d, dm }: { d: ChiTietDon; dm: DanhMuc }) {
               <O f={f} o="lyDo" nhan="Lý do" batBuoc kieu="chon" luaChon={tuDs(LY_DO_TRA_HANG)} />
               <O f={f} o="cachXuLy" nhan="Cách xử lý" batBuoc kieu="chon" luaChon={tuBang(CACH_TRA_HANG)} />
               {coLoi && <O f={f} o="nccId" nhan="Hàng lỗi gửi trả" batBuoc kieu="chon" luaChon={chonNcc(dm.ncc)} />}
-              <O f={f} o="thoId" nhan="Thợ làm lại" kieu="chon" luaChon={chonNhanVien(dm.nhanVien)} chon={{ allowClear: true }} />
               {gt.cachXuLy === 'hoan_tien' && <O f={f} o="quyId" nhan="Trả từ quỹ" batBuoc kieu="chon" luaChon={chonQuySoDu(quyThu(dm))} />}
               {gt.cachXuLy === 'hoan_tien' && quy?.loai === 'ngan_hang' && <O f={f} o="maGiaoDich" nhan="Mã giao dịch" />}
               <O f={f} o="tepIds" nhan="Ảnh hàng trả" rong={2} con={(p) => <TaiTep id={p.id} ds={tep} doi={datTep} />} />

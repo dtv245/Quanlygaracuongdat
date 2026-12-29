@@ -48,7 +48,6 @@ async function donBaoHiem(page: Page, ngay: string, soHoSo: string, dong: Dong[]
   await lamApi(page, '/bao-gia/gui', { id: g.id });
   const ban = (await xem(page, `/bao-gia/chi-tiet?id=${g.id}`)).cacBan.at(-1);
   await lamApi(page, '/bao-gia/duyet', { id: g.id, banId: ban.id, dong: ban.dong.map((d: { id: number }) => ({ id: d.id, dongY: true })), cach: 'dien_thoai', nguoi: 'A. Dũng', luc: `${ngay}T08:50`, henXong: '2027-01-02T17:00', tepIds: [] });
-  for (const v of (await xem(page, `/bao-gia/chi-tiet?id=${g.id}`)).viec) await lamApi(page, '/phan-cong/luu', { id: v.id, thoId: v.thoId ?? n.tho, henXong: v.henXong, trangThai: 'da_xong' });
   const don = await lamApi(page, '/don-ban/tu-bao-gia', { baoGiaId: g.id, ngay });
   const khoan = (await xem(page, `/don-ban/chi-tiet?id=${don.id}`)).khoan as { id: number; khachId: number }[];
   return { id: don.id as number, cua: (khachId: number) => khoan.find((k) => k.khachId === khachId)?.id };

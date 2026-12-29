@@ -11,7 +11,6 @@ import { trangThaiDon } from './donBanChung.ts';
 import { tonKho } from './ghiSo.ts';
 import { conDungDuoc, dangGiu, thieuHang } from './giuHang.ts';
 import { nccGanNhat } from './muaHangXem.ts';
-import { cacViec } from './phanCong.ts';
 import { tepCua } from './tep.ts';
 
 function tomTat(db: Db, b: BaoGia, homNay: string) {
@@ -91,7 +90,6 @@ xem({
       cacBan: ban,
       tien: tienBaoGia(db, b),
       tep: { hong: [...tep.filter((t) => t.nhom === 'hong'), ...(tn ? tepCua(nc, 'tiep_nhan', tn.id).filter((t) => t.nhom === 'hong') : [])], baoLanh: tep.filter((t) => t.nhom === 'bao_lanh'), dongY: tep.filter((t) => t.nhom === 'dong_y') },
-      viec: cacViec(db, { baoGiaId: id }),
       hangThieu: thieuHang(db, id).map((t) => ({ ...t, ma: hang.get(t.matHangId)?.ma ?? '', ten: hang.get(t.matHangId)?.ten ?? '', dvt: hang.get(t.matHangId)?.dvt ?? '', ncc: ganNhat.get(t.matHangId) ?? null })),
       cacCoc: cocCuaBaoGia(db, id),
       donBan: don ? { id: don.id, so: don.so, trangThai: trangThaiDon(db, don) } : null,
@@ -111,7 +109,7 @@ xem({
   lam: ({ db }) => db.$client.prepare(`SELECT d.cong_tho_id congThoId, d.mat_hang_id matHangId, d.don_gia donGia, max(d.id) id FROM bao_gia_dong d WHERE d.don_gia > 0 GROUP BY d.cong_tho_id, d.mat_hang_id`).all() as { congThoId: number | null; matHangId: number | null; donGia: number }[],
 });
 
-/** Xe đang ở xưởng, để chọn khi xuất vật tư và phân công. */
+/** Xe đang ở xưởng, để chọn khi xuất vật tư. */
 export const xeOXuong = (nc: NguCanh) =>
   nc.db
     .select({ tiepNhanId: tiepNhan.id, xeId: xe.id, bienSo: xe.bienSo, dongXe: xe.dongXe, khach: khach.ten })

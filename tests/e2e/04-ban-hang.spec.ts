@@ -171,7 +171,7 @@ test('trọn xe 89C-112.99: nhận xe, báo giá, khách duyệt, mua đèn, là
   await chup(page, 'giai-doan-4/bao-gia-chi-tiet');
   await bam(page, 'Khách đồng ý');
   await page.getByRole('checkbox', { name: 'Khách làm Kiểm tra, cân chỉnh đèn' }).uncheck();
-  await bam(page, 'Xác nhận và giao thợ');
+  await bam(page, 'Xác nhận khách đồng ý');
   await expect(hop(page).getByText('Chọn cách khách xác nhận')).toBeVisible();
   await chup(page, 'giai-doan-4/khach-dong-y-loi');
   await chon(page, 'Lý do bỏ hạng mục 5', 'Khách');
@@ -182,7 +182,7 @@ test('trọn xe 89C-112.99: nhận xe, báo giá, khách duyệt, mua đèn, là
   await expect(hop(page).getByText('4.850.000 đ')).toBeVisible();
   await expect(hop(page).getByText('Hết hàng, cần mua')).toBeVisible();
   await chup(page, 'giai-doan-4/khach-dong-y');
-  await bam(page, 'Xác nhận và giao thợ');
+  await bam(page, 'Xác nhận khách đồng ý');
   await expect(page.getByText('Khách đã đồng ý BG-001')).toBeVisible();
   await expect(page.getByText('Còn thiếu 1 cái Đèn sương mù trái Vios')).toBeVisible();
   await chup(page, 'giai-doan-4/bao-gia-cho-hang');
@@ -209,24 +209,11 @@ test('trọn xe 89C-112.99: nhận xe, báo giá, khách duyệt, mua đèn, là
   expect(bg.trangThai).toBe('da_duyet');
   await lamApi(page, '/kho/xuat', { nguoiNhanId: n.dat, dungCho: `xe:${bg.xeId}`, ngay: '2026-12-30', dong: [{ matHangId: n.hang['SN-02'], soLuong: 2000 }, { matHangId: n.hang['SN-04'], soLuong: 500 }] });
 
-  // ---------- Thợ làm xong, lên đơn BH-001
-  await page.goto('/phan-cong?xe=89C-112.99');
-  await expect(page.getByText('Để biết ai đang làm xe nào. Không dùng để tính lương')).toBeVisible();
-  await expect(page.getByRole('row').filter({ hasText: 'Gò nắn tai xe trước' })).toContainText('Nguyễn Văn Cường');
-  await chon(page, 'Trạng thái Gò nắn tai xe trước', 'Đã xong');
-  await expect(page.getByRole('tab', { name: 'Đã xong (1)' })).toBeVisible();
-  await chup(page, 'giai-doan-4/phan-cong');
-  await page.goto('/ban-hang/tu-bao-gia/1');
-  await bam(page, 'Lưu đơn và thu tiền');
-  await cacLoi(page, ['Việc phải xong mới đưa vào đơn. Đổi trạng thái ở màn Phân công việc.']);
-  await chup(page, 'giai-doan-4/tao-don-loi');
+  // ---------- Khách đã đồng ý, đủ hàng là lên được đơn BH-001
   mayChu.datGio('2026-12-31', '17:10');
   await vaiTro(page, 'keToan');
-  await page.goto('/phan-cong?xe=89C-112.99');
-  await chon(page, 'Trạng thái Sơn tai xe trước', 'Đã xong');
-  await expect(page.getByRole('tab', { name: 'Đã xong (2)' })).toBeVisible();
   await page.goto('/ban-hang');
-  await expect(page.getByText('1 xe đã làm xong, chưa tạo đơn bán')).toBeVisible();
+  await expect(page.getByText('1 báo giá khách đã duyệt, chưa tạo đơn bán')).toBeVisible();
   await page.getByRole('link', { name: 'Tạo đơn bán' }).click();
   await expect(page.getByRole('heading', { name: 'Tạo đơn bán BH-001' })).toBeVisible();
   await expect(page.getByText('Lãi trước tiền công thợ: 2.980.000 đ')).toBeVisible();
@@ -332,7 +319,6 @@ async function bgDuyet(page: Page, dong: DongNhanh[]): Promise<number> {
 /** Từ báo giá đã duyệt đến đơn đã thu đủ tiền mặt. */
 async function donDaThu(page: Page, dong: DongNhanh[]): Promise<number> {
   const id = await bgDuyet(page, dong);
-  for (const v of (await xem(page, `/bao-gia/chi-tiet?id=${id}`)).viec) await lamApi(page, '/phan-cong/luu', { id: v.id, thoId: n.dat, henXong: v.henXong, trangThai: 'da_xong' });
   const don = await lamApi(page, '/don-ban/tu-bao-gia', { baoGiaId: id, ngay: '2026-12-30' });
   const k = (await xem(page, `/don-ban/chi-tiet?id=${don.id}`)).khoan[0];
   await lamApi(page, '/don-ban/thu', { donBanId: don.id, dong: [{ khoanId: k.id, cach: n.tienMat, soTien: k.con }] });

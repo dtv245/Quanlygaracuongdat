@@ -16,7 +16,7 @@ import { HopTinZalo } from './hopKhach.tsx';
 
 type Nhac = { id: number; loai: 'chua_tra_loi' | 'chua_coc'; cau: string };
 const TAB: [string, string, TrangThaiBg[]][] = [
-  ['nhap', 'Nháp', ['nhap']], ['cho-duyet', 'Chờ khách duyệt', ['cho_duyet']], ['da-duyet', 'Khách đã duyệt', ['da_duyet', 'cho_hang']], ['dang-lam', 'Đang làm', ['dang_lam']],
+  ['nhap', 'Nháp', ['nhap']], ['cho-duyet', 'Chờ khách duyệt', ['cho_duyet']], ['da-duyet', 'Khách đã duyệt', ['da_duyet', 'cho_hang']],
   ['da-xong', 'Đã xong', ['cho_thu', 'da_xong']], ['tu-choi', 'Khách từ chối', ['tu_choi']], ['da-huy', 'Đã hủy', ['da_huy']],
 ];
 const MOI_LAN = 20;
@@ -70,7 +70,7 @@ export function BaoGia() {
             { title: 'Khách, xe', render: (_, b) => <Flex vertical><span>{b.khach}{b.nguoiTra !== b.khach ? `, ${b.nguoiTra}` : ''}</span><Typography.Text type="secondary" style={{ fontSize: 13 }}>{[b.dongXe, dinhDangDienThoai(b.dienThoai)].filter(Boolean).join(', ')}</Typography.Text></Flex> },
             { title: 'Tổng tiền', align: 'right', render: (_, b) => <span style={{ whiteSpace: 'nowrap' }}>{dinhDangTien(b.tong)}</span> },
             { title: 'Trạng thái', render: (_, b) => <Flex vertical gap={2} align="flex-start"><TheBg t={b.trangThai} />{b.hetHan && <span style={{ color: MAU.do, fontSize: 13 }}>Quá hạn {dinhDangNgayNgan(b.hieuLuc)}</span>}{b.phatSinhCho && <span style={{ color: MAU.cam, fontSize: 13 }}>Chờ khách trả lời phát sinh</span>}{b.thieu > 0 && <span style={{ color: MAU.cam, fontSize: 13 }}>Thiếu {b.thieu} món</span>}</Flex> },
-            { title: '', align: 'right', render: (_, b) => (b.don ? <Link to={`/ban-hang/${b.don.id}`}>{b.don.so}</Link> : <Link to={b.trangThai === 'cho_thu' ? `/ban-hang/tu-bao-gia/${b.id}` : `/bao-gia/${b.id}`}>{b.trangThai === 'cho_thu' ? 'Tạo đơn bán' : 'Xem'}</Link>) },
+            { title: '', align: 'right', render: (_, b) => (b.don ? <Link to={`/ban-hang/${b.don.id}`}>{b.don.so}</Link> : <Link to={b.trangThai === 'da_duyet' && !b.phatSinhCho ? `/ban-hang/tu-bao-gia/${b.id}` : `/bao-gia/${b.id}`}>{b.trangThai === 'da_duyet' && !b.phatSinhCho ? 'Tạo đơn bán' : 'Mở phiếu'}</Link>) },
           ]} />
         {loc.length > 0 && (
           <Flex justify="space-between" style={{ marginTop: 12 }}>

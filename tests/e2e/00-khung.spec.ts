@@ -9,7 +9,8 @@ test('trang chủ có đủ menu như bản vẽ', async ({ page }) => {
   const menu = page.getByRole('navigation', { name: 'Menu chính' });
   await expect(menu.getByRole('menuitem')).toHaveText(MENU);
   await menu.getByText('Nhân viên').click();
-  for (const muc of ['Danh sách', 'Chấm công', 'Ứng lương', 'Bảng lương', 'Phân công việc']) await expect(menu.getByText(muc, { exact: true })).toBeVisible();
+  for (const muc of ['Danh sách', 'Chấm công', 'Ứng lương', 'Bảng lương']) await expect(menu.getByText(muc, { exact: true })).toBeVisible();
+  await expect(page.getByText('Phân công việc')).toHaveCount(0);
   for (const nut of ['Xuất Excel', 'Sao lưu', 'Khôi phục']) await expect(page.getByRole('button', { name: nut })).toBeVisible();
   await expect(page.getByPlaceholder('Hỏi trợ lý AI, hoặc tìm biển số, khách, mã phiếu')).toBeVisible();
   await expect(page.getByText('Thứ Năm, 31/12/2026')).toBeVisible();

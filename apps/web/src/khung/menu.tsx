@@ -28,7 +28,6 @@ export const MENU: MucMenu[] = [
       { key: '/cham-cong', label: 'Chấm công' },
       { key: '/ung-luong', label: 'Ứng lương' },
       { key: '/bang-luong', label: 'Bảng lương' },
-      { key: '/phan-cong', label: 'Phân công việc' },
     ],
   },
   { key: '/bao-cao', icon: <BarChartOutlined aria-hidden />, label: 'Báo cáo' },

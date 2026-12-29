@@ -15,6 +15,9 @@ Mở lại phiên thì đọc file này trước, rồi làm tiếp giai đoạn
 | 8. Chụp hóa đơn, trợ lý AI | Đã gộp | [#9](https://github.com/dtv245/Quanlygaracuongdat/pull/9) |
 | 9. Bộ cài, sao lưu, chuyển dữ liệu | Đã gộp | [#10](https://github.com/dtv245/Quanlygaracuongdat/pull/10) |
 | AI chạy trên máy chính | Đã gộp | [#11](https://github.com/dtv245/Quanlygaracuongdat/pull/11) |
+| Chụp biển số để nhận xe | Đã gộp | [#12](https://github.com/dtv245/Quanlygaracuongdat/pull/12) |
+| Thêm lựa chọn Google Gemini | Đã gộp | [#13](https://github.com/dtv245/Quanlygaracuongdat/pull/13) |
+| 10. Xe trong gara và báo giá theo mẫu | Đang làm, nhánh `giai-doan-10` | |
 
 ## Ghi chú cho người làm tiếp
 
@@ -403,3 +406,16 @@ Nhánh `them-gemini`. Quyết định 164 đến 168. Cài đặt, Trợ lý AI 
 Đã gọi máy chủ thật của Google bằng một khóa bịa, ngày 29/12/2026: đúng địa chỉ, Google báo khóa sai, và kiểm thử dùng đúng câu trả lời đó.
 
 Chưa thử: một lần đọc thật bằng khóa thật. Kiểm thử dùng máy Gemini giả viết theo tài liệu của Google, nên chưa biết Gemini đọc hóa đơn và biển số đúng đến đâu, mất bao lâu, và mức miễn phí đủ dùng bao nhiêu tờ một ngày. Xem việc 37.
+
+## Giai đoạn 10
+
+Nhánh `giai-doan-10`. Đọc `docs/GIAI_DOAN_10.md` trước. Quyết định từ số 169, việc chủ gara từ số 38.
+
+| Phần | Tình trạng |
+| --- | --- |
+| Bỏ phân công việc | Xong. `tests/may-chu/bo-phan-cong.test.ts` |
+| Ảnh tình trạng xe không bắt buộc | Chưa làm |
+| Làm gọn thông tin xe | Chưa làm |
+| Màn Xe trong gara, cho xe ra, kiểm xe | Chưa làm |
+| Báo giá và bản in theo ảnh mẫu | Chưa làm |
+| Chụp tự động, chụp thủ công | Chưa làm |

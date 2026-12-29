@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { lay, type Tep } from '../../chung/api.ts';
 import { O, useBieuMau } from '../../chung/bieuMau.tsx';
-import { chonNhanVien, chonXe, type DanhMuc, tuBang, tuDs } from '../../chung/danhMuc.ts';
+import { chonXe, type DanhMuc, tuBang, tuDs } from '../../chung/danhMuc.ts';
 import { BienSo, Dong, KhoiKq, Luoi, MAU } from '../../chung/hienThi.tsx';
 import { HopForm } from '../../chung/hopForm.tsx';
 import { usePhien } from '../../chung/phien.tsx';
@@ -28,12 +28,12 @@ export function FormNhanBaoHanh({ dm, dong, bien }: { dm: DanhMuc; dong: () => v
   const phieu = tra?.xe ? tra.phieu : null;
   const f = useBieuMau<typeof QtNhanBaoHanh, { id: number; so: string }>({
     schema: QtNhanBaoHanh,
-    dau: { xeId: xeId ?? (null as never), donBanId: null as never, donBanDongId: null as never, loiGi: '', aiChiu: null as never, thoId: null, tepIds: [] },
+    dau: { xeId: xeId ?? (null as never), donBanId: null as never, donBanDongId: null as never, loiGi: '', aiChiu: null as never, tepIds: [] },
     duong: '/tiep-nhan/nhan-bao-hanh',
     doi: (gt) => ({ ...gt, tepIds: tep.map((t) => t.id) }),
     kiemThem: (gt) => ({ xeId: Boolean(gt.xeId && tra?.xe) && (phieu ? CAU_BAN.dangOXuong(phieu.so) : !lichSu.length && 'Xe này chưa sửa ở gara') }),
     xong: (kq, dl) => {
-      notification.success({ title: `Đã nhận bảo hành, phiếu ${kq.so}`, description: dl.aiChiu === 'khach' ? 'Khách trả tiền nên lập báo giá như bình thường.' : 'Việc làm lại đã vào danh sách phân công.' });
+      notification.success({ title: `Đã nhận bảo hành, phiếu ${kq.so}`, description: dl.aiChiu === 'khach' ? 'Khách trả tiền nên lập báo giá như bình thường.' : 'Làm xong thì cho xe ra, không cần đơn bán.' });
       dong();
       if (dl.aiChiu === 'khach' && xe) void di(`/bao-gia/lap?bien=${xe.bienSo}`);
     },
@@ -55,7 +55,6 @@ export function FormNhanBaoHanh({ dm, dong, bien }: { dm: DanhMuc; dong: () => v
         <O f={f} o="loiGi" nhan="Lỗi thế nào" batBuoc />
         <O f={f} o="tepIds" nhan="Ảnh chỗ lỗi" batBuoc rong={2} con={(p) => <TaiTep id={p.id} ds={tep} nhanFile="image/*" doi={(ds) => { datTep(ds); f.dat({ tepIds: ds.map((t) => t.id) }); }} />} />
         <O f={f} o="aiChiu" nhan="Ai chịu chi phí" batBuoc kieu="chon" luaChon={tuBang(AI_CHIU)} />
-        {f.gt.aiChiu !== 'khach' && <O f={f} o="thoId" nhan="Thợ làm lại" kieu="chon" luaChon={chonNhanVien(dm.nhanVien)} chon={{ allowClear: true }} />}
       </Luoi>
       {f.gt.aiChiu && (
         <KhoiKq>

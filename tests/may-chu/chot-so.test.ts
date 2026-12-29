@@ -45,7 +45,6 @@ async function xongBaoGia(id: number, ngay: string) {
   await lam('/bao-gia/gui', { id });
   const ban = (await xem(`/bao-gia/chi-tiet?id=${id}`)).cacBan.at(-1);
   await lam('/bao-gia/duyet', { id, banId: ban.id, dong: ban.dong.map((d: { id: number }) => ({ id: d.id, dongY: true })), cach: 'dien_thoai', nguoi: 'A. Dũng', luc: `${ngay}T08:50`, henXong: '2027-01-05T17:00', tepIds: [] });
-  for (const v of (await xem(`/bao-gia/chi-tiet?id=${id}`)).viec) await lam('/phan-cong/luu', { id: v.id, thoId: 2, henXong: v.henXong, trangThai: 'da_xong' });
   return lam('/don-ban/tu-bao-gia', { baoGiaId: id, ngay });
 }
 /** Xe 89C-112.99 của khách bảo hiểm, 4.850.000 đ, khách tự trả 500.000 đ. */

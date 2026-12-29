@@ -1,5 +1,5 @@
 import {
-  type AiTra, type CachXacNhan, CAU_BAN, dinhDangSo, dinhDangSoLuong, giaSauGiam, lechGia, type LoaiDong, TEN_AI_TRA, TEN_LOAI_DONG, tienDongBan, TRANG_THAI_BG, type TrangThaiBg, type TrangThaiDon, type TrangThaiViec,
+  type AiTra, type CachXacNhan, CAU_BAN, dinhDangSo, dinhDangSoLuong, giaSauGiam, lechGia, type LoaiDong, TEN_AI_TRA, TEN_LOAI_DONG, tienDongBan, TRANG_THAI_BG, type TrangThaiBg, type TrangThaiDon,
 } from '@garapro/core';
 import { useQuery } from '@tanstack/react-query';
 import { AutoComplete, Tag } from 'antd';
@@ -16,7 +16,7 @@ export type BaoGiaTom = {
   guiLuc: number | null; hieuLuc: string; henXong: string; hetHan: boolean; phatSinhCho: boolean; coc: number; thieu: number; don: { id: number; so: string } | null; tiepNhanId: number | null;
 };
 export type DongBg = {
-  id: number; banId: number; gocId: number | null; loai: LoaiDong; congThoId: number | null; matHangId: number | null; ten: string; dvt: string; soLuong: number; donGia: number; giam: number; aiTra: AiTra; thoId: number | null; baoHanhThang: number; ghiChuTho: string | null;
+  id: number; banId: number; gocId: number | null; loai: LoaiDong; congThoId: number | null; matHangId: number | null; ten: string; dvt: string; soLuong: number; donGia: number; giam: number; aiTra: AiTra; baoHanhThang: number;
   dongY: boolean | null; lyDoBo: string | null; ma: string | null; giaVon: number | null; hang: { ton: number; giuXeKhac: number; dungDuoc: number } | null;
 };
 type TienBan = { congTho: number; phuTung: number; tienHang: number; chietKhau: number; tong: number };
@@ -25,13 +25,12 @@ export type BanBg = {
   moTa: string | null; henXong: string | null; luc: number; dong: DongBg[]; tien: TienBan; nguoiPhatHien: string | null; tep: Tep[];
 };
 export type NhatKyDong = { id: number; luc: number; nguoi: string; viec: string; truocSau: string | null; lyDo: string | null };
-export type ViecXem = { id: number; xeId: number; bienSo: string; dongXe: string; baoGiaId: number | null; baoGiaDongId: number | null; baoGia: string | null; viec: string; ghiChu: string | null; thoId: number | null; tho: string | null; henXong: string | null; trangThai: TrangThaiViec; xongLuc: number | null };
 export type Coc = { id: number; khoanId: number; khiBo: 'tra_het' | 'tru_phu_tung' | 'khong_tra' | null; phieuId: number; so: string; ngay: string; soTien: number; trangThai: string; con: number };
 export type HangThieu = { matHangId: number; can: number; con: number; thieu: number; ma: string; ten: string; dvt: string; ncc: { nccId: number; donGia: number } | null };
 export type ChiTietBg = Omit<BaoGiaTom, 'thieu'> & {
   baoGia: { id: number; so: string; ngay: string; tiepNhanId: number | null; xeId: number; khachId: number; loaiKhach: LoaiKhachBan; soKm: number; hieuLuc: string; henXong: string; ghiChuNoiBo: string | null; nhacKm: number | null; trangThai: string; lyDoTuChoi: string | null; luc: number; huyLuc: number | null; huyNguoi: string | null; huyLyDo: string | null };
   xe: Xe; chuXe: Khach; hoSo: { congTyId: number; soHoSo: string; mucTuTra: number; giamDinh: string | null; dienThoaiGiamDinh: string | null; congTy: string; dienThoaiCongTy: string | null } | null; nguoiLap: string; cacBan: BanBg[];
-  tien: TienBan & { chia: ChiaTien | null }; tep: { hong: Tep[]; baoLanh: Tep[]; dongY: Tep[] }; viec: ViecXem[]; hangThieu: HangThieu[]; cacCoc: Coc[];
+  tien: TienBan & { chia: ChiaTien | null }; tep: { hong: Tep[]; baoLanh: Tep[]; dongY: Tep[] }; hangThieu: HangThieu[]; cacCoc: Coc[];
   donBan: { id: number; so: string; trangThai: TrangThaiDon } | null; donCu: { id: number; so: string }[]; tiepNhan: { id: number; so: string; trangThai: string } | null; hanMoi: string; nhatKy: NhatKyDong[];
 };
 export type ChiaTien = { tong: number; khongTra: number; phanBaoHiem: number; tuTra: number; baoHiem: number; khach: number };
@@ -43,16 +42,16 @@ export const banCho = (d: ChiTietBg): BanBg | undefined => d.cacBan.find((b) => 
 /** Mọi hạng mục khách đã duyệt, kể cả phần phát sinh. */
 export const dongDuyet = (d: ChiTietBg): DongBg[] => d.cacBan.filter((b) => b.trangThai === 'da_duyet').flatMap((b) => b.dong.filter((x) => x.dongY));
 
-const MAU_BG: Record<TrangThaiBg, string> = { nhap: 'default', cho_duyet: 'gold', da_duyet: 'cyan', cho_hang: 'orange', dang_lam: 'blue', cho_thu: 'purple', da_xong: 'green', tu_choi: 'red', da_huy: 'default' };
+const MAU_BG: Record<TrangThaiBg, string> = { nhap: 'default', cho_duyet: 'gold', da_duyet: 'cyan', cho_hang: 'orange', cho_thu: 'purple', da_xong: 'green', tu_choi: 'red', da_huy: 'default' };
 export const TheBg = ({ t }: { t: TrangThaiBg }) => <Tag color={MAU_BG[t]} style={{ margin: 0 }}>{TRANG_THAI_BG[t]}</Tag>;
 const MAU_DON: Record<TrangThaiDon, string> = { cho_thu: 'gold', con_no: 'orange', thu_du: 'green', da_huy: 'default' };
 export const TheDon = ({ t, ten }: { t: TrangThaiDon; ten: string }) => <Tag color={MAU_DON[t]} style={{ margin: 0 }}>{ten}</Tag>;
 
 // ---------- Bảng hạng mục đang nhập
 export type DongForm = {
-  gocId?: number | null; loai: LoaiDong; congThoId: number | null; matHangId: number | null; ten: string; dvt: string | null; soLuong: number | null; donGia: number | null; giam: number | null; aiTra: AiTra | null; thoId: number | null; baoHanhThang: number | null; ghiChuTho: string | null;
+  gocId?: number | null; loai: LoaiDong; congThoId: number | null; matHangId: number | null; ten: string; dvt: string | null; soLuong: number | null; donGia: number | null; giam: number | null; aiTra: AiTra | null; baoHanhThang: number | null;
 };
-const TRONG = { gocId: null, congThoId: null, matHangId: null, ten: '', giam: 0, aiTra: null, thoId: null, baoHanhThang: 0, ghiChuTho: null, soLuong: 1000 } as const;
+const TRONG = { gocId: null, congThoId: null, matHangId: null, ten: '', giam: 0, aiTra: null, baoHanhThang: 0, soLuong: 1000 } as const;
 export const dongCong = (c: Partial<CongTho>, tc: Partial<DongForm> = {}): DongForm => ({ ...TRONG, loai: 'dich_vu', congThoId: c.id ?? null, ten: c.ten ?? '', dvt: 'Lần', donGia: c.donGia ?? null, baoHanhThang: c.baoHanhThang ?? 0, ...tc });
 export const dongHang = (m: MatHang, tc: Partial<DongForm> = {}): DongForm => ({ ...TRONG, loai: 'hang_hoa', matHangId: m.id, ten: m.ten, dvt: m.dvt, donGia: m.giaBan || null, ...tc });
 export const dongGoi = (dm: DanhMuc, g: DongGoi): DongForm | null => {
@@ -63,7 +62,7 @@ export const dongGoi = (dm: DanhMuc, g: DongGoi): DongForm | null => {
   const c = dm.congTho.find((x) => x.id === g.congThoId);
   return dongCong(c ?? { ten: g.ten }, { soLuong: g.soLuong, donGia: g.donGia || c?.donGia || null });
 };
-export const dongCu = (d: DongBg): DongForm => ({ gocId: d.id, loai: d.loai, congThoId: d.congThoId, matHangId: d.matHangId, ten: d.ten, dvt: d.dvt, soLuong: d.soLuong, donGia: d.donGia, giam: d.giam, aiTra: d.aiTra, thoId: d.thoId, baoHanhThang: d.baoHanhThang, ghiChuTho: d.ghiChuTho });
+export const dongCu = (d: DongBg): DongForm => ({ gocId: d.id, loai: d.loai, congThoId: d.congThoId, matHangId: d.matHangId, ten: d.ten, dvt: d.dvt, soLuong: d.soLuong, donGia: d.donGia, giam: d.giam, aiTra: d.aiTra, baoHanhThang: d.baoHanhThang });
 
 /** Dòng trống hoàn toàn ở cuối bảng thì tự bỏ qua. */
 const trong = (d: DongForm) => !d.ten.trim() && !d.matHangId && !d.donGia;

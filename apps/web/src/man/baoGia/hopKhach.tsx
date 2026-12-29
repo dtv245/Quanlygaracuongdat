@@ -4,7 +4,7 @@ import {
 import { PrinterOutlined, SendOutlined } from '@ant-design/icons';
 import { Alert, App, Button, Checkbox, Drawer, Flex, Input, Modal, Typography } from 'antd';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+
 import type { Tep } from '../../chung/api.ts';
 import { O, useBieuMau } from '../../chung/bieuMau.tsx';
 import { OChonHang } from '../../chung/chonHang.tsx';
@@ -143,10 +143,9 @@ export function HopTuChoi({ d, ban, dong }: { d: ChiTietBg; ban: BanBg; dong: ()
   );
 }
 
-/** Khách trả lời từng hạng mục. Xong thì giữ hàng, giao việc cho thợ, nhận cọc nếu có. */
+/** Khách trả lời từng hạng mục. Xong thì giữ hàng, nhận cọc nếu có. */
 export function HopDongY({ d, dm, ban, dong }: { d: ChiTietBg; dm: DanhMuc; ban: BanBg; dong: () => void }) {
   const { homNay } = usePhien();
-  const di = useNavigate();
   const { notification } = App.useApp();
   const [tep, datTep] = useState<Tep[]>([]);
   const [luc] = useState(() => ngayGioCua(bayGio()));
@@ -174,7 +173,6 @@ export function HopDongY({ d, dm, ban, dong }: { d: ChiTietBg; dm: DanhMuc; ban:
         ...(kq.coc ? { btn: <Button size="small" href={`/in/phieu/${kq.coc.phieuId}`} target="_blank">In phiếu thu</Button> } : {}),
       });
       dong();
-      void di(kq.thieu.length ? `/bao-gia/${d.id}` : `/phan-cong?xe=${d.bienSo}`);
     },
   });
   const ds = f.gt.dong as { id: number; dongY: boolean; lyDoBo: string | null }[];
@@ -194,7 +192,7 @@ export function HopDongY({ d, dm, ban, dong }: { d: ChiTietBg; dm: DanhMuc; ban:
     return giu >= x.soLuong ? `Giữ ${dinhDangSoLuong(giu)} ${x.dvt.toLowerCase()} cho phiếu này` : giu > 0 ? `Giữ ${dinhDangSoLuong(giu)}, thiếu ${dinhDangSoLuong(x.soLuong - giu)}, cần mua` : 'Hết hàng, cần mua';
   };
   return (
-    <HopForm f={f} ten={laPs ? `Ghi nhận khách đồng ý phần phát sinh, ${d.so}` : `Ghi nhận khách đồng ý, ${d.so}`} nut="Xác nhận và giao thợ" dong={dong} rong={860}>
+    <HopForm f={f} ten={laPs ? `Ghi nhận khách đồng ý phần phát sinh, ${d.so}` : `Ghi nhận khách đồng ý, ${d.so}`} nut="Xác nhận khách đồng ý" dong={dong} rong={860}>
       <div>
         <table className="bang-nhap">
           <thead><tr>

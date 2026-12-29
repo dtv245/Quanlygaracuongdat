@@ -8,11 +8,10 @@ import { MAT_KHAU, type MayThu, taoThu } from './thu.ts';
 
 let t: MayThu;
 let s: Nen;
-let thoId: number;
 beforeEach(async () => {
   t = await taoThu('2026-12-04T09:00:00+07:00');
   s = taoNen(t);
-  thoId = t.db.insert(b.nhanVien).values({ ten: 'Nguyễn Văn Cường', viTri: 'Thợ gò', taoLuc: 0 }).returning().get().id;
+  t.db.insert(b.nhanVien).values({ ten: 'Nguyễn Văn Cường', viTri: 'Thợ gò', taoLuc: 0 }).run();
   t.db.update(b.khach).set({ dienThoai: '0900000112' }).where(eq(b.khach.id, s.k.dung)).run();
 });
 afterEach(() => t.dong());
@@ -42,7 +41,6 @@ async function donBaoHiem(ngay: string, soHoSo: string, dong: Dong[], mucTuTra: 
   await lam('/bao-gia/gui', { id: g.id });
   const ban = (await xem(`/bao-gia/chi-tiet?id=${g.id}`)).cacBan.at(-1);
   await lam('/bao-gia/duyet', { id: g.id, banId: ban.id, dong: ban.dong.map((d: { id: number }) => ({ id: d.id, dongY: true })), cach: 'dien_thoai', nguoi: 'A. Dũng', luc: `${ngay}T08:50`, henXong: '2027-01-02T17:00', tepIds: [] });
-  for (const v of (await xem(`/bao-gia/chi-tiet?id=${g.id}`)).viec) await lam('/phan-cong/luu', { id: v.id, thoId: v.thoId ?? thoId, henXong: v.henXong, trangThai: 'da_xong' });
   return { bgId: g.id, ...(await lam('/don-ban/tu-bao-gia', { baoGiaId: g.id, ngay })) };
 }
 const donXem = (id: number) => xem(`/don-ban/chi-tiet?id=${id}`);
@@ -384,7 +382,6 @@ describe('phiếu thu', () => {
     const c = await lam('/coc/nhan', { baoGiaId: g.id, soTien: 1_920_000, quyId: s.q.tienMat, maGiaoDich: null, ngay: '2026-12-04', khiBo: 'tru_phu_tung' });
     // Cọc còn giữ thì hoàn được, nên có trong gợi ý khi lập phiếu chi. Xe có báo giá đang làm cũng được gợi ý.
     expect(await xem('/thu-chi/goi-y')).toMatchObject({ coc: [{ khoanId: c.khoanId, con: 1_920_000 }], don: [], xe: [expect.any(Number)] });
-    for (const v of (await xem(`/bao-gia/chi-tiet?id=${g.id}`)).viec) await lam('/phan-cong/luu', { id: v.id, thoId, henXong: v.henXong, trangThai: 'da_xong' });
     const d = await lam('/don-ban/tu-bao-gia', { baoGiaId: g.id, ngay: '2026-12-04' });
     const khoanId = await khoanCua(d.id, s.k.dung);
     await lam('/don-ban/thu', { donBanId: d.id, dong: [{ khoanId, cach: `coc:${c.khoanId}`, soTien: 1_920_000 }, { khoanId, cach: s.q.tienMat, soTien: 4_480_000 }] });

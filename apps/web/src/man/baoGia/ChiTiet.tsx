@@ -1,4 +1,4 @@
-import { dinhDangDienThoai, dinhDangLuc, dinhDangNgay, dinhDangNgayGio, dinhDangPhanTram, dinhDangSo, dinhDangSoLuong, dinhDangTien, LOAI_KHACH, LY_DO_HUY_BG, TEN_AI_TRA, TEN_LOAI_DONG, tienDongBan, TRANG_THAI_VIEC, VI_SAO_KHOA } from '@garapro/core';
+import { dinhDangDienThoai, dinhDangLuc, dinhDangNgay, dinhDangNgayGio, dinhDangPhanTram, dinhDangSo, dinhDangSoLuong, dinhDangTien, LOAI_KHACH, LY_DO_HUY_BG, TEN_AI_TRA, TEN_LOAI_DONG, tienDongBan, VI_SAO_KHOA } from '@garapro/core';
 import { Alert, Button, Descriptions, Flex, Result, Steps, Timeline, Typography } from 'antd';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -28,7 +28,7 @@ function BangDong({ ds, baoHiem }: { ds: DongBg[]; baoHiem: boolean }) {
     <Bang<DongBg> dataSource={ds} rowClassName={(d) => (d.dongY === false ? 'da-huy' : '')}
       columns={[
         { title: 'Loại', render: (_, d) => TEN_LOAI_DONG[d.loai] },
-        { title: 'Hạng mục', render: (_, d) => <Flex vertical><span>{d.ten}{d.ma && <Typography.Text type="secondary"> {d.ma}</Typography.Text>}</span>{d.dongY === false && <Typography.Text type="secondary" style={{ fontSize: 13 }}>Khách không làm: {d.lyDoBo}</Typography.Text>}{d.ghiChuTho && <Typography.Text type="secondary" style={{ fontSize: 13 }}>Dặn thợ: {d.ghiChuTho}</Typography.Text>}</Flex> },
+        { title: 'Hạng mục', render: (_, d) => <Flex vertical><span>{d.ten}{d.ma && <Typography.Text type="secondary"> {d.ma}</Typography.Text>}</span>{d.dongY === false && <Typography.Text type="secondary" style={{ fontSize: 13 }}>Khách không làm: {d.lyDoBo}</Typography.Text>}</Flex> },
         { title: 'SL', align: 'right', render: (_, d) => dinhDangSoLuong(d.soLuong) },
         { title: 'Đơn giá', align: 'right', render: (_, d) => <span>{dinhDangSo(d.donGia)}{d.giam > 0 && <Typography.Text type="secondary" style={{ display: 'block', fontSize: 13 }}>giảm {dinhDangPhanTram(d.giam)}%</Typography.Text>}</span> },
         { title: 'Thành tiền', align: 'right', render: (_, d) => dinhDangSo(tienDongBan(d)) },
@@ -52,8 +52,7 @@ export function BaoGiaChiTiet() {
   const conCoc = d.cacCoc.filter((c) => c.con > 0);
   const dong = () => datMo(null);
   const laBh = d.loaiKhach === 'bao_hiem';
-  const xongViec = d.viec.every((v) => v.trangThai === 'da_xong');
-  const khoaTao = t === 'nhap' || t === 'cho_duyet' || t === 'tu_choi' ? VI_SAO_KHOA.chuaDuyet : ps ? 'Khách chưa trả lời phần phát sinh.' : !xongViec ? VI_SAO_KHOA.chuaXong : d.hangThieu.length ? VI_SAO_KHOA.thieuHang : false;
+  const khoaTao = t === 'nhap' || t === 'cho_duyet' || t === 'tu_choi' ? VI_SAO_KHOA.chuaDuyet : ps ? 'Khách chưa trả lời phần phát sinh.' : d.hangThieu.length ? VI_SAO_KHOA.thieuHang : false;
   const mua = () => void di(`/mua-hang/tao?bao-gia=${d.id}`);
   const buoc = d.donBan ? (t === 'da_xong' ? 4 : 3) : t === 'nhap' ? 0 : t === 'cho_duyet' || t === 'tu_choi' ? 1 : t === 'cho_thu' ? 3 : 2;
   const daDuyet = !['nhap', 'cho_duyet', 'tu_choi', 'da_huy'].includes(t);
@@ -95,8 +94,7 @@ export function BaoGiaChiTiet() {
               <Button onClick={() => datMo({ k: 'coc' })}>Nhận cọc</Button>
               {d.hangThieu.length > 0 && <Button onClick={() => datMo({ k: 'doi-hang' })}>Đổi hàng khác</Button>}
               <NutKhoa khoa={ps && 'Khách chưa trả lời phần phát sinh trước.'} onClick={() => void di(`/bao-gia/${d.id}/phat-sinh`)}>Báo phát sinh</NutKhoa>
-              <Button onClick={() => void di(`/phan-cong?xe=${d.bienSo}`)}>{t === 'dang_lam' ? 'Xem tiến độ' : 'Giao thợ'}</Button>
-              {d.hangThieu.length > 0 && <Button type={xongViec ? 'primary' : 'default'} onClick={mua}>Tạo phiếu mua</Button>}
+              {d.hangThieu.length > 0 && <Button type="primary" onClick={mua}>Tạo phiếu mua</Button>}
               <NutKhoa chinh={!khoaTao} khoa={khoaTao} onClick={() => void di(`/ban-hang/tu-bao-gia/${d.id}`)}>Tạo đơn bán</NutKhoa>
             </>
           )}
@@ -133,14 +131,6 @@ export function BaoGiaChiTiet() {
               </Vung>
             ))}
             {d.cacBan.some((b) => b.trangThai === 'thay_the') && <CacBanCu d={d} />}
-            {d.viec.length > 0 && (
-              <Vung ten="Việc của thợ" phai={<Link to={`/phan-cong?xe=${d.bienSo}`}>Mở phân công</Link>}>
-                <Bang<ChiTietBg['viec'][number]> dataSource={d.viec} columns={[
-                  { title: 'Việc', dataIndex: 'viec' }, { title: 'Thợ làm', render: (_, v) => v.tho ?? <span style={{ color: MAU.cam }}>Chưa giao</span> },
-                  { title: 'Hẹn xong', render: (_, v) => v.henXong && dinhDangNgayGio(v.henXong) }, { title: 'Kết quả', render: (_, v) => <span style={{ color: v.trangThai === 'da_xong' ? MAU.xanh : undefined }}>{TRANG_THAI_VIEC[v.trangThai]}</span> },
-                ]} />
-              </Vung>
-            )}
             <Vung ten="Ảnh hư hỏng">
               {d.tep.hong.length ? <Flex gap={8} wrap>{d.tep.hong.map((x) => <XemTep key={x.id} tep={x} rong={110} />)}</Flex> : <Typography.Text type="secondary">Chưa có ảnh</Typography.Text>}
             </Vung>
@@ -212,7 +202,7 @@ function TheChoPhatSinh({ ban, gui, dongY, tuChoi }: { ban: BanBg; gui: () => vo
       <BangDong ds={ban.dong} baoHiem={false} />
       {ban.tep.length > 0 && <Flex gap={8} wrap style={{ marginTop: 12 }}>{ban.tep.map((x) => <XemTep key={x.id} tep={x} rong={96} />)}</Flex>}
       <Dong a="Phát sinh" tien={ban.tien.tong} dam />
-      <Typography.Text type="secondary">Khách chưa đồng ý thì chưa giao việc và chưa xuất hàng.</Typography.Text>
+      <Typography.Text type="secondary">Khách chưa đồng ý thì chưa làm và chưa xuất hàng.</Typography.Text>
     </Vung>
   );
 }

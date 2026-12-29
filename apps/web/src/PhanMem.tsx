@@ -43,7 +43,6 @@ import { NhaCungCap } from './man/nhaCungCap/NhaCungCap.tsx';
 import { BangLuong } from './man/nhanVien/BangLuong.tsx';
 import { ChamCong } from './man/nhanVien/ChamCong.tsx';
 import { NhanVien } from './man/nhanVien/NhanVien.tsx';
-import { PhanCong } from './man/nhanVien/PhanCong.tsx';
 import { UngLuong } from './man/nhanVien/UngLuong.tsx';
 import { NhomThu, QuyTien } from './man/quy/QuyTien.tsx';
 import { NhanXe } from './man/tiepNhan/NhanXe.tsx';
@@ -105,7 +104,6 @@ const MAN: RouteObject[] = [
   { path: '/cham-cong', element: <ChamCong /> },
   { path: '/ung-luong', element: <UngLuong /> },
   { path: '/bang-luong', element: <BangLuong /> },
-  { path: '/phan-cong', element: <PhanCong /> },
   { path: '/cai-dat/:muc?', element: <CaiDat /> },
 ];
 /** Bản in mở ở cửa sổ riêng, không có menu. */

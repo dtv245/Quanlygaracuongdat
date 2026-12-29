@@ -20,7 +20,6 @@ import './ungLuong.ts';
 import './tiepNhan.ts';
 import './baoGia.ts';
 import './baoGiaXem.ts';
-import './phanCong.ts';
 import './coc.ts';
 import './donBan.ts';
 import './traHang.ts';

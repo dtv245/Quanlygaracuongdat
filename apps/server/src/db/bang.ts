@@ -1,4 +1,4 @@
-import type { AiChiuChenh, AiTra, CachXacNhan, HoaDonDoc, KhiBo, LapLai, LoaiDong, LoaiKho, LoaiNo, LuongMotNguoi, MucXang, SoNo, TrangThaiViec } from '@garapro/core';
+import type { AiChiuChenh, AiTra, CachXacNhan, HoaDonDoc, KhiBo, LapLai, LoaiDong, LoaiKho, LoaiNo, LuongMotNguoi, MucXang, SoNo } from '@garapro/core';
 import { sql } from 'drizzle-orm';
 import { type AnySQLiteColumn, index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
@@ -707,7 +707,7 @@ export const baoGia = sqliteTable(
     henXong: text('hen_xong').notNull(),
     ghiChuNoiBo: text('ghi_chu_noi_bo'),
     nhacKm: integer('nhac_km'),
-    /** Các bước sau khi khách duyệt (Chờ hàng, Đang làm, Chờ thu tiền, Đã xong) tính từ hàng giữ, việc của thợ và đơn bán. */
+    /** Các bước sau khi khách duyệt (Chờ hàng, Chờ thu tiền, Đã xong) tính từ hàng giữ và đơn bán. */
     trangThai: text('trang_thai', { enum: ['nhap', 'cho_duyet', 'da_duyet', 'tu_choi', 'da_huy'] }).notNull().default('nhap'),
     lyDoTuChoi: text('ly_do_tu_choi'),
     ...cotGhi(),
@@ -805,7 +805,7 @@ export const hoanCoc = sqliteTable('hoan_coc', {
   ...cotGhi(),
 });
 
-// ---------- Việc của thợ
+// ---------- Việc của thợ. Từ giai đoạn 10 không ghi, không hiện nữa, chỉ giữ dữ liệu cũ.
 export const phanCong = sqliteTable(
   'phan_cong',
   {
@@ -817,7 +817,7 @@ export const phanCong = sqliteTable(
     ghiChu: text('ghi_chu'),
     thoId: integer('tho_id').references(() => nhanVien.id),
     henXong: text('hen_xong'),
-    trangThai: text('trang_thai').$type<TrangThaiViec>().notNull().default('cho_lam'),
+    trangThai: text('trang_thai').$type<'cho_lam' | 'dang_lam' | 'da_xong'>().notNull().default('cho_lam'),
     xongLuc: integer('xong_luc'),
     ...cotGhi(),
   },

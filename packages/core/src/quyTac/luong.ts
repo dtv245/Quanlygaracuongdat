@@ -21,7 +21,6 @@ export const CAU_LUONG = {
   daNhan: (ten: string, thang: string) => `${tenGoi(ten)} đã nhận lương ${vietThang(thang)}`,
   khoaThang: (ten: string, thang: string, nay: string) => `Không sửa được ngày công và phụ cấp ${vietThang(thang)} của ${tenGoi(ten)}. Phần chênh lệch có thể thêm thành một khoản ở ${vietThang(nay)}.`,
   nguoiNayDaNhan: (thang: string) => `Người này đã nhận lương ${vietThang(thang)}`,
-  nghiPhep: (ten: string, ng: string) => `${tenGoi(ten)} nghỉ phép ngày ${dinhDangNgayNgan(ng)}`,
   dangNghiPhep: (ten: string, ng: string) => `${tenGoi(ten)} đang nghỉ phép ngày ${dinhDangNgayNgan(ng)}`,
   chonQuyTra: 'Chọn quỹ trả lương',
   bangDaDoi: 'Bảng lương vừa đổi. Xem lại số còn nhận rồi trả.',

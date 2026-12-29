@@ -3,7 +3,7 @@ import {
   QtDonTuBaoGia, QtGiaoXe, QtHuy, QtThuDon, thanhTien, thuongDau, tongNhieuBan, VI_SAO_KHOA,
 } from '@garapro/core';
 import { and, eq } from 'drizzle-orm';
-import { baoHanh, datCoc, donBan, donBanDong, giaoXe, khach, khoanNo, matHang, phanCong, soNgay, soQuy, tiepNhan, traHang, xe } from '../db/bang.ts';
+import { baoHanh, datCoc, donBan, donBanDong, giaoXe, khach, khoanNo, matHang, soNgay, soQuy, tiepNhan, traHang, xe } from '../db/bang.ts';
 import type { Db } from '../db/mo.ts';
 import { khongCo, LoiNghiepVu } from '../khung/loi.ts';
 import type { NguCanh } from '../khung/nguCanh.ts';
@@ -74,11 +74,9 @@ viec({
     if (choTraLoi(db, b.id)) throw new LoiNghiepVu('CON_PHAT_SINH', CAU_BAN.phatSinhCho);
     kiemNgayBan(nc, dl.ngay);
     const duyet = banDaDuyet(db, b.id);
-    const viecTho = db.select().from(phanCong).where(eq(phanCong.baoGiaId, b.id)).all();
-    for (const v of viecTho) if (v.trangThai !== 'da_xong' && v.baoGiaDongId) nc.loi(`viec.${v.baoGiaDongId}`, CAU_BAN.chuaXong);
     const dong = duyet.flatMap((x) =>
       x.dong.map((d) => {
-        const chung = { baoGiaDongId: d.id, loai: d.loai, congThoId: d.congThoId, matHangId: d.matHangId, ten: d.ten, dvt: d.dvt, soLuong: d.soLuong, donGia: d.donGia, giam: d.giam, chietKhau: x.chietKhau, aiTra: d.aiTra, thoId: viecTho.find((v) => v.baoGiaDongId === d.id)?.thoId ?? d.thoId, baoHanhThang: d.baoHanhThang };
+        const chung = { baoGiaDongId: d.id, loai: d.loai, congThoId: d.congThoId, matHangId: d.matHangId, ten: d.ten, dvt: d.dvt, soLuong: d.soLuong, donGia: d.donGia, giam: d.giam, chietKhau: x.chietKhau, aiTra: d.aiTra, baoHanhThang: d.baoHanhThang };
         if (!d.matHangId) return { ...chung, giaVon: 0, kho: [], o: '' };
         const m = db.select().from(matHang).where(eq(matHang.id, d.matHangId)).get();
         if (!m) throw khongCo('mặt hàng này');

@@ -3,7 +3,7 @@ import {
 } from '@garapro/core';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { baoGia, baoHanh, donBan, donBanDong, giaoXe, khach, nhanBaoHanh, nhanVien, phanCong, tepDinhKem, tiepNhan, xe } from '../db/bang.ts';
+import { baoGia, baoHanh, donBan, donBanDong, giaoXe, khach, nhanBaoHanh, tepDinhKem, tiepNhan, xe } from '../db/bang.ts';
 import type { Db } from '../db/mo.ts';
 import { khongCo, LoiNghiepVu } from '../khung/loi.ts';
 import { viec, xem } from '../khung/viec.ts';
@@ -63,7 +63,6 @@ viec({
     if (!don) nc.loi('donBanId', 'Chọn đơn gốc');
     const d = db.select().from(donBanDong).where(and(eq(donBanDong.id, dl.donBanDongId), eq(donBanDong.donBanId, dl.donBanId))).get();
     if (!d) nc.loi('donBanDongId', 'Chọn việc hoặc món bị lỗi');
-    if (dl.thoId && !db.select().from(nhanVien).where(eq(nhanVien.id, dl.thoId)).get()?.hoatDong) nc.loi('thoId', 'Chọn thợ');
     nc.dungNeuLoi();
     if (!don || !d) throw khongCo('đơn gốc này');
     const bh = db.select().from(baoHanh).where(eq(baoHanh.donBanDongId, d.id)).get();
@@ -75,8 +74,6 @@ viec({
     const t = db.insert(tiepNhan).values({ so, ngay: nc.homNay, xeId: x.id, khachId: x.khachId, soKm: x.soKm ?? 0, yeuCau: `Bảo hành ${d.ten}: ${dl.loiGi}`, kiemTra: [], luc: nc.luc, nguoiId: nc.nguoi.id }).returning().get();
     db.insert(nhanBaoHanh).values({ tiepNhanId: t.id, donBanId: don.id, donBanDongId: d.id, loiGi: dl.loiGi, aiChiu: dl.aiChiu }).run();
     ganTep(nc, dl.tepIds, 'tiep_nhan', t.id, 'hong');
-    // Khách trả tiền thì lập báo giá như bình thường, việc của thợ có khi khách duyệt.
-    if (dl.aiChiu !== 'khach') db.insert(phanCong).values({ xeId: x.id, viec: `Làm lại: ${d.ten}`, ghiChu: dl.loiGi, thoId: dl.thoId, luc: nc.luc, nguoiId: nc.nguoi.id }).run();
     nc.ghi('Nhận xe bảo hành', { loai: 'tiep_nhan', id: t.id, truocSau: `${so}, xe ${x.bienSo}, đơn gốc ${don.so}, ${d.ten}: ${dl.loiGi}. ${dl.aiChiu === 'khach' ? 'Khách trả tiền' : dl.aiChiu === 'ncc' ? 'Nhà cung cấp chịu chi phí' : 'Gara chịu chi phí'}` });
     return { id: t.id, so };
   },

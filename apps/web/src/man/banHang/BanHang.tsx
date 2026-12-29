@@ -48,7 +48,7 @@ export function BanHang() {
   return (
     <Trang ten="Bán hàng, xuất kho" nut={<><Button onClick={() => void di('/bao-gia')}>Tạo từ báo giá</Button><Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={() => void di('/ban-hang/ban-le')}>Tạo đơn bán lẻ</Button></>}>
       {(data?.choDon.length ?? 0) > 0 && (
-        <Alert type="info" showIcon title={`${data?.choDon.length} xe đã làm xong, chưa tạo đơn bán`}
+        <Alert type="info" showIcon title={`${data?.choDon.length} báo giá khách đã duyệt, chưa tạo đơn bán`}
           description={<Flex vertical gap={4}>{data?.choDon.map((c) => <span key={c.id}><BienSo so={c.bienSo} /> {c.so}, {dinhDangTien(c.tong)}. <Link to={`/ban-hang/tu-bao-gia/${c.id}`}>Tạo đơn bán</Link></span>)}</Flex>} />
       )}
       <CacBanNhap loai="don_ban" tieuDe="Đơn bán đang nhập dở" duong={(n) => `/ban-hang/tu-bao-gia/${n.duLieu.baoGiaId}?nhap=${n.id}`} />

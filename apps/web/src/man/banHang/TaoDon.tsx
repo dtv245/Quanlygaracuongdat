@@ -1,4 +1,4 @@
-import { CAU_BAN, chamSoLe, dinhDangNgay, dinhDangSo, dinhDangSoLuong, dinhDangTien, laSoTron, LOAI_KHACH, QtDonTuBaoGia, thanhTien, thuongDau, TRANG_THAI_VIEC, VI_SAO_KHOA } from '@garapro/core';
+import { CAU_BAN, chamSoLe, dinhDangNgay, dinhDangSo, dinhDangSoLuong, dinhDangTien, laSoTron, LOAI_KHACH, QtDonTuBaoGia, thanhTien, thuongDau, VI_SAO_KHOA } from '@garapro/core';
 import { useQuery } from '@tanstack/react-query';
 import { App, Button, Descriptions, Flex, Input, Modal, Result, Typography } from 'antd';
 import { useState } from 'react';
@@ -40,7 +40,6 @@ function Form({ x, soTiep, nhap }: { x: XemTruoc; soTiep: string; nhap?: BanNhap
     duong: '/don-ban/tu-bao-gia',
     kiemThem: (gt) => ({
       ngay: gt.ngay > homNay && 'Ngày này chưa tới',
-      ...Object.fromEntries(cong.map((d) => [`viec.${d.id}`, d.viec && d.viec.trangThai !== 'da_xong' && CAU_BAN.chuaXong])),
       ...Object.fromEntries(hang.map((d, i) => {
         const n = gt.dong?.[i]?.soLuong;
         const cau = typeof n !== 'number' ? undefined : n < 0 ? undefined : !chamSoLe('hang_hoa', d.dvt) && !laSoTron(n) ? `Tính theo ${d.dvt.toLowerCase()}, nhập số tròn` : n > d.soLuong ? CAU_BAN.chiDuyet(dinhDangSoLuong(d.soLuong), d.dvt) : n < d.soLuong ? CAU_BAN.duyetNhieuHon(dinhDangSoLuong(d.soLuong), d.dvt) : undefined;
@@ -58,7 +57,6 @@ function Form({ x, soTiep, nhap }: { x: XemTruoc; soTiep: string; nhap?: BanNhap
   const tienXuat = (d: DongXem) => thanhTien(Math.max(0, xuat(d)), d.donGia, d.giam);
   const chenh = hang.reduce((t, d) => t + tienXuat(d) - d.thanhTien, 0);
   const lech = hang.filter((d) => xuat(d) !== d.soLuong);
-  const chuaXong = cong.filter((d) => d.viec && d.viec.trangThai !== 'da_xong');
   const luu = () => {
     if (!Object.keys(f.moiLoi).length && x.thieu.length) datThieu(true);
     else void f.gui();
@@ -93,10 +91,7 @@ function Form({ x, soTiep, nhap }: { x: XemTruoc; soTiep: string; nhap?: BanNhap
                 columns={[
                   { title: 'Hạng mục', render: (_, d) => <>{d.ten}{d.phatSinh && <Typography.Text type="secondary"> (phát sinh)</Typography.Text>}</> },
                   { title: 'SL', align: 'right', render: (_, d) => dinhDangSoLuong(d.soLuong) }, { title: 'Đơn giá', align: 'right', render: (_, d) => dinhDangSo(d.donGia) }, { title: 'Thành tiền', align: 'right', render: (_, d) => dinhDangSo(d.thanhTien) },
-                  { title: 'Thợ làm', render: (_, d) => d.viec?.tho ?? <span style={{ color: MAU.cam }}>Chưa ghi</span> },
-                  { title: 'Kết quả', width: 230, render: (_, d) => <O f={f} o={`viec.${d.id}`} nhan={`${d.ten}, chưa xong`} anNhan con={(p) => <span id={p.id} tabIndex={-1} style={{ color: d.viec?.trangThai === 'da_xong' ? MAU.xanh : MAU.cam }}>{d.viec ? TRANG_THAI_VIEC[d.viec.trangThai] : 'Đã xong'}</span>} /> },
                 ]} />
-              {chuaXong.length > 0 && <Button style={{ marginTop: 12 }} onClick={() => void di(`/phan-cong?xe=${x.xe.bienSo}`)}>Mở Phân công việc</Button>}
             </Vung>
             <Vung ten="Phụ tùng xuất kho">
               <Bang<DongXem> scroll={{ x: 600 }} dataSource={hang} locale={{ emptyText: 'Không xuất phụ tùng' }}

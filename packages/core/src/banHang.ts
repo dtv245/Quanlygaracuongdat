@@ -70,7 +70,7 @@ export function congThangNgay(ngay: string, so: number): string {
 }
 
 export const DVT_CONG: Record<string, boolean> = { Lần: false, Cái: false, Bộ: false, Giờ: true };
-/** Việc của thợ tính theo lần, cái là số tròn, theo giờ thì cho số lẻ. */
+/** Tiền công tính theo lần, cái là số tròn, theo giờ thì cho số lẻ. */
 export const chamSoLe = (loai: LoaiDong, dvt: string): boolean => (loai === 'dich_vu' ? (DVT_CONG[dvt] ?? true) : choSoLe(dvt));
 
 export const MUC_XANG = { het: 'Gần hết', mot_phan_tu: 'Một phần tư bình', nua: 'Nửa bình', ba_phan_tu: 'Ba phần tư bình', day: 'Đầy bình' } as const;
@@ -80,13 +80,12 @@ export type GocChup = keyof typeof GOC_CHUP;
 export const KIEM_KHI_NHAN = ['Vết xước, móp có sẵn đã ghi', 'Giấy tờ xe khách giữ', 'Đồ trong xe đã kiểm', 'Đèn báo lỗi trên đồng hồ', 'Khách đã ký biên nhận'];
 export const KIEM_KHI_GIAO = ['Rửa xe, dọn khoang', 'Khách đã xem phần gò và sơn', 'Trả phụ tùng cũ cho khách', 'Trả giấy tờ và chìa khóa'];
 
-/** Trạng thái người dùng nhìn thấy của một báo giá, tính từ hàng giữ, việc của thợ và đơn bán. */
+/** Trạng thái người dùng nhìn thấy của một báo giá, tính từ hàng giữ và đơn bán. */
 export const TRANG_THAI_BG = {
   nhap: 'Nháp',
   cho_duyet: 'Chờ khách duyệt',
   da_duyet: 'Khách đã duyệt',
   cho_hang: 'Chờ hàng',
-  dang_lam: 'Đang làm',
   cho_thu: 'Chờ thu tiền',
   da_xong: 'Đã xong',
   tu_choi: 'Khách từ chối',
@@ -96,8 +95,6 @@ export type TrangThaiBg = keyof typeof TRANG_THAI_BG;
 
 export const TRANG_THAI_DON = { cho_thu: 'Chờ thu tiền', con_no: 'Còn nợ', thu_du: 'Đã thu đủ', da_huy: 'Đã hủy' } as const;
 export type TrangThaiDon = keyof typeof TRANG_THAI_DON;
-export const TRANG_THAI_VIEC = { cho_lam: 'Chờ làm', dang_lam: 'Đang làm', da_xong: 'Đã xong' } as const;
-export type TrangThaiViec = keyof typeof TRANG_THAI_VIEC;
 
 export const CACH_XAC_NHAN = { zalo: 'Tin nhắn Zalo', dien_thoai: 'Gọi điện thoại', ky_giay: 'Ký trên báo giá' } as const;
 export type CachXacNhan = keyof typeof CACH_XAC_NHAN;
@@ -110,7 +107,6 @@ export const VI_SAO_KHOA = {
   chuaDuyet: 'Chưa biết khách làm hạng mục nào.',
   daChotGia: 'Giá đã chốt với khách.',
   thieuHang: 'Thiếu phụ tùng để xuất.',
-  chuaXong: 'Còn việc chưa xong.',
   chuaThu: 'Chưa thu tiền hoặc chưa ghi nợ có hạn trả.',
   daGhiSo: 'Đơn đã ghi sổ. Sai thì hủy đơn trong ngày hoặc trả hàng.',
   hetPhaiThu: 'Không còn khoản nào phải thu.',

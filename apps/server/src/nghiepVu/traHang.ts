@@ -1,7 +1,7 @@
 import { CACH_TRA_HANG, CAU_BAN, CAU_MUA, cong, dinhDangNgay, dinhDangSoLuong, dinhDangTien, choSoLe, laSoTron, QtHangLoi, QtHuy, QtTraHang, thuongDau, tienTraLai, TINH_TRANG_HANG_TRA, XU_LY_HANG_LOI } from '@garapro/core';
 import { and, asc, desc, eq, gte, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { baoHanh, donBan, donBanDong, hangLoi, khach, khoanNo, matHang, nhaCungCap, nhanVien, phanCong, traHang, traHangDong } from '../db/bang.ts';
+import { baoHanh, donBan, donBanDong, hangLoi, khach, khoanNo, matHang, nhaCungCap, traHang, traHangDong } from '../db/bang.ts';
 import type { Db } from '../db/mo.ts';
 import { khongCo, LoiNghiepVu } from '../khung/loi.ts';
 import type { NguCanh } from '../khung/nguCanh.ts';
@@ -76,7 +76,6 @@ viec({
     });
     const ncc = dl.nccId ? db.select().from(nhaCungCap).where(eq(nhaCungCap.id, dl.nccId)).get() : undefined;
     if (dl.nccId && !ncc) nc.loi('nccId', 'Chọn nhà cung cấp');
-    if (dl.thoId && !db.select().from(nhanVien).where(eq(nhanVien.id, dl.thoId)).get()?.hoatDong) nc.loi('thoId', 'Chọn thợ');
     if (dl.cachXuLy === 'doi') {
       for (const x of day) {
         const b = db.select().from(baoHanh).where(eq(baoHanh.donBanDongId, x.d.id)).get();
@@ -102,7 +101,7 @@ viec({
     });
     nc.dungNeuLoi();
 
-    const t = db.insert(traHang).values({ so: capSo(db, 'TH'), ngay: nc.homNay, donBanId: don.id, lyDo: dl.lyDo, cachXuLy: dl.cachXuLy, soTien, nccId: dl.nccId, thoId: dl.thoId, quyId: traMat ? dl.quyId : null, luc: nc.luc, nguoiId: nc.nguoi.id }).returning().get();
+    const t = db.insert(traHang).values({ so: capSo(db, 'TH'), ngay: nc.homNay, donBanId: don.id, lyDo: dl.lyDo, cachXuLy: dl.cachXuLy, soTien, nccId: dl.nccId, quyId: traMat ? dl.quyId : null, luc: nc.luc, nguoiId: nc.nguoi.id }).returning().get();
     for (const x of day) {
       db.insert(traHangDong).values({ traHangId: t.id, donBanDongId: x.d.id, soLuong: x.soLuong, tinhTrang: x.tinhTrang, soTien: tienDong.get(x.d.id) ?? 0 }).run();
       if (x.m && x.tinhTrang === 'loi') db.insert(hangLoi).values({ traHangId: t.id, matHangId: x.m.id, soLuong: x.soLuong, giaVon: x.d.giaVon, nccId: dl.nccId as number, luc: nc.luc, nguoiId: nc.nguoi.id }).run();
@@ -110,7 +109,6 @@ viec({
     const ten = db.select().from(khach).where(eq(khach.id, don.khachId)).get()?.ten ?? '';
     const { phieu } = kho.length || no.length ? ghiSo(nc, { ct: { loai: 'tra_hang', id: t.id, so: t.so }, ngay: nc.homNay, oNgay: '', xeId: don.xeId, baoGiaId: don.baoGiaId, dienGiai: `${ten} trả hàng đơn ${don.so}`, kho, no, quy }) : { phieu: [] };
     ganTep(nc, dl.tepIds, 'tra_hang', t.id);
-    if (dl.thoId && don.xeId) db.insert(phanCong).values({ xeId: don.xeId, viec: `Làm lại: ${day.map((x) => x.d.ten).join(', ')}`, ghiChu: dl.lyDo, thoId: dl.thoId, luc: nc.luc, nguoiId: nc.nguoi.id }).run();
     if (traMat > 0) nc.canDuyet(`Hoàn ${tien(traMat)} cho ${ten}, trả hàng đơn ${don.so}. Lý do: ${dl.lyDo}.`);
     nc.ghi('Khách trả hàng', {
       loai: 'don_ban', id: don.id, lyDo: dl.lyDo,

@@ -1,4 +1,4 @@
-import type { AiTra, CachTraHang, LoaiDong, PhuTungCu, TinhTrangHangTra, TrangThaiDon, TrangThaiViec, XuLyHangLoi } from '@garapro/core';
+import type { AiTra, CachTraHang, LoaiDong, PhuTungCu, TinhTrangHangTra, TrangThaiDon, XuLyHangLoi } from '@garapro/core';
 import { useQuery } from '@tanstack/react-query';
 import { lay, type Tep } from '../../chung/api.ts';
 import type { DanhMuc, Khach, Quy, Xe } from '../../chung/danhMuc.ts';
@@ -25,7 +25,7 @@ export const useDon = (id: string | number | undefined) => useQuery({ queryKey: 
 
 export type DongXem = {
   id: number; loai: LoaiDong; ten: string; ma: string | null; dvt: string; soLuong: number; donGia: number; giam: number; aiTra: AiTra; phatSinh: boolean; thanhTien: number; matHangId: number | null; giaVon: number | null;
-  hang: { ton: number; giuXeKhac: number; dungDuoc: number } | null; viec: { id: number; trangThai: TrangThaiViec; tho: string | null } | null; baoHanhThang: number; thieu: number;
+  hang: { ton: number; giuXeKhac: number; dungDuoc: number } | null; baoHanhThang: number; thieu: number;
 };
 export type MonThieu = { dongId: number; matHangId: number; ma: string; ten: string; dvt: string; ton: number; dungDuoc: number; can: number; thieu: number; ncc: { nccId: number; ten: string; donGia: number; ngay: string; soNgay: number }[] };
 export type XemTruoc = {

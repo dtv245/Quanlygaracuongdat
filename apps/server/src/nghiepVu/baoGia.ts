@@ -3,7 +3,7 @@ import {
   QtTuChoi, tienDongBan, tongBan, tongNhieuBan, thuongDau, type TrangThaiBg,
 } from '@garapro/core';
 import { and, asc, desc, eq, inArray, max, ne } from 'drizzle-orm';
-import { baoGia, baoGiaBan, baoGiaDong, congTho, donBan, hoSoBaoHiem, khach, matHang, nhanVien, phanCong, tepDinhKem, xe } from '../db/bang.ts';
+import { baoGia, baoGiaBan, baoGiaDong, congTho, donBan, hoSoBaoHiem, khach, matHang, nhanVien, tepDinhKem, xe } from '../db/bang.ts';
 import type { Db } from '../db/mo.ts';
 import { khongCo, LoiNghiepVu } from '../khung/loi.ts';
 import type { NguCanh } from '../khung/nguCanh.ts';
@@ -52,26 +52,21 @@ export function tienBaoGia(db: Db, b: BaoGia) {
   return { ...tongNhieuBan(ds), chia: b.loaiKhach === 'bao_hiem' ? chiaNhieuBan(ds, hoSoCua(db, b.id)?.mucTuTra ?? 0) : null };
 }
 
-/** Trạng thái người dùng thấy, tính từ hàng giữ, việc của thợ và đơn bán nên không bao giờ lệch với sổ. */
+/** Trạng thái người dùng thấy, tính từ hàng giữ và đơn bán nên không bao giờ lệch với sổ. */
 export function trangThaiBaoGia(db: Db, b: BaoGia): TrangThaiBg {
   if (b.trangThai !== 'da_duyet') return b.trangThai;
   const don = donCuaBaoGia(db, b.id);
   if (don) return chuaThuXong(db, don.id) ? 'cho_thu' : 'da_xong';
-  const viecTho = db.select({ t: phanCong.trangThai }).from(phanCong).where(eq(phanCong.baoGiaId, b.id)).all();
-  const xong = viecTho.every((v) => v.t === 'da_xong');
-  if (!xong && viecTho.some((v) => v.t !== 'cho_lam')) return 'dang_lam';
-  if (thieuHang(db, b.id).length) return 'cho_hang';
-  return xong ? 'cho_thu' : 'da_duyet';
+  return thieuHang(db, b.id).length ? 'cho_hang' : 'da_duyet';
 }
 
 // ---------- Kiểm từng dòng, dùng chung cho báo giá, bản mới, phát sinh và bán lẻ
-export type DongVao = { loai: 'dich_vu' | 'hang_hoa'; congThoId: number | null; matHangId: number | null; ten: string; dvt: string; soLuong: number; donGia: number; giam?: number; aiTra?: 'bao_hiem' | 'khach' | null; thoId?: number | null; baoHanhThang?: number; ghiChuTho?: string | null; gocId?: number | null };
+export type DongVao = { loai: 'dich_vu' | 'hang_hoa'; congThoId: number | null; matHangId: number | null; ten: string; dvt: string; soLuong: number; donGia: number; giam?: number; aiTra?: 'bao_hiem' | 'khach' | null; baoHanhThang?: number; gocId?: number | null };
 
 export function kiemDongBan(nc: NguCanh, dong: readonly DongVao[], chietKhau: number, daChoLo: readonly DongBg[] = []) {
   const { db } = nc;
   const day = dong.map((d, i) => {
-    const chung = { loai: d.loai, soLuong: d.soLuong, donGia: d.donGia, giam: d.giam ?? 0, aiTra: d.aiTra ?? ('khach' as const), thoId: d.thoId ?? null, baoHanhThang: d.baoHanhThang ?? 0, ghiChuTho: d.ghiChuTho ?? null, gocId: d.gocId ?? null };
-    if (d.thoId && !db.select().from(nhanVien).where(eq(nhanVien.id, d.thoId)).get()) nc.loi(`dong.${i}.thoId`, 'Chọn thợ');
+    const chung = { loai: d.loai, soLuong: d.soLuong, donGia: d.donGia, giam: d.giam ?? 0, aiTra: d.aiTra ?? ('khach' as const), baoHanhThang: d.baoHanhThang ?? 0, gocId: d.gocId ?? null };
     if (d.loai === 'dich_vu') {
       const c = d.congThoId ? db.select().from(congTho).where(eq(congTho.id, d.congThoId)).get() : undefined;
       return { ...chung, congThoId: c?.id ?? null, matHangId: null, ten: d.ten, dvt: d.dvt, choBanLo: false, m: undefined };
@@ -260,7 +255,6 @@ viec({
     db.update(baoGiaBan).set({ trangThai: 'da_duyet', traLoiLuc: lucTu(dl.luc), cach: dl.cach, nguoiDongY: dl.nguoi }).where(eq(baoGiaBan.id, ban.id)).run();
     db.update(baoGia).set({ trangThai: 'da_duyet', henXong: dl.henXong }).where(eq(baoGia.id, b.id)).run();
     const dongY = dong.filter((d) => dl.dong.find((x) => x.id === d.id)?.dongY);
-    for (const d of dongY) if (d.loai === 'dich_vu') db.insert(phanCong).values({ xeId: b.xeId, baoGiaId: b.id, baoGiaDongId: d.id, viec: d.ten, ghiChu: d.ghiChuTho, thoId: d.thoId, henXong: dl.henXong, luc: nc.luc, nguoiId: nc.nguoi.id }).run();
     giuTheoDuyet(nc, b.id);
     ganTep(nc, dl.tepIds, 'bao_gia', b.id, 'dong_y');
     const tong = tongDaDuyet(db, b.id);
@@ -301,7 +295,7 @@ viec({
     return { id: b.id, banId: ban.id, them, tong };
   },
 });
-/** Phần phát sinh khách chưa trả lời. Chưa đồng ý thì không giao việc, không xuất hàng, không lên đơn. */
+/** Phần phát sinh khách chưa trả lời. Chưa đồng ý thì không xuất hàng, không lên đơn. */
 export const choTraLoi = (db: Db, baoGiaId: number): Ban | undefined =>
   db.select().from(baoGiaBan).where(and(eq(baoGiaBan.baoGiaId, baoGiaId), eq(baoGiaBan.loai, 'phat_sinh'), inArray(baoGiaBan.trangThai, ['nhap', 'cho_duyet']))).get();
 
@@ -343,8 +337,6 @@ viec({
     nc.dungNeuLoi();
     db.update(baoGia).set({ trangThai: 'da_huy', huyLuc: nc.luc, huyNguoi: nc.nguoi.ten, huyLyDo: lyDo }).where(eq(baoGia.id, id)).run();
     boGiu(nc, id);
-    // Việc chưa làm thì bỏ khỏi danh sách của thợ. Việc đã làm giữ lại để tra cứu.
-    db.delete(phanCong).where(and(eq(phanCong.baoGiaId, id), eq(phanCong.trangThai, 'cho_lam'))).run();
     nc.ghi(`Hủy ${b.so}`, { loai: 'bao_gia', id, truocSau: 'Bỏ giữ hàng cho xe này', lyDo: [lyDo, ghiChu].filter(Boolean).join('. ') });
     return { so: b.so };
   },
