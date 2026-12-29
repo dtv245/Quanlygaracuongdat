@@ -9,16 +9,18 @@ import { lay, type Tep } from '../../chung/api.ts';
 import { KhungLoi, O, useBieuMau } from '../../chung/bieuMau.tsx';
 import { type DanhMuc, tuBang, useDanhMuc } from '../../chung/danhMuc.ts';
 import { Cau, Dong, HaiCot, Luoi, MAU, Vung } from '../../chung/hienThi.tsx';
+import { OCauAi, useAi } from '../../chung/oAi.tsx';
 import { bayGio, usePhien } from '../../chung/phien.tsx';
 import { DA_LUU, RoiTrang } from '../../chung/roiTrang.tsx';
 import { TaiTep, XemTep } from '../../chung/TaiTep.tsx';
 import { Trang } from '../../khung/Trang.tsx';
 import { OCongTyBh } from '../khachXe/form.tsx';
 import { loiKm, OXeKhach, useDienXe, useTraBien, useXeOXuong } from '../tiepNhan/chung.tsx';
-import { BangHangMuc, banChinh, boDongTrong, boTrongTruoc, canhBaoGiaBan, cauDongSai, type ChiTietBg, type DongForm, dongCu, dongSai, dongTinh, loiGia, useBaoGia, useGiaTruoc } from './chung.tsx';
+import { BangHangMuc, banChinh, boDongTrong, boTrongTruoc, canhBaoGiaBan, cauDongSai, type ChiTietBg, dongCong, type DongForm, dongCu, dongHang, dongSai, dongTinh, giaTruoc, loiGia, useBaoGia, useGiaTruoc } from './chung.tsx';
 import { type ChiaForm, HopChiaTien, HopChonPhuTung, HopGoiMau, HopThemCong } from './hopThem.tsx';
 
 const Schema = boTrongTruoc(QtBaoGia);
+type GoiYAi = { hangMuc: { loai: 'cong' | 'hang'; id: number; soLuong: number; viSao: string }[]; canThem: string[]; luuY: string | null };
 const CHIA_TRONG: ChiaForm = { mucTuTra: 0, giamDinh: null, dienThoaiGiamDinh: null, tepIds: [] };
 
 export function LapBaoGia() {
@@ -47,6 +49,8 @@ function Form({ dm, cu, sua, nhap, soTiep, bien: bienDau }: { dm: DanhMuc; cu?: 
   const [tep, datTep] = useState<Tep[]>((nhap?.duLieu.tep as Tep[]) ?? []);
   const [tepBl, datTepBl] = useState<Tep[]>((nhap?.duLieu.tepBl as Tep[]) ?? []);
   const [xong, datXong] = useState(false);
+  const ai = useAi<GoiYAi>('goi-y-bao-gia');
+  const [goiY, datGoiY] = useState<(GoiYAi & { them: number }) | null>(null);
   const formNhap = nhap?.duLieu.form as Record<string, unknown> | undefined;
   const b = cu?.baoGia;
   const banCu = cu && banChinh(cu);
@@ -91,6 +95,7 @@ function Form({ dm, cu, sua, nhap, soTiep, bien: bienDau }: { dm: DanhMuc; cu?: 
     ...(x.phieu ? { soKm: x.phieu.soKm, ...(x.phieu.henTra && lucTu(x.phieu.henTra) > bayGio() ? { henXong: x.phieu.henTra } : {}) } : {}),
     ...(x.khach && x.khach.loai !== 'cong_ty_bh' ? { loaiKhach: x.khach.loai, congTyBhId: x.khach.congTyBhId } : {}),
   }));
+  const tenXe = tra?.xe ? `${tra.xe.dongXe}${tra.xe.namSx ? ` ${tra.xe.namSx}` : ''}` : (f.gt.dongXe ?? '');
   const doiBien = (v: string) => datBien(v ?? '');
   const dong = f.gt.dong as DongForm[];
   const laBh = f.gt.loaiKhach === 'bao_hiem';
@@ -99,6 +104,20 @@ function Form({ dm, cu, sua, nhap, soTiep, bien: bienDau }: { dm: DanhMuc; cu?: 
     const ai = laBh ? (co.at(-1)?.aiTra ?? null) : ('khach' as const);
     f.dat({ dong: [...co, ...ds.map((d) => ({ ...d, aiTra: d.aiTra ?? ai }))] as never });
   };
+  /** AI chỉ chọn việc và phụ tùng trong danh mục. Giá lấy theo lần báo trước, không để AI đặt giá. */
+  const goiYTu = async (moTa: string) => {
+    const kq = await ai.goi({ moTa: moTa || phieu?.yeuCau || '', dongXe: tenXe, tepIds: [...anhCu, ...tep].filter((x) => x.kieu.startsWith('image/')).slice(0, 5).map((x) => x.id) });
+    if (!kq) return;
+    const moi = kq.hangMuc.flatMap((x): DongForm[] => {
+      const c = x.loai === 'cong' ? dm.congTho.find((y) => y.id === x.id) : undefined;
+      const m = x.loai === 'hang' ? dm.matHang.find((y) => y.id === x.id) : undefined;
+      if (dong.some((d) => (c && d.congThoId === c.id) || (m && d.matHangId === m.id))) return [];
+      if (c) return [dongCong(c, { soLuong: x.soLuong, donGia: giaTruoc(dm, gia, { congThoId: c.id, matHangId: null }) })];
+      return m ? [dongHang(m, { soLuong: x.soLuong, donGia: giaTruoc(dm, gia, { congThoId: null, matHangId: m.id }) })] : [];
+    });
+    if (moi.length) them(moi);
+    datGoiY({ ...kq, them: moi.length });
+  };
   const tinh = dongTinh(dong);
   const t = tongBan(tinh, f.gt.chietKhau ?? 0);
   const chia = f.gt.chia as ChiaForm;
@@ -106,7 +125,6 @@ function Form({ dm, cu, sua, nhap, soTiep, bien: bienDau }: { dm: DanhMuc; cu?: 
   const sai = dongSai(f, dong);
   const soDong = (loai: string) => tinh.filter((d) => d.loai === loai).length;
   const tenKhachTra = dong.filter((d) => d.aiTra === 'khach' && d.ten).map((d) => thuongDau(d.ten)).join(', ');
-  const tenXe = tra?.xe ? `${tra.xe.dongXe}${tra.xe.namSx ? ` ${tra.xe.namSx}` : ''}` : (f.gt.dongXe ?? '');
   const luuNhap = useLuuNhap({
     f, loai: 'bao_gia', xong: xong || sua, ten: `Báo giá ${f.gt.bienSo || 'chưa có biển số'}, ${tinh.length} hạng mục, ${dinhDangTien(t.tong)}`,
     duLieu: { form: { ...f.gt, id: null, tepIds: [] }, tep, tepBl },
@@ -138,6 +156,16 @@ function Form({ dm, cu, sua, nhap, soTiep, bien: bienDau }: { dm: DanhMuc; cu?: 
         </Luoi>
         {phieu && <Typography.Paragraph type="secondary" style={{ margin: '12px 0 0' }}>Khách yêu cầu: {phieu.yeuCau}</Typography.Paragraph>}
       </Vung>
+      <OCauAi ten="AI gợi ý hạng mục từ ảnh hoặc mô tả" vd={phieu?.yeuCau || 'va nhẹ phía trước, móp cản và tai xe bên lái, xước sơn cản'} nut="Gợi ý" gui={(c) => void goiYTu(c)} dang={ai.dang} loi={ai.loi}>
+        <Typography.Text type="secondary" style={{ fontSize: 13 }}>{anhCu.length + tep.length ? `Gửi kèm ${Math.min(5, anhCu.length + tep.length)} ảnh hư hỏng của phiếu này.` : 'Thêm ảnh hư hỏng ở dưới thì AI xem cả ảnh.'}</Typography.Text>
+        {goiY && (
+          <Flex vertical gap={4}>
+            <span>{goiY.them ? `Đã thêm ${goiY.them} hạng mục theo giá các báo giá trước. Xem lại từng dòng.` : 'Không tìm thấy hạng mục nào mới trong bảng giá công và kho.'}{goiY.canThem.length > 0 && ` Có thể cần thêm: ${goiY.canThem.join(', ')}.`}</span>
+            {goiY.luuY && <Cau k="canhBao">{goiY.luuY}</Cau>}
+            <Button size="small" style={{ alignSelf: 'flex-start' }} onClick={() => datGoiY(null)}>Bỏ qua</Button>
+          </Flex>
+        )}
+      </OCauAi>
       <Vung ten="Hạng mục" phai={
         <Flex gap={8} wrap>
           <Button icon={<ToolOutlined aria-hidden />} onClick={() => datMo('cong')}>Thêm công thợ</Button>

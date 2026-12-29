@@ -1,4 +1,4 @@
-import type { AiChiuChenh, AiTra, CachXacNhan, KhiBo, LapLai, LoaiDong, LoaiKho, LoaiNo, LuongMotNguoi, MucXang, SoNo, TrangThaiViec } from '@garapro/core';
+import type { AiChiuChenh, AiTra, CachXacNhan, HoaDonDoc, KhiBo, LapLai, LoaiDong, LoaiKho, LoaiNo, LuongMotNguoi, MucXang, SoNo, TrangThaiViec } from '@garapro/core';
 import { sql } from 'drizzle-orm';
 import { type AnySQLiteColumn, index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
@@ -219,6 +219,8 @@ export const tenHangNcc = sqliteTable(
     ten: text().notNull(),
     tenTim: text('ten_tim').notNull(),
     matHangId: integer('mat_hang_id').notNull().references(() => matHang.id),
+    /** Đơn vị đã dùng lần trước với tên này. */
+    dvt: text(),
   },
   (t) => [uniqueIndex('ten_hang_mot_ncc').on(t.nccId, t.tenTim)],
 );
@@ -1166,4 +1168,59 @@ export const traLuong = sqliteTable(
   },
   // Mỗi người mỗi tháng chỉ có một lần trả còn hiệu lực, khóa ngay trong cơ sở dữ liệu.
   (t) => [uniqueIndex('tra_luong_mot_lan').on(t.nhanVienId, t.thang).where(sql`trang_thai = 'da_tra'`)],
+);
+
+// ---------- Hóa đơn mua vào đang chờ xử lý, và các lần gọi AI
+export const hoaDonVao = sqliteTable(
+  'hoa_don_vao',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    nguon: text({ enum: ['dien_thoai', 'anh', 'xml'] }).notNull(),
+    trangThai: text('trang_thai', { enum: ['cho_doc', 'dang_doc', 'doc_xong', 'chua_doc_duoc', 'da_luu', 'da_bo'] }).notNull(),
+    luc: integer().notNull(),
+    nguoiId: integer('nguoi_id').notNull().references(() => nguoiDung.id),
+    nguoi: text().notNull(),
+    /** Đúng như AI hoặc XML đọc ra, giữ nguyên để so lại. */
+    doc: text({ mode: 'json' }).$type<HoaDonDoc>(),
+    /** Phiếu đang sửa dở, lưu nháp. */
+    form: text({ mode: 'json' }).$type<Record<string, unknown>>(),
+    /** Vì sao chưa đọc được. */
+    loi: text(),
+    soLanDoc: integer('so_lan_doc').notNull().default(0),
+    phieuMuaId: integer('phieu_mua_id').references(() => phieuMua.id),
+    maChupId: integer('ma_chup_id'),
+  },
+  (t) => [index('hoa_don_vao_trang_thai').on(t.trangThai), index('hoa_don_vao_phieu').on(t.phieuMuaId)],
+);
+/** Mã QR nối điện thoại, dùng một lần. Chỉ lưu mã băm. */
+export const maChup = sqliteTable('ma_chup', {
+  id: integer().primaryKey({ autoIncrement: true }),
+  bam: text().notNull().unique(),
+  nguoiId: integer('nguoi_id').notNull().references(() => nguoiDung.id),
+  taoLuc: integer('tao_luc').notNull(),
+  hetHan: integer('het_han').notNull(),
+  noiLuc: integer('noi_luc'),
+  may: text(),
+  phienBam: text('phien_bam').unique(),
+});
+export const aiGoi = sqliteTable(
+  'ai_goi',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    luc: integer().notNull(),
+    ngay: text().notNull(),
+    viec: text().notNull(),
+    nguoiId: integer('nguoi_id'),
+    hoaDonId: integer('hoa_don_id').references(() => hoaDonVao.id),
+    moHinh: text('mo_hinh').notNull(),
+    vao: integer().notNull(),
+    ra: integer().notNull(),
+    ghiNho: integer('ghi_nho').notNull(),
+    docNho: integer('doc_nho').notNull(),
+    /** Phần triệu đô la. */
+    chiPhi: integer('chi_phi').notNull(),
+    matMs: integer('mat_ms').notNull(),
+    ketQua: text('ket_qua').notNull(),
+  },
+  (t) => [index('ai_goi_ngay').on(t.ngay), index('ai_goi_hoa_don').on(t.hoaDonId)],
 );

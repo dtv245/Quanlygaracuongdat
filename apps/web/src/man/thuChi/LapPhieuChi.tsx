@@ -1,6 +1,6 @@
 import { CAU, CAU_THU, cong, dinhDangNgay, dinhDangTien, LOAI_CHI, type LoaiChi, MUC_NHAC_ANH, QtHoanDon, QtPhieuChi, vietKy } from '@garapro/core';
 import { useQuery } from '@tanstack/react-query';
-import { App, AutoComplete, Button, Flex, Radio, Result, Select, Typography } from 'antd';
+import { App, AutoComplete, Button, Flex, Radio, Result, Select, Tag, Typography } from 'antd';
 import { type ReactNode, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { lay, type Tep } from '../../chung/api.ts';
@@ -9,6 +9,7 @@ import { KhungLoi, O, useBieuMau } from '../../chung/bieuMau.tsx';
 import { chonQuySoDu, chonXe, type DanhMuc, useDanhMuc } from '../../chung/danhMuc.ts';
 import { Cau, Dong, HaiCot, KhoiKq, Luoi, MAU, Vung } from '../../chung/hienThi.tsx';
 import { HopForm } from '../../chung/hopForm.tsx';
+import { OCauAi, useAi } from '../../chung/oAi.tsx';
 import { usePhien } from '../../chung/phien.tsx';
 import { DA_LUU, RoiTrang } from '../../chung/roiTrang.tsx';
 import { TaiTep } from '../../chung/TaiTep.tsx';
@@ -16,7 +17,8 @@ import { Trang } from '../../khung/Trang.tsx';
 import { HopHoanCoc } from '../baoGia/hopKhach.tsx';
 import type { Khoan } from '../congNo/CongNo.tsx';
 import { FormTraNcc } from '../muaHang/form.tsx';
-import { chonNhomTay, type DinhKyDs, DUONG_CHI, type GoiY, useDinhKy, useGoiY } from './chung.tsx';
+import type { PhieuDien } from '../../khung/troLy.tsx';
+import { chonNhomTay, type DinhKyDs, docDien, DUONG_CHI, duongDienPhieu, type GoiY, useDinhKy, useGoiY } from './chung.tsx';
 
 /** Một form cho mọi khoản chi. Tiền của đơn, của nhà cung cấp, của lương thì ghi vào đúng chỗ để không ghi hai lần. */
 export function LapPhieuChi() {
@@ -55,9 +57,14 @@ function PhieuTuGhi({ dm, goiY, so, loai, doiLoai, dk }: Chung & { dk?: DinhKyDs
   const [tep, datTep] = useState<Tep[]>([]);
   const [daXong, datDaXong] = useState(false);
   const nua = useRef(false);
+  const [q0] = useSearchParams();
+  const dien = docDien(q0);
+  const ai = useAi<PhieuDien>('dien-phieu');
+  /** Ô nào AI vừa điền, để đánh dấu cho người dùng xem lại. */
+  const [aiDien, datAiDien] = useState<Record<string, unknown>>({});
   const trong = () => ({
-    loai: loai as 'chi_phi' | 'khac', soTien: dk?.soTien ?? (null as never), quyId: dk?.quyId ?? dm.quy.find((q) => q.loai === 'tien_mat' && q.hoatDong)?.id ?? (null as never), ngay: homNay, nhomId: dk?.nhomId ?? null, nguoiNhan: dk?.nguoiNhan ?? '', xeId: null,
-    lyDo: dk ? `${dk.ten} ${vietKy(dk.ky, dk.lapLai)}` : '', maGiaoDich: '', dong: null, dinhKy: dk ? { id: dk.id, ky: dk.ky } : null, tepIds: [],
+    loai: loai as 'chi_phi' | 'khac', soTien: dk?.soTien ?? dien.soTien ?? (null as never), quyId: dk?.quyId ?? dien.quyId ?? dm.quy.find((q) => q.loai === 'tien_mat' && q.hoatDong)?.id ?? (null as never), ngay: dien.ngay ?? homNay, nhomId: dk?.nhomId ?? dien.nhomId, nguoiNhan: dk?.nguoiNhan ?? dien.nguoiNhan, xeId: null,
+    lyDo: dk ? `${dk.ten} ${vietKy(dk.ky, dk.lapLai)}` : dien.lyDo, maGiaoDich: '', dong: null, dinhKy: dk ? { id: dk.id, ky: dk.ky } : null, tepIds: [],
   });
   const f = useBieuMau<typeof QtPhieuChi, KetQua>({
     schema: QtPhieuChi,
@@ -73,7 +80,10 @@ function PhieuTuGhi({ dm, goiY, so, loai, doiLoai, dk }: Chung & { dk?: DinhKyDs
     xong: (kq, dl) => {
       notification.success({ title: `Đã lưu phiếu chi ${kq.so}, ${dinhDangTien(dl.soTien)}`, description: `${kq.quy.ten} còn ${dinhDangTien(kq.quy.con)}.`, btn: <Button size="small" href={`/in/phieu/${kq.id}`} target="_blank">In phiếu chi</Button> });
       datTep([]);
-      if (nua.current && !dk) f.datLai(trong());
+      if (nua.current && !dk) {
+        datAiDien({});
+        f.datLai({ ...trong(), soTien: null as never, nhomId: null, nguoiNhan: '', lyDo: '' });
+      }
       else {
         datDaXong(true);
         void di(nua.current ? DUONG_CHI : dk ? '/quy-tien/dinh-ky' : '/quy-tien/thu-chi', { replace: true, state: DA_LUU });
@@ -87,6 +97,17 @@ function PhieuTuGhi({ dm, goiY, so, loai, doiLoai, dk }: Chung & { dk?: DinhKyDs
   const daChia = cong(gt.dong ?? [], (d) => d.soTien ?? 0);
   const duocTinh = q && soTien > 0 && soTien <= q.soDu && !f.moiLoi.ngay;
   const nhanXet = (f.xem as KetQua | null)?.nhanXet;
+  const dienCau = async (cau: string) => {
+    const p = await ai.goi({ cau });
+    if (!p) return;
+    // Khoản thu, hoặc tiền của nhà cung cấp, của lương thì mở đúng form của nó.
+    if (p.chieu === 'thu' || !['chi_phi', 'khac'].includes(p.loaiChi)) return void di(duongDienPhieu(p), { state: DA_LUU });
+    const o = Object.fromEntries(Object.entries({ soTien: p.soTien, quyId: p.quyId, nhomId: p.nhomId, nguoiNhan: p.nguoiNhan || null, lyDo: p.lyDo || null, ngay: p.ngay }).filter(([, v]) => v !== null));
+    datAiDien({ ...o, ...(p.xemLai.includes('soTien') ? { nghi: p.soTien } : {}) });
+    if (p.loaiChi !== loai) doiLoai(p.loaiChi);
+    f.dat({ dong: null, loai: p.loaiChi, ...o } as never);
+  };
+  const theAi = (o: string) => aiDien[o] !== undefined && aiDien[o] === (gt as Record<string, unknown>)[o] && <Tag color="geekblue" style={{ margin: 0 }}>AI điền</Tag>;
   const luu = (them: boolean) => { nua.current = them; void f.gui(); };
   const chia = () => (nhieu
     ? f.dat({ dong: null, nhomId: gt.dong?.[0]?.nhomId ?? null, lyDo: gt.lyDo || (gt.dong?.[0]?.noiDung ?? '') })
@@ -104,21 +125,22 @@ function PhieuTuGhi({ dm, goiY, so, loai, doiLoai, dk }: Chung & { dk?: DinhKyDs
       <HaiCot rong={340}
         trai={
           <>
+            {!dk && <OCauAi ten="Viết một câu, AI điền phiếu" vd="chiều nay trả tiền cơm thợ 350k tiền mặt" nut="Điền phiếu" gui={(c) => void dienCau(c)} dang={ai.dang} loi={ai.loi} />}
             <ChonLoai loai={loai} doiLoai={(v) => { if (v === 'chi_phi' || v === 'khac') f.dat({ nhomId: null, loai: v }); doiLoai(v); }} khoa={Boolean(dk)} />
             <Vung ten="Thông tin phiếu" phai={<Button onClick={chia}>{nhieu ? 'Gộp thành một khoản' : 'Chia nhiều khoản'}</Button>}>
               <Flex vertical gap={16}>
                 {dk && <Cau k="tot">{`Điền sẵn từ khoản định kỳ ${dk.ten}, ${vietKy(dk.ky, dk.lapLai)}, trả ngày ${dinhDangNgay(dk.ngay)}. Sửa số tiền thật rồi lưu.`}</Cau>}
                 {f.canhBao.dinhKy && <Cau k="canhBao">{f.canhBao.dinhKy}</Cau>}
                 <Luoi>
-                  <O f={f} o="soTien" nhan={nhieu ? 'Tổng tiền trả' : 'Số tiền'} batBuoc kieu="tien" />
-                  <O f={f} o="quyId" nhan="Trả từ quỹ" batBuoc kieu="chon" luaChon={chonQuySoDu(dm.quy)} tot={duocTinh && `Còn ${dinhDangTien(q.soDu)}, đủ`} />
+                  <O f={f} o="soTien" nhan={nhieu ? 'Tổng tiền trả' : 'Số tiền'} batBuoc kieu="tien" phai={theAi('soTien')} canhBao={aiDien.nghi !== undefined && aiDien.nghi === gt.soTien && 'Khác với số bạn viết trong câu, xem lại'} />
+                  <O f={f} o="quyId" nhan="Trả từ quỹ" batBuoc kieu="chon" phai={theAi('quyId')} luaChon={chonQuySoDu(dm.quy)} tot={duocTinh && `Còn ${dinhDangTien(q.soDu)}, đủ`} />
                   <O f={f} o="ngay" nhan="Ngày chi" batBuoc kieu="ngay" />
-                  {!nhieu && <O f={f} o="nhomId" nhan="Nhóm chi" batBuoc kieu="chon" luaChon={chonNhomTay(dm, 'chi', loai === 'chi_phi')} />}
+                  {!nhieu && <O f={f} o="nhomId" nhan="Nhóm chi" batBuoc kieu="chon" phai={theAi('nhomId')} luaChon={chonNhomTay(dm, 'chi', loai === 'chi_phi')} />}
                   <O f={f} o="nguoiNhan" nhan="Người nhận" batBuoc={nhieu}
                     con={(p) => <AutoComplete id={p.id} style={{ width: '100%' }} status={p.status} value={p.value ?? ''} options={goiY.nguoiNhan.map((value) => ({ value }))} showSearch={{ filterOption: (tim, o) => String(o?.value ?? '').toLowerCase().includes(tim.toLowerCase()) }} onChange={p.onChange} onBlur={p.onBlur} />} />
                   {!nhieu && <O f={f} o="xeId" nhan="Tính vào xe" kieu="chon" cho="Không tính vào xe nào" chon={{ allowClear: true }} luaChon={chonXe(dm.xe.filter((x) => goiY.xe.includes(x.id)))} goiY="Chọn khi khoản này chi riêng cho một xe" tot={gt.xeId && 'Vào giá vốn của xe này, không vào chi phí vận hành'} />}
                   {q?.loai === 'ngan_hang' && <O f={f} o="maGiaoDich" nhan="Mã giao dịch" chuan={(s) => s.toUpperCase().replace(/\s/g, '')} />}
-                  {!nhieu && <O f={f} o="lyDo" nhan="Lý do" batBuoc rong={2} />}
+                  {!nhieu && <O f={f} o="lyDo" nhan="Lý do" batBuoc rong={2} phai={theAi('lyDo')} />}
                 </Luoi>
                 {nhieu && (
                   <>

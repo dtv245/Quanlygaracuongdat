@@ -1,0 +1,73 @@
+import { boDau, dinhDangNgayNgan, dinhDangTien, loiTheoO, QtCauPhieu, QtGoiYHangMuc, QtHoiTroLy, QtSoanTin } from '@garapro/core';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { z } from 'zod';
+import type { HeThong } from '../app.ts';
+import { doiLoiAi, LoiAi, mayAi, MO_HINH, tinhTrangAi } from '../khung/ai.ts';
+import { LoiO } from '../khung/loi.ts';
+import { NguCanh } from '../khung/nguCanh.ts';
+import { kiemQuyen, xem } from '../khung/viec.ts';
+import { dienPhieu, goiYBaoGia, soanTin } from '../nghiepVu/nhoAi.ts';
+import { nguoiTuYeuCau } from '../nghiepVu/phien.ts';
+import { hoiTroLy } from '../nghiepVu/troLy.ts';
+
+xem({ duong: '/ai/tinh-trang', quyen: 'ca_hai', hoi: z.object({}), lam: ({ db }) => ({ tinhTrang: tinhTrangAi(db) }) });
+
+/** Tìm nhanh ở đầu trang: biển số, khách, điện thoại, mã phiếu, số hóa đơn, mã hàng. Không cần AI, không cần mạng. */
+xem({
+  duong: '/tim',
+  quyen: 'ca_hai',
+  hoi: z.object({ q: z.string().max(100) }),
+  lam: ({ db }, { q }) => {
+    const gon = (s: string | null) => boDau(s ?? '').replace(/[^a-z0-9]/g, '');
+    const g = gon(q);
+    if (g.length < 2) return [];
+    const all = <T>(sql: string) => db.$client.prepare(sql).all() as T[];
+    const kq: { loai: string; ten: string; phu: string; duong: string; dung: boolean }[] = [];
+    const them = (loai: string, ten: string, phu: (string | null | false)[], duong: string, tim: (string | null)[]) => {
+      if (tim.some((t) => gon(t).includes(g))) kq.push({ loai, ten, phu: phu.filter(Boolean).join(', '), duong, dung: tim.some((t) => gon(t) === g) });
+    };
+    for (const x of all<{ id: number; bienSo: string; dongXe: string; khach: string; dt: string | null }>('SELECT x.id, x.bien_so bienSo, x.dong_xe dongXe, k.ten khach, k.dien_thoai dt FROM xe x JOIN khach k ON k.id = x.khach_id')) them('Xe', x.bienSo, [x.dongXe, x.khach], `/khach-xe/xe/${x.id}`, [x.bienSo, x.khach, x.dt]);
+    for (const x of all<{ id: number; ten: string; dt: string | null }>('SELECT id, ten, dien_thoai dt FROM khach WHERE gop_vao_id IS NULL AND id NOT IN (SELECT khach_id FROM xe)')) them('Khách', x.ten, [x.dt], `/cong-no/khach/${x.id}`, [x.ten, x.dt]);
+    const phieu = (loai: string, sql: string, duong: (id: number) => string) => {
+      for (const x of all<{ id: number; so: string; ngay: string; ten: string | null; tong: number | null; khac: string | null }>(sql)) them(loai, x.so, [dinhDangNgayNgan(x.ngay), x.ten, x.tong !== null && dinhDangTien(x.tong), x.khac && `hóa đơn ${x.khac}`], duong(x.id), [x.so, x.khac]);
+    };
+    // Mã phiếu phải có chữ số. Gõ toàn chữ thì chỉ tìm khách và hàng.
+    if (/\d/.test(g)) {
+      phieu('Đơn bán', 'SELECT d.id, d.so, d.ngay, k.ten, d.tong, NULL khac FROM don_ban d JOIN khach k ON k.id = d.khach_id ORDER BY d.id DESC', (id) => `/ban-hang/${id}`);
+      phieu('Báo giá', 'SELECT b.id, b.so, b.ngay, k.ten, NULL tong, NULL khac FROM bao_gia b JOIN xe x ON x.id = b.xe_id JOIN khach k ON k.id = x.khach_id ORDER BY b.id DESC', (id) => `/bao-gia/${id}`);
+      phieu('Phiếu mua', 'SELECT p.id, p.so, p.ngay_dat ngay, n.ten, NULL tong, p.so_hoa_don khac FROM phieu_mua p JOIN nha_cung_cap n ON n.id = p.ncc_id ORDER BY p.id DESC', (id) => `/mua-hang/${id}`);
+      phieu('Phiếu thu chi', 'SELECT id, so, ngay, dien_giai ten, so_tien tong, NULL khac FROM phieu_thu_chi ORDER BY id DESC', (id) => `/quy-tien/thu-chi?phieu=${id}`);
+    }
+    for (const x of all<{ id: number; ma: string; ten: string }>('SELECT id, ma, ten FROM mat_hang WHERE hoat_dong = 1')) them('Hàng', x.ma, [x.ten], `/kho?the=${x.id}`, [x.ma, x.ten]);
+    for (const x of all<{ id: number; ten: string }>('SELECT id, ten FROM nha_cung_cap')) them('Nhà cung cấp', x.ten, [], `/nha-cung-cap/${x.id}`, [x.ten]);
+    return kq.toSorted((a, b) => Number(b.dung) - Number(a.dung)).slice(0, 12).map(({ loai, ten, phu, duong }) => ({ loai, ten, phu, duong }));
+  },
+});
+
+/** Các đường phải chờ AI trả lời. Không đường nào ghi vào sổ, chỉ trả về chữ và số để người dùng xem. */
+export function duongAi(app: FastifyInstance, ht: HeThong): void {
+  const duong = <S extends z.ZodType>(ten: string, schema: S, lam: (nc: NguCanh, dl: z.output<S>) => Promise<unknown>) =>
+    app.post(`/api/ai/${ten}`, async (req: FastifyRequest) => {
+      const { nguoi } = nguoiTuYeuCau(ht, req);
+      const kq = schema.safeParse(req.body);
+      if (!kq.success) throw new LoiO(loiTheoO(kq.error));
+      return lam(new NguCanh({ ht, nguoi }), kq.data);
+    });
+  duong('hoi', QtHoiTroLy, (nc, { tin }) => hoiTroLy(nc, tin));
+  duong('dien-phieu', QtCauPhieu, (nc, { cau }) => dienPhieu(nc, cau));
+  duong('goi-y-bao-gia', QtGoiYHangMuc, goiYBaoGia);
+  duong('soan-tin', QtSoanTin, soanTin);
+  /** Thử khóa API bằng cách hỏi thông tin mô hình, việc này không tốn tiền. */
+  app.post('/api/ai/thu-khoa', async (req) => {
+    const { nguoi } = nguoiTuYeuCau(ht, req);
+    kiemQuyen(nguoi, 'chu_gara');
+    const khoa = String((req.body as { khoa?: string } | null)?.khoa ?? '').trim();
+    try {
+      await mayAi(ht, khoa || undefined).models.retrieve(MO_HINH, {}, { timeout: 20_000, maxRetries: 1 });
+      return { duoc: true };
+    } catch (e) {
+      const l = doiLoiAi(e);
+      throw l instanceof LoiAi && l.loai === 'khongDoc' ? new LoiAi('saiKhoa') : l;
+    }
+  });
+}

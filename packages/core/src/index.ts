@@ -20,3 +20,5 @@ export * from './quyTac/luong.ts';
 export * from './chamCong.ts';
 export * from './chotSo.ts';
 export * from './quyTac/chotSo.ts';
+export * from './hoaDon.ts';
+export * from './quyTac/hoaDon.ts';

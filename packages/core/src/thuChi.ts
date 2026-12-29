@@ -72,10 +72,11 @@ export const thuaSo0 = (go: number, that: number): boolean => that > 0 && go >= 
 
 type DonNhac = { so: string; bienSo?: string | null | undefined; con: number; hanTra: string | null };
 /** Tin nhắc nợ soạn sẵn, người dùng sửa được rồi tự gửi bằng Zalo. */
-export function tinNhacNo({ don, tenGara, baoHiem }: { don: readonly DonNhac[]; tenGara: string; baoHiem: boolean }): string {
+export function tinNhacNo({ don, tenGara, baoHiem, giong = 'lich_su' }: { don: readonly DonNhac[]; tenGara: string; baoHiem: boolean; giong?: 'lich_su' | 'dut_khoat' }): string {
   const ke = (d: DonNhac) => `${dinhDangTien(d.con)} của đơn ${d.so}${d.bienSo ? `, xe ${d.bienSo}` : ''}${d.hanTra ? `, hạn ngày ${dinhDangNgay(d.hanTra)}` : ''}`;
   const gara = thuongGara(tenGara);
   const dau = don.length === 1 && don[0] ? `Chào anh chị, ${gara} xin nhắc khoản ${ke(don[0])}.` : `Chào anh chị, ${gara} xin nhắc ${don.length} khoản, tổng ${dinhDangTien(cong(don, (d) => d.con))}:\n${don.map((d) => `- ${ke(d)}`).join('\n')}`;
+  if (giong === 'dut_khoat') return `${dau}\n${baoHiem ? 'Đề nghị anh chị trả lời ngày chuyển khoản trong 3 ngày tới. Hồ sơ thiếu giấy tờ nào thì báo ngay để gara bổ sung.' : 'Đề nghị anh chị trả trong 3 ngày tới. Nếu đã chuyển tiền thì báo lại để gara ghi sổ.'}`;
   return `${dau}\n${baoHiem ? 'Nếu hồ sơ còn thiếu giấy tờ, anh chị báo giúp gara để bổ sung.' : 'Anh chị thu xếp trả giúp gara. Nếu đã chuyển tiền thì báo lại để gara ghi sổ.'}`;
 }
 

@@ -15,7 +15,7 @@ export type Tra = { ma: number; nd: any }; // oxlint-disable-line typescript/no-
 type TuyChon = { xacNhan?: Record<string, string | true>; duyet?: { matKhau?: string; cho?: boolean }; khoa?: string; kiemTra?: boolean };
 
 /** Máy chủ thật với file dữ liệu tạm, đồng hồ và hộp thư giả. */
-export async function taoThu(dau = '2026-12-31T17:15:00+07:00') {
+export async function taoThu(dau = '2026-12-31T17:15:00+07:00', aiDiaChi = 'http://127.0.0.1:1') {
   const thuMuc = mkdtempSync(join(tmpdir(), 'garapro-'));
   const khoa = randomBytes(32);
   const duLieu = moDuLieu(join(thuMuc, 'garapro.db'), khoa);
@@ -27,6 +27,8 @@ export async function taoThu(dau = '2026-12-31T17:15:00+07:00') {
     khoa,
     dongHo: () => luc,
     guiThu: async (t) => void thu.push(t),
+    // Không dặn gì thì trỏ vào cổng không có ai nghe, để kiểm thử không bao giờ gọi ra ngoài.
+    aiDiaChi,
   };
   const app = await taoApp(ht);
   const cookie: Partial<Record<VaiTro, string>> = {};
@@ -69,6 +71,12 @@ export async function taoThu(dau = '2026-12-31T17:15:00+07:00') {
       const r = await tho('GET', duong, undefined, cookie[vai]);
       if (r.ma !== 200) throw new Error(`${duong} → ${r.ma} ${JSON.stringify(r.nd)}`);
       return r.nd;
+    },
+    /** Tải một file lên, trả về mã file. */
+    taiTep: async (vai: VaiTro, ten: string, nd: Buffer): Promise<number> => {
+      const r = await app.inject({ method: 'POST', url: '/api/tep', headers: { cookie: cookie[vai] as string, 'content-type': 'application/octet-stream', 'x-ten-tep': encodeURIComponent(ten) }, payload: nd });
+      if (r.statusCode !== 200) throw new Error(`Tải ${ten}: ${r.body}`);
+      return r.json().id;
     },
     nhatKy: () => duLieu.db.select().from(nhatKy).all(),
     /** Kiểm thử cố ý sửa thẳng cơ sở dữ liệu thì tắt phần so sổ ở cuối. */

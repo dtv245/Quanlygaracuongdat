@@ -33,8 +33,8 @@ export type KetQuaThu<X = unknown> = { loi: Record<string, string>; canhBao: Can
 export const thu = <X>(duong: string, dl: unknown) => guiTho<KetQuaThu<X>>(duong, { dl }, { 'X-Kiem-Tra': '1' });
 
 export type Tep = { id: number; ten: string; kieu: string };
-export const taiLen = (tep: File) =>
-  goi<Tep>('/tep', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-Ten-Tep': encodeURIComponent(tep.name) }, body: tep });
+export const taiLen = (tep: File, duong = '/tep') =>
+  goi<Tep>(duong, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-Ten-Tep': encodeURIComponent(tep.name) }, body: tep });
 
 /** Các lần tải file chưa xong. Bấm Lưu lúc này thì form phải chờ, nếu không phiếu lưu xong mà mất ảnh. */
 const dangTai = new Set<Promise<boolean>>();

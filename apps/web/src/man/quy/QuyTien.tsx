@@ -9,9 +9,11 @@ import { chonQuy, type NhomThuChi, type Quy, useDanhMuc } from '../../chung/danh
 import { useGui } from '../../chung/gui.tsx';
 import { Bang, cotTien, Luoi, MAU, The, Vung } from '../../chung/hienThi.tsx';
 import { OThang } from '../../chung/oNgay.tsx';
+import { OCauAi, useAi } from '../../chung/oAi.tsx';
 import { usePhien } from '../../chung/phien.tsx';
 import { Trang } from '../../khung/Trang.tsx';
-import { DUONG_CHI, lucPhieu } from '../thuChi/chung.tsx';
+import type { PhieuDien } from '../../khung/troLy.tsx';
+import { DUONG_CHI, duongDienPhieu, lucPhieu } from '../thuChi/chung.tsx';
 import { FormChuyen, FormNhom, FormQuy, FormSuaQuy, HopHuy } from './form.tsx';
 
 type DongTien = { id: number; ngay: string; luc: number; quy: string; loaiQuy: Quy['loai']; soTien: number; dienGiai: string; ctLoai: string; ctId: number; ctSo: string; phieu: string | null; phieuId: number | null; daHuy: boolean };
@@ -32,6 +34,7 @@ export function QuyTien() {
   const [sua, datSua] = useState<Quy | null>(null);
   const [huy, datHuy] = useState<DongTien | null>(null);
   const di = useNavigate();
+  const ai = useAi<PhieuDien>('dien-phieu');
   if (!dm) return null;
   const { quy } = dm;
   const theo = (loai: Quy['loai']) => quy.filter((q) => q.loai === loai);
@@ -52,6 +55,7 @@ export function QuyTien() {
           <Dropdown disabled={!quy.length} trigger={['click']} menu={{ items: [{ key: 'thu', label: 'Thu tiền' }, { key: 'chi', label: 'Chi tiền' }], onClick: ({ key }) => void di(key === 'thu' ? '/quy-tien/thu-chi?thu=1' : DUONG_CHI) }}><Button type="primary">Ghi thu chi</Button></Dropdown>
         </>
       }>
+      <OCauAi ten="Viết một câu, AI điền phiếu" vd="chiều nay trả tiền cơm thợ 350k tiền mặt" nut="Điền phiếu" dang={ai.dang} loi={ai.loi} gui={(cau) => void ai.goi({ cau }).then((p) => p && di(duongDienPhieu(p)))} />
       <Luoi cot={3}>
         <The ten="Tiền mặt tại két" so={dinhDangTien(du(theo('tien_mat')))} phu="Két xưởng" />
         <The ten="Tiền trong ngân hàng" so={dinhDangTien(du(nganHang))} phu={`${nganHang.length} tài khoản`} />

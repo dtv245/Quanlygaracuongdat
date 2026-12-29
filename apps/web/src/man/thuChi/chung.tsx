@@ -34,3 +34,11 @@ export const chonNhomTay = (dm: DanhMuc, chieu: 'thu' | 'chi', chiPhi = false): 
 export const DUONG_CHI = '/quy-tien/phieu-chi';
 export const duongChi = (loai: LoaiChi) => `${DUONG_CHI}?loai=${loai}`;
 export const duongLapDinhKy = (d: Pick<DinhKyDs, 'id'>) => `${DUONG_CHI}?dinhKy=${d.id}`;
+
+type Dien = { chieu: 'thu' | 'chi'; loaiChi: LoaiChi; soTien: number | null; quyId: number | null; nhomId: number | null; nguoiNhan: string; lyDo: string; ngay: string };
+/** Đường mở form thu hoặc chi với các ô đã điền sẵn. Người dùng xem lại rồi mới lưu. */
+export const duongDienPhieu = (p: Dien): string => {
+  const dien = { soTien: p.soTien, quyId: p.quyId, nhomId: p.nhomId, nguoiNhan: p.nguoiNhan, lyDo: p.lyDo, ngay: p.ngay };
+  return p.chieu === 'chi' ? hoi(DUONG_CHI, { loai: p.loaiChi, ...dien }) : hoi('/quy-tien/thu-chi', { thu: 'khac', ...dien });
+};
+export const docDien = (q: URLSearchParams) => ({ soTien: Number(q.get('soTien')) || null, quyId: Number(q.get('quyId')) || null, nhomId: Number(q.get('nhomId')) || null, nguoiNhan: q.get('nguoiNhan') ?? '', lyDo: q.get('lyDo') ?? '', ngay: q.get('ngay') });

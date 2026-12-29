@@ -32,6 +32,8 @@ import { PhieuXuat } from './man/kho/PhieuXuat.tsx';
 import { TonDau } from './man/kho/TonDau.tsx';
 import { PhieuMua } from './man/muaHang/ChiTiet.tsx';
 import { HoaDon } from './man/muaHang/HoaDon.tsx';
+import { KhoLuuHoaDon } from './man/muaHang/KhoLuuHoaDon.tsx';
+import { KiemTraHoaDon } from './man/muaHang/KiemTraHoaDon.tsx';
 import { MuaHang } from './man/muaHang/MuaHang.tsx';
 import { NhanHang } from './man/muaHang/NhanHang.tsx';
 import { NhapNhanh } from './man/muaHang/NhapNhanh.tsx';
@@ -76,6 +78,8 @@ const MAN: RouteObject[] = [
   { path: '/mua-hang/:id/sua', element: <TaoPhieu /> },
   { path: '/mua-hang/:id/nhan', element: <NhanHang /> },
   { path: '/hoa-don', element: <HoaDon /> },
+  { path: '/hoa-don/kho-luu', element: <KhoLuuHoaDon /> },
+  { path: '/hoa-don/:id', element: <KiemTraHoaDon /> },
   { path: '/kho', element: <Kho /> },
   { path: '/kho/ton-dau', element: <TonDau /> },
   { path: '/kho/phieu-xuat', element: <PhieuXuat /> },

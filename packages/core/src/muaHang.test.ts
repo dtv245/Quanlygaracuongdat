@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { tienBangChu } from './docSo.ts';
-import { canMua, chuanHoaDon, docDoanHang, giaVonMua, lechGia, sangDonViKho, tongPhieuMua, trungDong } from './muaHang.ts';
+import { canMua, chuanHoaDon, docDoanHang, duBaoHang, giaVonMua, lechGia, sangDonViKho, tongPhieuMua, trungDong } from './muaHang.ts';
 import { loiTheoO } from './quyTac/chung.ts';
 import { QtNhanHang, QtPhieuMua, QtTraHangNcc, QtXuatKho } from './quyTac/muaKho.ts';
 
@@ -103,5 +103,21 @@ describe('Câu báo lỗi đúng bản vẽ', () => {
   it('trả hàng nhà cung cấp, xuất kho', () => {
     expect(loi(QtTraHangNcc, { phieuMuaId: 1, dongId: null, soLuong: 1000, lyDo: null, cachXuLy: null, ngay: '2026-12-31' })).toEqual({ dongId: 'Chọn hàng cần trả', lyDo: 'Chọn lý do trả', cachXuLy: 'Chọn đổi hàng, trừ nợ hoặc nhận lại tiền' });
     expect(loi(QtXuatKho, { nguoiNhanId: 1, dungCho: null, ngay: '2026-12-31', dong: [{ matHangId: 1, soLuong: 0 }] })).toEqual({ dungCho: 'Chọn xe, hoặc chọn Dùng chung', 'dong.0.soLuong': 'Nhập số lớn hơn 0, hoặc xóa dòng' });
+  });
+});
+
+describe('dự báo hàng sắp hết', () => {
+  const h = (con: number, dung: number, tc = {}) => duBaoHang({ con: con * 1000, dung: dung * 1000, toiThieu: 0, cho: 0, dangVe: 0, ...tc });
+  it('số của bản vẽ: dầu bóng còn 2 lít, 30 ngày dùng 10 lít thì đủ 6 ngày, nên nhập 8 lít', () => {
+    expect(h(2, 10)).toEqual({ ngayCon: 6, sapHet: true, nenNhap: 8000 });
+    expect(h(6, 14)).toEqual({ ngayCon: 12, sapHet: true, nenNhap: 8000 });
+  });
+  it('xe đang chờ hết phần còn lại thì báo sắp hết. Đã đặt mua đủ thì không nhắc nhập thêm', () => {
+    expect(h(1, 1, { cho: 1000, toiThieu: 2000 })).toEqual({ ngayCon: 0, sapHet: true, nenNhap: 2000 });
+    expect(h(1, 1, { cho: 1000, toiThieu: 2000, dangVe: 2000 }).nenNhap).toBe(0);
+  });
+  it('hàng ít dùng, còn nhiều thì không nhắc. Chưa dùng lần nào thì không đoán ngày', () => {
+    expect(h(10, 5)).toEqual({ ngayCon: 60, sapHet: false, nenNhap: 0 });
+    expect(h(5, 0)).toEqual({ ngayCon: null, sapHet: false, nenNhap: 0 });
   });
 });

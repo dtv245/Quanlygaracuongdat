@@ -11,8 +11,8 @@ Mở lại phiên thì đọc file này trước, rồi làm tiếp giai đoạn
 | 4. Nhận xe, báo giá, bán hàng, thu tiền | Đã gộp | [#5](https://github.com/dtv245/Quanlygaracuongdat/pull/5) |
 | 5. Thu chi và công nợ | Đã gộp | [#6](https://github.com/dtv245/Quanlygaracuongdat/pull/6) |
 | 6. Nhân viên và lương | Đã gộp | [#7](https://github.com/dtv245/Quanlygaracuongdat/pull/7) |
-| 7. Tổng quan, báo cáo, chốt sổ | Đang chờ CI | [#8](https://github.com/dtv245/Quanlygaracuongdat/pull/8) |
-| 8. Chụp hóa đơn, trợ lý AI | Chưa làm | |
+| 7. Tổng quan, báo cáo, chốt sổ | Đã gộp | [#8](https://github.com/dtv245/Quanlygaracuongdat/pull/8) |
+| 8. Chụp hóa đơn, trợ lý AI | Đang chờ CI | [#9](https://github.com/dtv245/Quanlygaracuongdat/pull/9) |
 | 9. Bộ cài, sao lưu, chuyển dữ liệu | Chưa làm | |
 
 ## Ghi chú cho người làm tiếp
@@ -268,3 +268,44 @@ Từ giai đoạn này, sau mỗi kiểm thử máy chủ đều tự so các s�
 
 - Hỏi thêm về báo cáo, Hỏi thêm về thu chi: mở trợ lý AI, giai đoạn 8.
 - Nút Sao lưu, Khôi phục ở cuối menu: giai đoạn 9.
+
+## Giai đoạn 8
+
+| Xong khi | Kiểm thử |
+| --- | --- |
+| Thử với ít nhất 20 hóa đơn thật | Cần khóa API và ảnh thật của gara, xem việc 22 và 23 trong `VIEC_CHU_GARA.md`. Đã thử bằng 20 hóa đơn mẫu và máy AI giả: `tests/may-chu/hoa-don.test.ts`, 20 hóa đơn |
+| Tổng tiền AI đọc sai thì phát hiện và không cho lưu | `hoa-don.test.ts`: 20 hóa đơn, mỗi tờ sai một kiểu, máy chủ từ chối cả 20, sổ không đổi. AI đọc nhầm 8 thành 6. `packages/core/src/hoaDon.test.ts`: sai một chữ số ở số lượng, đơn giá, thành tiền, tổng, hoặc sót một dòng. `tests/e2e/08-hoa-don-ai.spec.ts`: chụp bằng điện thoại |
+| Ghi lại chi phí thật của mỗi hóa đơn | `hoa-don.test.ts`: chi phí từng tờ được ghi lại, gồm cả lần đọc hỏng. Màn Cài đặt, Trợ lý AI |
+| File XML đọc được khi không có mạng | `hoa-don.test.ts`: AI tắt và mất mạng vẫn đọc đúng từng số |
+| Tắt AI, mất mạng thì mọi việc vẫn nhập tay được | `hoa-don.test.ts`: tắt AI, mất mạng, khóa sai. `08-hoa-don-ai.spec.ts`: tắt AI. Các kịch bản của giai đoạn 1 đến 7 đều chạy khi chưa có khóa API |
+| Trợ lý chỉ gọi hàm chỉ đọc, không ghi được vào sổ | `tests/may-chu/tro-ly.test.ts`: hàm nào cũng chạy được khi cơ sở dữ liệu khóa ghi; viết nhầm một hàm có ghi thì bị từ chối; nhờ ghi chi thì chỉ điền sẵn phiếu |
+
+Phần gọi AI chạy bằng thư viện thật của Anthropic, chỉ trỏ sang máy AI giả trong `tests/aiGia.ts`. Chưa gọi AI thật lần nào.
+
+Đối chiếu từng form với màn đã làm. Ảnh nằm ở `docs/anh/giai-doan-8/`.
+
+| Form | Màn đã làm | Ảnh | Khác bản vẽ |
+| --- | --- | --- | --- |
+| Trang 7 màn 1. Chọn cách nhập hóa đơn | Hóa đơn mua vào | `hoa-don-cho.png` | Thêm nút Nhập tay, Đọc lại, Bỏ ở từng tờ |
+| Trang 7 màn 2. Nối điện thoại bằng mã QR | Nút Hiện mã QR | `ma-qr.png` | Thêm địa chỉ để gõ tay khi không quét được |
+| Trang 7 màn 3. Chụp trên điện thoại | Mở bằng mã QR | `dien-thoai-1-chup.png` đến `dien-thoai-4-da-gui.png`, `dien-thoai-mat-mang.png` | Không |
+| Trang 7 màn 4. Kiểm tra hóa đơn, có lỗi | Nút Sửa | `kiem-tra-loi.png` | Không khoanh đỏ trên ảnh. Tên hàng và mã hàng nằm chung một cột |
+| Trang 7 màn 5. Hàng chưa có trong kho | Nút Ghép mã hoặc tạo mới | `hang-moi.png` | Thêm ô Giá bán, vì mặt hàng nào cũng phải có |
+| Trang 7 màn 6. Hóa đơn bị trùng | Nút So sánh | `hoa-don-trung.png` | Không |
+| Trang 7 màn 7. Nhập nhanh | Nút Mở bảng nhập | `docs/anh/giai-doan-3/` | Đã làm ở giai đoạn 3, tách đoạn chữ bằng quy tắc |
+| Trang 7 màn 8. Lưu xong | Sau khi bấm Lưu và nhập kho | `kiem-tra-dung.png`, `da-luu.png` | Không |
+| Trang 7 màn 9. Kho lưu hóa đơn | Nút Mở kho lưu hóa đơn | `kho-luu.png` | Không |
+| Trang 2 màn 2. Trợ lý AI | Ô ở đầu trang | `tro-ly.png` | Ô này tìm được cả xe, khách, mã phiếu |
+| Trang 2 màn 3, trang 11 màn 3. AI điền phiếu | Quỹ tiền, Lập phiếu chi | `phieu-chi-ai.png` | Quỹ tiền không có form ghi tại chỗ, điền xong thì mở phiếu chi |
+| Trang 2 màn 4. AI đọc hóa đơn | Hóa đơn mua vào | `kiem-tra-loi.png`, `kiem-tra-xml.png` | Nằm ở màn Hóa đơn mua vào, không nằm trong Mua hàng |
+| Trang 2 màn 5, trang 3 form 1. AI gợi ý hạng mục | Lập báo giá | `goi-y-bao-gia.png` | Không |
+| Trang 2 màn 7. Kiểm tra giá và tồn kho | Bán hàng | `docs/anh/giai-doan-4/` | Đã làm ở giai đoạn 4, tính bằng quy tắc |
+| Trang 2 màn 8, trang 4 màn 3. Dự báo kho, mức tồn | Kho, Thẻ kho | `kho-du-bao.png`, `the-kho-de-xuat.png` | Tính bằng quy tắc, không ghi chữ AI |
+| Trang 2 màn 9. Soạn tin nhắc nợ | Công nợ, Nhắc nợ | `nhac-no-ai.png` | Không |
+| Trang 2 màn 10, trang 11 màn 12. Hỏi thêm về báo cáo | Báo cáo | `hoi-bao-cao.png` | Mở trợ lý với câu hỏi sẵn |
+| Trang 4 màn 5. Tìm nguyên nhân lệch | Kiểm kê | Chưa chụp | Tính bằng quy tắc, dựa vào báo giá đang giữ hàng và phiếu mua chưa nhận |
+| Trang 10 màn 9. Bật tắt trợ lý | Cài đặt, Trợ lý AI | `cai-dat-ai.png` | Thêm chi phí từng hóa đơn |
+
+Để lại cho giai đoạn sau:
+
+- Máy chính phải nghe ở mọi địa chỉ (`GARAPRO_DIA_CHI=0.0.0.0`) và mở tường lửa thì điện thoại mới vào được: bộ cài ở giai đoạn 9.

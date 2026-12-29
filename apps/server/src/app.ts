@@ -4,14 +4,17 @@ import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance } from 'fastify';
 import type { CauHinh, DongHo } from './cauHinh.ts';
 import type { DuLieu } from './db/mo.ts';
+import { duongAi } from './duong/ai.ts';
+import { duongChup } from './duong/chup.ts';
 import { duongCongKhai } from './duong/congKhai.ts';
 import type { HopThu } from './khung/thu.ts';
 import { dangKyDuong, traLoi } from './khung/viec.ts';
 import './nghiepVu/tatCa.ts';
+import { batDocHoaDon } from './nghiepVu/docHoaDon.ts';
 import { docTep, luuTep, TEP_TOI_DA } from './nghiepVu/tep.ts';
 import { nguoiTuYeuCau } from './nghiepVu/phien.ts';
 
-export type HeThong = { cauHinh: CauHinh; duLieu: DuLieu; khoa: Buffer; dongHo: DongHo; guiThu: HopThu };
+export type HeThong = { cauHinh: CauHinh; duLieu: DuLieu; khoa: Buffer; dongHo: DongHo; guiThu: HopThu; /** Địa chỉ máy AI giả, chỉ dùng khi kiểm thử. */ aiDiaChi?: string | undefined };
 
 const CSP = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'self'";
 
@@ -36,6 +39,10 @@ export async function taoApp(ht: HeThong): Promise<FastifyInstance> {
 
   duongCongKhai(app, ht);
   dangKyDuong(app, ht);
+  duongChup(app, ht);
+  duongAi(app, ht);
+  const tatDoc = batDocHoaDon(ht);
+  app.addHook('onClose', tatDoc);
 
   app.post('/api/tep', async (req) => {
     const { nguoi } = nguoiTuYeuCau(ht, req);

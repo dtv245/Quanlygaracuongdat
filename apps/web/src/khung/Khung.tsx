@@ -1,10 +1,12 @@
-import { CloudDownloadOutlined, CloudUploadOutlined, FileExcelOutlined, MenuOutlined, RobotOutlined, ToolOutlined } from '@ant-design/icons';
+import { CloudDownloadOutlined, CloudUploadOutlined, FileExcelOutlined, MenuOutlined, ToolOutlined } from '@ant-design/icons';
 import { dinhDangNgayDay } from '@garapro/core';
-import { Button, Drawer, Flex, Input, Layout, Menu, Typography } from 'antd';
+import { Button, Drawer, Flex, Layout, Menu, Typography } from 'antd';
 import { useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { usePhien } from '../chung/phien.tsx';
 import { MENU, mucDangMo } from './menu.tsx';
+import { OTim } from './OTim.tsx';
+import { TroLyProvider } from './troLy.tsx';
 import { NguoiDangDung } from './NguoiDangDung.tsx';
 import { ThongBao } from './ThongBao.tsx';
 import { XuatExcel } from './XuatExcel.tsx';
@@ -58,7 +60,7 @@ export function Khung() {
   const [moMenu, datMoMenu] = useState(false);
   const { homNay } = usePhien();
   return (
-    <Layout style={{ minHeight: '100vh' }}>
+    <TroLyProvider><Layout style={{ minHeight: '100vh' }}>
       <Layout.Sider width={232} theme="light" className="thanh-ben chi-may-tinh"><ThanhBen /></Layout.Sider>
       <Drawer placement="left" size={260} open={moMenu} onClose={() => datMoMenu(false)} closable={false} styles={{ body: { padding: 0 } }}>
         <ThanhBen khiChon={() => datMoMenu(false)} />
@@ -68,7 +70,7 @@ export function Khung() {
           <Flex align="center" justify="space-between" gap={12} style={{ height: 64 }}>
             <Flex gap={8} align="center" style={{ flex: 1, minWidth: 0 }}>
               <Button className="chi-dien-thoai" type="text" icon={<MenuOutlined aria-hidden />} aria-label="Mở menu" onClick={() => datMoMenu(true)} />
-              <Input prefix={<RobotOutlined style={{ color: '#1d39c4' }} />} aria-label="Tìm kiếm" placeholder="Hỏi trợ lý AI, hoặc tìm biển số, khách, mã phiếu" style={{ maxWidth: 440 }} />
+              <OTim />
             </Flex>
             <Flex gap={12} align="center">
               <Text type="secondary" className="chi-may-tinh">{dinhDangNgayDay(homNay)}</Text>
@@ -79,6 +81,6 @@ export function Khung() {
         </Layout.Header>
         <Layout.Content className="noi-dung"><Outlet /></Layout.Content>
       </Layout>
-    </Layout>
+    </Layout></TroLyProvider>
   );
 }

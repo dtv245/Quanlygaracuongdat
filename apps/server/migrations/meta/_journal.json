@@ -71,6 +71,13 @@
       "when": 1798507371299,
       "tag": "0009_chot_so",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798509933761,
+      "tag": "0010_hoa_don_ai",
+      "breakpoints": true
     }
   ]
 }

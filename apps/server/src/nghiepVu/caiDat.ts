@@ -10,9 +10,11 @@ export type MucCaiDat = {
   gui_thu: { gmail: string; matKhauUngDung: string };
   /** Khóa mã hóa bản chụp sổ ngày. Nằm trong file dữ liệu đã mã hóa nên đi theo khi sao lưu. */
   khoa_ban_chup: string;
+  /** Khóa API nằm trong file dữ liệu đã mã hóa, không bao giờ gửi ra trình duyệt. */
+  ai: { bat: boolean; khoa: string | null };
 };
 
-const MAC_DINH: Partial<MucCaiDat> = { quy_tac: QUY_TAC_MAC_DINH };
+const MAC_DINH: Partial<MucCaiDat> = { quy_tac: QUY_TAC_MAC_DINH, ai: { bat: true, khoa: null } };
 
 export function docCaiDat<K extends keyof MucCaiDat>(db: Db, khoa: K): MucCaiDat[K] | null {
   const d = db.select().from(caiDat).where(eq(caiDat.khoa, khoa)).get();

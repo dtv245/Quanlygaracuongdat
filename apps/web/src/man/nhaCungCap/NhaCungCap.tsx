@@ -15,14 +15,14 @@ import { Trang } from '../../khung/Trang.tsx';
 
 type NccDs = Ncc & { dangNo: number; soPhieuNo: number; hanGanNhat: string | null };
 
-export function FormNcc({ cu, dong, xong }: { cu?: Ncc; dong: () => void; xong?: (kq: { id: number }) => void }) {
+export function FormNcc({ cu, dau, dong, xong }: { cu?: Ncc; /** Tên, mã số thuế đọc từ hóa đơn. */ dau?: { ten: string; maSoThue: string }; dong: () => void; xong?: (kq: { id: number }) => void }) {
   const { data: dm } = useDanhMuc();
   const { notification } = App.useApp();
   const trung = (mst: unknown) => (typeof mst === 'string' && chiSo(mst) ? dm?.ncc.find((n) => n.id !== cu?.id && n.maSoThue === chiSo(mst)) : undefined);
   const f = useBieuMau<typeof QtNcc, { id: number }>({
     schema: QtNcc,
     dau: {
-      id: cu?.id ?? null, ten: cu?.ten ?? '', maSoThue: cu?.maSoThue ?? '', dienThoai: dinhDangDienThoai(cu?.dienThoai), email: cu?.email ?? '', nhomHang: cu?.nhomHang ?? [], soNgayNo: cu?.soNgayNo ?? 30, hanMucNo: cu?.hanMucNo ?? null,
+      id: cu?.id ?? null, ten: cu?.ten ?? dau?.ten ?? '', maSoThue: cu?.maSoThue ?? dau?.maSoThue ?? '', dienThoai: dinhDangDienThoai(cu?.dienThoai), email: cu?.email ?? '', nhomHang: cu?.nhomHang ?? [], soNgayNo: cu?.soNgayNo ?? 30, hanMucNo: cu?.hanMucNo ?? null,
       nganHang: cu?.nganHang ?? null, soTaiKhoan: cu?.soTaiKhoan ?? '', hoatDong: cu?.hoatDong ?? true,
     },
     duong: '/ncc/luu',

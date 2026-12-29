@@ -418,6 +418,21 @@ describe('Kiểm kê', () => {
     expect(sau.laiLo.haoHut).toBe(960_000);
     expect((await t.goi('chu_gara', '/kiem-ke/duyet', { id: k.id })).nd.thongBao).toBe('Kho đã đổi. Sai thì lập đợt mới.');
   });
+  it('đếm lệch thì chỉ ra báo giá đang giữ hàng mà chưa bán, và phiếu mua chưa bấm Nhận hàng', async () => {
+    const xeId = t.db.insert(b.xe).values({ bienSo: '89C-112.99', dongXe: 'Toyota Vios', khachId: s.k.dung, taoLuc: 0 } as typeof b.xe.$inferInsert).returning().get().id;
+    const bg = t.db.insert(b.baoGia).values({ so: 'BG-138', ngay: '2026-12-29', xeId, khachId: s.k.dung, loaiKhach: 'le', soKm: 1, hieuLuc: NAY, henXong: `${NAY}T17:00`, trangThai: 'da_duyet', luc: 0, nguoiId: 1 } as typeof b.baoGia.$inferInsert).returning().get();
+    s.luu((nc) => giuCho(nc, bg.id, [{ matHangId: s.h.can, soLuong: 1000 }]));
+    await taoPhieu();
+    const k = await tao({ kho: 'phu_tung', anSo: false });
+    const dot = await xemDot(k.id);
+    expect(dot.quenGhi).toEqual([]);
+    const id = Object.fromEntries(dot.dong.map((d: DongDem) => [d.ma, d.id]));
+    await t.lam('ke_toan', '/kiem-ke/dem', { id: k.id, dong: [{ id: id['PT-01'], demDuoc: 2000, lyDo: 'Chưa rõ' }, { id: id['PT-11'], demDuoc: 4000, lyDo: 'Chưa rõ' }] });
+    expect((await xemDot(k.id)).quenGhi).toEqual([
+      'BG-138 đang giữ 1 cái cản trước Toyota Vios nhưng chưa có đơn bán. Có thể thợ đã lắp mà chưa ghi. Kiểm tra trước khi trừ 1 cái cản trước Toyota Vios.',
+      'MH-001 còn chờ giao 2 cái đèn sương mù trái Vios. Có thể hàng đã về mà chưa bấm Nhận hàng. Kiểm tra trước khi cộng 2 cái đèn sương mù trái Vios.',
+    ]);
+  });
   it('một lúc chỉ một đợt, đợt sau không được đếm trước đợt đã chỉnh', async () => {
     const k = await tao({ demGi: 'chon', hang: [s.h.can], ngay: '2026-12-29' });
     expect((await t.goi('ke_toan', '/kiem-ke/tao', { kho: 'phu_tung', ngay: NAY, nguoiDemId: nv.cuong, anSo: false })).ma).toBe(409);

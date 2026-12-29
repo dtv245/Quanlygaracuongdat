@@ -1,7 +1,7 @@
 import { canMua, QtIdHoi, thangCua } from '@garapro/core';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { baoGia, congNo, donViQuyDoi, giuHang, khoanNo, matHang, nguoiDung, nhaCungCap, nhanHang, nhanHangDong, nhanVien, nhatKy, phieuMua, phieuMuaDong, quy, theKho, tepDinhKem, traNcc, xe } from '../db/bang.ts';
+import { baoGia, congNo, donViQuyDoi, giuHang, khoanNo, matHang, nguoiDung, nhaCungCap, nhanHang, nhanHangDong, nhanVien, nhatKy, phieuMua, phieuMuaDong, quy, theKho, traNcc, xe } from '../db/bang.ts';
 import type { Db } from '../db/mo.ts';
 import { KHONG_CO_DL, xem } from '../khung/viec.ts';
 import { conNo } from './ghiSo.ts';
@@ -154,23 +154,6 @@ xem({
 });
 
 xem({ duong: '/so-tiep', quyen: 'ca_hai', hoi: KHONG_CO_DL, lam: ({ db }) => Object.fromEntries(soTiepTheo(db).map((x) => [x.loai, x.so])) });
-
-// Màn Hóa đơn mua vào: ảnh hóa đơn đã lưu, nằm trong phiếu nào.
-xem({
-  duong: '/hoa-don',
-  quyen: 'ca_hai',
-  hoi: KHONG_CO_DL,
-  lam: ({ db }) =>
-    db
-      .select({ id: phieuMua.id, so: phieuMua.so, ncc: nhaCungCap.ten, kyHieu: phieuMua.kyHieu, soHoaDon: phieuMua.soHoaDon, ngayHoaDon: phieuMua.ngayHoaDon, ngayDat: phieuMua.ngayDat, trangThai: phieuMua.trangThai, soTep: sql<number>`(SELECT count(*) FROM ${tepDinhKem} WHERE loai = 'phieu_mua' AND doi_tuong_id = ${phieuMua.id})` })
-      .from(phieuMua)
-      .innerJoin(nhaCungCap, eq(nhaCungCap.id, phieuMua.nccId))
-      .where(sql`${phieuMua.soHoaDon} IS NOT NULL OR EXISTS (SELECT 1 FROM tep_dinh_kem WHERE loai = 'phieu_mua' AND doi_tuong_id = ${phieuMua.id})`)
-      .orderBy(desc(phieuMua.ngayDat), desc(phieuMua.id))
-      .limit(300)
-      .all()
-      .map((p) => ({ ...p, tong: tongPhieu(layPhieu(db, p.id), dongCuaPhieu(db, p.id)) })),
-});
 
 /** Món nào đã từng có trong kho, để phân biệt "Mua lần đầu" với "Lần trước". */
 export const daTungCo = (db: Db): Set<number> => new Set(db.selectDistinct({ id: theKho.matHangId }).from(theKho).where(sql`${theKho.soLuong} > 0`).all().map((x) => x.id));
