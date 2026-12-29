@@ -14,6 +14,7 @@ Mở lại phiên thì đọc file này trước, rồi làm tiếp giai đoạn
 | 7. Tổng quan, báo cáo, chốt sổ | Đã gộp | [#8](https://github.com/dtv245/Quanlygaracuongdat/pull/8) |
 | 8. Chụp hóa đơn, trợ lý AI | Đã gộp | [#9](https://github.com/dtv245/Quanlygaracuongdat/pull/9) |
 | 9. Bộ cài, sao lưu, chuyển dữ liệu | Đã gộp | [#10](https://github.com/dtv245/Quanlygaracuongdat/pull/10) |
+| AI chạy trên máy chính | Đã gộp | [#11](https://github.com/dtv245/Quanlygaracuongdat/pull/11) |
 
 ## Ghi chú cho người làm tiếp
 
@@ -358,6 +359,7 @@ Thử với mô hình thật `qwen3-vl:4b-instruct`, ngày 29/12/2026, trên má
 | Việc | Kết quả |
 | --- | --- |
 | Hai hóa đơn mẫu tự vẽ, chữ in, chụp hơi nghiêng | Đúng hết mọi ô. 53 giây và 52 giây |
+| Một trong hai hóa đơn đó, để dạng PDF quét | Mọi con số đúng, tên bên bán sai một dấu: Hung Phát thay vì Hưng Phát. 63 giây |
 | Điền phiếu chi từ một câu | Hai câu đều đúng, 7 đến 9 giây |
 | Hỏi trợ lý về nợ, quỹ, doanh thu, kho | Bốn câu đều đúng với sổ, 4 đến 10 giây |
 | Gợi ý báo giá từ lời mô tả, soạn tin nhắc nợ | Dùng được, 3 đến 8 giây |
