@@ -2,7 +2,7 @@ import { RobotOutlined } from '@ant-design/icons';
 import type { NGUON_AI } from '@garapro/core';
 import { useQuery } from '@tanstack/react-query';
 import { Button, Flex, Input, Typography } from 'antd';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { guiTho, lay, LoiApi } from './api.ts';
 import { Cau } from './hienThi.tsx';
 
@@ -16,19 +16,28 @@ export const useNguonAi = () => useAiDangDung()?.nguon;
 export function useAi<T>(duong: string) {
   const [dang, datDang] = useState(false);
   const [loi, datLoi] = useState<string | null>(null);
+  const lan = useRef(0);
   const goi = async (dl: unknown): Promise<T | undefined> => {
+    const lanNay = ++lan.current;
     datDang(true);
     datLoi(null);
     try {
-      return await guiTho<T>(`/ai/${duong}`, dl);
+      const kq = await guiTho<T>(`/ai/${duong}`, dl);
+      return lan.current === lanNay ? kq : undefined;
     } catch (e) {
-      datLoi(e instanceof LoiApi ? e.message : 'AI chưa trả lời được. Thử lại, hoặc nhập tay.');
+      if (lan.current === lanNay) datLoi(e instanceof LoiApi ? e.message : 'AI chưa trả lời được. Thử lại, hoặc nhập tay.');
       return undefined;
     } finally {
-      datDang(false);
+      if (lan.current === lanNay) datDang(false);
     }
   };
-  return { goi, dang, loi };
+  /** Bỏ câu báo cũ và cả lần gọi đang chờ, khi người dùng đã đổi sang thứ khác. */
+  const bo = () => {
+    lan.current++;
+    datDang(false);
+    datLoi(null);
+  };
+  return { goi, dang, loi, bo };
 }
 
 /** Một ô viết câu cho AI. Tắt AI thì ô này không hiện, để màn hình gọn cho người nhập tay. */

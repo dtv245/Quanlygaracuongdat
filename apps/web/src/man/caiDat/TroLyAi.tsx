@@ -54,9 +54,11 @@ function FormAi({ d }: { d: DuLieu }) {
   const [duoc, datDuoc] = useState(false);
   const f = useBieuMau({ schema: QtCaiDatAi, dau: { bat: d.bat, nguon: d.nguon, diaChi: d.diaChi, moHinh: d.moHinh, moHinhGemini: d.moHinhGemini, khoaGemini: '' }, duong: '/cai-dat/ai', xong: () => notification.success({ title: 'Đã lưu cài đặt trợ lý AI' }) });
   const gemini = f.gt.nguon === 'gemini';
-  const c = { f, khoa: !laChu, khiDoi: () => datDuoc(false) };
+  // Kết quả của lần thử trước không còn đúng khi đã sửa ô hoặc đổi nơi chạy.
+  const boLanThu = () => { datDuoc(false); thu.bo(); };
+  const c = { f, khoa: !laChu, khiDoi: boLanThu };
   // Đổi nơi chạy thì các ô vừa bị ẩn về lại số đã lưu, để ô ẩn không bao giờ gõ dở mà chặn nút Lưu.
-  const doiNguon = () => { datDuoc(false); f.dat({ diaChi: d.diaChi, moHinh: d.moHinh, moHinhGemini: d.moHinhGemini, khoaGemini: '' }); };
+  const doiNguon = () => { boLanThu(); f.dat({ diaChi: d.diaChi, moHinh: d.moHinh, moHinhGemini: d.moHinhGemini, khoaGemini: '' }); };
   return (
     <Vung ten="Trợ lý AI">
       <Flex vertical gap={16}>
@@ -77,6 +79,7 @@ function FormAi({ d }: { d: DuLieu }) {
         )}
         {thu.loi && <Cau>{thu.loi}</Cau>}
         {duoc && <Cau k="tot">AI đã sẵn sàng</Cau>}
+        {f.gt.nguon !== d.nguon && <Cau k="canhBao">Chưa lưu nên AI vẫn dùng {d.nguon === 'gemini' ? 'Google Gemini' : NGUON_AI.ollama}. Bấm Lưu để đổi.</Cau>}
         {laChu && (
           <Flex gap={8} justify="flex-end">
             <Button loading={thu.dang} disabled={gemini && !d.cuoiKhoa && !f.gt.khoaGemini} onClick={() => { datDuoc(false); void thu.goi({ nguon: f.gt.nguon, diaChi: f.gt.diaChi, moHinh: f.gt.moHinh, moHinhGemini: f.gt.moHinhGemini, khoaGemini: f.gt.khoaGemini }).then((kq) => datDuoc(Boolean(kq))); }}>Thử kết nối</Button>

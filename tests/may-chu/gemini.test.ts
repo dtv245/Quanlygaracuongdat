@@ -2,7 +2,7 @@ import { CAU_AI, CAU_THIEU_KHOA, MO_HINH_AI, MO_HINH_GEMINI } from '@garapro/cor
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import * as b from '../../apps/server/src/db/bang.ts';
 import { docHangCho } from '../../apps/server/src/nghiepVu/docHoaDon.ts';
-import { type AiGia, batAiGia, HOA_DON_PPG, LOI_KHOA_GEMINI } from '../aiGia.ts';
+import { type AiGia, batAiGia, CHUA_TAI, HOA_DON_PPG, LOI_KHOA_GEMINI } from '../aiGia.ts';
 import { type Nen, taoNen } from './so.ts';
 import { type MayThu, taoThu } from './thu.ts';
 
@@ -157,4 +157,36 @@ it('thử kết nối: gọi thật một câu ngắn bằng khóa vừa gõ, ho
   expect((await thu({}, t.cookie.ke_toan)).ma).toBe(403);
   ai.dan(() => ({ loiGemini: LOI_KHOA_GEMINI }));
   expect((await thu({ khoaGemini: 'AQ.khoa-sai-0123456789-abc' })).nd.thongBao).toBe(CAU_AI.saiKhoa);
+});
+
+it('máy chính chưa tải mô hình, chuyển sang Gemini thì ảnh đang chờ hết câu báo cũ ngay và được đọc luôn', async () => {
+  await t.lam('chu_gara', '/cai-dat/ai', { bat: true, moHinh: CHUA_TAI });
+  await docHoaDon();
+  await docHoaDon();
+  const cho = async () => (await t.xem('ke_toan', '/hoa-don/cho')) as { tinhTrang: string; loi: string | null }[];
+  await vi.waitFor(async () => expect((await cho()).map((h) => h.loi)).toEqual([CAU_AI.thieuMoHinh, CAU_AI.thieuMoHinh]));
+  let tha = () => {};
+  const giu = new Promise<void>((x) => { tha = x; });
+  ai.dan(async () => { await giu; return { json: HOA_DON_PPG }; });
+  await dungGemini();
+  expect((await cho()).map((h) => h.loi)).toEqual([null, null]);
+  tha();
+  // Chờ cả hai ảnh đọc xong hẳn. Ảnh sau vừa chuyển sang đang đọc thì yêu cầu có thể chưa tới Google.
+  await vi.waitFor(async () => expect((await cho()).filter((h) => ['cho_doc', 'dang_doc'].includes(h.tinhTrang) || h.loi !== null)).toEqual([]), 10_000);
+  expect(await cho()).toHaveLength(2);
+  expect(ai.gemini).toHaveLength(2);
+  expect(ai.yeuCau.every((y) => y.model === CHUA_TAI)).toBe(true);
+});
+
+it('đổi sang Gemini đúng lúc Ollama đang đọc dở rồi hỏng: đọc lại bằng Gemini ngay, không hiện câu báo của Ollama', async () => {
+  let hong = () => {};
+  const giu = new Promise<void>((x) => { hong = x; });
+  ai.dan(async () => { await giu; return { cat: true }; });
+  await t.lam('ke_toan', '/hoa-don/nhan', { tepIds: [await t.taiTep('ke_toan', 'hd.png', ANH)] });
+  await vi.waitFor(() => expect(ai.yeuCau).toHaveLength(1));
+  await dungGemini();
+  ai.dan(() => ({ json: HOA_DON_PPG }));
+  hong();
+  expect(await choXong()).toMatchObject({ tinhTrang: 'can_sua', loi: null });
+  expect(ai.gemini).toHaveLength(1);
 });
