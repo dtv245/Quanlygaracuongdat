@@ -9,8 +9,8 @@ export const cong = (ten: string, donGia: number, tc: Dong = {}): Dong => ({ loa
 export const hang = (matHangId: number, donGia: number, tc: Dong = {}): Dong => ({ loai: 'hang_hoa', phuongAn: 'thay_the', matHangId, dvt: 'Cái', soLuong: 1000, donGia, ...tc });
 
 /** Máy chủ thật với dữ liệu nền, cộng các bước hay dùng của một lần sửa xe. */
-export async function taoBan(luc = '2026-12-30T09:00:00+07:00') {
-  const t: MayThu = await taoThu(luc);
+export async function taoBan(luc = '2026-12-30T09:00:00+07:00', aiDiaChi?: string) {
+  const t: MayThu = await taoThu(luc, aiDiaChi);
   const s: Nen = taoNen(t);
   t.db.update(b.khach).set({ dienThoai: '0900000112' }).where(eq(b.khach.id, s.k.dung)).run();
   const tho = t.db.insert(b.nhanVien).values({ ten: 'Nguyễn Văn Cường', viTri: 'Thợ gò', taoLuc: 0 }).returning().get().id;

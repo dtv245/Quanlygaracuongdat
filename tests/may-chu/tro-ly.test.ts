@@ -35,7 +35,7 @@ describe('trợ lý trả lời từ sổ', () => {
     const truoc = [s.chup(), s.demDong()];
     ai.dan((_, lan) => (lan === 1 ? { ham: [{ ten: 'khach_con_no', dl: {} }] } : { chu: 'Có 3 khoản, tổng 8.800.000 đ.\n- Bảo Việt Hưng Yên 1.800.000 đ' }));
     const r = await hoi('Tháng này còn những ai nợ tiền gara?');
-    expect(r.nd).toEqual({ chu: 'Có 3 khoản, tổng 8.800.000 đ.\n- Bảo Việt Hưng Yên 1.800.000 đ', nguon: [{ ten: 'Công nợ', duong: '/cong-no' }], phieu: null, canhBao: null });
+    expect(r.nd).toEqual({ chu: 'Có 3 khoản, tổng 8.800.000 đ.\n- Bảo Việt Hưng Yên 1.800.000 đ', nguon: [{ ten: 'Công nợ', duong: '/cong-no' }], phieu: null, canhBao: null, duLieu: [{ ten: 'khach_con_no', nguon: { ten: 'Công nợ', duong: '/cong-no' }, kq: ketQua(ai.yeuCau[1])[0]?.nd }] });
     const [kq] = ketQua(ai.yeuCau[1]).map((k) => k.nd as { dong: unknown[] });
     expect(kq).toMatchObject({ tong_con_no: '8.800.000 đ', so_dong: 3 });
     expect(kq?.dong[0]).toMatchObject({ ten: 'Bảo Việt Hưng Yên', phieu: 'BH-02', con_no: '1.800.000 đ', so_ngay_da_no: 27 });

@@ -27,7 +27,10 @@ export async function batAiGia() {
   const yeuCau: YeuCauAi[] = [];
   const gemini: { duong: string; khoa: string | undefined; than: YeuCauAi }[] = [];
   let traLoi: (yc: YeuCauAi, lan: number) => TraLoi | Promise<TraLoi> = () => ({ chu: 'Chưa dặn trả lời gì' });
+  /** Số lần phần mềm bỏ ngang khi máy giả chưa trả lời xong. */
+  let boNgang = 0;
   const may = createServer(async (req, tra) => {
+    tra.once('close', () => { if (!tra.writableFinished) boNgang++; });
     const manh: Buffer[] = [];
     for await (const m of req) manh.push(m as Buffer);
     const nd = (ma: number, than: unknown) => void tra.writeHead(ma, { 'content-type': 'application/json' }).end(JSON.stringify(than));
@@ -53,6 +56,7 @@ export async function batAiGia() {
     diaChi: `http://127.0.0.1:${(may.address() as AddressInfo).port}`,
     yeuCau,
     gemini,
+    boNgang: () => boNgang,
     dan: (f: typeof traLoi) => void (traLoi = f),
     tat: () => new Promise<void>((x) => { may.closeAllConnections(); may.close(() => x()); }),
   };

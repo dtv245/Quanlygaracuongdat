@@ -1,7 +1,8 @@
 import { request } from 'node:http';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DIA_CHI_AI, type DungAi, laMayNay, MO_HINH_AI, MO_HINH_GEMINI, ngayCua, TRANG_AI_TOI_DA } from '@garapro/core';
+import { CAU_AI, DIA_CHI_AI, type DungAi, laMayNay, MO_HINH_AI, MO_HINH_GEMINI, ngayCua, TRANG_AI_TOI_DA } from '@garapro/core';
+import { desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import type { HeThong } from '../app.ts';
 import { aiGoi } from '../db/bang.ts';
@@ -40,13 +41,14 @@ export function cauHinhAi(ht: HeThong) {
  * Gửi một yêu cầu tới Ollama. Dùng node:http chứ không dùng fetch, vì fetch tự ngắt khi máy chủ chưa trả gì sau 5 phút,
  * mà đọc ảnh bằng CPU có thể lâu hơn.
  */
-function gui(diaChi: string, duong: string, than: object, han: number): Promise<{ ma: number; nd: Record<string, unknown> }> {
+function gui(diaChi: string, duong: string, than: object, han: number, dungLai?: AbortSignal): Promise<{ ma: number; nd: Record<string, unknown> }> {
   // Dữ liệu của gara chỉ được gửi trong máy này, dù địa chỉ trong cài đặt có bị sửa.
   if (!laMayNay(diaChi)) throw new LoiAi('matMang');
-  const dung = AbortSignal.timeout(han);
+  const hetGio = AbortSignal.timeout(han);
+  const ngat = dungLai ? AbortSignal.any([hetGio, dungLai]) : hetGio;
   return new Promise((xong, loi) => {
-    const hong = () => loi(new LoiAi(dung.aborted ? 'quaLau' : 'matMang'));
-    const yc = request(new URL(duong, diaChi), { method: 'POST', headers: { 'content-type': 'application/json' }, agent: false, signal: dung }, (tra) => {
+    const hong = () => loi(new LoiAi(dungLai?.aborted ? 'daDung' : hetGio.aborted ? 'quaLau' : 'matMang'));
+    const yc = request(new URL(duong, diaChi), { method: 'POST', headers: { 'content-type': 'application/json' }, agent: false, signal: ngat }, (tra) => {
       const manh: Buffer[] = [];
       tra.on('data', (m: Buffer) => manh.push(m)).on('error', hong).on('end', () => {
         let nd: Record<string, unknown> = {};
@@ -74,7 +76,7 @@ export async function goiChat(ht: HeThong, messages: TinAi[], c: CachHoi): Promi
     model: moHinh, messages, stream: false, think: false, keep_alive: '10m',
     ...(c.tools ? { tools: c.tools } : {}), ...(c.format ? { format: c.format } : {}),
     options: { temperature: c.nhietDo ?? 0, num_ctx: BO_NHO, num_predict: c.toiDa },
-  }, c.han ?? 5 * PHUT);
+  }, c.han ?? 5 * PHUT, c.dung);
   kiemMa(ma, nd);
   const t = nd as { model?: string; done_reason?: string; message?: { content?: string; tool_calls?: GoiHam[] }; prompt_eval_count?: number; eval_count?: number };
   return { chu: t.message?.content?.trim() ?? '', cut: t.done_reason === 'length', ham: t.message?.tool_calls ?? [], dung: { vao: t.prompt_eval_count ?? 0, ra: t.eval_count ?? 0 }, moHinh: t.model ?? moHinh };
@@ -88,9 +90,26 @@ export async function thuKhoaGemini(ht: HeThong, moHinh: string, khoaMoi: string
 }
 
 /** Hỏi Ollama xem đã có mô hình chưa. Việc này không chạy mô hình nên trả lời ngay. */
-export async function thuMayAi(diaChi: string, moHinh: string): Promise<void> {
-  const { ma, nd } = await gui(diaChi, '/api/show', { model: moHinh }, 20_000);
+export async function thuMayAi(diaChi: string, moHinh: string, han = 20_000): Promise<void> {
+  const { ma, nd } = await gui(diaChi, '/api/show', { model: moHinh }, han);
   kiemMa(ma, nd);
+}
+
+export type KetNoiAi = { trangThai: 'san_sang' | 'loi' | 'tat' | 'chua_ro'; nguon: 'ollama' | 'gemini'; moHinh: string; cau: string | null; /** Lúc Gemini trả lời được lần gần nhất. */ luc: number | null };
+/**
+ * AI có dùng được ngay lúc này không. Ollama thì hỏi thẳng, không tốn gì. Gemini thì mỗi lần thử là một lượt gọi của gara,
+ * nên xem kết quả lần gọi gần nhất.
+ */
+export async function ketNoiAi(ht: HeThong): Promise<KetNoiAi> {
+  const { nguon, moHinh, diaChi, khoa } = cauHinhAi(ht);
+  const kq = (trangThai: KetNoiAi['trangThai'], cau: string | null = null, luc: number | null = null): KetNoiAi => ({ trangThai, nguon, moHinh, cau, luc });
+  if (tinhTrangAi(ht.duLieu.db) !== 'san_sang') return kq('tat', CAU_AI.tat);
+  if (nguon === 'ollama') return thuMayAi(diaChi, moHinh, 5000).then(() => kq('san_sang'), (e: unknown) => kq('loi', doiLoiAi(e).message));
+  if (!khoa) return kq('loi', CAU_AI.saiKhoa);
+  const cuoi = ht.duLieu.db.select().from(aiGoi).where(eq(aiGoi.moHinh, moHinh)).orderBy(desc(aiGoi.id)).limit(20).all().find((g) => g.ketQua !== 'daDung');
+  if (!cuoi) return kq('chua_ro');
+  const hong = (['matInternet', 'saiKhoa', 'hetTien', 'hetLuot', 'saiMoHinh', 'banQua', 'quaLau', 'tuChoi'] as const).find((l) => l === cuoi.ketQua);
+  return hong ? kq('loi', CAU_AI[hong]) : kq('san_sang', null, cuoi.luc);
 }
 
 export function doiLoiAi(e: unknown): LoiNghiepVu {
@@ -165,7 +184,7 @@ async function anhNho(nd: Buffer, canh: number): Promise<string> {
   return canvas.toBuffer('image/jpeg', 90).toString('base64');
 }
 
-async function tinNguoiDung(noiDung: NoiDungAi[]): Promise<TinAi> {
+export async function tinNguoiDung(noiDung: NoiDungAi[]): Promise<TinAi> {
   const images: string[] = [];
   let trang = 0;
   for (const k of noiDung) {
@@ -178,7 +197,9 @@ async function tinNguoiDung(noiDung: NoiDungAi[]): Promise<TinAi> {
   return { role: 'user', content: noiDung.flatMap((k) => (k.type === 'text' ? [k.text] : [])).join('\n'), ...(images.length ? { images } : {}) };
 }
 
-type HoiCoCau<S extends z.ZodType> = LanGoi & { he: string; noiDung: NoiDungAi[]; schema: S; toiDa?: number; han?: number };
+/** Hỏi lại y như cũ thì mô hình trả lời y như cũ, nên lần sau cho trả lời khác đi một chút. */
+export const NHIET_DO_LAI = 0.4;
+type HoiCoCau<S extends z.ZodType> = LanGoi & { he: string; noiDung: NoiDungAi[]; schema: S; toiDa?: number; han?: number; dung?: AbortSignal | undefined };
 /** Hỏi AI và nhận về dữ liệu đúng cấu trúc. Sai cấu trúc thì hỏi lại một lần, vẫn sai thì báo để nhập tay. Dài quá bị cắt thì hỏi lại cũng vậy, nên thôi luôn. */
 export function hoiCoCau<S extends z.ZodType>(ht: HeThong, h: HoiCoCau<S>): Promise<z.output<S>> {
   return ghiLanGoi(ht, h, async (ghi) => {
@@ -186,7 +207,7 @@ export function hoiCoCau<S extends z.ZodType>(ht: HeThong, h: HoiCoCau<S>): Prom
     // Ollama chỉ dùng `format` để ép đúng khuôn, không cho mô hình xem lời mô tả từng ô, nên phải đưa khuôn vào lời dặn.
     const tin: TinAi[] = [{ role: 'system', content: `${h.he}\n\nTrả lời bằng một đối tượng JSON theo khuôn sau, mỗi ô làm đúng phần description:\n${JSON.stringify(khuon)}` }, await tinNguoiDung(h.noiDung)];
     for (let lan = 0; lan < 2; lan++) {
-      const tra = await goiChat(ht, tin, { format: khuon, toiDa: h.toiDa ?? 1500, nhietDo: lan ? 0.4 : 0, ...(h.han ? { han: h.han } : {}) });
+      const tra = await goiChat(ht, tin, { format: khuon, toiDa: h.toiDa ?? 1500, nhietDo: lan ? NHIET_DO_LAI : 0, dung: h.dung, ...(h.han ? { han: h.han } : {}) });
       ghi(tra);
       let json: unknown = null;
       try { json = JSON.parse(tra.chu); } catch { /* Bị cắt giữa chừng hoặc không phải JSON. */ }

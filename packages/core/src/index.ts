@@ -24,6 +24,7 @@ export * from './chotSo.ts';
 export * from './quyTac/chotSo.ts';
 export * from './hoaDon.ts';
 export * from './quyTac/hoaDon.ts';
+export * from './troLy.ts';
 export * from './chuyenHtml.ts';
 export * from './quyTac/duLieu.ts';
 export * from './mayChup.ts';

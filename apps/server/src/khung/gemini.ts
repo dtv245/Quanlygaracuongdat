@@ -40,11 +40,12 @@ function loiCua(ma: number, nd: unknown, khoa: string): LoiAi {
 export async function hoiGemini(ch: { khoa: string; moHinh: string; /** Máy giả, chỉ dùng khi kiểm thử. */ diaChi?: string | undefined }, tin: readonly TinAi[], c: CachHoi): Promise<TraAi> {
   const he = tin.filter((t) => t.role === 'system').map((t) => t.content).join('\n\n');
   const hetGio = AbortSignal.timeout(HAN);
+  const ngat = c.dung ? AbortSignal.any([hetGio, c.dung]) : hetGio;
   let ma: number;
   let chuTra: string;
   try {
     const tra = await fetch(`${ch.diaChi ?? DIA_CHI}/v1beta/interactions`, {
-      method: 'POST', signal: hetGio, redirect: 'error',
+      method: 'POST', signal: ngat, redirect: 'error',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': ch.khoa },
       body: JSON.stringify({
         // store: false để Google không giữ lại cuộc hỏi đáp cho lần sau.
@@ -57,7 +58,7 @@ export async function hoiGemini(ch: { khoa: string; moHinh: string; /** Máy gi�
     ma = tra.status;
     chuTra = await tra.text();
   } catch {
-    throw new LoiAi(hetGio.aborted ? 'quaLau' : 'matInternet');
+    throw new LoiAi(c.dung?.aborted ? 'daDung' : hetGio.aborted ? 'quaLau' : 'matInternet');
   }
   let nd: unknown = null;
   try { nd = JSON.parse(chuTra); } catch { /* Không phải JSON thì xét theo mã trả về. */ }

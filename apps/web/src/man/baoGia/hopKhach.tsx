@@ -8,6 +8,7 @@ import { useState } from 'react';
 import type { Tep } from '../../chung/api.ts';
 import { O, useBieuMau } from '../../chung/bieuMau.tsx';
 import { OChonHang } from '../../chung/chonHang.tsx';
+import { chepChu } from '../../chung/chep.ts';
 import { chonQuySoDu, type DanhMuc, tuBang, tuDs } from '../../chung/danhMuc.ts';
 import { useGui } from '../../chung/gui.tsx';
 import { Bang, Cau, Dong, KhoiKq, Luoi, MAU } from '../../chung/hienThi.tsx';
@@ -16,22 +17,6 @@ import { bayGio, usePhien } from '../../chung/phien.tsx';
 import { TaiTep } from '../../chung/TaiTep.tsx';
 import { type BanBg, type ChiTietBg, type Coc, dongDuyet, vietTienDong } from './chung.tsx';
 
-/** Chép chữ vào bộ nhớ tạm. Máy khác mở bằng địa chỉ http nên không có navigator.clipboard, phải dùng cách cũ. */
-async function chepChu(s: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(s);
-    return true;
-  } catch {
-    const o = document.createElement('textarea');
-    o.value = s;
-    o.style.position = 'fixed';
-    document.body.append(o);
-    o.select();
-    const duoc = document.execCommand('copy');
-    o.remove();
-    return duoc;
-  }
-}
 /** Phần mềm chỉ chép lời nhắn và mở đúng người trên Zalo, không tự gửi. */
 export function useMoZalo() {
   const { message } = App.useApp();

@@ -1,4 +1,4 @@
-import { AI_CHIU, CAU_BAN, dinhDangDienThoai, dinhDangLuc, dinhDangNgay, dinhDangNgayGio, dinhDangSo, KHOA_XE, QtNhanBaoHanh, thuongDau } from '@garapro/core';
+import { AI_CHIU, CAU_BAN, dinhDangDienThoai, dinhDangLuc, dinhDangNgay, dinhDangNgayGio, dinhDangSo, KHOA_XE, QtNhanBaoHanh, thuongDau, TRANG_THAI_NHAN } from '@garapro/core';
 import { useQuery } from '@tanstack/react-query';
 import { App, Button, Descriptions, Drawer, Flex } from 'antd';
 import { useState } from 'react';
@@ -68,7 +68,6 @@ export function FormNhanBaoHanh({ dm, dong, bien }: { dm: DanhMuc; dong: () => v
   );
 }
 
-const TEN_TT = { dang_o_xuong: 'Đang ở xưởng', da_giao: 'Đã giao xe', da_tra: 'Đã trả xe' };
 export function NganTiepNhan({ id, dong, choRa }: { id: number; dong: () => void; choRa: (id: number) => void }) {
   const { data: t } = useQuery({ queryKey: ['tiep-nhan', 'chi-tiet', id], queryFn: () => lay<TiepNhanDayDu>(`/tiep-nhan/chi-tiet?id=${id}`) });
   const di = useNavigate();
@@ -86,7 +85,7 @@ export function NganTiepNhan({ id, dong, choRa }: { id: number; dong: () => void
           <Descriptions column={1} size="small" items={[
             { key: 'xe', label: 'Xe', children: <Flex gap={8} align="center"><BienSo so={t.bienSo} />{t.dongXe}</Flex> },
             { key: 'k', label: 'Khách', children: `${t.khach}, ${dinhDangDienThoai(t.dienThoai)}` },
-            { key: 'tt', label: 'Trạng thái', children: `${TEN_TT[t.trangThai]}${t.dongLuc ? `, ${dinhDangLuc(t.dongLuc)}` : ''}${t.lyDoTra ? `. ${t.lyDoTra}` : ''}` },
+            { key: 'tt', label: 'Trạng thái', children: `${TRANG_THAI_NHAN[t.trangThai]}${t.dongLuc ? `, ${dinhDangLuc(t.dongLuc)}` : ''}${t.lyDoTra ? `. ${t.lyDoTra}` : ''}` },
             { key: 'luc', label: 'Nhận lúc', children: dinhDangLuc(t.luc) },
             { key: 'km', label: 'Số km', children: `${dinhDangSo(t.soKm)} km` },
             ...(t.soKhung ? [{ key: 'kh', label: 'Số khung', children: t.soKhung }] : []),

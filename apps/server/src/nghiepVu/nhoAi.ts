@@ -71,7 +71,7 @@ export function hangHop<T extends { ten: string }>(hang: readonly T[], cau: stri
   const diem = (m: T) => boDau(m.ten).split(/[^a-z0-9]+/).filter((x) => chu.has(x)).length;
   return hang.map((m) => ({ m, d: diem(m) })).toSorted((a, b) => b.d - a.d).slice(0, HANG_TOI_DA).map((x) => x.m);
 }
-export async function goiYBaoGia(nc: NguCanh, h: { moTa: string | null; dongXe: string | null; tepIds: number[] }) {
+export async function goiYBaoGia(nc: NguCanh, h: { moTa: string | null; dongXe: string | null; tepIds: number[] }, dung?: AbortSignal) {
   const { db } = nc;
   const tep = h.tepIds.length ? db.select().from(tepDinhKem).where(inArray(tepDinhKem.id, h.tepIds)).all() : [];
   if (tep.length !== new Set(h.tepIds).size) throw khongCo('ảnh này');
@@ -90,7 +90,7 @@ ${cong1.map((c) => `${c.id} ${c.ten}`).join('\n') || 'chưa có'}
 
 Phụ tùng, vật tư (loai hang):
 ${hangHop(hang, `${h.moTa ?? ''} ${h.dongXe ?? ''}`).map((m) => `${m.id} ${m.ten}, ${m.dvt.toLowerCase()}`).join('\n') || 'chưa có'}`;
-  const kq = await hoiCoCau(nc.ht, { viec: 'goi_y_bao_gia', nguoiId: nc.nguoi.id, he, noiDung: [...anh.map((t) => khoiTep(docTep(nc.ht, t.id), CANH_ANH_XE)), { type: 'text', text: `Xe: ${h.dongXe || 'chưa rõ'}\nMô tả: ${h.moTa || 'không có, xem ảnh'}` }], schema: GoiYAi });
+  const kq = await hoiCoCau(nc.ht, { viec: 'goi_y_bao_gia', nguoiId: nc.nguoi.id, he, noiDung: [...anh.map((t) => khoiTep(docTep(nc.ht, t.id), CANH_ANH_XE)), { type: 'text', text: `Xe: ${h.dongXe || 'chưa rõ'}\nMô tả: ${h.moTa || 'không có, xem ảnh'}` }], schema: GoiYAi, dung });
   const co = new Set<string>();
   const hangMuc = kq.hangMuc.filter((x) => {
     const khoa = `${x.loai}:${x.id}`;

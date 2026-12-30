@@ -1,4 +1,4 @@
-import { CloudDownloadOutlined, CloudUploadOutlined, FileExcelOutlined, MenuOutlined, ToolOutlined } from '@ant-design/icons';
+import { CloudDownloadOutlined, CloudUploadOutlined, FileExcelOutlined, MenuOutlined, RobotOutlined, ToolOutlined } from '@ant-design/icons';
 import { dinhDangNgayDay } from '@garapro/core';
 import { Button, Drawer, Flex, Layout, Menu, Typography } from 'antd';
 import { useState } from 'react';
@@ -7,10 +7,11 @@ import { usePhien } from '../chung/phien.tsx';
 import { MENU, mucDangMo } from './menu.tsx';
 import { OTim } from './OTim.tsx';
 import { HopChiChuGara, HopKhoiPhuc, HopSaoLuu } from './SaoLuu.tsx';
-import { TroLyProvider } from './troLy.tsx';
+import { DUONG_TRO_LY, TroLyProvider } from './troLy.tsx';
 import { NguoiDangDung } from './NguoiDangDung.tsx';
 import { ThongBao } from './ThongBao.tsx';
 import { XuatExcel } from './XuatExcel.tsx';
+import { HopMoDienThoai } from './HopMoDienThoai.tsx';
 
 const { Text } = Typography;
 
@@ -47,6 +48,7 @@ function ThanhBen({ khiChon }: { khiChon?: () => void }) {
         />
       </nav>
       <Flex vertical gap={8} style={{ padding: 12, borderTop: '1px solid #f0f0f0' }}>
+        <Button className="chi-dien-thoai" icon={<RobotOutlined aria-hidden />} block onClick={() => { void di(DUONG_TRO_LY); khiChon?.(); }}>Trợ lý AI</Button>
         <Button icon={<FileExcelOutlined aria-hidden />} block onClick={() => datExcel(true)}>Xuất Excel</Button>
         <Flex gap={8}>
           <Button size="small" icon={<CloudDownloadOutlined aria-hidden />} style={{ flex: 1 }} onClick={() => datMo('sao-luu')}>Sao lưu</Button>
@@ -61,6 +63,8 @@ function ThanhBen({ khiChon }: { khiChon?: () => void }) {
 }
 
 export function Khung() {
+  const di = useNavigate();
+  const { pathname } = useLocation();
   const [moMenu, datMoMenu] = useState(false);
   const { homNay } = usePhien();
   return (
@@ -77,6 +81,8 @@ export function Khung() {
               <OTim />
             </Flex>
             <Flex gap={12} align="center">
+              <HopMoDienThoai />
+              <Button className="chi-may-tinh" icon={<RobotOutlined aria-hidden style={{ color: '#1d39c4' }} />} aria-current={pathname === DUONG_TRO_LY ? 'page' : undefined} onClick={() => void di(DUONG_TRO_LY)}>Trợ lý AI</Button>
               <Text type="secondary" className="chi-may-tinh">{dinhDangNgayDay(homNay)}</Text>
               <ThongBao />
               <NguoiDangDung />

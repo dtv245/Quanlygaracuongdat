@@ -1,17 +1,22 @@
-import { boDau, dinhDangNgayNgan, dinhDangTien, loiTheoO, QtCaiDatAi, QtCauPhieu, QtGoiYHangMuc, QtHoiTroLy, QtSoanTin } from '@garapro/core';
-import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { boDau, dinhDangNgayNgan, dinhDangTien, loiTheoO, QtCaiDatAi, QtCauPhieu, QtGoiYHangMuc, QtHoiTroLy, QtSoanTin, QtXemNguCanh } from '@garapro/core';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { HeThong } from '../app.ts';
-import { cauHinhAi, thuKhoaGemini, thuMayAi, tinhTrangAi } from '../khung/ai.ts';
+import { cauHinhAi, ketNoiAi, thuKhoaGemini, thuMayAi, tinhTrangAi } from '../khung/ai.ts';
 import { LoiO } from '../khung/loi.ts';
 import { NguCanh } from '../khung/nguCanh.ts';
 import { kiemQuyen, xem } from '../khung/viec.ts';
 import { docBienSo } from '../nghiepVu/docBienSo.ts';
 import { dienPhieu, goiYBaoGia, soanTin } from '../nghiepVu/nhoAi.ts';
+import { dangLamViec } from '../nghiepVu/nguCanhTroLy.ts';
 import { nguoiTuYeuCau } from '../nghiepVu/phien.ts';
-import { hoiTroLy } from '../nghiepVu/troLy.ts';
+import { hoiTroLy, xemTienTrinh } from '../nghiepVu/troLy.ts';
 
 xem({ duong: '/ai/tinh-trang', quyen: 'ca_hai', hoi: z.object({}), lam: ({ db, ht }) => ({ tinhTrang: tinhTrangAi(db), nguon: cauHinhAi(ht).nguon }) });
+/** Khách, xe, phiếu đang chọn trên màn trợ lý. AI cũng nhận đúng phần này. */
+xem({ duong: '/ai/ngu-canh', quyen: 'ca_hai', hoi: QtXemNguCanh, lam: (nc, { loai, id }) => dangLamViec(nc, loai, id) });
+xem({ duong: '/ai/tien-trinh', quyen: 'ca_hai', hoi: z.object({ ma: z.string().max(40) }), lam: (nc, { ma }) => xemTienTrinh(nc, ma) });
+xem({ duong: '/ai/ket-noi', quyen: 'ca_hai', hoi: z.object({}), lam: ({ ht }) => ketNoiAi(ht) });
 
 /** Tìm nhanh ở đầu trang: biển số, khách, điện thoại, mã phiếu, số hóa đơn, mã hàng. Không cần AI, không cần mạng. */
 xem({
@@ -47,17 +52,20 @@ xem({
 
 /** Các đường phải chờ AI trả lời. Không đường nào ghi vào sổ, chỉ trả về chữ và số để người dùng xem. */
 export function duongAi(app: FastifyInstance, ht: HeThong): void {
-  const duong = <S extends z.ZodType>(ten: string, schema: S, lam: (nc: NguCanh, dl: z.output<S>) => Promise<unknown>) =>
-    app.post(`/api/ai/${ten}`, async (req: FastifyRequest) => {
+  const duong = <S extends z.ZodType>(ten: string, schema: S, lam: (nc: NguCanh, dl: z.output<S>, dung: AbortSignal) => Promise<unknown>) =>
+    app.post(`/api/ai/${ten}`, async (req: FastifyRequest, tra: FastifyReply) => {
       const { nguoi } = nguoiTuYeuCau(ht, req);
       const kq = schema.safeParse(req.body);
       if (!kq.success) throw new LoiO(loiTheoO(kq.error));
-      return lam(new NguCanh({ ht, nguoi }), kq.data);
+      // Người dùng bấm Dừng hoặc đóng trang thì ngắt luôn lần gọi AI, để máy không chạy tiếp cho không ai xem.
+      const ngat = new AbortController();
+      tra.raw.once('close', () => { if (!tra.raw.writableFinished) ngat.abort(); });
+      return lam(new NguCanh({ ht, nguoi }), kq.data, ngat.signal);
     });
-  duong('hoi', QtHoiTroLy, (nc, { tin }) => hoiTroLy(nc, tin));
+  duong('hoi', QtHoiTroLy, hoiTroLy);
   duong('dien-phieu', QtCauPhieu, (nc, { cau }) => dienPhieu(nc, cau));
   duong('goi-y-bao-gia', QtGoiYHangMuc, goiYBaoGia);
-  duong('soan-tin', QtSoanTin, soanTin);
+  duong('soan-tin', QtSoanTin, (nc, dl) => soanTin(nc, dl));
   /** Ảnh biển số gửi thẳng lên để đọc rồi bỏ, không lưu thành file. */
   app.post('/api/ai/doc-bien-so', async (req) => {
     const { nguoi } = nguoiTuYeuCau(ht, req);

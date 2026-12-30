@@ -1,9 +1,9 @@
 import { boDau, cachNgay, CAU_BAN, chiaBaoHiem, congNgay, dinhDangDienThoai, dinhDangNgay, dinhDangTien, LOAI_KHACH, lucTu, QtBaoGia, thuongDau, tongBan } from '@garapro/core';
 import { AppstoreOutlined, InboxOutlined, ToolOutlined } from '@ant-design/icons';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { App, Button, Divider, Flex, Result, Typography } from 'antd';
-import { useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { type BanNhap, useBanNhap, useLuuNhap } from '../../chung/banNhap.tsx';
 import { lay, type Tep } from '../../chung/api.ts';
 import { KhungLoi, O, useBieuMau } from '../../chung/bieuMau.tsx';
@@ -14,18 +14,19 @@ import { bayGio, usePhien } from '../../chung/phien.tsx';
 import { DA_LUU, RoiTrang } from '../../chung/roiTrang.tsx';
 import { TaiTep, XemTep } from '../../chung/TaiTep.tsx';
 import { Trang } from '../../khung/Trang.tsx';
+import type { GoiYAi, HangGoiY } from '../troLy/kieu.ts';
 import { OCongTyBh } from '../khachXe/form.tsx';
 import { type LichSuSua, loiKm, OXeKhach, TheNhac, useDienXe, useTraBien, useXeOXuong } from '../tiepNhan/chung.tsx';
 import { BangHangMuc, banChinh, boDongTrong, boTrongTruoc, canhBaoGiaBan, cauDongSai, type ChiTietBg, dongCong, type DongForm, dongCu, dongHang, dongNhap, dongSai, dongTinh, giaTruoc, loiGia, useBaoGia, useGiaTruoc } from './chung.tsx';
 import { type ChiaForm, HopChiaTien, HopChonPhuTung, HopGoiMau, HopThemCong } from './hopThem.tsx';
 
 const Schema = boTrongTruoc(QtBaoGia);
-type GoiYAi = { hangMuc: { loai: 'cong' | 'hang'; id: number; soLuong: number; viSao: string }[]; canThem: string[]; luuY: string | null };
 const CHIA_TRONG: ChiaForm = { mucTuTra: 0, giamDinh: null, dienThoaiGiamDinh: null, tepIds: [] };
 
 export function LapBaoGia() {
   const { id } = useParams();
   const [q] = useSearchParams();
+  const { state } = useLocation();
   const maNhap = q.get('nhap');
   const tu = q.get('tu');
   const { data: dm } = useDanhMuc();
@@ -36,7 +37,9 @@ export function LapBaoGia() {
   if (!dm || ((id || tu) && !cu) || (maNhap && !nhap)) return null;
   if (id && cu && cu.trangThai !== 'nhap') return <Result status="info" title={`${cu.so} đã gửi khách, không sửa thẳng được`} extra={<Link to={`/bao-gia/${id}`}><Button type="primary">Mở báo giá {cu.so}</Button></Link>} />;
   const n = nhap?.find((x) => x.id === Number(maNhap));
-  return <Form key={`${id ?? ''}-${tu ?? ''}-${n?.id ?? ''}`} dm={dm} cu={cu} sua={Boolean(id)} nhap={n} soTiep={soTiep?.BG} bien={q.get('bien') ?? ''} />;
+  // Hạng mục người dùng bấm đưa sang từ màn Trợ lý AI. Chỉ điền vào form mới, chưa lưu gì.
+  const tuTroLy = id || tu || n ? [] : ((state as { hangMuc?: HangGoiY[] } | null)?.hangMuc ?? []);
+  return <Form key={`${id ?? ''}-${tu ?? ''}-${n?.id ?? ''}`} dm={dm} cu={cu} sua={Boolean(id)} nhap={n} soTiep={soTiep?.BG} bien={q.get('bien') ?? ''} tuTroLy={tuTroLy} />;
 }
 
 /** Món vừa làm hoặc còn bảo hành mà nay lại báo giá: nhắc hỏi có phải va chạm mới không. */
@@ -48,7 +51,7 @@ function monVuaLam(lichSu: LichSuSua[], dong: DongForm[], homNay: string) {
     .slice(0, 2);
 }
 
-function Form({ dm, cu, sua, nhap, soTiep, bien: bienDau }: { dm: DanhMuc; cu?: ChiTietBg | undefined; sua: boolean; nhap?: BanNhap | undefined; soTiep?: string | undefined; bien: string }) {
+function Form({ dm, cu, sua, nhap, soTiep, bien: bienDau, tuTroLy }: { dm: DanhMuc; cu?: ChiTietBg | undefined; sua: boolean; nhap?: BanNhap | undefined; soTiep?: string | undefined; bien: string; tuTroLy: HangGoiY[] }) {
   const { homNay } = usePhien();
   const di = useNavigate();
   const { notification } = App.useApp();
@@ -110,11 +113,8 @@ function Form({ dm, cu, sua, nhap, soTiep, bien: bienDau }: { dm: DanhMuc; cu?: 
     const ai = laBh ? (co.at(-1)?.aiTra ?? null) : ('khach' as const);
     f.dat({ dong: [...co, ...ds.map((d) => ({ ...d, aiTra: d.aiTra ?? ai }))] as never });
   };
-  /** AI chỉ chọn việc và phụ tùng trong danh mục. Giá lấy theo lần báo trước, không để AI đặt giá. */
-  const goiYTu = async (moTa: string) => {
-    const kq = await ai.goi({ moTa, dongXe: tenXe, tepIds: [...anhCu, ...tep].filter((x) => x.kieu.startsWith('image/')).slice(0, 5).map((x) => x.id) });
-    if (!kq) return;
-    const moi = kq.hangMuc.flatMap((x): DongForm[] => {
+  const themHangMuc = (ds: HangGoiY[]): number => {
+    const moi = ds.flatMap((x): DongForm[] => {
       const c = x.loai === 'cong' ? dm.congTho.find((y) => y.id === x.id) : undefined;
       const m = x.loai === 'hang' ? dm.matHang.find((y) => y.id === x.id) : undefined;
       if (dong.some((d) => (c && d.congThoId === c.id) || (m && d.matHangId === m.id))) return [];
@@ -122,8 +122,25 @@ function Form({ dm, cu, sua, nhap, soTiep, bien: bienDau }: { dm: DanhMuc; cu?: 
       return m ? [dongHang(m, { soLuong: x.soLuong, donGia: giaTruoc(dm, gia, { congThoId: null, matHangId: m.id }) })] : [];
     });
     if (moi.length) them(moi);
-    datGoiY({ ...kq, them: moi.length });
+    return moi.length;
   };
+  /** AI chỉ chọn việc và phụ tùng trong danh mục. Giá lấy theo lần báo trước, không để AI đặt giá. */
+  const goiYTu = async (moTa: string) => {
+    const kq = await ai.goi({ moTa, dongXe: tenXe, tepIds: [...anhCu, ...tep].filter((x) => x.kieu.startsWith('image/')).slice(0, 5).map((x) => x.id) });
+    if (!kq) return;
+    datGoiY({ ...kq, them: themHangMuc(kq.hangMuc) });
+  };
+  // Biển số có sẵn thì chờ tra xong xe, để biết khách lẻ hay bảo hiểm rồi mới điền, không điền nhầm người trả tiền.
+  const giaDaCo = useQueryClient().getQueryData(['bao-gia', 'gia-truoc']) !== undefined;
+  const sanDien = tuTroLy.length > 0 && giaDaCo && (!bienDau || (tra !== undefined && (!tra.xe || f.gt.loaiKhach === tra.loaiKhach)));
+  const daDien = useRef(false);
+  const dienTuTroLy = useRef(() => {});
+  useEffect(() => void (dienTuTroLy.current = () => datGoiY({ hangMuc: tuTroLy, canThem: [], luuY: null, them: themHangMuc(tuTroLy) })));
+  useEffect(() => {
+    if (!sanDien || daDien.current) return;
+    daDien.current = true;
+    dienTuTroLy.current();
+  }, [sanDien]);
   const tinh = dongTinh(dong);
   const vuaThay = tra?.xe ? monVuaLam(tra.lichSu, dong, homNay) : [];
   const t = tongBan(tinh, f.gt.chietKhau ?? 0);

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { tienDongHoaDon } from '../hoaDon.ts';
 import { cong, dinhDangSo, dinhDangTien } from '../tien.ts';
-import { chiSo, chuTuyChon, KIEM_LUON, ma, maTuyChon, ngay, tienDuong } from './chung.ts';
+import { chiSo, chuTuyChon, KIEM_LUON, ma, ngay, tienDuong } from './chung.ts';
 import { cachTra, DongMua, hanTraTuNgay, maGiaoDich, ngayTuyChon } from './muaKho.ts';
 
 /** Câu báo của trang 7. */
@@ -53,6 +53,7 @@ export const CAU_AI = {
   soLaiBien: 'AI đọc từ ảnh, xe này chưa có hồ sơ. So lại với biển trên xe.',
   bienGan: (g: { bienSo: string; khach: string }) => `Gần giống ${g.bienSo} của ${g.khach}. So lại với biển trên xe.`,
   heicBien: 'Ảnh HEIC của iPhone chưa đọc được trên máy này. Dùng ảnh JPG, hoặc gõ biển số.',
+  daDung: 'Người dùng đã dừng câu hỏi này.',
   heic: 'Ảnh HEIC của iPhone chưa đọc được trên máy này. Gửi bằng mã QR từ điện thoại, hoặc nhập tay.',
 };
 
@@ -123,4 +124,3 @@ export const QtGoiYHangMuc = z.object({ moTa: chuTuyChon(1000), dongXe: chuTuyCh
 export const GIONG_TIN = { lich_su: 'Lịch sự', dut_khoat: 'Dứt khoát' } as const;
 export type GiongTin = keyof typeof GIONG_TIN;
 export const QtSoanTin = z.object({ khoanIds: z.array(z.number().int().positive()).min(1, 'Chọn ít nhất 1 đơn'), giong: z.enum(['lich_su', 'dut_khoat']), nganHon: z.boolean().default(false), hienTai: chuTuyChon(2000) });
-export const QtHoiTroLy = z.object({ tin: z.array(z.object({ vai: z.enum(['nguoi', 'tro_ly']), chu: z.string().min(1).max(4000) })).min(1).max(30), man: maTuyChon.optional() });
