@@ -48,6 +48,7 @@ function ThanhBen({ khiChon }: { khiChon?: () => void }) {
         />
       </nav>
       <Flex vertical gap={8} style={{ padding: 12, borderTop: '1px solid #f0f0f0' }}>
+        <HopMoDienThoai trenMayTinh={false} />
         <Button className="chi-dien-thoai" icon={<RobotOutlined aria-hidden />} block onClick={() => { void di(DUONG_TRO_LY); khiChon?.(); }}>Trợ lý AI</Button>
         <Button icon={<FileExcelOutlined aria-hidden />} block onClick={() => datExcel(true)}>Xuất Excel</Button>
         <Flex gap={8}>

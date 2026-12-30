@@ -32,7 +32,7 @@ export const useXeTrong = () => useQuery({ queryKey: [KHOA, 'trong'], queryFn: (
 export const useChuaTra = () => useQuery({ queryKey: [KHOA, 'chua-tra'], queryFn: () => lay<DsChuaTra>('/xe-trong-gara/chua-tra') });
 export const useNgayXe = (ngay: string) => useQuery({ queryKey: [KHOA, 'ngay', ngay], queryFn: () => lay<NgayXe>(hoi('/xe-trong-gara/ngay', { ngay })), placeholderData: (cu) => cu });
 export const useTimXe = (tim: string) => useQuery({ queryKey: [KHOA, 'tim', tim], queryFn: () => lay<VaoRa>(hoi('/xe-trong-gara/tim', { tim })), enabled: tim.length > 1, placeholderData: (cu) => cu });
-export const useLanKiem = () => useQuery({ queryKey: [KHOA, 'lan-kiem'], queryFn: () => lay<LanKiem[]>('/xe-trong-gara/lan-kiem'), refetchInterval: 30_000 });
+export const useLanKiem = (bat = true, nhip = 30_000) => useQuery({ queryKey: [KHOA, 'lan-kiem'], queryFn: () => lay<LanKiem[]>('/xe-trong-gara/lan-kiem'), enabled: bat, refetchInterval: bat ? nhip : false });
 export const useInKiem = (id: string | undefined) => useQuery({ queryKey: [KHOA, 'in', id], queryFn: () => lay<InKiem>(`/in/kiem-xe?id=${id}`) });
 
 /** Biển số, dưới là khách và loại xe. */

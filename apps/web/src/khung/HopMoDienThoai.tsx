@@ -7,7 +7,7 @@ import { lay } from '../chung/api.ts';
 const { Text } = Typography;
 type DiaChiMang = { diaChi: string[]; chiMayNay: boolean };
 
-export function HopMoDienThoai() {
+export function HopMoDienThoai({ trenMayTinh = true }: { trenMayTinh?: boolean }) {
   const [mo, datMo] = useState(false);
   const [chon, datChon] = useState(0);
   const { data, error, isLoading } = useQuery({
@@ -19,7 +19,7 @@ export function HopMoDienThoai() {
   const diaChi = data?.diaChi[chon] ?? data?.diaChi[0];
 
   return <>
-    <Button className="chi-may-tinh" icon={<QrcodeOutlined aria-hidden />} onClick={() => datMo(true)}>Mở trên điện thoại</Button>
+    <Button className={trenMayTinh ? 'chi-may-tinh' : 'chi-dien-thoai'} icon={<QrcodeOutlined aria-hidden />} block={!trenMayTinh} onClick={() => datMo(true)}>Mở trên điện thoại</Button>
     <Modal open={mo} width={420} title="Mở GaraPro trên điện thoại" onCancel={() => datMo(false)} footer={<Button type="primary" onClick={() => datMo(false)}>Đóng</Button>}>
       <Flex vertical align="center" gap={14}>
         {error && <Alert type="error" showIcon message={error.message} style={{ alignSelf: 'stretch' }} />}
