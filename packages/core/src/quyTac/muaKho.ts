@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { boDau } from '../chu.ts';
-import { choSoLe } from '../danhMuc.ts';
+import { choSoLe, type MucDonVi } from '../danhMuc.ts';
 import { dinhDangNgay } from '../ngay.ts';
 import { dinhDangTien } from '../tien.ts';
 import { chiSo, chu, chuTuyChon, KIEM_LUON, ma, maTuyChon, ngay, tien, tienDuong } from './chung.ts';
@@ -46,21 +46,23 @@ export const cachTra = z.union([z.number().int().positive(), z.enum(['ghi_no', '
 export type CachTra = z.output<typeof cachTra>;
 
 // ---------- Phiếu mua
-export const DongMua = z
-  .object({
-    matHangId: ma('Chọn mã hàng'),
-    dvt: chu('Chọn đơn vị', 1, 20),
-    soLuong: z.number({ error: 'Nhập số lượng' }).int('Nhập số lượng').max(1e10, 'Số lượng quá lớn'),
-    donGia: tien('Nhập đơn giá'),
-    giam: z.number({ error: 'Chỉ từ 0 đến 100%' }).int('Chỉ từ 0 đến 100%').min(0, 'Chỉ từ 0 đến 100%').max(10_000, 'Chỉ từ 0 đến 100%').nullish().transform((v) => v ?? 0),
-    baoGiaId: maTuyChon,
-  })
-  .superRefine((d, nc) => {
-    if (typeof d.soLuong !== 'number') return;
-    const dvt = typeof d.dvt === 'string' ? d.dvt : '';
-    const cau = d.soLuong <= 0 ? (dvt && choSoLe(dvt) ? 'Phải lớn hơn 0' : 'Phải từ 1 trở lên') : dvt && !choSoLe(dvt) && !laSoTron(d.soLuong) ? CAU_MUA.soTron(dvt) : null;
-    if (cau) nc.addIssue({ code: 'custom', path: ['soLuong'], message: cau });
-  }, KIEM_LUON);
+export const taoDongMua = (donVi?: readonly MucDonVi[]) =>
+  z
+    .object({
+      matHangId: ma('Chọn mã hàng'),
+      dvt: chu('Chọn đơn vị', 1, 20),
+      soLuong: z.number({ error: 'Nhập số lượng' }).int('Nhập số lượng').max(1e10, 'Số lượng quá lớn'),
+      donGia: tien('Nhập đơn giá'),
+      giam: z.number({ error: 'Chỉ từ 0 đến 100%' }).int('Chỉ từ 0 đến 100%').min(0, 'Chỉ từ 0 đến 100%').max(10_000, 'Chỉ từ 0 đến 100%').nullish().transform((v) => v ?? 0),
+      baoGiaId: maTuyChon,
+    })
+    .superRefine((d, nc) => {
+      if (typeof d.soLuong !== 'number') return;
+      const dvt = typeof d.dvt === 'string' ? d.dvt : '';
+      const cau = d.soLuong <= 0 ? (dvt && choSoLe(dvt, donVi) ? 'Phải lớn hơn 0' : 'Phải từ 1 trở lên') : dvt && !choSoLe(dvt, donVi) && !laSoTron(d.soLuong) ? CAU_MUA.soTron(dvt) : null;
+      if (cau) nc.addIssue({ code: 'custom', path: ['soLuong'], message: cau });
+    }, KIEM_LUON);
+export const DongMua = taoDongMua();
 
 export const hanTraTuNgay = (d: { cachTra?: unknown; hanTra?: string | null; ngayHoaDon?: string | null; ngayDat?: string }, nc: z.RefinementCtx) => {
   if (d.cachTra !== 'ghi_no') return;
@@ -69,44 +71,48 @@ export const hanTraTuNgay = (d: { cachTra?: unknown; hanTra?: string | null; nga
   else if (d.ngayDat && d.hanTra < d.ngayDat) nc.addIssue({ code: 'custom', path: ['hanTra'], message: 'Hạn trả đang trước ngày đặt' });
 };
 
-export const QtPhieuMua = z
-  .object({
-    id: maTuyChon,
-    nhapId: maTuyChon,
-    nccId: ma('Chọn nhà cung cấp, hoặc thêm mới'),
-    ngayDat: ngay(),
-    henGiao: ngay(),
-    nguoiDatId: maTuyChon,
-    kyHieu: chuTuyChon(20).transform((s) => s?.toUpperCase().replace(/\s/g, '') || null),
-    soHoaDon: chuTuyChon(20),
-    ngayHoaDon: ngayTuyChon,
-    dong: z.array(DongMua).min(1, 'Thêm ít nhất 1 mặt hàng'),
-    cachTra,
-    hanTra: ngayTuyChon,
-    vanChuyen: tien('Nhập 0 nếu không có', 'Không được âm').nullish().transform((v) => v ?? 0),
-    ghiChu: chuTuyChon(500),
-    tepIds,
-  })
-  .superRefine((d, nc) => {
-    if (d.ngayDat && d.henGiao && d.henGiao < d.ngayDat) nc.addIssue({ code: 'custom', path: ['henGiao'], message: `Phải từ ngày đặt ${dinhDangNgay(d.ngayDat)} trở đi` });
-    if (d.soHoaDon && !d.ngayHoaDon) nc.addIssue({ code: 'custom', path: ['ngayHoaDon'], message: 'Nhập ngày hóa đơn' });
-    if (d.kyHieu && !d.soHoaDon) nc.addIssue({ code: 'custom', path: ['soHoaDon'], message: 'Nhập số hóa đơn' });
-    hanTraTuNgay(d, nc);
-  }, KIEM_LUON);
+export const taoQtPhieuMua = (donVi?: readonly MucDonVi[]) =>
+  z
+    .object({
+      id: maTuyChon,
+      nhapId: maTuyChon,
+      nccId: ma('Chọn nhà cung cấp, hoặc thêm mới'),
+      ngayDat: ngay(),
+      henGiao: ngay(),
+      nguoiDatId: maTuyChon,
+      kyHieu: chuTuyChon(20).transform((s) => s?.toUpperCase().replace(/\s/g, '') || null),
+      soHoaDon: chuTuyChon(20),
+      ngayHoaDon: ngayTuyChon,
+      dong: z.array(taoDongMua(donVi)).min(1, 'Thêm ít nhất 1 mặt hàng'),
+      cachTra,
+      hanTra: ngayTuyChon,
+      vanChuyen: tien('Nhập 0 nếu không có', 'Không được âm').nullish().transform((v) => v ?? 0),
+      ghiChu: chuTuyChon(500),
+      tepIds,
+    })
+    .superRefine((d, nc) => {
+      if (d.ngayDat && d.henGiao && d.henGiao < d.ngayDat) nc.addIssue({ code: 'custom', path: ['henGiao'], message: `Phải từ ngày đặt ${dinhDangNgay(d.ngayDat)} trở đi` });
+      if (d.soHoaDon && !d.ngayHoaDon) nc.addIssue({ code: 'custom', path: ['ngayHoaDon'], message: 'Nhập ngày hóa đơn' });
+      if (d.kyHieu && !d.soHoaDon) nc.addIssue({ code: 'custom', path: ['soHoaDon'], message: 'Nhập số hóa đơn' });
+      hanTraTuNgay(d, nc);
+    }, KIEM_LUON);
+export const QtPhieuMua = taoQtPhieuMua();
 
 /** Hàng mua lẻ, đã cầm trên tay: vừa tạo phiếu vừa nhập kho. */
-export const QtNhapNhanh = z
-  .object({
-    nhapId: maTuyChon,
-    nccId: ma('Chọn nhà cung cấp, hoặc thêm mới'),
-    ngayDat: ngay(),
-    cachTra,
-    hanTra: ngayTuyChon,
-    maGiaoDich,
-    dong: z.array(DongMua).min(1, 'Thêm ít nhất 1 mặt hàng'),
-    tepIds,
-  })
-  .superRefine(hanTraTuNgay, KIEM_LUON);
+export const taoQtNhapNhanh = (donVi?: readonly MucDonVi[]) =>
+  z
+    .object({
+      nhapId: maTuyChon,
+      nccId: ma('Chọn nhà cung cấp, hoặc thêm mới'),
+      ngayDat: ngay(),
+      cachTra,
+      hanTra: ngayTuyChon,
+      maGiaoDich,
+      dong: z.array(taoDongMua(donVi)).min(1, 'Thêm ít nhất 1 mặt hàng'),
+      tepIds,
+    })
+    .superRefine(hanTraTuNgay, KIEM_LUON);
+export const QtNhapNhanh = taoQtNhapNhanh();
 
 // ---------- Nhận hàng
 export const QtNhanHang = z.object({

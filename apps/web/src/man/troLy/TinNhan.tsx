@@ -69,8 +69,8 @@ TinTra.displayName = 'TinTra';
 
 /** Đang chờ AI. Các bước là bước thật máy chủ báo về, không đoán. Tự hỏi máy chủ mỗi giây nên chỉ mình khung này vẽ lại. */
 export function DangTraLoi({ d, nguon }: { d: DangHoi; nguon: NguonAi | undefined }) {
-  const [gio, datGio] = useState(() => Date.now());
-  useEffect(() => { const h = setInterval(() => datGio(Date.now()), 1000); return () => clearInterval(h); }, []);
+  const [gio, datGio] = useState(() => performance.now());
+  useEffect(() => { const h = setInterval(() => datGio(performance.now()), 1000); return () => clearInterval(h); }, []);
   const { data } = useQuery({ queryKey: ['tro-ly', 'tien-trinh', d.ma], queryFn: () => lay<{ daXem: string[]; dang: string } | null>(hoi('/ai/tien-trinh', { ma: d.ma })), refetchInterval: 1000, enabled: !d.hangMuc, retry: false, gcTime: 0 });
   const qua = Math.max(0, gio - d.luc);
   return (

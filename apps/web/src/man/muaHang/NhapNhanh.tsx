@@ -1,7 +1,7 @@
-import { boDau, CAU, CAU_MUA, congNgay, cong, dinhDangSo, dinhDangTien, docDoanHang, khopTim, QtNhapNhanh, TEN_KHO, trungDong } from '@garapro/core';
+import { boDau, CAU, CAU_MUA, congNgay, cong, dinhDangSo, dinhDangTien, docDoanHang, khopTim, type QtNhapNhanh, taoQtNhapNhanh, TEN_KHO, trungDong } from '@garapro/core';
 import { useQuery } from '@tanstack/react-query';
 import { App, AutoComplete, Button, Flex, Input, Typography } from 'antd';
-import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { z } from 'zod';
 import { guiTho, lay, type Tep } from '../../chung/api.ts';
@@ -24,11 +24,12 @@ const TRONG: DongNhanh = { ...DONG_TRONG, go: '' };
 const laTrong = (d: DongNhanh) => !d.go.trim() && !d.matHangId && !d.soLuong && !d.donGia;
 /** Dòng trống ở cuối bảng chỉ để gõ tiếp, không tính là một món. */
 const boCuoi = (ds: DongNhanh[]) => ds.slice(0, ds.findLastIndex((d) => !laTrong(d)) + 1);
-const Schema = z.preprocess((v) => {
-  const x = v as { dong: DongNhanh[] };
-  const dong = boCuoi(x.dong);
-  return { ...x, dong: dong.length ? dong : x.dong.slice(0, 1) };
-}, boDvtTrong(QtNhapNhanh)) as unknown as typeof QtNhapNhanh;
+const taoSchema = (donVi: DanhMuc['donVi']) =>
+  z.preprocess((v) => {
+    const x = v as { dong: DongNhanh[] };
+    const dong = boCuoi(x.dong);
+    return { ...x, dong: dong.length ? dong : x.dong.slice(0, 1) };
+  }, boDvtTrong(taoQtNhapNhanh(donVi))) as unknown as typeof QtNhapNhanh;
 type Nhap = { id: number; duLieu: { form: object; tep: Tep[] } };
 const COT = ['matHangId', 'soLuong', 'donGia'] as const;
 
@@ -50,8 +51,9 @@ function Form({ dm, dsNcc, nhap }: { dm: DanhMuc; dsNcc: NccNo[]; nhap?: Nhap | 
   const [luuLuc, datLuuLuc] = useState<string | null>(null);
   const maNhap = useRef(nhap?.id ?? null);
   const khung = useRef<HTMLDivElement>(null);
+  const schema = useMemo(() => taoSchema(dm.donVi), [dm.donVi]);
   const f = useBieuMau<typeof QtNhapNhanh, { id: number; so: string; tong: number; soMon: number }>({
-    schema: Schema,
+    schema,
     dau: { nccId: null as never, ngayDat: homNay, cachTra: dm.quy.find((q) => q.hoatDong && q.loai === 'tien_mat')?.id ?? ('ghi_no' as const), hanTra: null, maGiaoDich: '', dong: [{ ...TRONG }] as never, ...(nhap?.duLieu.form as object | undefined), nhapId: null, tepIds: [] },
     duong: '/mua-hang/nhap-nhanh',
     hoiMayChu: true,

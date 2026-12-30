@@ -1,6 +1,6 @@
-import { CAU_BAN, congNgay, dinhDangTien, gioCua, lucTu, ngayCua, ngayGioCua, QtPhatSinh, thuongDau, tongBan } from '@garapro/core';
+import { CAU_BAN, congNgay, dinhDangTien, gioCua, lucTu, ngayCua, ngayGioCua, type QtPhatSinh, taoQtPhatSinh, thuongDau, tongBan } from '@garapro/core';
 import { App, Button, Flex, Result, Typography } from 'antd';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import type { Tep } from '../../chung/api.ts';
 import { KhungLoi, O, useBieuMau } from '../../chung/bieuMau.tsx';
@@ -13,8 +13,6 @@ import { Trang } from '../../khung/Trang.tsx';
 import { BangHangMuc, banCho, boDongTrong, boTrongTruoc, canhBaoGiaBan, cauDongSai, type ChiTietBg, type DongForm, dongSai, dongTinh, loiGia, useBaoGia, useGiaTruoc } from './chung.tsx';
 import { NganGui } from './hopKhach.tsx';
 import { HopChonPhuTung, HopThemCong } from './hopThem.tsx';
-
-const Schema = boTrongTruoc(QtPhatSinh);
 
 export function PhatSinh() {
   const { id } = useParams();
@@ -46,8 +44,9 @@ function Form({ d, dm, xong }: { d: ChiTietBg; dm: DanhMuc; xong: () => void }) 
   const [mo, datMo] = useState<'cong' | 'phu-tung' | null>(null);
   const [tep, datTep] = useState<Tep[]>([]);
   const [roi, datRoi] = useState(false);
+  const schema = useMemo(() => boTrongTruoc(taoQtPhatSinh(dm.donVi)), [dm.donVi]);
   const f = useBieuMau<typeof QtPhatSinh, { id: number; banId: number; them: number; tong: number }>({
-    schema: Schema,
+    schema,
     dau: { id: d.id, dong: [] as never, nguoiPhatHienId: null as never, henXong: henMoi(d.henXong), moTa: '', tepIds: [] },
     duong: '/bao-gia/phat-sinh',
     hoiMayChu: true,

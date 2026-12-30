@@ -11,11 +11,44 @@ export const NHOM_HANG = ['Phụ tùng', 'Sơn', 'Vật tư sơn', 'Dầu nhớt
 export const NHOM_CONG = { go: 'Gò', son: 'Sơn', may: 'Máy', dien: 'Điện', khac: 'Khác' } as const;
 export type NhomCong = keyof typeof NHOM_CONG;
 
+export type DungChoDonVi = 'hang' | 'cong' | 'ca_hai';
+export const DUNG_CHO_DON_VI: Record<DungChoDonVi, string> = {
+  hang: 'Phụ tùng, vật tư',
+  cong: 'Công thợ, dịch vụ',
+  ca_hai: 'Cả hai',
+};
+export type MucDonVi = { ten: string; choSoLe: boolean; dungCho: DungChoDonVi };
+
 /** Đơn vị nào cho nhập số lẻ. Cái, bộ, hộp phải là số tròn. */
 export const DON_VI: Record<string, boolean> = {
   Cái: false, Bộ: false, Hộp: false, Đôi: false, Chai: false, Can: false, Thùng: false, Cuộn: false, Tờ: false, Quả: false, Lít: true, Kg: true, Mét: true,
 };
-export const choSoLe = (dvt: string): boolean => DON_VI[dvt] ?? true;
+export const DON_VI_MAC_DINH: MucDonVi[] = [
+  { ten: 'Cái', choSoLe: false, dungCho: 'ca_hai' },
+  { ten: 'Bộ', choSoLe: false, dungCho: 'ca_hai' },
+  { ten: 'Hộp', choSoLe: false, dungCho: 'hang' },
+  { ten: 'Đôi', choSoLe: false, dungCho: 'hang' },
+  { ten: 'Chai', choSoLe: false, dungCho: 'hang' },
+  { ten: 'Can', choSoLe: false, dungCho: 'hang' },
+  { ten: 'Thùng', choSoLe: false, dungCho: 'hang' },
+  { ten: 'Cuộn', choSoLe: false, dungCho: 'hang' },
+  { ten: 'Tờ', choSoLe: false, dungCho: 'hang' },
+  { ten: 'Quả', choSoLe: false, dungCho: 'ca_hai' },
+  { ten: 'Lít', choSoLe: true, dungCho: 'ca_hai' },
+  { ten: 'Kg', choSoLe: true, dungCho: 'hang' },
+  { ten: 'Mét', choSoLe: true, dungCho: 'hang' },
+  { ten: 'Lần', choSoLe: false, dungCho: 'cong' },
+  { ten: 'Công', choSoLe: true, dungCho: 'cong' },
+  { ten: 'Giờ', choSoLe: true, dungCho: 'cong' },
+  { ten: 'Xe', choSoLe: false, dungCho: 'cong' },
+];
+export const timDonVi = (dvt: string, ds?: readonly MucDonVi[]): MucDonVi | undefined => {
+  if (!ds) return undefined;
+  return ds.find((x) => x.ten === dvt) ?? ds.find((x) => boDau(x.ten) === boDau(dvt));
+};
+export const donViHang = (ds: readonly MucDonVi[] = DON_VI_MAC_DINH): string[] => ds.filter((x) => x.dungCho !== 'cong').map((x) => x.ten);
+export const donViCong = (ds: readonly MucDonVi[] = DON_VI_MAC_DINH): string[] => ds.filter((x) => x.dungCho !== 'hang').map((x) => x.ten);
+export const choSoLe = (dvt: string, ds?: readonly MucDonVi[]): boolean => (ds ? (timDonVi(dvt, ds)?.choSoLe ?? true) : (DON_VI[dvt] ?? true));
 
 /** Ngân hàng và mã BIN để tạo mã QR nhận tiền theo chuẩn VietQR. */
 export const NGAN_HANG: Record<string, string> = {
@@ -54,7 +87,8 @@ export const COT_TON_DAU = ['Mã hàng', 'Tên hàng', 'Kho', 'Đơn vị tính'
 export type DongTonDau = { ma: string; ten: string; kho: Kho | null; dvt: string | null; soLuong: number | null; giaVon: number | null };
 
 /** Đọc các dòng chép từ Excel, đúng thứ tự cột của file mẫu. Dòng tiêu đề và dòng trống thì bỏ qua. */
-export function docDanTonDau(chuDan: string): DongTonDau[] {
+export function docDanTonDau(chuDan: string, dsDonVi?: readonly MucDonVi[]): DongTonDau[] {
+  const ds = donViHang(dsDonVi);
   return chuDan
     .split(/\r?\n/)
     .map((d) => d.split('\t').map((o) => o.trim()))
@@ -65,7 +99,7 @@ export function docDanTonDau(chuDan: string): DongTonDau[] {
         ma: ma.toUpperCase(),
         ten,
         kho: k.includes('son') ? 'son_go' : k.includes('phu') ? 'phu_tung' : null,
-        dvt: Object.keys(DON_VI).find((d) => boDau(d) === boDau(dvt)) ?? (dvt || null),
+        dvt: ds.find((d) => boDau(d) === boDau(dvt)) ?? (dvt || null),
         soLuong: docSoLuong(sl),
         // Excel tiếng Anh ngăn hàng nghìn bằng dấu phẩy.
         giaVon: docTien(/^\d{1,3}(,\d{3})+$/.test(gia) ? gia.replaceAll(',', '') : gia),

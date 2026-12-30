@@ -5,6 +5,7 @@ import type { Db } from '../db/mo.ts';
 import { khongCo, LoiNghiepVu } from '../khung/loi.ts';
 import type { NguCanh } from '../khung/nguCanh.ts';
 import { KHONG_CO_DL, viec, xem } from '../khung/viec.ts';
+import { dsDonVi } from './caiDat.ts';
 import { timQuenGhi } from './duBao.ts';
 import { ghiSo, tonKho } from './ghiSo.ts';
 import { daChot, kiemNgay } from './ngaySo.ts';
@@ -62,7 +63,7 @@ viec({
       if (!cu) throw khongCo('dòng này');
       const m = db.select().from(matHang).where(eq(matHang.id, cu.matHangId)).get();
       if (!m) throw khongCo('mặt hàng này');
-      if (d.demDuoc !== null && !choSoLe(m.dvt) && !laSoTron(d.demDuoc)) nc.loi(`dong.${i}.demDuoc`, CAU_MUA.soTron(m.dvt));
+      if (d.demDuoc !== null && !choSoLe(m.dvt, dsDonVi(db)) && !laSoTron(d.demDuoc)) nc.loi(`dong.${i}.demDuoc`, CAU_MUA.soTron(m.dvt));
       // Số trên sổ chụp lại đúng lúc nhập số đếm, nên bán hàng sau đó không làm lệch.
       const trenSo = d.demDuoc === null ? null : d.demDuoc === cu.demDuoc && cu.trenSo !== null ? cu.trenSo : tonDen(db, cu.matHangId, cu.kho, k.ngay);
       if (d.demDuoc === cu.demDuoc && d.lyDo === cu.lyDo) return;

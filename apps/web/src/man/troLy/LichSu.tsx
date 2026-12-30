@@ -78,6 +78,7 @@ export function LichSu({ nut, khiChon }: { /** Nút thu gọn, hoặc nút đón
           const ds = (data ?? []).filter((c) => thuoc(c.ngay));
           return ds.length > 0 && <section key={ten} aria-label={ten}><Text type="secondary" className="tl-nhom">{ten}</Text>{ds.map((c) => <Muc key={c.id} c={c} mo={c.id === cuoc.id} dangTraLoi={dang?.id === c.id} homNay={homNay} viec={viec} />)}</section>;
         })}
+        {(data?.length ?? 0) > 0 && <Text type="secondary" style={{ display: 'block', padding: '10px 8px 4px', fontSize: 12 }}>Giữ tối đa 100 cuộc gần nhất.</Text>}
       </nav>
       <section aria-label="Công cụ AI" className="tl-cong-cu">
         <Text type="secondary" className="tl-nhom">Công cụ AI</Text>

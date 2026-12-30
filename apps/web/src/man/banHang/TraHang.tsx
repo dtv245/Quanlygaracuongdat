@@ -40,7 +40,7 @@ function Form({ d, dm }: { d: ChiTietDon; dm: DanhMuc }) {
       Object.fromEntries(ds.map((x, i) => {
         const n = gt.dong[i]?.soLuong ?? 0;
         const con = x.soLuong - x.daTra;
-        const cau = n > x.soLuong ? CAU_BAN.donChiBan(dinhDangSoLuong(x.soLuong), x.dvt) : n > con ? `Đơn chỉ còn ${dinhDangSoLuong(con)} ${x.dvt.toLowerCase()} chưa trả` : n > 0 && !chamSoLe(x.loai, x.dvt) && !laSoTron(n) ? `Tính theo ${x.dvt.toLowerCase()}, nhập số tròn` : undefined;
+        const cau = n > x.soLuong ? CAU_BAN.donChiBan(dinhDangSoLuong(x.soLuong), x.dvt) : n > con ? `Đơn chỉ còn ${dinhDangSoLuong(con)} ${x.dvt.toLowerCase()} chưa trả` : n > 0 && !chamSoLe(x.loai, x.dvt, dm.donVi) && !laSoTron(n) ? `Tính theo ${x.dvt.toLowerCase()}, nhập số tròn` : undefined;
         return [`dong.${i}.soLuong`, cau];
       })),
     xong: (kq) => {

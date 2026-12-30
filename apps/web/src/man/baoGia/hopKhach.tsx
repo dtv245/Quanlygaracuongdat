@@ -4,7 +4,6 @@ import {
 import { PrinterOutlined, SendOutlined } from '@ant-design/icons';
 import { Alert, App, Button, Checkbox, Drawer, Flex, Input, Modal, Typography } from 'antd';
 import { useState } from 'react';
-
 import type { Tep } from '../../chung/api.ts';
 import { O, useBieuMau } from '../../chung/bieuMau.tsx';
 import { OChonHang } from '../../chung/chonHang.tsx';

@@ -15,7 +15,7 @@ export type Viec<S extends z.ZodType = z.ZodType> = {
   duong: string;
   ten: string;
   quyen: Quyen;
-  schema: S;
+  schema: S | ((nc: NguCanh) => S);
   /** Cỡ lớn nhất của nội dung gửi lên, khi nhiều hơn 2 MB. */
   toiDa?: number;
   /** Chạy trước và ngoài giao dịch, để số lần nhập sai mật khẩu vẫn được đếm khi việc bị trả lại. Kết quả nằm ở nc.truoc. */
@@ -81,7 +81,7 @@ export function goiXem<T>(nc: NguCanh, duong: string, hoi: Record<string, unknow
 
 /** Kiểm tra dữ liệu, chạy việc, rồi mới xét lỗi ô, cảnh báo và việc phải chờ duyệt. Gọi bên trong giao dịch. */
 export function chayViec(v: Viec, nc: NguCanh, dl: unknown): unknown {
-  const kq = v.schema.safeParse(dl);
+  const kq = (typeof v.schema === 'function' ? v.schema(nc) : v.schema).safeParse(dl);
   if (!kq.success) throw new LoiO(loiTheoO(kq.error));
   const ra = v.lam(nc, kq.data);
   nc.dungNeuLoi();

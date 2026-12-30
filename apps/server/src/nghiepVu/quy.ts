@@ -1,13 +1,17 @@
-import { boDau, CAU, congNgay, dauThang, dinhDangNgay, dinhDangTien, cuoiThang, QtChuyenQuy, QtHuy, QtQuy, QtSuaQuy } from '@garapro/core';
+import { boDau, CAU, CAU_SO_DU, congNgay, dauThang, dinhDangNgay, dinhDangTien, cuoiThang, QtChuyenQuy, QtDatMatKhauSoDu, QtHuy, QtQuy, QtSuaQuy, QtSuaSoDu } from '@garapro/core';
 import { and, asc, between, desc, eq, isNull, lt, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { chuyenQuy, phieuThuChi, quy, soQuy } from '../db/bang.ts';
+import type { HeThong } from '../app.ts';
+import { chuyenQuy, nguoiDung, phieuThuChi, quy, soQuy } from '../db/bang.ts';
 import type { Db } from '../db/mo.ts';
-import { khongCo } from '../khung/loi.ts';
-import { viec, xem } from '../khung/viec.ts';
+import { khongCo, LoiNghiepVu } from '../khung/loi.ts';
+import { bamMatKhau, dungMatKhau } from '../khung/matKhau.ts';
+import { KHONG_CO_DL, viec, xem } from '../khung/viec.ts';
+import { docCaiDat, ghiCaiDat } from './caiDat.ts';
 import { doiThanh } from './chung.ts';
 import { ghiSo, huySo, soDuQuy } from './ghiSo.ts';
 import { kiemNgay } from './ngaySo.ts';
+import { thuMatKhau } from './phien.ts';
 import { capSo } from './soChungTu.ts';
 
 const trungTen = (db: Db, ten: string, tru = 0) => db.select().from(quy).all().some((q) => q.id !== tru && boDau(q.ten) === boDau(ten));
@@ -47,6 +51,112 @@ viec({
     nc.db.update(quy).set(dl).where(eq(quy.id, id)).run();
     nc.ghi('Sửa quỹ', { loai: 'quy', id, truocSau: `${cu.ten}: ${doiThanh(cu, dl, { ten: 'tên', nganHang: 'ngân hàng', soTaiKhoan: 'số tài khoản', chuTaiKhoan: 'tên chủ tài khoản', hoatDong: 'đang dùng' }) || 'không đổi gì'}` });
     return { id };
+  },
+});
+
+// ---------- Mật khẩu 6 số sửa số dư quỹ
+type KiemPin = { ok: true } | { o: string; loi: string };
+
+/** Chạy trước giao dịch, để sai 5 lần thì khóa 5 phút dù việc sửa số dư bị trả lại. */
+function kiemPinSoDu(ht: HeThong, dl: unknown): KiemPin {
+  const mk = docCaiDat(ht.duLieu.db, 'mat_khau_so_du');
+  if (!mk?.bam) return { o: 'matKhau', loi: CAU_SO_DU.chuaDat };
+  const nhap = (dl as { matKhau?: unknown } | null)?.matKhau;
+  if (typeof nhap !== 'string' || !/^\d{6}$/.test(nhap.trim())) return { o: 'matKhau', loi: CAU_SO_DU.dinhDang };
+  try {
+    let dung = false;
+    thuMatKhau(ht, 'so_du', () => (dung = dungMatKhau(nhap.trim(), mk.bam)));
+    return dung ? { ok: true } : { o: 'matKhau', loi: CAU_SO_DU.saiMatKhau };
+  } catch (e) {
+    if (e instanceof LoiNghiepVu) return { o: 'matKhau', loi: e.message };
+    throw e;
+  }
+}
+
+/** Đổi mật khẩu 6 số đã đặt: cần mật khẩu 6 số cũ, hoặc mật khẩu đăng nhập chủ gara nếu quên. */
+function kiemDoiPinSoDu(ht: HeThong, dl: unknown): KiemPin {
+  const mk = docCaiDat(ht.duLieu.db, 'mat_khau_so_du');
+  if (!mk?.bam) return { ok: true };
+  const d = (dl as { matKhauCu?: unknown; matKhauDangNhap?: unknown } | null) ?? {};
+  const cu = typeof d.matKhauCu === 'string' ? d.matKhauCu.trim() : '';
+  const dn = typeof d.matKhauDangNhap === 'string' ? d.matKhauDangNhap : '';
+  if (cu) {
+    try {
+      let dung = false;
+      thuMatKhau(ht, 'so_du', () => (dung = dungMatKhau(cu, mk.bam)));
+      return dung ? { ok: true } : { o: 'matKhauCu', loi: CAU_SO_DU.saiMatKhauCu };
+    } catch (e) {
+      if (e instanceof LoiNghiepVu) return { o: 'matKhauCu', loi: e.message };
+      throw e;
+    }
+  }
+  if (dn) {
+    const chu = ht.duLieu.db.select().from(nguoiDung).where(and(eq(nguoiDung.vaiTro, 'chu_gara'), eq(nguoiDung.hoatDong, true))).all();
+    try {
+      let dung = false;
+      thuMatKhau(ht, 'doi_mk_so_du', () => (dung = chu.some((c) => dungMatKhau(dn, c.matKhau))));
+      return dung ? { ok: true } : { o: 'matKhauDangNhap', loi: CAU_SO_DU.saiMatKhauDangNhap };
+    } catch (e) {
+      if (e instanceof LoiNghiepVu) return { o: 'matKhauDangNhap', loi: e.message };
+      throw e;
+    }
+  }
+  return { o: 'matKhauCu', loi: 'Nhập mật khẩu 6 số cũ, hoặc dùng mật khẩu đăng nhập chủ gara' };
+}
+
+xem({
+  duong: '/quy/mat-khau-so-du',
+  quyen: 'ca_hai',
+  hoi: KHONG_CO_DL,
+  lam: ({ db }) => {
+    const mk = docCaiDat(db, 'mat_khau_so_du');
+    return { daDat: Boolean(mk?.bam), luc: mk?.luc ?? null };
+  },
+});
+
+viec({
+  duong: '/cai-dat/mat-khau-so-du',
+  ten: 'Đặt mật khẩu sửa số dư',
+  quyen: 'chu_gara',
+  schema: QtDatMatKhauSoDu,
+  truoc: kiemDoiPinSoDu,
+  lam: (nc, dl) => {
+    const k = nc.truoc as KiemPin | undefined;
+    if (k && 'loi' in k) nc.loi(k.o, k.loi);
+    nc.dungNeuLoi();
+    const daCo = Boolean(docCaiDat(nc.db, 'mat_khau_so_du')?.bam);
+    ghiCaiDat(nc.db, 'mat_khau_so_du', { bam: bamMatKhau(dl.matKhauMoi), luc: nc.luc, nguoiId: nc.nguoi.id }, nc.luc);
+    nc.ghi(daCo ? 'Đổi mật khẩu sửa số dư' : 'Đặt mật khẩu sửa số dư', { loai: 'cai_dat', truocSau: 'Mật khẩu 6 số dùng để xác nhận khi sửa số dư quỹ' });
+    return { daDat: true, luc: nc.luc };
+  },
+});
+
+viec({
+  duong: '/quy/sua-so-du',
+  ten: 'Sửa số dư quỹ',
+  quyen: 'ca_hai',
+  schema: QtSuaSoDu,
+  truoc: kiemPinSoDu,
+  lam: (nc, dl) => {
+    const k = nc.truoc as KiemPin | undefined;
+    if (k && 'loi' in k) nc.loi(k.o, k.loi);
+    const cu = layQuy(nc.db, dl.id);
+    if (!cu) throw khongCo('quỹ này');
+    const soCu = soDuQuy(nc.db, cu.id);
+    const chenh = dl.soDuMoi - soCu;
+    if (chenh === 0) nc.loi('soDuMoi', CAU_SO_DU.khongDoi);
+    kiemNgay(nc, nc.homNay, 'soDuMoi');
+    nc.dungNeuLoi();
+    // Điều chỉnh số dư không phải thu chi, nên không tạo phiếu thu chi và không làm lệch báo cáo lãi lỗ.
+    ghiSo(nc, {
+      ct: { loai: 'sua_so_du', id: cu.id, so: 'Sửa số dư' },
+      ngay: nc.homNay,
+      oNgay: 'soDuMoi',
+      dienGiai: `Sửa số dư ${cu.ten}: ${dinhDangTien(soCu)} thành ${dinhDangTien(dl.soDuMoi)}. ${dl.lyDo}`,
+      quy: [{ quyId: cu.id, soTien: chenh, nhom: null, o: 'soDuMoi' }],
+    });
+    nc.ghi('Sửa số dư quỹ', { loai: 'quy', id: cu.id, truocSau: `${cu.ten}: ${dinhDangTien(soCu)} thành ${dinhDangTien(dl.soDuMoi)}`, lyDo: dl.lyDo });
+    return { id: cu.id, ten: cu.ten, soDuCu: soCu, soDuMoi: dl.soDuMoi, chenh };
   },
 });
 

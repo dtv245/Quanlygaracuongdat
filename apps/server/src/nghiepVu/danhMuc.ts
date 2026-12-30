@@ -7,7 +7,7 @@ import { congNo, congTho, dongXe, donViQuyDoi, giaBan, goiMau, goiMauDong, khach
 import type { Db } from '../db/mo.ts';
 import { khongCo, LoiNghiepVu } from '../khung/loi.ts';
 import { KHONG_CO_DL, viec, xem } from '../khung/viec.ts';
-import { quyTac } from './caiDat.ts';
+import { dsDonVi, quyTac } from './caiDat.ts';
 import { chanXoa, dangDung, doiThanh } from './chung.ts';
 import { giaBanHienTai } from './khoNoiBo.ts';
 import { noCuaNcc } from './muaHang.ts';
@@ -71,6 +71,7 @@ xem({
       quy: db.select().from(quy).orderBy(asc(quy.id)).all().map((q) => ({ ...q, soDu: du.get(q.id) ?? 0 })),
       nhom: db.select().from(nhomThuChi).orderBy(asc(nhomThuChi.id)).all(),
       nhanVien: db.select({ id: nhanVien.id, ten: nhanVien.ten, viTri: nhanVien.viTri, hoatDong: nhanVien.hoatDong }).from(nhanVien).orderBy(asc(nhanVien.id)).all(),
+      donVi: dsDonVi(db),
       quyTac: quyTac(db),
     };
   },

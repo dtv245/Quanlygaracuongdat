@@ -28,7 +28,7 @@ export function CacLanKiem() {
   const xuLy = (v: ViecLech, cach: 'da_thay' | 'bo_qua') => void gui('/xe-trong-gara/xu-ly', { dongId: v.dongId, cach });
   const nut = (v: ViecLech): ReactNode => {
     if (v.loai === 'khong_thay') return <><Button type="primary" onClick={() => datMo({ viec: 'cho-ra', v })}>Khách đã lấy xe</Button><Button onClick={() => datMo({ viec: 'ra-tam', v })}>Xe ra tạm</Button><Button onClick={() => xuLy(v, 'da_thay')}>Đã tìm thấy</Button></>;
-    if (v.loai === 'xe_la') return <><Button type="primary" onClick={() => void di(`/tiep-nhan/nhan?bien=${v.bienSo}`)}>Nhận xe</Button><Button onClick={() => xuLy(v, 'bo_qua')}>Bỏ qua</Button></>;
+    if (v.loai === 'xe_la') return <><Button type="primary" onClick={() => void di(`/tiep-nhan/nhan?bien=${encodeURIComponent(v.bienSo)}&ve=lan-kiem`)}>Nhận xe</Button><Button onClick={() => xuLy(v, 'bo_qua')}>Bỏ qua</Button></>;
     return <><Button type="primary" onClick={() => v.tiepNhanId && void daVe({ tiepNhanId: v.tiepNhanId, bienSo: v.bienSo })}>Xe đã về</Button><Button onClick={() => datMo({ viec: 'sua-hen', v })}>Sửa giờ hẹn</Button></>;
   };
   const ke = (v: ViecLech) => (v.loai === 'xe_la' ? 'Nhận xe, hoặc bỏ qua nếu khách chỉ gửi nhờ.' : v.raTam ? `Ra lúc ${gioCua(v.raTam.raLuc)}, hẹn về ${dinhDangHen(v.raTam.henVe, homNay)}. Người lái ${v.raTam.nguoiLai}.` : v.ke);

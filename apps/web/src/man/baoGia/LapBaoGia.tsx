@@ -1,8 +1,8 @@
-import { boDau, cachNgay, CAU_BAN, chiaBaoHiem, congNgay, dinhDangDienThoai, dinhDangNgay, dinhDangTien, LOAI_KHACH, lucTu, QtBaoGia, thuongDau, tongBan } from '@garapro/core';
+import { boDau, cachNgay, CAU_BAN, chiaBaoHiem, congNgay, dinhDangDienThoai, dinhDangNgay, dinhDangTien, LOAI_KHACH, lucTu, type QtBaoGia, taoQtBaoGia, thuongDau, tongBan } from '@garapro/core';
 import { AppstoreOutlined, InboxOutlined, ToolOutlined } from '@ant-design/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { App, Button, Divider, Flex, Result, Typography } from 'antd';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { type BanNhap, useBanNhap, useLuuNhap } from '../../chung/banNhap.tsx';
 import { lay, type Tep } from '../../chung/api.ts';
@@ -20,7 +20,6 @@ import { type LichSuSua, loiKm, OXeKhach, TheNhac, useDienXe, useTraBien, useXeO
 import { BangHangMuc, banChinh, boDongTrong, boTrongTruoc, canhBaoGiaBan, cauDongSai, type ChiTietBg, dongCong, type DongForm, dongCu, dongHang, dongNhap, dongSai, dongTinh, giaTruoc, loiGia, useBaoGia, useGiaTruoc } from './chung.tsx';
 import { type ChiaForm, HopChiaTien, HopChonPhuTung, HopGoiMau, HopThemCong } from './hopThem.tsx';
 
-const Schema = boTrongTruoc(QtBaoGia);
 const CHIA_TRONG: ChiaForm = { mucTuTra: 0, giamDinh: null, dienThoaiGiamDinh: null, tepIds: [] };
 
 export function LapBaoGia() {
@@ -72,8 +71,9 @@ function Form({ dm, cu, sua, nhap, soTiep, bien: bienDau, tuTroLy }: { dm: DanhM
   const ngayLap = sua && b ? b.ngay : homNay;
   const anhCu = sua ? (cu?.tep.hong ?? []) : (phieu?.tep ?? []);
 
+  const schema = useMemo(() => boTrongTruoc(taoQtBaoGia(dm.donVi)), [dm.donVi]);
   const f = useBieuMau<typeof QtBaoGia, { id: number; so: string; tong: number }>({
-    schema: Schema,
+    schema,
     dau: {
       tiepNhanId: sua ? (b?.tiepNhanId ?? null) : null, bienSo: cu?.bienSo ?? bienDau, tenKhach: cu?.chuXe.ten ?? '', dienThoai: dinhDangDienThoai(cu?.chuXe.dienThoai), dongXe: '', soKm: b?.soKm ?? (null as never), thayDongHo: false,
       loaiKhach: b?.loaiKhach ?? 'le', congTyBhId: cu?.hoSo?.congTyId ?? null, soHoSo: sua ? (cu?.hoSo?.soHoSo ?? '') : '',

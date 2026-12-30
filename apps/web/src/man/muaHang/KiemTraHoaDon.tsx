@@ -1,9 +1,9 @@
 import {
-  CAU, CAU_HOA_DON, CAU_MUA, congNgay, dinhDangNgay, dinhDangNgayNgan, dinhDangSo, dinhDangSoLuong, dinhDangTien, type DongDien, gioCua, gopDong, lechTongHoaDon, ngayCua, QtHoaDonVao, tienDongHoaDon, trungDong,
+  CAU, CAU_HOA_DON, CAU_MUA, congNgay, dinhDangNgay, dinhDangNgayNgan, dinhDangSo, dinhDangSoLuong, dinhDangTien, type DongDien, gioCua, gopDong, lechTongHoaDon, ngayCua, type QtHoaDonVao, taoQtHoaDonVao, tienDongHoaDon, trungDong,
 } from '@garapro/core';
 import { CheckCircleFilled } from '@ant-design/icons';
 import { Alert, App, Button, Flex, Image, Modal, Result, Tag, Typography } from 'antd';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import type { Tep } from '../../chung/api.ts';
 import { BangNhap } from '../../chung/bangNhap.tsx';
@@ -29,7 +29,6 @@ type KetQua = {
   kho: { id: number; ma: string; tu: number; den: number }[]; no: { tu: number; den: number }; quy: { ten: string; tu: number; den: number } | null; tepId: number | null;
 };
 const DONG_TRONG: DongDien = { tenHoaDon: null, tienHoaDon: null, dvtHoaDon: null, matHangId: null, dvt: null as never, soLuong: null, donGia: null, giam: 0, baoGiaId: null, nho: true };
-const Schema = boDvtTrong(QtHoaDonVao);
 
 export function KiemTraHoaDon() {
   const { id } = useParams();
@@ -77,8 +76,9 @@ function Form({ h, dm, dsNcc, xong }: { h: HoaDonXem; dm: DanhMuc; dsNcc: NccNo[
   const lech = dm.quyTac.lechHoaDon;
   const dau: FormHoaDon = { ...h.form, dong: h.form.dong.length ? h.form.dong.map((d) => ({ ...d, dvt: d.dvt || (null as never) })) : [{ ...DONG_TRONG }], hanTra: h.form.hanTra ?? congNgay(homNay, 30) };
 
+  const schema = useMemo(() => boDvtTrong(taoQtHoaDonVao(dm.donVi)), [dm.donVi]);
   const f = useBieuMau<typeof QtHoaDonVao, KetQua>({
-    schema: Schema,
+    schema,
     dau: { id: h.id, ...dau } as never,
     duong: '/hoa-don/luu',
     hoiMayChu: true,

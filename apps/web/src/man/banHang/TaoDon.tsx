@@ -6,6 +6,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { lay } from '../../chung/api.ts';
 import { type BanNhap, useBanNhap, useLuuNhap } from '../../chung/banNhap.tsx';
 import { KhungLoi, O, useBieuMau } from '../../chung/bieuMau.tsx';
+import { useDanhMuc } from '../../chung/danhMuc.ts';
 import { Bang, BienSo, cotTien, Dong, HaiCot, Luoi, MAU, Vung } from '../../chung/hienThi.tsx';
 import { usePhien } from '../../chung/phien.tsx';
 import { DA_LUU, RoiTrang } from '../../chung/roiTrang.tsx';
@@ -28,6 +29,7 @@ export function TaoDon() {
 }
 
 function Form({ x, soTiep, nhap }: { x: XemTruoc; soTiep: string; nhap?: BanNhap | undefined }) {
+  const { data: dm } = useDanhMuc();
   const { homNay, nguoi } = usePhien();
   const di = useNavigate();
   const { notification } = App.useApp();
@@ -43,7 +45,7 @@ function Form({ x, soTiep, nhap }: { x: XemTruoc; soTiep: string; nhap?: BanNhap
       ngay: gt.ngay > homNay && 'Ngày này chưa tới',
       ...Object.fromEntries(hang.map((d, i) => {
         const n = gt.dong?.[i]?.soLuong;
-        const cau = typeof n !== 'number' ? undefined : n < 0 ? undefined : !chamSoLe('hang_hoa', d.dvt) && !laSoTron(n) ? `Tính theo ${d.dvt.toLowerCase()}, nhập số tròn` : n > d.soLuong ? CAU_BAN.chiDuyet(dinhDangSoLuong(d.soLuong), d.dvt) : n < d.soLuong ? CAU_BAN.duyetNhieuHon(dinhDangSoLuong(d.soLuong), d.dvt) : undefined;
+        const cau = typeof n !== 'number' ? undefined : n < 0 ? undefined : !chamSoLe('hang_hoa', d.dvt, dm?.donVi) && !laSoTron(n) ? `Tính theo ${d.dvt.toLowerCase()}, nhập số tròn` : n > d.soLuong ? CAU_BAN.chiDuyet(dinhDangSoLuong(d.soLuong), d.dvt) : n < d.soLuong ? CAU_BAN.duyetNhieuHon(dinhDangSoLuong(d.soLuong), d.dvt) : undefined;
         return [`dong.${i}.soLuong`, cau];
       })),
     }),

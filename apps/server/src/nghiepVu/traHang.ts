@@ -6,6 +6,7 @@ import type { Db } from '../db/mo.ts';
 import { khongCo, LoiNghiepVu } from '../khung/loi.ts';
 import type { NguCanh } from '../khung/nguCanh.ts';
 import { viec, xem } from '../khung/viec.ts';
+import { dsDonVi } from './caiDat.ts';
 import { dongCuaDon } from './donBan.ts';
 import { type DonBan, khoanCuaDon, layDon } from './donBanChung.ts';
 import { conNo, type DongKho, type DongNo, type DongQuy, ghiSo, huySo, soDuQuy } from './ghiSo.ts';
@@ -67,7 +68,7 @@ viec({
       const con = d.soLuong - (da.get(d.id)?.soLuong ?? 0);
       const o = `dong.${i}.soLuong`;
       const m = d.matHangId ? db.select().from(matHang).where(eq(matHang.id, d.matHangId)).get() : undefined;
-      if (m && !choSoLe(m.dvt) && !laSoTron(t.soLuong)) nc.loi(o, CAU_MUA.soTron(m.dvt));
+      if (m && !choSoLe(m.dvt, dsDonVi(db)) && !laSoTron(t.soLuong)) nc.loi(o, CAU_MUA.soTron(m.dvt));
       if (t.soLuong > d.soLuong) nc.loi(o, CAU_BAN.donChiBan(sl(d.soLuong), d.dvt));
       else if (t.soLuong > con) nc.loi(o, `Đơn chỉ còn ${sl(con)} ${d.dvt.toLowerCase()} chưa trả`);
       if (m && !t.tinhTrang) nc.loi(`dong.${i}.tinhTrang`, 'Chọn để biết có nhập lại kho không');

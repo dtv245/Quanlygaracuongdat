@@ -1,10 +1,10 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { CAU, chuanBienSo, loiTheoO, ngayCua, QtKiemXe, THIEU_HOA_DON } from '@garapro/core';
-import { and, eq, inArray, isNull, lt } from 'drizzle-orm';
+import { CAU, chuanBienSo, loiTheoO, ngayCua, QtKiemXe, QtTiepNhan, THIEU_HOA_DON } from '@garapro/core';
+import { and, asc, eq, inArray, isNull, lt } from 'drizzle-orm';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { HeThong } from '../app.ts';
-import { hoaDonVao, maChup, nguoiDung, tepDinhKem } from '../db/bang.ts';
+import { dongXe, hoaDonVao, khach, maChup, nguoiDung, tepDinhKem, xe } from '../db/bang.ts';
 import { tinhTrangAi } from '../khung/ai.ts';
 import { khongCo, LoiNghiepVu, LoiO } from '../khung/loi.ts';
 import { diaChiMang, trongMang } from '../khung/mang.ts';
@@ -16,6 +16,7 @@ import { nhanTep } from '../nghiepVu/hoaDonVao.ts';
 import { doiChieuBien, luuKiemXe } from '../nghiepVu/kiemXe.ts';
 import { nguoiTuYeuCau } from '../nghiepVu/phien.ts';
 import { ganTep, luuTep } from '../nghiepVu/tep.ts';
+import { phieuDangMo, taoTiepNhan } from '../nghiepVu/tiepNhan.ts';
 import { xeTrongGara } from '../nghiepVu/xeChung.ts';
 import { tenMay } from './congKhai.ts';
 
@@ -165,6 +166,35 @@ export function duongChup(app: FastifyInstance, ht: HeThong): void {
     const bien = chuanBienSo(String(req.query.bien ?? ''));
     if (!bien) throw new LoiNghiepVu('SAI_BIEN', CAU.bienSo, {}, 422);
     return doiChieuBien(db, bien);
+  });
+  /** Tra nhanh thông tin xe cũ và danh sách loại xe để tiếp nhận xe ngay khi đang kiểm xe trên điện thoại. */
+  app.get<{ Querystring: { bien?: string } }>('/api/chup/tra-bien', async (req) => {
+    dienThoai(req, 'kiem_xe');
+    const bien = chuanBienSo(String(req.query.bien ?? ''));
+    if (!bien) throw new LoiNghiepVu('SAI_BIEN', CAU.bienSo, {}, 422);
+    const x = db.select().from(xe).where(eq(xe.bienSo, bien)).get();
+    const k = x ? db.select().from(khach).where(eq(khach.id, x.khachId)).get() : undefined;
+    const mo = x ? phieuDangMo(db, x.id) : undefined;
+    const dongXeDs = db.select().from(dongXe).orderBy(asc(dongXe.ten)).all().map((d) => d.ten);
+    return {
+      bienSo: bien,
+      dangOXuong: mo?.so ?? null,
+      xe: x ? { dongXe: x.dongXe, soKm: x.soKm, soKhung: x.soKhung } : null,
+      khach: k ? { ten: k.ten, dienThoai: k.dienThoai } : null,
+      dongXeDs,
+    };
+  });
+  /** Tiếp nhận xe chưa có trong sổ ngay lúc kiểm xe trên điện thoại. */
+  app.post('/api/chup/tiep-nhan', async (req) => {
+    const { nguoi } = dienThoai(req, 'kiem_xe');
+    const kq = QtTiepNhan.safeParse(req.body);
+    if (!kq.success) throw new LoiO(loiTheoO(kq.error));
+    return sqlite.transaction(() => {
+      const nc = new NguCanh({ ht, nguoi });
+      const ra = taoTiepNhan(nc, kq.data);
+      nc.dungNeuLoi();
+      return ra;
+    }).immediate();
   });
   /** Ảnh biển số gửi lên để đọc rồi bỏ, không lưu thành file. */
   app.post('/api/chup/bien-so', async (req) => {

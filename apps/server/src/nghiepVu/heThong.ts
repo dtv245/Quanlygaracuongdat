@@ -1,4 +1,4 @@
-import { CAU_THIEU_KHOA, cuoiThang, dauThang, DIA_CHI_AI, dinhDangSo, MO_HINH_AI, MO_HINH_GEMINI, QtCaiDatAi, QtGuiThu, QtQuyTac, QtThongTinGara, type QuyTac, thang, thangCua } from '@garapro/core';
+import { boDau, CAU_THIEU_KHOA, cuoiThang, dauThang, DIA_CHI_AI, dinhDangSo, DUNG_CHO_DON_VI, MO_HINH_AI, MO_HINH_GEMINI, QtCaiDatAi, QtDonVi, QtGuiThu, QtQuyTac, QtThongTinGara, QtXoaDonVi, type QuyTac, thang, thangCua } from '@garapro/core';
 import { and, count, desc, eq, gte, like, lte, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { aiGoi, nguoiDung, nhatKy, tepDinhKem, yeuCauDuyet } from '../db/bang.ts';
@@ -6,7 +6,8 @@ import { cauHinhAi, tinhTrangAi } from '../khung/ai.ts';
 import { khongCo, LoiNghiepVu } from '../khung/loi.ts';
 import { NguCanh } from '../khung/nguCanh.ts';
 import { chayViec, dsViec, KHONG_CO_DL, viec, xem } from '../khung/viec.ts';
-import { docCaiDat, ghiCaiDat, quyTac } from './caiDat.ts';
+import { docCaiDat, dsDonVi, ghiCaiDat, quyTac } from './caiDat.ts';
+import type { Db } from '../db/mo.ts';
 import { docLaiHangCho } from './docHoaDon.ts';
 import { soTiepTheo } from './soChungTu.ts';
 
@@ -17,7 +18,7 @@ xem({
   hoi: KHONG_CO_DL,
   lam: (nc) => {
     const thu = docCaiDat(nc.db, 'gui_thu');
-    return { gara: docCaiDat(nc.db, 'gara'), quyTac: quyTac(nc.db), soTiepTheo: soTiepTheo(nc.db, nc.homNay), guiThu: thu && { gmail: thu.gmail } };
+    return { gara: docCaiDat(nc.db, 'gara'), quyTac: quyTac(nc.db), donVi: dsDonVi(nc.db), soTiepTheo: soTiepTheo(nc.db, nc.homNay), guiThu: thu && { gmail: thu.gmail } };
   },
 });
 
@@ -106,6 +107,77 @@ viec({
     nc.dungNeuLoi();
     ghiCaiDat(nc.db, 'gui_thu', { gmail: dl.gmail, matKhauUngDung: matKhauUngDung as string }, nc.luc);
     nc.ghi('Sửa Gmail gửi mã', { loai: 'cai_dat', truocSau: dl.gmail });
+  },
+});
+
+// ---------- Đơn vị tính
+function soLanDungDonVi(db: Db): Map<string, number> {
+  const ds = db.$client.prepare(`
+    SELECT dvt, count(*) n FROM (
+      SELECT dvt FROM mat_hang
+      UNION ALL SELECT dvt_mua AS dvt FROM don_vi_quy_doi
+      UNION ALL SELECT dvt FROM phieu_mua_dong
+      UNION ALL SELECT dvt FROM bao_gia_dong
+      UNION ALL SELECT dvt FROM don_ban_dong
+    ) GROUP BY dvt
+  `).all() as { dvt: string; n: number }[];
+  return new Map(ds.map((x) => [x.dvt, x.n]));
+}
+
+xem({
+  duong: '/cai-dat/don-vi',
+  quyen: 'ca_hai',
+  hoi: KHONG_CO_DL,
+  lam: ({ db }) => {
+    const dung = soLanDungDonVi(db);
+    return dsDonVi(db).map((d) => ({ ...d, soLanDung: dung.get(d.ten) ?? 0 }));
+  },
+});
+
+viec({
+  duong: '/cai-dat/don-vi/luu',
+  ten: 'Lưu đơn vị tính',
+  quyen: 'ca_hai',
+  schema: QtDonVi,
+  lam: (nc, dl) => {
+    const { db } = nc;
+    const ds = dsDonVi(db);
+    const cuIdx = dl.tenCu ? ds.findIndex((x) => x.ten === dl.tenCu) : -1;
+    if (dl.tenCu && cuIdx < 0) throw khongCo('đơn vị này');
+    const cu = cuIdx >= 0 ? ds[cuIdx] : undefined;
+    const trung = ds.find((x, i) => i !== cuIdx && boDau(x.ten) === boDau(dl.ten));
+    if (trung) nc.loi('ten', `Đã có đơn vị ${trung.ten}`);
+    const dung = cu ? (soLanDungDonVi(db).get(cu.ten) ?? 0) : 0;
+    if (cu && dung > 0 && dl.ten !== cu.ten) nc.loi('ten', 'Đơn vị này đã có hàng hóa hoặc phiếu dùng, không đổi tên được');
+    const moi = cu ? ds.map((x, i) => (i === cuIdx ? { ten: dl.ten, choSoLe: dl.choSoLe, dungCho: dl.dungCho } : x)) : [...ds, { ten: dl.ten, choSoLe: dl.choSoLe, dungCho: dl.dungCho }];
+    if (!moi.some((x) => x.dungCho !== 'cong')) nc.loi('dungCho', 'Phải còn ít nhất 1 đơn vị cho phụ tùng, vật tư');
+    if (!moi.some((x) => x.dungCho !== 'hang')) nc.loi('dungCho', 'Phải còn ít nhất 1 đơn vị cho công thợ, dịch vụ');
+    nc.dungNeuLoi();
+    ghiCaiDat(db, 'don_vi', moi, nc.luc);
+    const moTa = `${dl.ten} (${dl.choSoLe ? 'cho số lẻ' : 'số tròn'}, ${DUNG_CHO_DON_VI[dl.dungCho].toLowerCase()})`;
+    nc.ghi(cu ? 'Sửa đơn vị tính' : 'Thêm đơn vị tính', { loai: 'cai_dat', truocSau: cu ? `${cu.ten} thành ${moTa}` : moTa });
+    return { ten: dl.ten };
+  },
+});
+
+viec({
+  duong: '/cai-dat/don-vi/xoa',
+  ten: 'Xóa đơn vị tính',
+  quyen: 'ca_hai',
+  schema: QtXoaDonVi,
+  lam: (nc, { ten }) => {
+    const { db } = nc;
+    const ds = dsDonVi(db);
+    const cu = ds.find((x) => x.ten === ten);
+    if (!cu) throw khongCo('đơn vị này');
+    const dung = soLanDungDonVi(db).get(cu.ten) ?? 0;
+    if (dung > 0) throw new LoiNghiepVu('DANG_DUNG', `Đơn vị ${cu.ten} đang có mặt hàng hoặc phiếu dùng, không xóa được.`);
+    const moi = ds.filter((x) => x.ten !== ten);
+    if (!moi.some((x) => x.dungCho !== 'cong') || !moi.some((x) => x.dungCho !== 'hang')) {
+      throw new LoiNghiepVu('KHONG_XOA_DUOC', 'Phải giữ lại ít nhất 1 đơn vị cho hàng hóa và 1 đơn vị cho công thợ.');
+    }
+    ghiCaiDat(db, 'don_vi', moi, nc.luc);
+    nc.ghi('Xóa đơn vị tính', { loai: 'cai_dat', truocSau: cu.ten });
   },
 });
 

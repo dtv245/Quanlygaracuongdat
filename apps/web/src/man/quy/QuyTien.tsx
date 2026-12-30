@@ -14,7 +14,7 @@ import { usePhien } from '../../chung/phien.tsx';
 import { Trang } from '../../khung/Trang.tsx';
 import type { PhieuDien } from '../../khung/troLy.tsx';
 import { DUONG_CHI, duongDienPhieu, lucPhieu } from '../thuChi/chung.tsx';
-import { FormChuyen, FormNhom, FormQuy, FormSuaQuy, HopHuy } from './form.tsx';
+import { FormChuyen, FormNhom, FormQuy, FormSuaQuy, FormSuaSoDu, HopHuy } from './form.tsx';
 
 type DongTien = { id: number; ngay: string; luc: number; quy: string; loaiQuy: Quy['loai']; soTien: number; dienGiai: string; ctLoai: string; ctId: number; ctSo: string; phieu: string | null; phieuId: number | null; daHuy: boolean };
 
@@ -32,6 +32,7 @@ export function QuyTien() {
   const { data } = useQuery({ queryKey: ['dong-tien', thang, quyId], queryFn: () => lay<{ dauKy: number; dong: DongTien[] }>(hoi('/quy/dong-tien', { thang, quyId })) });
   const [mo, datMo] = useState<'quy' | 'chuyen' | null>(null);
   const [sua, datSua] = useState<Quy | null>(null);
+  const [suaDu, datSuaDu] = useState<Quy | null>(null);
   const [huy, datHuy] = useState<DongTien | null>(null);
   const di = useNavigate();
   const ai = useAi<PhieuDien>('dien-phieu');
@@ -68,7 +69,12 @@ export function QuyTien() {
           <Flex gap="16px 48px" wrap>
             {quy.map((q) => (
               <Flex key={q.id} vertical style={{ minWidth: 150 }}>
-                <Flex gap={6} align="center"><Typography.Text type="secondary">{q.ten}</Typography.Text>{!q.hoatDong && <Tag>Ngừng dùng</Tag>}<Button type="link" size="small" style={{ padding: 0 }} aria-label={`Sửa quỹ ${q.ten}`} onClick={() => datSua(q)}>Sửa</Button></Flex>
+                <Flex gap={6} align="center">
+                  <Typography.Text type="secondary">{q.ten}</Typography.Text>
+                  {!q.hoatDong && <Tag>Ngừng dùng</Tag>}
+                  <Button type="link" size="small" style={{ padding: 0 }} aria-label={`Sửa quỹ ${q.ten}`} onClick={() => datSua(q)}>Sửa</Button>
+                  <Button type="link" size="small" style={{ padding: 0 }} aria-label={`Sửa số dư ${q.ten}`} onClick={() => datSuaDu(q)}>Sửa số dư</Button>
+                </Flex>
                 <b style={{ fontSize: 16 }}>{dinhDangTien(q.soDu)}</b>
               </Flex>
             ))}
@@ -90,7 +96,7 @@ export function QuyTien() {
           columns={[
             { title: 'Thời gian', render: (_, d) => <span title={`Ghi lúc ${dinhDangLuc(d.luc)}`} style={{ whiteSpace: 'nowrap' }}>{lucPhieu(d)}</span> },
             { title: 'Nguồn tiền', render: (_, d) => <TheQuy ten={d.quy} loai={d.loaiQuy} /> },
-            { title: 'Loại', render: (_, d) => (d.phieu ? <span style={{ color: d.soTien > 0 ? MAU.xanh : MAU.do }}>{d.soTien > 0 ? 'Thu' : 'Chi'}</span> : d.ctLoai === 'chuyen_quy' ? 'Chuyển' : 'Đầu kỳ') },
+            { title: 'Loại', render: (_, d) => (d.phieu ? <span style={{ color: d.soTien > 0 ? MAU.xanh : MAU.do }}>{d.soTien > 0 ? 'Thu' : 'Chi'}</span> : d.ctLoai === 'chuyen_quy' ? 'Chuyển' : d.ctLoai === 'sua_so_du' ? 'Sửa số dư' : 'Đầu kỳ') },
             { title: 'Phiếu', render: (_, d) => (d.phieuId ? <Link to={`/quy-tien/thu-chi?phieu=${d.phieuId}`}>{d.phieu}</Link> : d.ctSo) },
             { title: 'Nội dung', render: (_, d) => <>{d.dienGiai}{d.daHuy && <Tag style={{ marginLeft: 8 }}>Đã hủy</Tag>}</> },
             { ...cotTien<DongTien>('Số tiền', (d) => d.soTien), render: (_, d) => <b style={{ color: d.daHuy ? MAU.xam : d.soTien > 0 ? MAU.xanh : MAU.do, whiteSpace: 'nowrap' }}>{d.soTien > 0 ? '+' : ''}{dinhDangTien(d.soTien)}</b> },
@@ -100,7 +106,8 @@ export function QuyTien() {
       </Vung>
       {mo === 'quy' && <FormQuy dm={dm} dong={() => datMo(null)} />}
       {mo === 'chuyen' && <FormChuyen dm={dm} dong={() => datMo(null)} />}
-      {sua && <FormSuaQuy dm={dm} cu={sua} dong={() => datSua(null)} />}
+      {sua && <FormSuaQuy dm={dm} cu={sua} dong={() => datSua(null)} suaSoDu={() => { const q = sua; datSua(null); datSuaDu(q); }} />}
+      {suaDu && <FormSuaSoDu cu={suaDu} dong={() => datSuaDu(null)} />}
       {huy && (
         <HopHuy duong="/quy/huy-chuyen" id={huy.ctId} ten={`Hủy ${huy.ctSo}?`} nut={`Hủy ${huy.ctSo}`} dong={() => datHuy(null)}>
           {dongChuyen.map((d) => <div key={d.id}>Quỹ {d.quy} {d.soTien > 0 ? 'trừ' : 'cộng lại'} {dinhDangTien(Math.abs(d.soTien))}.</div>)}

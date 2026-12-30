@@ -1,10 +1,10 @@
-import { CAU, cong, COT_TON_DAU, dinhDangNgay, dinhDangTien, giaBanGoiY, QtHuy, QtNoDau, QtTonDau, thanhTien } from '@garapro/core';
+import { CAU, cong, COT_TON_DAU, dinhDangNgay, dinhDangTien, giaBanGoiY, QtHuy, QtNoDau, taoQtTonDau, thanhTien } from '@garapro/core';
 import { eq } from 'drizzle-orm';
 import { khach, khoanNo, matHang, nhaCungCap, xe } from '../db/bang.ts';
 import { khongCo } from '../khung/loi.ts';
 import { taoExcel } from '../khung/excel.ts';
 import { KHONG_CO_DL, taiVe, viec } from '../khung/viec.ts';
-import { quyTac } from './caiDat.ts';
+import { dsDonVi, quyTac } from './caiDat.ts';
 import { dangDung } from './chung.ts';
 import { ghiSo, huySo, moKhoan } from './ghiSo.ts';
 import { kiemNgay } from './ngaySo.ts';
@@ -15,7 +15,7 @@ viec({
   duong: '/kho/ton-dau',
   ten: 'Ghi tồn kho ban đầu',
   quyen: 'ca_hai',
-  schema: QtTonDau,
+  schema: (nc) => taoQtTonDau(dsDonVi(nc.db)),
   lam: (nc, { nhapId, dong }) => {
     const { db } = nc;
     const coSan = new Map(db.select().from(matHang).all().map((m) => [m.ma, m]));

@@ -1,7 +1,7 @@
-import { CAU_BAN, cong, dinhDangNgay, dinhDangSoLuong, dinhDangTien, QtDonLe } from '@garapro/core';
+import { CAU_BAN, cong, dinhDangNgay, dinhDangSoLuong, dinhDangTien, type QtDonLe, taoQtDonLe } from '@garapro/core';
 import { useQuery } from '@tanstack/react-query';
 import { App, Button, Flex, Typography } from 'antd';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { lay } from '../../chung/api.ts';
 import { type BanNhap, useBanNhap, useLuuNhap } from '../../chung/banNhap.tsx';
@@ -15,8 +15,6 @@ import { BangHangMuc, boDongTrong, boTrongTruoc, canhBaoGiaBan, cauDongSai, type
 import { HopChonPhuTung, HopThemCong } from '../baoGia/hopThem.tsx';
 import { FormKhachXe } from '../khachXe/form.tsx';
 import { type ChiTietDon, quyThu, useDon } from './chung.tsx';
-
-const Schema = boTrongTruoc(QtDonLe);
 
 export function BanLe() {
   const [q] = useSearchParams();
@@ -41,8 +39,9 @@ function Form({ dm, soTiep, nhap, cu }: { dm: DanhMuc; soTiep: string; nhap?: Ba
   const [xong, datXong] = useState(false);
   const quy = quyThu(dm);
   const tuCu = (): DongForm[] => (cu?.dong ?? []).flatMap((x) => { const m = dm.matHang.find((y) => y.id === x.matHangId); return m ? [dongHang(m, { soLuong: x.soLuong, donGia: x.donGia })] : [dongCong(dm.congTho.find((c) => c.id === x.congThoId) ?? { ten: x.ten }, { soLuong: x.soLuong, donGia: x.donGia, dvt: x.dvt })]; });
+  const schema = useMemo(() => boTrongTruoc(taoQtDonLe(dm.donVi)), [dm.donVi]);
   const f = useBieuMau<typeof QtDonLe, { id: number; so: string; tong: number; phieu: { id: number; so: string }[]; choDuyet?: number }>({
-    schema: Schema,
+    schema,
     dau: {
       khachId: cu?.don.khachId ?? (null as never), xeId: cu?.don.xeId ?? null, loaiKhach: cu?.loaiKhach === 'cong_ty' ? 'cong_ty' : 'le', ngay: homNay, dong: tuCu() as never,
       thuNgay: null, quyId: quy.find((q) => q.loai === 'tien_mat')?.id ?? null, maGiaoDich: '', ghiNo: 0, hanTra: null, ghiChu: '', ...nhap?.duLieu, nhapId: nhap?.id ?? null,

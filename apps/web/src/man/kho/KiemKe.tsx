@@ -61,6 +61,7 @@ export function DotKiemKe() {
 
 function Form({ d }: { d: ChiTietKK }) {
   const { dot: k, dong } = d;
+  const { data: dm } = useDanhMuc();
   const { laChu } = usePhien();
   const { refetch } = useKiemKe(String(k.id));
   const { notification } = App.useApp();
@@ -79,7 +80,7 @@ function Form({ d }: { d: ChiTietKK }) {
       const n = x.demDuoc ?? null;
       const so = g.trenSo;
       return [
-        [`dong.${i}.demDuoc`, n === null ? CAU_MUA.chuaDem : n < 0 ? undefined : !choSoLe(g.dvt) && !laSoTron(n) ? CAU_MUA.soTron(g.dvt) : undefined],
+        [`dong.${i}.demDuoc`, n === null ? CAU_MUA.chuaDem : n < 0 ? undefined : !choSoLe(g.dvt, dm?.donVi) && !laSoTron(n) ? CAU_MUA.soTron(g.dvt) : undefined],
         [`dong.${i}.lyDo`, n !== null && n >= 0 && so !== null && n !== so && !x.lyDo?.trim() ? CAU_MUA.lechPhaiCoLyDo : undefined],
       ];
     })),

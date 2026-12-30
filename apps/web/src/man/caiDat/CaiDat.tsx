@@ -6,17 +6,19 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { hoi, lay } from '../../chung/api.ts';
 import { KhungLoi, O, useBieuMau } from '../../chung/bieuMau.tsx';
-import { Bang, HaiCot, Luoi, Vung } from '../../chung/hienThi.tsx';
+import { Bang, Dong, HaiCot, Luoi, Vung } from '../../chung/hienThi.tsx';
 import { HopForm } from '../../chung/hopForm.tsx';
 import { OThang } from '../../chung/oNgay.tsx';
 import { usePhien } from '../../chung/phien.tsx';
 import { Trang } from '../../khung/Trang.tsx';
 import { CaiDatChotSo } from './ChotSo.tsx';
 import { DuLieuCu } from './ChuyenHtml.tsx';
+import { CaiDatDonVi } from './DonVi.tsx';
 import { BangGiaCong, GoiMauDs } from './GiaCong.tsx';
 import { CaiDatSaoLuu } from './SaoLuuTuDong.tsx';
 import { FormGara } from './ThongTinGara.tsx';
 import { CaiDatAi } from './TroLyAi.tsx';
+import { HopMatKhauSoDu, useMatKhauSoDu } from '../quy/form.tsx';
 
 const { Text } = Typography;
 
@@ -26,6 +28,7 @@ export const useCaiDat = () => useQuery({ queryKey: ['cai-dat'], queryFn: () => 
 const MUC = [
   { key: 'quy-tac', label: 'Quy tắc' },
   { key: 'gara', label: 'Thông tin gara' },
+  { key: 'don-vi', label: 'Đơn vị tính' },
   { key: 'gia-cong', label: 'Bảng giá công' },
   { key: 'goi-mau', label: 'Gói mẫu' },
   { key: 'nguoi-dung', label: 'Người dùng và quyền' },
@@ -43,10 +46,11 @@ export function CaiDat() {
   const { data } = useCaiDat();
   const { laChu } = usePhien();
   return (
-    <Trang ten="Cài đặt" phu={laChu || ['gia-cong', 'goi-mau', 'chot-so', 'sao-luu', 'du-lieu-cu'].includes(muc) ? undefined : 'Bạn xem được. Chỉ chủ gara sửa được cài đặt.'}>
+    <Trang ten="Cài đặt" phu={laChu || ['don-vi', 'gia-cong', 'goi-mau', 'chot-so', 'sao-luu', 'du-lieu-cu'].includes(muc) ? undefined : 'Bạn xem được. Chỉ chủ gara sửa được cài đặt.'}>
       <Tabs activeKey={muc} onChange={(k) => void di(`/cai-dat/${k}`)} items={MUC} style={{ marginBottom: -16 }} />
       {data && muc === 'quy-tac' && <FormQuyTac key={JSON.stringify(data.quyTac)} d={data} />}
       {data && muc === 'gara' && <Vung ten="Thông tin gara, in trên mọi phiếu"><FormGara cu={data.gara} khoa={!laChu} /></Vung>}
+      {muc === 'don-vi' && <CaiDatDonVi />}
       {muc === 'gia-cong' && <BangGiaCong />}
       {muc === 'goi-mau' && <GoiMauDs />}
       {muc === 'nguoi-dung' && <NguoiDung />}
@@ -65,6 +69,8 @@ const NGAY_TRONG_TUAN = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', '
 function FormQuyTac({ d }: { d: DuLieu }) {
   const { laChu } = usePhien();
   const { notification } = App.useApp();
+  const { data: mkSoDu } = useMatKhauSoDu();
+  const [moPin, datMoPin] = useState(false);
   const f = useBieuMau({ schema: QtQuyTac, dau: d.quyTac, duong: '/cai-dat/quy-tac', xong: () => notification.success({ title: 'Đã lưu cài đặt' }) });
   const c = { f, khoa: !laChu };
   return (
@@ -93,12 +99,22 @@ function FormQuyTac({ d }: { d: DuLieu }) {
           </>
         }
         phai={
-          <Vung ten="Số chứng từ">
-            <Bang size="small" rowKey="loai" dataSource={d.soTiepTheo} columns={[{ title: 'Loại', dataIndex: 'ten' }, { title: 'Số tiếp theo', dataIndex: 'so' }]} />
-            <Text type="secondary" style={{ display: 'block', marginTop: 8 }}>Số tăng liên tục, không dùng lại số đã hủy.</Text>
-          </Vung>
+          <>
+            <Vung
+              ten="Mật khẩu sửa số dư (6 số)"
+              phai={laChu && mkSoDu && <Button size="small" type={mkSoDu.daDat ? 'default' : 'primary'} onClick={() => datMoPin(true)}>{mkSoDu.daDat ? 'Đổi mật khẩu 6 số' : 'Đặt mật khẩu 6 số'}</Button>}
+            >
+              <Dong a="Tình trạng" b={mkSoDu?.daDat ? `Đã đặt lúc ${dinhDangLuc(mkSoDu.luc ?? 0)}` : 'Chưa đặt'} />
+              <Text type="secondary" style={{ display: 'block', marginTop: 8 }}>Bắt buộc nhập mật khẩu 6 số mỗi khi sửa số dư quỹ tiền. Chỉ chủ gara đặt hoặc đổi được.</Text>
+            </Vung>
+            <Vung ten="Số chứng từ">
+              <Bang size="small" rowKey="loai" dataSource={d.soTiepTheo} columns={[{ title: 'Loại', dataIndex: 'ten' }, { title: 'Số tiếp theo', dataIndex: 'so' }]} />
+              <Text type="secondary" style={{ display: 'block', marginTop: 8 }}>Số tăng liên tục, không dùng lại số đã hủy.</Text>
+            </Vung>
+          </>
         }
       />
+      {moPin && mkSoDu && <HopMatKhauSoDu daDat={mkSoDu.daDat} dong={() => datMoPin(false)} />}
     </Flex>
   );
 }
@@ -143,6 +159,7 @@ const QUYEN: [string, string, string][] = [
   ['Duyệt kiểm kê', DUOC, 'Chờ duyệt'],
   ['Chấm công, tính lương', DUOC, DUOC],
   ['Chốt sổ, mở khóa sổ đã chốt', 'Chỉ xem', DUOC],
+  ['Đặt, đổi mật khẩu 6 số sửa số dư', DUOC, 'Không'],
   ['Tạo tài khoản, khôi phục dữ liệu', DUOC, 'Không'],
 ];
 const theQuyen = (t: string) => (t === 'Không' ? <Text type="secondary">{t}</Text> : <Tag color={{ [DUOC]: 'green', 'Chỉ xem': 'blue', 'Chờ duyệt': 'gold' }[t]}>{t}</Tag>);

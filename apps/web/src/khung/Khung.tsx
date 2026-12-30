@@ -37,7 +37,7 @@ function ThanhBen({ khiChon }: { khiChon?: () => void }) {
       <nav aria-label="Menu chính" style={{ flex: 1 }}>
         <Menu
           mode="inline"
-          selectedKeys={[muc]}
+          selectedKeys={muc ? [muc] : []}
           defaultOpenKeys={laNhanVien ? ['nhan-vien'] : []}
           items={MENU}
           style={{ border: 0 }}
@@ -83,7 +83,7 @@ export function Khung() {
             </Flex>
             <Flex gap={12} align="center">
               <HopMoDienThoai />
-              <Button className="chi-may-tinh" icon={<RobotOutlined aria-hidden style={{ color: '#1d39c4' }} />} aria-current={pathname === DUONG_TRO_LY ? 'page' : undefined} onClick={() => void di(DUONG_TRO_LY)}>Trợ lý AI</Button>
+              <Button className="chi-may-tinh" type={pathname === DUONG_TRO_LY ? 'primary' : 'default'} ghost={pathname === DUONG_TRO_LY} icon={<RobotOutlined aria-hidden style={pathname === DUONG_TRO_LY ? undefined : { color: '#1d39c4' }} />} aria-current={pathname === DUONG_TRO_LY ? 'page' : undefined} onClick={() => void di(DUONG_TRO_LY)}>Trợ lý AI</Button>
               <Text type="secondary" className="chi-may-tinh">{dinhDangNgayDay(homNay)}</Text>
               <ThongBao />
               <NguoiDangDung />

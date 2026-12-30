@@ -1,4 +1,4 @@
-import { type Kho, type LoaiKhach, type MucNhom, type NhomCong, type QuyTac, TEN_KHO, dinhDangDienThoai, dinhDangTien } from '@garapro/core';
+import { donViCong, donViHang, type Kho, type LoaiKhach, type MucDonVi, type MucNhom, type NhomCong, type QuyTac, TEN_KHO, dinhDangDienThoai, dinhDangTien } from '@garapro/core';
 import { useQuery } from '@tanstack/react-query';
 import { lay } from './api.ts';
 import type { LuaChon } from './bieuMau.tsx';
@@ -23,7 +23,7 @@ export type Quy = { id: number; ten: string; loai: 'tien_mat' | 'ngan_hang'; nga
 export type NhomThuChi = { id: number; ma: string | null; ten: string; chieu: 'thu' | 'chi'; mucBaoCao: MucNhom; viDu: string | null; hoatDong: boolean };
 
 export type DanhMuc = {
-  khach: Khach[]; xe: Xe[]; dongXe: string[]; ncc: Ncc[]; matHang: MatHang[]; quyDoi: QuyDoi[]; congTho: CongTho[]; goiMau: GoiMau[]; quy: Quy[]; nhom: NhomThuChi[]; nhanVien: NhanVien[]; quyTac: QuyTac;
+  khach: Khach[]; xe: Xe[]; dongXe: string[]; ncc: Ncc[]; matHang: MatHang[]; quyDoi: QuyDoi[]; congTho: CongTho[]; goiMau: GoiMau[]; quy: Quy[]; nhom: NhomThuChi[]; nhanVien: NhanVien[]; donVi: MucDonVi[]; quyTac: QuyTac;
 };
 
 /** Mọi danh sách để chọn. Lưu xong việc nào thì tự tải lại. */
@@ -46,3 +46,13 @@ export const heSoMua = (dm: DanhMuc, m: MatHang | undefined, dvt: string | null 
 export const CHON_KHO: LuaChon[] = Object.entries(TEN_KHO).map(([value, label]) => ({ value, label }));
 export const tuBang = (b: Record<string, string>): LuaChon[] => Object.entries(b).map(([value, label]) => ({ value, label }));
 export const tuDs = (ds: readonly string[]): LuaChon[] => ds.map((value) => ({ value, label: value }));
+/** Các đơn vị của phụ tùng, vật tư. Nếu mặt hàng cũ đang dùng đơn vị khác thì vẫn giữ để không mất giá trị. */
+export const chonDonViHang = (dm: Pick<DanhMuc, 'donVi'> | undefined, giu?: string | null): LuaChon[] => {
+  const ds = donViHang(dm?.donVi);
+  return tuDs(giu && !ds.includes(giu) ? [...ds, giu] : ds);
+};
+/** Các đơn vị của công thợ, dịch vụ. */
+export const chonDonViCong = (dm: Pick<DanhMuc, 'donVi'> | undefined, giu?: string | null): LuaChon[] => {
+  const ds = donViCong(dm?.donVi);
+  return tuDs(giu && !ds.includes(giu) ? [...ds, giu] : ds);
+};

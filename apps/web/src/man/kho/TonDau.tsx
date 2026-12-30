@@ -1,12 +1,12 @@
-import { cong, COT_TON_DAU, dinhDangSo, dinhDangTien, docDanTonDau, DON_VI, QtTonDau, thanhTien } from '@garapro/core';
+import { cong, COT_TON_DAU, dinhDangSo, dinhDangTien, docDanTonDau, type QtTonDau, taoQtTonDau, thanhTien } from '@garapro/core';
 import { useQuery } from '@tanstack/react-query';
 import { App, Button, Flex, Input, Modal, Typography } from 'antd';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { lay } from '../../chung/api.ts';
 import { BangNhap } from '../../chung/bangNhap.tsx';
 import { KhungLoi, O, useBieuMau } from '../../chung/bieuMau.tsx';
-import { CHON_KHO, tuDs } from '../../chung/danhMuc.ts';
+import { CHON_KHO, chonDonViHang, useDanhMuc } from '../../chung/danhMuc.ts';
 import { useGui } from '../../chung/gui.tsx';
 import { Dong, Vung } from '../../chung/hienThi.tsx';
 import { Trang } from '../../khung/Trang.tsx';
@@ -21,12 +21,14 @@ export function TonDau() {
 }
 
 function FormTonDau({ nhap }: { nhap?: BanNhap }) {
+  const { data: dm } = useDanhMuc();
   const di = useNavigate();
   const gui = useGui();
   const { notification } = App.useApp();
   const [dan, datDan] = useState<string | null>(null);
+  const schema = useMemo(() => taoQtTonDau(dm?.donVi), [dm?.donVi]);
   const f = useBieuMau<typeof QtTonDau, { soMatHang: number; giaTri: number }>({
-    schema: QtTonDau,
+    schema,
     dau: { nhapId: nhap?.id ?? null, dong: (nhap?.duLieu.dong as never) ?? [TRONG as never] },
     duong: '/kho/ton-dau',
     xong: (kq) => {
@@ -43,7 +45,7 @@ function FormTonDau({ nhap }: { nhap?: BanNhap }) {
     const kq = await gui<{ id: number }>('/nhap/luu', { id: f.gt.nhapId, loai: 'ton_dau', ten: `Tồn kho ban đầu, ${dong.length} dòng`, duLieu: { dong } });
     if (kq) notification.success({ title: 'Đã lưu nháp', description: 'Mở lại màn này là thấy. Kho chưa thay đổi.' });
   };
-  const doc = dan ? docDanTonDau(dan) : [];
+  const doc = dan ? docDanTonDau(dan, dm?.donVi) : [];
   const o = (cot: string, i: number) => ({ f, o: `dong.${i}.${cot}`, anNhan: true });
   return (
     <Trang duong={[<Link key="k" to="/kho">Kho</Link>]} ten="Nhập tồn kho ban đầu" phu="Làm một lần khi bắt đầu dùng phần mềm. Có thể dán từ Excel"
@@ -55,7 +57,7 @@ function FormTonDau({ nhap }: { nhap?: BanNhap }) {
             { ten: 'Mã hàng', rong: 120, o: (i) => <O {...o('ma', i)} nhan={`Dòng ${i + 1}, mã hàng`} chuan={(s) => s.trim().toUpperCase()} /> },
             { ten: 'Tên hàng', rong: 240, o: (i) => <O {...o('ten', i)} nhan={`Dòng ${i + 1}, tên hàng`} /> },
             { ten: 'Kho', rong: 160, o: (i) => <O {...o('kho', i)} nhan={`Dòng ${i + 1}, kho`} kieu="chon" luaChon={CHON_KHO} /> },
-            { ten: 'ĐVT', rong: 110, o: (i) => <O {...o('dvt', i)} nhan={`Dòng ${i + 1}, đơn vị tính`} kieu="chon" luaChon={tuDs(Object.keys(DON_VI))} /> },
+            { ten: 'ĐVT', rong: 110, o: (i) => <O {...o('dvt', i)} nhan={`Dòng ${i + 1}, đơn vị tính`} kieu="chon" luaChon={chonDonViHang(dm)} /> },
             { ten: 'Số lượng', rong: 120, phai: true, o: (i) => <O {...o('soLuong', i)} nhan={`Dòng ${i + 1}, số lượng`} kieu="sl" /> },
             { ten: 'Giá vốn', rong: 160, phai: true, o: (i) => <O {...o('giaVon', i)} nhan={`Dòng ${i + 1}, giá vốn`} kieu="tien" /> },
             { ten: 'Thành tiền', rong: 130, phai: true, o: (i) => { const t = tien(i); return t === null ? '' : dinhDangSo(t); } },

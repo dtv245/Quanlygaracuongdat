@@ -1,8 +1,8 @@
-import { CAU, CAU_MUA, chuanHoaDon, congNgay, dinhDangSo, dinhDangTien, lechGia, QtPhieuMua, thanhTien, tongPhieuMua, trungDong, TEN_KHO } from '@garapro/core';
+import { CAU, CAU_MUA, chuanHoaDon, congNgay, dinhDangSo, dinhDangTien, lechGia, type QtPhieuMua, taoQtPhieuMua, thanhTien, tongPhieuMua, trungDong, TEN_KHO } from '@garapro/core';
 import { AppstoreOutlined, BarcodeOutlined, PlusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { App, Button, Divider, Flex, Result, Typography } from 'antd';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { z } from 'zod';
 import { lay, type Tep } from '../../chung/api.ts';
@@ -28,7 +28,6 @@ const dongCua = (m: MatHang, tc: Partial<DongMuaForm> = {}): DongMuaForm => ({ .
 /** Dòng chưa chọn hàng thì chỉ báo thiếu mã, không báo thêm thiếu đơn vị. */
 export const boDvtTrong = <S extends z.ZodType>(schema: S): S =>
   z.preprocess((v) => ({ ...(v as object), dong: (v as { dong: DongMuaForm[] }).dong.map((d) => (d.matHangId ? d : { ...d, dvt: d.dvt ?? 'Cái' })) }), schema) as unknown as S;
-const Schema = boDvtTrong(QtPhieuMua);
 type Nhap = { id: number; duLieu: Record<string, unknown> };
 
 /** Giá lần trước theo đúng đơn vị đang mua. Món mới thì chưa có. */
@@ -98,8 +97,9 @@ function Form({ dm, dsNcc, cu, nhap, soTiep, nccId, san, hang }: { dm: DanhMuc; 
   const han = (id: number | null | undefined, tu: string) => congNgay(tu, dsNcc.find((n) => n.id === id)?.soNgayNo ?? 30);
   const p = cu?.phieu;
   const dauNcc = nccId ?? hang?.nccId ?? null;
+  const schema = useMemo(() => boDvtTrong(taoQtPhieuMua(dm.donVi)), [dm.donVi]);
   const f = useBieuMau<typeof QtPhieuMua, { id: number; so: string; tong: number }>({
-    schema: Schema,
+    schema,
     dau: {
       nccId: p?.nccId ?? (dauNcc as never), ngayDat: p?.ngayDat ?? homNay, henGiao: p?.henGiao ?? homNay, nguoiDatId: p ? p.nguoiDatId : (dm.nhanVien.find((n) => n.ten === nguoi.ten && n.hoatDong)?.id ?? null),
       kyHieu: p?.kyHieu ?? '', soHoaDon: p?.soHoaDon ?? '', ngayHoaDon: p?.ngayHoaDon ?? null, cachTra: p ? (p.quyId ?? (p.cachTra as 'ghi_no')) : 'ghi_no', hanTra: p ? p.hanTra : dauNcc ? han(dauNcc, homNay) : null, vanChuyen: p?.vanChuyen ?? 0, ghiChu: p?.ghiChu ?? '',

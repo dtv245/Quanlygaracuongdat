@@ -1,6 +1,6 @@
 import {
-  type CachTra, CACH_TRA_NCC, CAU, CAU_MUA, choSoLe, chuanHoaDon, cong, dinhDangNgay, dinhDangSoLuong, dinhDangTien, giaVonMua, laSoTron, lechGia, QtHuy, QtHuyPhieuMua, QtId, QtNhanHang, QtNhapNhanh, QtPhieuMua, QtTraHangNcc,
-  QtTraPhieuMua, sangDonViKho, thanhTien, thuongDau, tongPhieuMua, trungDong,
+  type CachTra, CACH_TRA_NCC, CAU, CAU_MUA, choSoLe, chuanHoaDon, cong, dinhDangNgay, dinhDangSoLuong, dinhDangTien, giaVonMua, laSoTron, lechGia, QtHuy, QtHuyPhieuMua, QtId, QtNhanHang, type QtPhieuMua, QtTraHangNcc,
+  QtTraPhieuMua, sangDonViKho, taoQtNhapNhanh, taoQtPhieuMua, thanhTien, thuongDau, tongPhieuMua, trungDong,
 } from '@garapro/core';
 import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm';
 import type { z } from 'zod';
@@ -9,7 +9,7 @@ import type { Db } from '../db/mo.ts';
 import { khongCo, LoiNghiepVu } from '../khung/loi.ts';
 import type { NguCanh } from '../khung/nguCanh.ts';
 import { viec } from '../khung/viec.ts';
-import { quyTac } from './caiDat.ts';
+import { dsDonVi, quyTac } from './caiDat.ts';
 import { type ChungTu, conNo, type DongKho, ghiSo, huySo, moKhoan, soDuQuy } from './ghiSo.ts';
 import { dangCanMon, lieuKho } from './giuHang.ts';
 import { kiemNgay } from './ngaySo.ts';
@@ -193,7 +193,7 @@ viec({
   duong: '/mua-hang/luu',
   ten: 'Lưu phiếu mua',
   quyen: 'ca_hai',
-  schema: QtPhieuMua,
+  schema: (nc) => taoQtPhieuMua(dsDonVi(nc.db)),
   lam: (nc, { id, nhapId, ...dl }) => {
     const p = ghiPhieu(nc, id, dl);
     const t = tongPhieuMua(dl.dong, dl.vanChuyen);
@@ -283,7 +283,7 @@ export function nhan(nc: NguCanh, p: Phieu, dl: NhanVao) {
     const d = cua.get(x.dongId);
     if (!d) throw khongCo('món này trong phiếu');
     const o = (cot: string) => `dong.${i}.${cot}`;
-    if (!choSoLe(d.dvt)) for (const cot of ['thucNhan', 'loi'] as const) if (!laSoTron(x[cot])) nc.loi(o(cot), CAU_MUA.soTron(d.dvt));
+    if (!choSoLe(d.dvt, dsDonVi(db))) for (const cot of ['thucNhan', 'loi'] as const) if (!laSoTron(x[cot])) nc.loi(o(cot), CAU_MUA.soTron(d.dvt));
     if (x.thucNhan > d.choGiao) nc.loi(o('thucNhan'), CAU_MUA.nhanThua(sl(d.choGiao), d.dvt, sl(x.thucNhan - d.choGiao)));
     const m = db.select().from(matHang).where(eq(matHang.id, d.matHangId)).get();
     if (m && x.thucNhan > 0 && x.donGia !== d.donGia) canhBaoGia(nc, m, x.donGia, d.heSo, d.dvt, o('donGia'), nguong);
@@ -355,7 +355,7 @@ viec({
   duong: '/mua-hang/nhap-nhanh',
   ten: 'Nhập nhanh',
   quyen: 'ca_hai',
-  schema: QtNhapNhanh,
+  schema: (nc) => taoQtNhapNhanh(dsDonVi(nc.db)),
   lam: (nc, { nhapId, ...dl }) => {
     kiemNgay(nc, dl.ngayDat, 'ngayDat');
     const p = ghiPhieu(nc, null, { ...dl, henGiao: dl.ngayDat, nguoiDatId: null, kyHieu: null, soHoaDon: null, ngayHoaDon: null, vanChuyen: 0, ghiChu: null });
@@ -413,7 +413,7 @@ viec({
     kiemNgay(nc, dl.ngay);
     nc.dungNeuLoi();
     if (!d) throw khongCo('món này trong phiếu');
-    if (!choSoLe(d.dvt) && !laSoTron(dl.soLuong)) nc.loi('soLuong', CAU_MUA.soTron(d.dvt));
+    if (!choSoLe(d.dvt, dsDonVi(db)) && !laSoTron(dl.soLuong)) nc.loi('soLuong', CAU_MUA.soTron(d.dvt));
     if (dl.soLuong > d.daNhan) nc.loi('soLuong', CAU_MUA.chiNhap(sl(d.daNhan), d.dvt));
     else if (dl.soLuong > d.daNhan - d.daTra) nc.loi('soLuong', `Phiếu này chỉ còn ${sl(d.daNhan - d.daTra)} ${d.dvt.toLowerCase()} chưa trả`);
     const nhap = db.select({ n: sql<string>`min(${nhanHang.ngay})` }).from(nhanHangDong).innerJoin(nhanHang, eq(nhanHang.id, nhanHangDong.nhanHangId)).where(and(eq(nhanHangDong.phieuMuaDongId, d.id), sql`${nhanHangDong.vaoKho} > 0`)).get()?.n;

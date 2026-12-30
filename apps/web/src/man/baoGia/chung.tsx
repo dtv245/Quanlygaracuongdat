@@ -1,5 +1,5 @@
 import {
-  type AiTra, type CachXacNhan, CAU_BAN, DVT_CONG, dinhDangSo, dinhDangSoLuong, dinhDangPhanTram, giaSauGiam, lechGia, type LoaiDong, PHUONG_AN, type PhuongAn, phuongAnCuaNhom, TEN_AI_TRA, TEN_LOAI_DONG, tienDongBan, TRANG_THAI_BG, type TrangThaiBg, type TrangThaiDon,
+  type AiTra, type CachXacNhan, CAU_BAN, dinhDangSo, dinhDangSoLuong, dinhDangPhanTram, giaSauGiam, lechGia, type LoaiDong, PHUONG_AN, type PhuongAn, phuongAnCuaNhom, TEN_AI_TRA, TEN_LOAI_DONG, tienDongBan, TRANG_THAI_BG, type TrangThaiBg, type TrangThaiDon,
 } from '@garapro/core';
 import { useQuery } from '@tanstack/react-query';
 import { AutoComplete, Checkbox, Tag, Typography } from 'antd';
@@ -8,7 +8,7 @@ import { lay, type Tep } from '../../chung/api.ts';
 import { BangNhap } from '../../chung/bangNhap.tsx';
 import { type BieuMau, O } from '../../chung/bieuMau.tsx';
 import { OChonHang } from '../../chung/chonHang.tsx';
-import { type CongTho, type DanhMuc, type DongGoi, type Khach, type MatHang, tuBang, tuDs, type Xe } from '../../chung/danhMuc.ts';
+import { chonDonViCong, type CongTho, type DanhMuc, type DongGoi, type Khach, type MatHang, tuBang, type Xe } from '../../chung/danhMuc.ts';
 
 export type LoaiKhachBan = 'le' | 'cong_ty' | 'bao_hiem';
 export type BaoGiaTom = {
@@ -149,7 +149,7 @@ export function BangHangMuc({ f, dm, baoHiem = false, banLe }: { f: BieuMau; dm:
           { ten: 'Phương án', rong: 116, o: (i: number) => <O {...o(i, 'phuongAn', 'phương án')} kieu="chon" luaChon={tuBang(PHUONG_AN)} /> },
           { ten: 'Xuất xứ', rong: 110, o: (i: number) => <O {...o(i, 'xuatXu', 'xuất xứ')} cho="Nếu có" /> },
         ]),
-        { ten: 'ĐVT', rong: 86, o: (i) => (ds[i]?.loai === 'hang_hoa' ? hang(i)?.dvt : <O {...o(i, 'dvt', 'đơn vị')} kieu="chon" cho="" luaChon={tuDs(Object.keys(DVT_CONG))} />) },
+        { ten: 'ĐVT', rong: 86, o: (i) => (ds[i]?.loai === 'hang_hoa' ? hang(i)?.dvt : <O {...o(i, 'dvt', 'đơn vị')} kieu="chon" cho="" luaChon={chonDonViCong(dm, ds[i]?.dvt)} />) },
         { ten: 'SL', rong: 86, phai: true, o: (i) => { const m = banLe ? hang(i) : undefined; return <O {...o(i, 'soLuong', 'số lượng')} kieu="sl" goiY={m && `Kho còn ${sl(Math.max(0, m.ton - m.giu))}`} />; } },
         { ten: 'Đơn giá', rong: 140, phai: true, o: (i) => <O {...o(i, 'donGia', 'đơn giá')} kieu="tien" hauTo="" /> },
         ...(banLe ? [] : [{ ten: 'Miễn phí', rong: 74, o: (i: number) => <O {...o(i, 'mienPhi', 'miễn phí')} con={(p) => <Checkbox id={p.id} aria-label={`Dòng ${i + 1}, miễn phí`} checked={Boolean(p.value)} onChange={(e) => p.onChange(e.target.checked)} />} /> }]),

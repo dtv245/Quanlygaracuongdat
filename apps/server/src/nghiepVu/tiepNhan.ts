@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { baoGia, baoGiaBan, baoGiaDong, baoHanh, donBan, donBanDong, giaoXe, hoSoBaoHiem, khach, nhanBaoHanh, tepDinhKem, tiepNhan, xe } from '../db/bang.ts';
 import type { Db } from '../db/mo.ts';
 import { khongCo } from '../khung/loi.ts';
+import type { NguCanh } from '../khung/nguCanh.ts';
 import { viec, xem } from '../khung/viec.ts';
 import { khoanPhaiThu, xeVaKhach } from './khachXe.ts';
 import { xoaNhap } from './nhap.ts';
@@ -27,23 +28,28 @@ export const baoHanhDangLam = (db: Db, xeId: number) => {
   return b && b.aiChiu !== 'khach' ? b : undefined;
 };
 
+export function taoTiepNhan(nc: NguCanh, dl: z.output<typeof QtTiepNhan>): { id: number; so: string; bienSo: string } {
+  const { db } = nc;
+  const cu = db.select().from(xe).where(eq(xe.bienSo, dl.bienSo)).get();
+  const mo = cu && phieuDangMo(db, cu.id);
+  if (mo) nc.loi('bienSo', CAU_BAN.dangOXuong(mo.so));
+  const { xe: x, khach: k } = xeVaKhach(nc, dl);
+  const so = capSo(db, 'TN');
+  const t = db.insert(tiepNhan).values({ so, ngay: nc.homNay, xeId: x.id, khachId: k.id, soKm: dl.soKm, yeuCau: '', kiemTra: [], luc: nc.luc, nguoiId: nc.nguoi.id }).returning().get();
+  if (dl.nhapId) xoaNhap(nc, dl.nhapId);
+  xuLyLech(nc, { bienSo: x.bienSo }, 'đã nhận xe');
+  nc.ghi('Nhận xe', { loai: 'tiep_nhan', id: t.id, truocSau: `${so}, xe ${x.bienSo}, ${k.ten}, ${dinhDangSo(dl.soKm)} km` });
+  return { id: t.id, so, bienSo: x.bienSo };
+}
+
 viec({
   duong: '/tiep-nhan/nhan',
   ten: 'Nhận xe',
   quyen: 'ca_hai',
   schema: QtTiepNhan,
   lam: (nc, dl) => {
-    const { db } = nc;
-    const cu = db.select().from(xe).where(eq(xe.bienSo, dl.bienSo)).get();
-    const mo = cu && phieuDangMo(db, cu.id);
-    if (mo) nc.loi('bienSo', CAU_BAN.dangOXuong(mo.so));
-    const { xe: x, khach: k } = xeVaKhach(nc, dl);
-    const so = capSo(db, 'TN');
-    const t = db.insert(tiepNhan).values({ so, ngay: nc.homNay, xeId: x.id, khachId: k.id, soKm: dl.soKm, yeuCau: '', kiemTra: [], luc: nc.luc, nguoiId: nc.nguoi.id }).returning().get();
-    if (dl.nhapId) xoaNhap(nc, dl.nhapId);
-    xuLyLech(nc, { bienSo: x.bienSo }, 'đã nhận xe');
-    nc.ghi('Nhận xe', { loai: 'tiep_nhan', id: t.id, truocSau: `${so}, xe ${x.bienSo}, ${k.ten}, ${dinhDangSo(dl.soKm)} km` });
-    return { id: t.id, so };
+    const { id, so } = taoTiepNhan(nc, dl);
+    return { id, so };
   },
 });
 

@@ -1,6 +1,6 @@
 import { congNgay, dinhDangNgayNgan, laNgay, ngayTrongThang } from './ngay.ts';
 import { boDau } from './chu.ts';
-import { choSoLe, type NhomCong } from './danhMuc.ts';
+import { choSoLe, type MucDonVi, type NhomCong, timDonVi } from './danhMuc.ts';
 import { cong, dinhDangTien, phanTram, thanhTien } from './tien.ts';
 
 export type LoaiDong = 'dich_vu' | 'hang_hoa';
@@ -79,7 +79,8 @@ export function congThangNgay(ngay: string, so: number): string {
 
 export const DVT_CONG: Record<string, boolean> = { Lần: false, Công: true, Giờ: true, Cái: false, Bộ: false, Quả: false, Xe: false, Lít: true };
 /** Tiền công tính theo lần, cái là số tròn, theo giờ thì cho số lẻ. */
-export const chamSoLe = (loai: LoaiDong, dvt: string): boolean => (loai === 'dich_vu' ? (DVT_CONG[dvt] ?? true) : choSoLe(dvt));
+export const chamSoLe = (loai: LoaiDong, dvt: string, ds?: readonly MucDonVi[]): boolean =>
+  ds ? (timDonVi(dvt, ds)?.choSoLe ?? true) : (loai === 'dich_vu' ? (DVT_CONG[dvt] ?? true) : choSoLe(dvt));
 
 export const KIEM_KHI_GIAO = ['Rửa xe, dọn khoang', 'Khách đã xem phần gò và sơn', 'Trả phụ tùng cũ cho khách', 'Trả giấy tờ và chìa khóa'];
 

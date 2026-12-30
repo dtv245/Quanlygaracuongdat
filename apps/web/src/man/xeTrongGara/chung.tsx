@@ -77,8 +77,15 @@ export function useDauKiem(ngay: string) {
   const danh = (id: number, thay: boolean) => luu({ ...d, thay: thay ? [...new Set([...d.thay, id])] : d.thay.filter((x) => x !== id), khongThay: thay ? d.khongThay.filter((x) => x !== id) : [...new Set([...d.khongThay, id])] });
   const themLa = (bien: string) => luu({ ...d, xeLa: [...new Set([...d.xeLa, bien])] });
   const boLa = (bien: string) => luu({ ...d, xeLa: d.xeLa.filter((x) => x !== bien) });
+  const nhanXong = (id: number, bien: string) => luu({ thay: [...new Set([...d.thay, id])], khongThay: d.khongThay.filter((x) => x !== id), xeLa: d.xeLa.filter((x) => x !== bien) });
   const xoa = () => { datD(TRONG); try { localStorage.removeItem(O_NHO_KIEM); } catch { /* như trên */ } };
-  return { ...d, danh, themLa, boLa, xoa };
+  return { ...d, danh, themLa, boLa, nhanXong, xoa };
+}
+/** Sau khi tiếp nhận một xe chưa có trong sổ từ màn Kiểm xe, tự đánh dấu Có xe và bỏ khỏi danh sách xe lạ. */
+export function ghiNhanXeVaoKiem(ngay: string, tiepNhanId: number, bienSo: string): void {
+  const cu = docDau(ngay);
+  const moi: DauKiem = { thay: [...new Set([...cu.thay, tiepNhanId])], khongThay: cu.khongThay.filter((x) => x !== tiepNhanId), xeLa: cu.xeLa.filter((x) => x !== bienSo) };
+  try { localStorage.setItem(O_NHO_KIEM, JSON.stringify({ ngay, ...moi })); } catch { /* chế độ riêng tư */ }
 }
 export const bienDung = (s: string) => chuanBienSo(s);
 export const cauRaLuc = (r: { raLuc: number; henVe: string }, homNay: string) => `Ra tạm lúc ${gioCua(r.raLuc)}, ${cauHen(r, homNay)}`;

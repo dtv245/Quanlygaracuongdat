@@ -8,6 +8,7 @@ import type { Db } from '../db/mo.ts';
 import { khongCo } from '../khung/loi.ts';
 import type { NguCanh } from '../khung/nguCanh.ts';
 import { viec, xem } from '../khung/viec.ts';
+import { dsDonVi } from './caiDat.ts';
 import { banDaDuyet, baoGiaDangLam, layBaoGia } from './baoGia.ts';
 import { nghiNgay } from './chamCong.ts';
 import { ghiSo, huySo, tonKho } from './ghiSo.ts';
@@ -62,7 +63,7 @@ viec({
       const m = layHang(db, d.matHangId);
       const trung = trungDong(dl.dong, i);
       if (trung) nc.loi(`dong.${i}.matHangId`, CAU_MUA.trungDong(m.ma, trung));
-      if (!choSoLe(m.dvt) && !laSoTron(d.soLuong)) nc.loi(`dong.${i}.soLuong`, CAU_MUA.soTron(m.dvt));
+      if (!choSoLe(m.dvt, dsDonVi(db)) && !laSoTron(d.soLuong)) nc.loi(`dong.${i}.soLuong`, CAU_MUA.soTron(m.dvt));
       return { m, soLuong: d.soLuong, i, kho: lieuKho(nc, m, d.soLuong, `dong.${i}.soLuong`, cho.baoGiaId ?? 0) };
     });
     if (cho.baoGiaId && !cho.baoHanh) {
@@ -121,7 +122,7 @@ viec({
     if (!x || !d) throw khongCo('phiếu xuất này');
     const m = layHang(db, d.matHangId);
     const da = daTraLai(db, d.id);
-    if (!choSoLe(m.dvt) && !laSoTron(dl.soLuong)) nc.loi('soLuong', CAU_MUA.soTron(m.dvt));
+    if (!choSoLe(m.dvt, dsDonVi(db)) && !laSoTron(dl.soLuong)) nc.loi('soLuong', CAU_MUA.soTron(m.dvt));
     if (dl.soLuong > d.soLuong) nc.loi('soLuong', CAU_MUA.chiXuat(sl(d.soLuong), m.dvt));
     else if (dl.soLuong > d.soLuong - da) nc.loi('soLuong', `Phiếu chỉ còn ${sl(d.soLuong - da)} ${m.dvt.toLowerCase()} chưa trả`);
     kiemNgay(nc, nc.homNay, 'soLuong');
@@ -147,7 +148,7 @@ viec({
     const { db } = nc;
     const m = layHang(db, dl.matHangId);
     const nguoi = layNguoi(nc, dl.nguoiChuyenId, 'nguoiChuyenId', 'Chọn người chuyển');
-    if (!choSoLe(m.dvt) && !laSoTron(dl.soLuong)) nc.loi('soLuong', CAU_MUA.soTron(m.dvt));
+    if (!choSoLe(m.dvt, dsDonVi(db)) && !laSoTron(dl.soLuong)) nc.loi('soLuong', CAU_MUA.soTron(m.dvt));
     const con = tonKho(db, m.id, dl.tuKho);
     if (dl.soLuong > con) nc.loi('soLuong', `${TEN_KHO[dl.tuKho]} còn ${sl(con)} ${m.dvt.toLowerCase()}, thiếu ${sl(dl.soLuong - con)}`);
     kiemNgay(nc, nc.homNay, 'soLuong');

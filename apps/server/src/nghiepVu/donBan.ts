@@ -1,6 +1,6 @@
 import {
-  boDau, cachNgay, CAU_BAN, CAU_MUA, chiaNhieuBan, cong, congThangNgay, dinhDangNgay, dinhDangNgayNgan, dinhDangSo, dinhDangSoLuong, dinhDangTien, giaSauGiam, gioCua, lucTu, ngayCua, ngayGioCua, phanTram, QtDonLe,
-  QtDonTuBaoGia, QtGiaoXe, QtHuy, QtThuDon, thanhTien, thuongDau, tongNhieuBan, VI_SAO_KHOA,
+  boDau, cachNgay, CAU_BAN, CAU_MUA, chiaNhieuBan, cong, congThangNgay, dinhDangNgay, dinhDangNgayNgan, dinhDangSo, dinhDangSoLuong, dinhDangTien, giaSauGiam, gioCua, lucTu, ngayCua, ngayGioCua, phanTram,
+  QtDonTuBaoGia, QtGiaoXe, QtHuy, QtThuDon, taoQtDonLe, thanhTien, thuongDau, tongNhieuBan, VI_SAO_KHOA,
 } from '@garapro/core';
 import { and, desc, eq } from 'drizzle-orm';
 import { baoHanh, datCoc, donBan, donBanDong, giaoXe, khach, khoanNo, matHang, soNgay, soQuy, tiepNhan, traHang, xe } from '../db/bang.ts';
@@ -9,7 +9,7 @@ import { khongCo, LoiNghiepVu } from '../khung/loi.ts';
 import type { NguCanh } from '../khung/nguCanh.ts';
 import { viec } from '../khung/viec.ts';
 import { banDaDuyet, choTraLoi, donCuaBaoGia, giuTheoDuyet, hoSoCua, kiemDongBan, layBaoGia } from './baoGia.ts';
-import { quyTac } from './caiDat.ts';
+import { dsDonVi, quyTac } from './caiDat.ts';
 import { donChuaGiao, kiemGiaoXe } from './choXeRa.ts';
 import { kiemCocCuaDon } from './coc.ts';
 import { chuaThuXong, ctDon, type DonBan, khoanCuaDon, layDon, noQuaHan, quyThe } from './donBanChung.ts';
@@ -141,7 +141,7 @@ viec({
   duong: '/don-ban/ban-le',
   ten: 'Lưu đơn bán lẻ',
   quyen: 'ca_hai',
-  schema: QtDonLe,
+  schema: (nc) => taoQtDonLe(dsDonVi(nc.db)),
   lam: (nc, dl) => {
     const { db } = nc;
     const k = db.select().from(khach).where(eq(khach.id, dl.khachId)).get();

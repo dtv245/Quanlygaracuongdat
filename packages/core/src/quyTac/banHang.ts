@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { chamSoLe, chiaBaoHiem, type DongBan, type LoaiDong } from '../banHang.ts';
+import type { MucDonVi } from '../danhMuc.ts';
 import { dinhDangNgay, dinhDangNgayNgan } from '../ngay.ts';
 import { dinhDangSo, dinhDangTien } from '../tien.ts';
 import { chu, chuTuyChon, dienThoai, dienThoaiDem, KIEM_LUON, ma, maTuyChon, ngay, tien, tienDuong } from './chung.ts';
@@ -78,36 +79,37 @@ export const QtNhanBaoHanh = z.object({
 
 // ---------- Báo giá
 export const LOAI_KHACH_BAN = ['le', 'cong_ty', 'bao_hiem'] as const;
-const DongBaoGia = z
-  .object({
-    /** Dòng đã có từ trước, để so bản mới với bản cũ. */
-    gocId: maTuyChon,
-    loai: z.enum(['dich_vu', 'hang_hoa']),
-    congThoId: maTuyChon,
-    matHangId: maTuyChon,
-    ten: z.string().trim().max(200, 'Dài quá 200 chữ cái').nullish().transform((v) => v ?? ''),
-    dvt: chu('Chọn đơn vị', 1, 20),
-    soLuong: z.number({ error: 'Nhập số lượng' }).int('Nhập số lượng').max(1e10, 'Số lượng quá lớn'),
-    donGia: tien('Chưa có giá.', 'Giá không được âm'),
-    /** Giảm từng dòng đã bỏ. Máy chủ chỉ nhận khi dòng đó có sẵn trong phiếu cũ, để số tiền cũ không đổi. */
-    giam: z.number({ error: 'Chỉ từ 0 đến 100%' }).int('Chỉ từ 0 đến 100%').min(0, 'Chỉ từ 0 đến 100%').max(10_000, 'Chỉ từ 0 đến 100%').nullish().transform((v) => v ?? 0),
-    phuongAn: z.enum(['thay_the', 'sua_chua', 'son_go'], { error: 'Chọn phương án' }),
-    xuatXu: chuTuyChon(60),
-    mienPhi: dungSai,
-    aiTra: z.enum(['bao_hiem', 'khach'], { error: 'Chọn ai trả' }).nullish().transform((v) => v ?? null),
-    baoHanhThang: thang,
-  })
-  .superRefine((d, nc) => {
-    if (d.loai === 'hang_hoa' && !d.matHangId) nc.addIssue({ code: 'custom', path: ['matHangId'], message: 'Chọn mã hàng' });
-    if (d.loai === 'dich_vu' && (typeof d.ten !== 'string' || d.ten.trim().length < 2)) nc.addIssue({ code: 'custom', path: ['ten'], message: CAU_BAN.thieuViec });
-    if (d.donGia === 0) nc.addIssue({ code: 'custom', path: ['donGia'], message: CAU_BAN.thieuGia() });
-    kiemSoLuong(d, nc);
-  }, KIEM_LUON);
+const taoDongBaoGia = (donVi?: readonly MucDonVi[]) =>
+  z
+    .object({
+      /** Dòng đã có từ trước, để so bản mới với bản cũ. */
+      gocId: maTuyChon,
+      loai: z.enum(['dich_vu', 'hang_hoa']),
+      congThoId: maTuyChon,
+      matHangId: maTuyChon,
+      ten: z.string().trim().max(200, 'Dài quá 200 chữ cái').nullish().transform((v) => v ?? ''),
+      dvt: chu('Chọn đơn vị', 1, 20),
+      soLuong: z.number({ error: 'Nhập số lượng' }).int('Nhập số lượng').max(1e10, 'Số lượng quá lớn'),
+      donGia: tien('Chưa có giá.', 'Giá không được âm'),
+      /** Giảm từng dòng đã bỏ. Máy chủ chỉ nhận khi dòng đó có sẵn trong phiếu cũ, để số tiền cũ không đổi. */
+      giam: z.number({ error: 'Chỉ từ 0 đến 100%' }).int('Chỉ từ 0 đến 100%').min(0, 'Chỉ từ 0 đến 100%').max(10_000, 'Chỉ từ 0 đến 100%').nullish().transform((v) => v ?? 0),
+      phuongAn: z.enum(['thay_the', 'sua_chua', 'son_go'], { error: 'Chọn phương án' }),
+      xuatXu: chuTuyChon(60),
+      mienPhi: dungSai,
+      aiTra: z.enum(['bao_hiem', 'khach'], { error: 'Chọn ai trả' }).nullish().transform((v) => v ?? null),
+      baoHanhThang: thang,
+    })
+    .superRefine((d, nc) => {
+      if (d.loai === 'hang_hoa' && !d.matHangId) nc.addIssue({ code: 'custom', path: ['matHangId'], message: 'Chọn mã hàng' });
+      if (d.loai === 'dich_vu' && (typeof d.ten !== 'string' || d.ten.trim().length < 2)) nc.addIssue({ code: 'custom', path: ['ten'], message: CAU_BAN.thieuViec });
+      if (d.donGia === 0) nc.addIssue({ code: 'custom', path: ['donGia'], message: CAU_BAN.thieuGia() });
+      kiemSoLuong(d, nc, donVi);
+    }, KIEM_LUON);
 
-function kiemSoLuong(d: { loai?: unknown; dvt?: unknown; soLuong?: unknown }, nc: z.RefinementCtx) {
+function kiemSoLuong(d: { loai?: unknown; dvt?: unknown; soLuong?: unknown }, nc: z.RefinementCtx, donVi?: readonly MucDonVi[]) {
   if (typeof d.soLuong !== 'number') return;
   const dvt = typeof d.dvt === 'string' ? d.dvt : '';
-  const le = !dvt || chamSoLe(d.loai as LoaiDong, dvt);
+  const le = !dvt || chamSoLe(d.loai as LoaiDong, dvt, donVi);
   const cau = d.soLuong <= 0 ? (dvt && le ? 'Phải lớn hơn 0' : 'Phải từ 1 trở lên') : !le && !laSoTron(d.soLuong) ? `Tính theo ${dvt.toLowerCase()}, nhập số tròn` : null;
   if (cau) nc.addIssue({ code: 'custom', path: ['soLuong'], message: cau });
 }
@@ -116,40 +118,42 @@ const chietKhau = z.number({ error: 'Chỉ từ 0 đến 100%' }).int('Chỉ t�
 /** Phần chỉ có ở khách bảo hiểm: mức tự trả, người duyệt giá, giấy bảo lãnh. */
 const ChiaTien = z.object({ mucTuTra: tien('Nhập 0 nếu không có', 'Không nhập số âm'), giamDinh: chuTuyChon(80), dienThoaiGiamDinh: z.string().nullish().transform((s) => s?.trim() || null).pipe(z.union([z.null(), dienThoaiDem])), tepIds });
 
-export const QtBaoGia = z
-  .object({
-    id: maTuyChon,
-    nhapId: maTuyChon,
-    tiepNhanId: maTuyChon,
-    ...cotXeKhach,
-    loaiKhach: z.enum(LOAI_KHACH_BAN, { error: 'Chọn loại khách' }),
-    congTyBhId: maTuyChon,
-    soHoSo: chuTuyChon(60),
-    dong: z.array(DongBaoGia).min(1, 'Báo giá chưa có hạng mục nào').max(200),
-    chietKhau,
-    /** Báo giá có hiệu lực mấy ngày, tính từ ngày lập. */
-    hieuLucNgay: z.number({ error: 'Từ 1 ngày trở lên' }).int('Từ 1 ngày trở lên').min(1, 'Từ 1 ngày trở lên').max(365, 'Nhập từ 1 đến 365 ngày'),
-    /** Hai ô này chỉ in trên báo giá, không ghi vào hồ sơ xe. */
-    diaChi: chuTuyChon(200),
-    tinhTrang: chuTuyChon(200),
-    henXong: ngayGio('Chọn giờ hẹn xong'),
-    ghiChuNoiBo: chuTuyChon(500),
-    ghiChuKhach: chuTuyChon(500),
-    nhacKm: maTuyChon,
-    chia: ChiaTien.nullish().transform((v) => v ?? { mucTuTra: 0, giamDinh: null, dienThoaiGiamDinh: null, tepIds: [] }),
-    tepIds,
-  })
-  .superRefine((d, nc) => {
-    if (d.loaiKhach !== 'bao_hiem') return;
-    if (!d.congTyBhId) nc.addIssue({ code: 'custom', path: ['congTyBhId'], message: 'Chọn công ty bảo hiểm' });
-    if (!d.soHoSo) nc.addIssue({ code: 'custom', path: ['soHoSo'], message: 'Khách bảo hiểm phải có số hồ sơ' });
-    if (!Array.isArray(d.dong)) return;
-    d.dong.forEach((x, i) => !x?.aiTra && nc.addIssue({ code: 'custom', path: ['dong', i, 'aiTra'], message: 'Chọn ai trả' }));
-    if (d.dong.every((x) => Number.isSafeInteger(x?.soLuong) && Number.isSafeInteger(x?.donGia) && x.soLuong >= 0 && x.donGia >= 0) && typeof d.chia?.mucTuTra === 'number') {
-      const { phanBaoHiem, tong } = chiaBaoHiem(d.dong as DongBan[], d.chietKhau ?? 0, 0);
-      if (d.chia.mucTuTra > phanBaoHiem) nc.addIssue({ code: 'custom', path: ['chia', 'mucTuTra'], message: d.chia.mucTuTra > tong ? CAU_BAN.vuotTong(tong) : `Lớn hơn phần bảo hiểm ${dinhDangTien(phanBaoHiem)}` });
-    }
-  }, KIEM_LUON);
+export const taoQtBaoGia = (donVi?: readonly MucDonVi[]) =>
+  z
+    .object({
+      id: maTuyChon,
+      nhapId: maTuyChon,
+      tiepNhanId: maTuyChon,
+      ...cotXeKhach,
+      loaiKhach: z.enum(LOAI_KHACH_BAN, { error: 'Chọn loại khách' }),
+      congTyBhId: maTuyChon,
+      soHoSo: chuTuyChon(60),
+      dong: z.array(taoDongBaoGia(donVi)).min(1, 'Báo giá chưa có hạng mục nào').max(200),
+      chietKhau,
+      /** Báo giá có hiệu lực mấy ngày, tính từ ngày lập. */
+      hieuLucNgay: z.number({ error: 'Từ 1 ngày trở lên' }).int('Từ 1 ngày trở lên').min(1, 'Từ 1 ngày trở lên').max(365, 'Nhập từ 1 đến 365 ngày'),
+      /** Hai ô này chỉ in trên báo giá, không ghi vào hồ sơ xe. */
+      diaChi: chuTuyChon(200),
+      tinhTrang: chuTuyChon(200),
+      henXong: ngayGio('Chọn giờ hẹn xong'),
+      ghiChuNoiBo: chuTuyChon(500),
+      ghiChuKhach: chuTuyChon(500),
+      nhacKm: maTuyChon,
+      chia: ChiaTien.nullish().transform((v) => v ?? { mucTuTra: 0, giamDinh: null, dienThoaiGiamDinh: null, tepIds: [] }),
+      tepIds,
+    })
+    .superRefine((d, nc) => {
+      if (d.loaiKhach !== 'bao_hiem') return;
+      if (!d.congTyBhId) nc.addIssue({ code: 'custom', path: ['congTyBhId'], message: 'Chọn công ty bảo hiểm' });
+      if (!d.soHoSo) nc.addIssue({ code: 'custom', path: ['soHoSo'], message: 'Khách bảo hiểm phải có số hồ sơ' });
+      if (!Array.isArray(d.dong)) return;
+      d.dong.forEach((x, i) => !x?.aiTra && nc.addIssue({ code: 'custom', path: ['dong', i, 'aiTra'], message: 'Chọn ai trả' }));
+      if (d.dong.every((x) => Number.isSafeInteger(x?.soLuong) && Number.isSafeInteger(x?.donGia) && x.soLuong >= 0 && x.donGia >= 0) && typeof d.chia?.mucTuTra === 'number') {
+        const { phanBaoHiem, tong } = chiaBaoHiem(d.dong as DongBan[], d.chietKhau ?? 0, 0);
+        if (d.chia.mucTuTra > phanBaoHiem) nc.addIssue({ code: 'custom', path: ['chia', 'mucTuTra'], message: d.chia.mucTuTra > tong ? CAU_BAN.vuotTong(tong) : `Lớn hơn phần bảo hiểm ${dinhDangTien(phanBaoHiem)}` });
+      }
+    }, KIEM_LUON);
+export const QtBaoGia = taoQtBaoGia();
 
 /** Popup Chia tiền bảo hiểm và khách. tong, khongTra chỉ để kiểm, không sửa ở đây. */
 export const QtChiaBaoHiem = z
@@ -178,13 +182,15 @@ export const QtThemCong = z.object({
 }, KIEM_LUON);
 
 export const LY_DO_SUA_BG = ['Khách xin bớt giá', 'Khách đổi hạng mục', 'Gara tính nhầm giá', 'Giá phụ tùng thay đổi', 'Khác'];
-export const QtBanMoi = z.object({
-  id: ma('Chọn báo giá'),
-  dong: z.array(DongBaoGia).min(1, 'Báo giá chưa có hạng mục nào').max(200),
-  chietKhau,
-  lyDo: chu('Chọn lý do. Lý do này lưu vào nhật ký.', 3, 200),
-  ghiChuKhach: chuTuyChon(500),
-});
+export const taoQtBanMoi = (donVi?: readonly MucDonVi[]) =>
+  z.object({
+    id: ma('Chọn báo giá'),
+    dong: z.array(taoDongBaoGia(donVi)).min(1, 'Báo giá chưa có hạng mục nào').max(200),
+    chietKhau,
+    lyDo: chu('Chọn lý do. Lý do này lưu vào nhật ký.', 3, 200),
+    ghiChuKhach: chuTuyChon(500),
+  });
+export const QtBanMoi = taoQtBanMoi();
 
 export const QtGuiBaoGia = z.object({ id: ma('Chọn báo giá'), banId: maTuyChon, nguoiNhan: z.array(z.string().max(120)).default([]) });
 export const LY_DO_TU_CHOI = ['Giá cao', 'Khách sửa chỗ khác', 'Khách chưa muốn sửa', 'Bảo hiểm không duyệt', 'Khác'];
@@ -215,14 +221,16 @@ export const QtDuyet = z
     if (d.cach !== 'dien_thoai' && !d.tepIds?.length) nc.addIssue({ code: 'custom', path: ['tepIds'], message: d.cach === 'ky_giay' ? 'Thêm ảnh báo giá có chữ ký' : 'Thêm ảnh chụp tin nhắn làm bằng chứng' });
   }, KIEM_LUON);
 
-export const QtPhatSinh = z.object({
-  id: ma('Chọn báo giá'),
-  dong: z.array(DongBaoGia).min(1, 'Thêm ít nhất 1 việc hoặc hàng').max(100),
-  nguoiPhatHienId: ma('Chọn người phát hiện'),
-  henXong: ngayGio('Chọn giờ hẹn mới'),
-  moTa: chu('Ghi rõ vì sao phát sinh, ít nhất 10 chữ cái', 10, 500),
-  tepIds,
-});
+export const taoQtPhatSinh = (donVi?: readonly MucDonVi[]) =>
+  z.object({
+    id: ma('Chọn báo giá'),
+    dong: z.array(taoDongBaoGia(donVi)).min(1, 'Thêm ít nhất 1 việc hoặc hàng').max(100),
+    nguoiPhatHienId: ma('Chọn người phát hiện'),
+    henXong: ngayGio('Chọn giờ hẹn mới'),
+    moTa: chu('Ghi rõ vì sao phát sinh, ít nhất 10 chữ cái', 10, 500),
+    tepIds,
+  });
+export const QtPhatSinh = taoQtPhatSinh();
 
 export const QtDoiHang = z.object({ id: ma('Chọn báo giá'), dongId: ma('Chọn hàng cần đổi'), matHangId: ma('Chọn mã hàng') });
 export const LY_DO_HUY_BG = ['Khách không làm nữa', 'Lập nhầm', 'Lập lại phiếu khác', 'Khác'];
@@ -257,39 +265,41 @@ export const QtDonTuBaoGia = z.object({
   ghiChu: chuTuyChon(500),
 });
 
-export const QtDonLe = z
-  .object({
-    nhapId: maTuyChon,
-    khachId: ma('Chọn khách, hoặc thêm khách mới'),
-    xeId: maTuyChon,
-    loaiKhach: z.enum(['le', 'cong_ty'], { error: 'Chọn loại khách' }),
-    ngay: ngay(),
-    dong: z
-      .array(
-        z
-          .object({ loai: z.enum(['dich_vu', 'hang_hoa']), congThoId: maTuyChon, matHangId: maTuyChon, ten: z.string().trim().max(200).nullish().transform((v) => v ?? ''), dvt: chu('Chọn đơn vị', 1, 20), soLuong: z.number({ error: 'Nhập số lượng' }).int('Nhập số lượng').max(1e10, 'Số lượng quá lớn'), donGia: tienDuong('Phải lớn hơn 0') })
-          .superRefine((d, nc) => {
-            if (d.loai === 'hang_hoa' && !d.matHangId) nc.addIssue({ code: 'custom', path: ['matHangId'], message: 'Chọn mã hàng' });
-            if (d.loai === 'dich_vu' && (typeof d.ten !== 'string' || d.ten.trim().length < 2)) nc.addIssue({ code: 'custom', path: ['ten'], message: 'Nhập tên công việc' });
-            kiemSoLuong(d, nc);
-          }, KIEM_LUON),
-      )
-      .min(1, 'Thêm ít nhất 1 dòng')
-      .max(200),
-    thuNgay: tien('Nhập 0 nếu chưa thu', 'Không nhập số âm').nullish().transform((v) => v ?? 0),
-    quyId: maTuyChon,
-    maGiaoDich,
-    ghiNo: tien('Nhập 0 nếu không nợ', 'Không nhập số âm').nullish().transform((v) => v ?? 0),
-    hanTra: ngayTuyChon,
-    ghiChu: chuTuyChon(500),
-  })
-  .superRefine((d, nc) => {
-    if (typeof d.thuNgay === 'number' && d.thuNgay > 0 && !d.quyId) nc.addIssue({ code: 'custom', path: ['quyId'], message: 'Chọn quỹ nhận tiền' });
-    if (typeof d.ghiNo === 'number' && d.ghiNo > 0) {
-      if (!d.hanTra) nc.addIssue({ code: 'custom', path: ['hanTra'], message: 'Có ghi nợ thì phải có hạn trả' });
-      else if (d.ngay && d.hanTra < d.ngay) nc.addIssue({ code: 'custom', path: ['hanTra'], message: CAU_BAN.hanTruocBan(d.hanTra) });
-    }
-  }, KIEM_LUON);
+export const taoQtDonLe = (donVi?: readonly MucDonVi[]) =>
+  z
+    .object({
+      nhapId: maTuyChon,
+      khachId: ma('Chọn khách, hoặc thêm khách mới'),
+      xeId: maTuyChon,
+      loaiKhach: z.enum(['le', 'cong_ty'], { error: 'Chọn loại khách' }),
+      ngay: ngay(),
+      dong: z
+        .array(
+          z
+            .object({ loai: z.enum(['dich_vu', 'hang_hoa']), congThoId: maTuyChon, matHangId: maTuyChon, ten: z.string().trim().max(200).nullish().transform((v) => v ?? ''), dvt: chu('Chọn đơn vị', 1, 20), soLuong: z.number({ error: 'Nhập số lượng' }).int('Nhập số lượng').max(1e10, 'Số lượng quá lớn'), donGia: tienDuong('Phải lớn hơn 0') })
+            .superRefine((d, nc) => {
+              if (d.loai === 'hang_hoa' && !d.matHangId) nc.addIssue({ code: 'custom', path: ['matHangId'], message: 'Chọn mã hàng' });
+              if (d.loai === 'dich_vu' && (typeof d.ten !== 'string' || d.ten.trim().length < 2)) nc.addIssue({ code: 'custom', path: ['ten'], message: 'Nhập tên công việc' });
+              kiemSoLuong(d, nc, donVi);
+            }, KIEM_LUON),
+        )
+        .min(1, 'Thêm ít nhất 1 dòng')
+        .max(200),
+      thuNgay: tien('Nhập 0 nếu chưa thu', 'Không nhập số âm').nullish().transform((v) => v ?? 0),
+      quyId: maTuyChon,
+      maGiaoDich,
+      ghiNo: tien('Nhập 0 nếu không nợ', 'Không nhập số âm').nullish().transform((v) => v ?? 0),
+      hanTra: ngayTuyChon,
+      ghiChu: chuTuyChon(500),
+    })
+    .superRefine((d, nc) => {
+      if (typeof d.thuNgay === 'number' && d.thuNgay > 0 && !d.quyId) nc.addIssue({ code: 'custom', path: ['quyId'], message: 'Chọn quỹ nhận tiền' });
+      if (typeof d.ghiNo === 'number' && d.ghiNo > 0) {
+        if (!d.hanTra) nc.addIssue({ code: 'custom', path: ['hanTra'], message: 'Có ghi nợ thì phải có hạn trả' });
+        else if (d.ngay && d.hanTra < d.ngay) nc.addIssue({ code: 'custom', path: ['hanTra'], message: CAU_BAN.hanTruocBan(d.hanTra) });
+      }
+    }, KIEM_LUON);
+export const QtDonLe = taoQtDonLe();
 
 export const QtThuDon = z.object({
   donBanId: ma('Chọn đơn bán'),

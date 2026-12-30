@@ -1,7 +1,7 @@
-import { CAU, DON_VI, ganGiong, giaBanGoiY, dinhDangSoLuong, dinhDangTien, QtMatHang, QtQuyDoi, TEN_KHO } from '@garapro/core';
+import { CAU, ganGiong, giaBanGoiY, dinhDangSoLuong, dinhDangTien, QtMatHang, QtQuyDoi, TEN_KHO } from '@garapro/core';
 import { App } from 'antd';
 import { O, useBieuMau } from '../../chung/bieuMau.tsx';
-import { CHON_KHO, chonHang, type DanhMuc, type MatHang, tuDs } from '../../chung/danhMuc.ts';
+import { CHON_KHO, chonDonViHang, chonHang, type DanhMuc, type MatHang } from '../../chung/danhMuc.ts';
 import { Dong, Luoi } from '../../chung/hienThi.tsx';
 import { HopForm } from '../../chung/hopForm.tsx';
 import { ChiXem } from '../khachXe/form.tsx';
@@ -47,7 +47,7 @@ export function FormMatHang({ dm, cu, dau = {}, dong, xong }: { dm: DanhMuc; cu?
         <O f={f} o="ma" nhan="Mã hàng" batBuoc chuan={(s) => s.trim().toUpperCase()} cho="Ví dụ: PT-12" tot={f.gt.ma !== '' && f.gt.ma !== cu?.ma && !f.moiLoi.ma && 'Chưa ai dùng'} />
         <O f={f} o="ten" nhan="Tên hàng" batBuoc />
         <O f={f} o="kho" nhan="Kho" batBuoc kieu="chon" luaChon={CHON_KHO} khoa={daCoPhieu} khiDoi={(v) => !f.gt.ma && f.dat({ ma: maTiepTheo(dm, v) })} />
-        <O f={f} o="dvt" nhan="Đơn vị tính" batBuoc kieu="chon" luaChon={tuDs(Object.keys(DON_VI))} khoa={daCoPhieu} goiY={daCoPhieu && 'Đã có phiếu thì không đổi được'} />
+        <O f={f} o="dvt" nhan="Đơn vị tính" batBuoc kieu="chon" luaChon={chonDonViHang(dm, cu?.dvt)} khoa={daCoPhieu} goiY={daCoPhieu && 'Đã có phiếu thì không đổi được'} />
         <O f={f} o="giaVon" nhan="Giá vốn" batBuoc kieu="tien" khoa={daCoPhieu} goiY={daCoPhieu && 'Lấy theo giá nhập mới nhất'}
           khiDoi={(v: number | null) => {
             // Giá bán đang theo gợi ý thì đổi theo giá vốn, người dùng đã tự sửa thì giữ nguyên.
@@ -90,7 +90,7 @@ export function FormQuyDoi({ dm, hang, dong, xong }: { dm: DanhMuc; hang?: MatHa
       <Luoi>
         <O f={f} o="matHangId" nhan="Mặt hàng" batBuoc kieu="chon" luaChon={chonHang(dm.matHang)} khiDoi={(v) => dienCu(v, null)} />
         <ChiXem nhan="Đơn vị trong kho" gt={m?.dvt ?? 'Chọn mặt hàng trước'} />
-        <O f={f} o="dvtMua" nhan="Đơn vị khi mua" batBuoc kieu="chon" luaChon={tuDs(Object.keys(DON_VI))} khiDoi={(v) => m && dienCu(m.id, v)} />
+        <O f={f} o="dvtMua" nhan="Đơn vị khi mua" batBuoc kieu="chon" luaChon={chonDonViHang(dm, f.gt.dvtMua)} khiDoi={(v) => m && dienCu(m.id, v)} />
         <O f={f} o="heSo" nhan={`1 ${mua} bằng mấy ${kho}`} batBuoc kieu="sl" />
         <O f={f} o="giaMua" nhan={`Giá mua 1 ${mua}`} batBuoc kieu="tien" />
       </Luoi>

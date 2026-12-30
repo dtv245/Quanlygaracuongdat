@@ -1,6 +1,6 @@
-import { dinhDangNgay, dinhDangSo, dinhDangTien, LY_DO_SUA_BG, ngayCua, QtBanMoi, tongBan } from '@garapro/core';
+import { dinhDangNgay, dinhDangSo, dinhDangTien, LY_DO_SUA_BG, ngayCua, type QtBanMoi, taoQtBanMoi, tongBan } from '@garapro/core';
 import { Alert, App, Button, Flex, Result, Typography } from 'antd';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { KhungLoi, O, useBieuMau } from '../../chung/bieuMau.tsx';
 import { type DanhMuc, tuDs, useDanhMuc } from '../../chung/danhMuc.ts';
@@ -10,8 +10,6 @@ import { Trang } from '../../khung/Trang.tsx';
 import { BangHangMuc, banChinh, boDongTrong, boTrongTruoc, canhBaoGiaBan, cauDongSai, type ChiTietBg, type DongForm, dongCu, dongSai, dongTinh, loiGia, tienDong, useBaoGia, useGiaTruoc, vietTienDong } from './chung.tsx';
 import { NganGui } from './hopKhach.tsx';
 import { HopChonPhuTung, HopThemCong } from './hopThem.tsx';
-
-const Schema = boTrongTruoc(QtBanMoi);
 
 /** Sửa báo giá đã gửi: giữ bản cũ để đối chiếu, tạo bản mới rồi gửi lại. */
 export function SuaBan() {
@@ -36,8 +34,9 @@ function Form({ d, dm, xong }: { d: ChiTietBg; dm: DanhMuc; xong: () => void }) 
   const moi = cu.ban + 1;
   const [mo, datMo] = useState<'cong' | 'phu-tung' | null>(null);
   const [roi, datRoi] = useState(false);
+  const schema = useMemo(() => boTrongTruoc(taoQtBanMoi(dm.donVi)), [dm.donVi]);
   const f = useBieuMau<typeof QtBanMoi, { id: number; ban: number; tong: number }>({
-    schema: Schema,
+    schema,
     dau: { id: d.id, dong: cu.dong.map(dongCu) as never, chietKhau: cu.chietKhau, lyDo: null as never, ghiChuKhach: cu.ghiChuKhach ?? '' },
     duong: '/bao-gia/ban-moi',
     hoiMayChu: true,

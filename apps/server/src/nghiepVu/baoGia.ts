@@ -1,6 +1,6 @@
 import {
-  type BanTien, CACH_XAC_NHAN, CAU_BAN, chiaNhieuBan, congNgay, dinhDangNgayGio, dinhDangSoLuong, dinhDangTien, giaSauGiam, type KhiBo, lucTu, type PhuongAn, QtBanMoi, QtBaoGia, QtDoiHang, QtDuyet, QtGuiBaoGia, QtHuy, QtPhatSinh,
-  QtTuChoi, tienDongBan, tongBan, tongNhieuBan, thuongDau, type TrangThaiBg,
+  type BanTien, CACH_XAC_NHAN, CAU_BAN, chiaNhieuBan, congNgay, dinhDangNgayGio, dinhDangSoLuong, dinhDangTien, giaSauGiam, type KhiBo, lucTu, type PhuongAn, QtDoiHang, QtDuyet, QtGuiBaoGia, QtHuy,
+  QtTuChoi, taoQtBanMoi, taoQtBaoGia, taoQtPhatSinh, tienDongBan, tongBan, tongNhieuBan, thuongDau, type TrangThaiBg,
 } from '@garapro/core';
 import { and, asc, desc, eq, inArray, max, ne } from 'drizzle-orm';
 import { baoGia, baoGiaBan, baoGiaDong, congTho, donBan, hoSoBaoHiem, khach, matHang, nhanVien, xe } from '../db/bang.ts';
@@ -8,6 +8,7 @@ import type { Db } from '../db/mo.ts';
 import { khongCo, LoiNghiepVu } from '../khung/loi.ts';
 import type { NguCanh } from '../khung/nguCanh.ts';
 import { viec } from '../khung/viec.ts';
+import { dsDonVi } from './caiDat.ts';
 import { nhanCoc } from './coc.ts';
 import { chuaThuXong } from './donBanChung.ts';
 import { boGiu, giuCho, thieuHang } from './giuHang.ts';
@@ -109,7 +110,7 @@ viec({
   duong: '/bao-gia/luu',
   ten: 'Lưu báo giá',
   quyen: 'ca_hai',
-  schema: QtBaoGia,
+  schema: (nc) => taoQtBaoGia(dsDonVi(nc.db)),
   lam: (nc, dl) => {
     const { db } = nc;
     const cu = dl.id ? layBaoGia(db, dl.id) : undefined;
@@ -183,7 +184,7 @@ viec({
   duong: '/bao-gia/ban-moi',
   ten: 'Sửa báo giá đã gửi',
   quyen: 'ca_hai',
-  schema: QtBanMoi,
+  schema: (nc) => taoQtBanMoi(dsDonVi(nc.db)),
   lam: (nc, dl) => {
     const { db } = nc;
     const b = layBaoGia(db, dl.id);
@@ -271,7 +272,7 @@ viec({
   duong: '/bao-gia/phat-sinh',
   ten: 'Báo phát sinh',
   quyen: 'ca_hai',
-  schema: QtPhatSinh,
+  schema: (nc) => taoQtPhatSinh(dsDonVi(nc.db)),
   lam: (nc, dl) => {
     const { db } = nc;
     const b = layBaoGia(db, dl.id);

@@ -56,3 +56,14 @@ export const QtGuiThu = z.object({
   /** Để trống là giữ mật khẩu ứng dụng đã lưu. */
   matKhauUngDung: chuTuyChon(100),
 });
+
+export const QtDonVi = z.object({
+  tenCu: chuTuyChon(20),
+  ten: chu('Nhập tên đơn vị', 1, 20),
+  choSoLe: z.boolean().default(false),
+  dungCho: z.enum(['hang', 'cong', 'ca_hai'], { error: 'Chọn phạm vi dùng' }).default('ca_hai'),
+});
+
+export const QtXoaDonVi = z.object({
+  ten: chu('Chọn đơn vị', 1, 20),
+});

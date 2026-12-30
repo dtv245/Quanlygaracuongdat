@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { tienDongHoaDon } from '../hoaDon.ts';
 import { cong, dinhDangSo, dinhDangTien } from '../tien.ts';
 import { chiSo, chuTuyChon, KIEM_LUON, ma, ngay, tienDuong } from './chung.ts';
-import { cachTra, DongMua, hanTraTuNgay, maGiaoDich, ngayTuyChon } from './muaKho.ts';
+import { type MucDonVi } from '../danhMuc.ts';
+import { cachTra, hanTraTuNgay, maGiaoDich, ngayTuyChon, taoDongMua } from './muaKho.ts';
 
 /** Câu báo của trang 7. */
 export const CAU_HOA_DON = {
@@ -62,36 +63,39 @@ const maSoThueHoaDon = z.string().nullish().transform((s) => chiSo(s ?? '') || n
   nc.addIssue({ code: 'custom', message: !/^\d+$/.test(s) ? 'Chỉ gồm chữ số' : s.length > 13 || s.length === 11 || s.length === 12 ? CAU_HOA_DON.maSoThueThua(s.length) : CAU_HOA_DON.maSoThue(s.length) });
 });
 
-const DongHoaDon = DongMua.and(z.object({
-  /** Tên và thành tiền đúng như trên giấy, để so và để nhớ cho lần sau. */
-  tenHoaDon: chuTuyChon(300),
-  tienHoaDon: z.number({ error: 'Chỉ nhập số' }).int('Chỉ nhập số').min(0, 'Chỉ nhập số').nullish().transform((v) => v ?? null),
-  nho: z.boolean().default(true),
-}));
+const taoDongHoaDon = (donVi?: readonly MucDonVi[]) =>
+  taoDongMua(donVi).and(z.object({
+    /** Tên và thành tiền đúng như trên giấy, để so và để nhớ cho lần sau. */
+    tenHoaDon: chuTuyChon(300),
+    tienHoaDon: z.number({ error: 'Chỉ nhập số' }).int('Chỉ nhập số').min(0, 'Chỉ nhập số').nullish().transform((v) => v ?? null),
+    nho: z.boolean().default(true),
+  }));
 
-export const QtHoaDonVao = z
-  .object({
-    id: ma('Chọn hóa đơn'),
-    nccId: ma('Chọn nhà cung cấp, hoặc thêm mới'),
-    maSoThue: maSoThueHoaDon,
-    kyHieu: z.string({ error: 'Nhập ký hiệu hóa đơn' }).transform((s) => s.toUpperCase().replace(/\s/g, '')).pipe(z.string().min(1, 'Nhập ký hiệu hóa đơn').max(20, 'Dài quá 20 chữ cái')),
-    soHoaDon: z.string({ error: 'Nhập số hóa đơn' }).trim().min(1, 'Nhập số hóa đơn').max(20, 'Dài quá 20 chữ cái'),
-    ngayHoaDon: ngay(),
-    tongHoaDon: tienDuong('Nhập tổng tiền ghi trên hóa đơn'),
-    cachTra,
-    hanTra: ngayTuyChon,
-    maGiaoDich,
-    dong: z.array(DongHoaDon).min(1, 'Thêm ít nhất 1 mặt hàng'),
-  })
-  .superRefine((d, nc) => {
-    hanTraTuNgay(d, nc);
-    if (!Array.isArray(d.dong)) return;
-    // Từng dòng phải bằng thành tiền trên giấy. Sai số lượng hay sai đơn giá đều lộ ở đây.
-    d.dong.forEach((x, i) => {
-      if (typeof x?.soLuong !== 'number' || typeof x.donGia !== 'number' || x.tienHoaDon == null || x.soLuong <= 0) return;
-      if (tienDongHoaDon(x).lech) nc.addIssue({ code: 'custom', path: ['dong', i, oSaiCuaDong(x as { donGia: number; tienHoaDon: number })], message: CAU_HOA_DON.dongLech(x.tienHoaDon) });
-    });
-  }, KIEM_LUON);
+export const taoQtHoaDonVao = (donVi?: readonly MucDonVi[]) =>
+  z
+    .object({
+      id: ma('Chọn hóa đơn'),
+      nccId: ma('Chọn nhà cung cấp, hoặc thêm mới'),
+      maSoThue: maSoThueHoaDon,
+      kyHieu: z.string({ error: 'Nhập ký hiệu hóa đơn' }).transform((s) => s.toUpperCase().replace(/\s/g, '')).pipe(z.string().min(1, 'Nhập ký hiệu hóa đơn').max(20, 'Dài quá 20 chữ cái')),
+      soHoaDon: z.string({ error: 'Nhập số hóa đơn' }).trim().min(1, 'Nhập số hóa đơn').max(20, 'Dài quá 20 chữ cái'),
+      ngayHoaDon: ngay(),
+      tongHoaDon: tienDuong('Nhập tổng tiền ghi trên hóa đơn'),
+      cachTra,
+      hanTra: ngayTuyChon,
+      maGiaoDich,
+      dong: z.array(taoDongHoaDon(donVi)).min(1, 'Thêm ít nhất 1 mặt hàng'),
+    })
+    .superRefine((d, nc) => {
+      hanTraTuNgay(d, nc);
+      if (!Array.isArray(d.dong)) return;
+      // Từng dòng phải bằng thành tiền trên giấy. Sai số lượng hay sai đơn giá đều lộ ở đây.
+      d.dong.forEach((x, i) => {
+        if (typeof x?.soLuong !== 'number' || typeof x.donGia !== 'number' || x.tienHoaDon == null || x.soLuong <= 0) return;
+        if (tienDongHoaDon(x).lech) nc.addIssue({ code: 'custom', path: ['dong', i, oSaiCuaDong(x as { donGia: number; tienHoaDon: number })], message: CAU_HOA_DON.dongLech(x.tienHoaDon) });
+      });
+    }, KIEM_LUON);
+export const QtHoaDonVao = taoQtHoaDonVao();
 
 /** Thành tiền chia hết cho đơn giá thì đơn giá đúng, số lượng sai. */
 export const oSaiCuaDong = (d: { donGia: number; tienHoaDon: number }): 'soLuong' | 'donGia' => (d.donGia > 0 && d.tienHoaDon % d.donGia === 0 ? 'soLuong' : 'donGia');

@@ -1,6 +1,6 @@
 import {
   CAU, CAU_HOA_DON, chuanHoaDon, congNgay, dienTuHoaDon, dinhDangNgayNgan, dinhDangTien, gonTenHang, type HoaDonDoc, type HoaDonDien, lechTongHoaDon, loiTheoO, ngayCua,
-  QtBoHoaDon, QtHoaDonVao, QtId, QtIdHoi, QtNhanTep, QtNhapHoaDon, QtThayAnh, soDaSua, thang, tienDongHoaDon, THIEU_HOA_DON,
+  QtBoHoaDon, QtId, QtIdHoi, QtNhanTep, QtNhapHoaDon, QtThayAnh, soDaSua, taoQtHoaDonVao, thang, tienDongHoaDon, THIEU_HOA_DON,
 } from '@garapro/core';
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -10,7 +10,7 @@ import { khongCo, LoiNghiepVu } from '../khung/loi.ts';
 import type { NguCanh } from '../khung/nguCanh.ts';
 import { KHONG_CO_DL, taiVe, viec, xem } from '../khung/viec.ts';
 import { taoZip } from '../khung/zip.ts';
-import { quyTac } from './caiDat.ts';
+import { dsDonVi, quyTac } from './caiDat.ts';
 import { docHangCho } from './docHoaDon.ts';
 import { docXml } from './docXml.ts';
 import { conNo, soDuQuy, tonKho } from './ghiSo.ts';
@@ -107,8 +107,8 @@ function timTrung(db: Db, f: { nccId: number | null; kyHieu: string | null; soHo
   return db.select().from(phieuMua).where(and(eq(phieuMua.nccId, f.nccId), ne(phieuMua.trangThai, 'da_huy'))).all().find((p) => p.soHoaDon && chuanHoaDon(p.soHoaDon) === so && (!kh || !p.kyHieu || chuanHoaDon(p.kyHieu) === kh));
 }
 
-const demLoi = (id: number, f: FormHoaDon, lech: number, homNay: string): number => {
-  const kq = QtHoaDonVao.safeParse({ ...f, id });
+const demLoi = (db: Db, id: number, f: FormHoaDon, lech: number, homNay: string): number => {
+  const kq = taoQtHoaDonVao(dsDonVi(db)).safeParse({ ...f, id });
   const o = new Set(kq.success ? [] : Object.keys(loiTheoO(kq.error)));
   if (lechTongHoaDon(f.dong, f.tongHoaDon, lech).cau) o.add('tongHoaDon');
   if (f.ngayHoaDon && f.ngayHoaDon > homNay) o.add('ngayHoaDon');
@@ -131,7 +131,7 @@ xem({
         const { form: f, dien } = dienPhieu(k, h);
         const coForm = h.trangThai === 'doc_xong' || h.form !== null;
         const trung = coForm ? timTrung(db, f) : undefined;
-        const tinhTrang: TinhTrang = !coForm ? (h.trangThai as TinhTrang) : trung ? 'nghi_trung' : demLoi(h.id, f, k.lech, homNay) ? 'can_sua' : 'cho_xac_nhan';
+        const tinhTrang: TinhTrang = !coForm ? (h.trangThai as TinhTrang) : trung ? 'nghi_trung' : demLoi(db, h.id, f, k.lech, homNay) ? 'can_sua' : 'cho_xac_nhan';
         return { id: h.id, luc: h.luc, nguon: h.nguon, ncc: k.ncc.find((n) => n.id === f.nccId)?.ten ?? dien.tenNcc, soHoaDon: f.soHoaDon || null, tong: f.tongHoaDon, tinhTrang, loi: h.loi, trung: trung ? { id: trung.id, so: trung.so } : null };
       })
       .toSorted((a, b) => THU_TU.indexOf(a.tinhTrang) - THU_TU.indexOf(b.tinhTrang));
@@ -185,7 +185,7 @@ viec({
   duong: '/hoa-don/luu',
   ten: 'Lưu hóa đơn, nhập kho',
   quyen: 'ca_hai',
-  schema: QtHoaDonVao,
+  schema: (nc) => taoQtHoaDonVao(dsDonVi(nc.db)),
   lam: (nc, { id, maSoThue, tongHoaDon, ...dl }) => {
     const { db } = nc;
     const h = layDangCho(db, id);

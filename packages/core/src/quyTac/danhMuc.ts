@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { boDau } from '../chu.ts';
-import { choSoLe, chuanBienSo, thuongDau } from '../danhMuc.ts';
+import { choSoLe, chuanBienSo, type MucDonVi, thuongDau } from '../danhMuc.ts';
 import { dinhDangTien, HE_SO_SL } from '../tien.ts';
 import { chu, chuTuyChon, dienThoai, email, KIEM_LUON, ma, maSoThue, maTuyChon, ngay, tien, tienDuong } from './chung.ts';
 
@@ -134,35 +134,38 @@ export const QtQuyDoi = z.object({
   giaMua: tienDuong('Phải lớn hơn 0'),
 });
 
-export const QtTonDau = z
-  .object({
-    nhapId: maTuyChon,
-    dong: z
-      .array(
-        z.object({
-          ma: maHang,
-          ten: chu('Nhập tên hàng', 3, 120),
-          kho,
-          dvt: donViTinh,
-          soLuong: z.number({ error: 'Nhập số lượng, hết hàng thì nhập 0' }).int().min(0, 'Không nhập số âm').max(1e10, 'Số lượng quá lớn'),
-          giaVon: tien('Nhập giá vốn, không biết thì nhập 0'),
-        }),
-      )
-      .min(1, 'Thêm ít nhất 1 mặt hàng'),
-  })
-  .superRefine((d, nc) => {
-    if (!Array.isArray(d.dong)) return;
-    const thay = new Map<string, number>();
-    d.dong.forEach((x, i) => {
-      const m = typeof x?.ma === 'string' ? x.ma.trim().toUpperCase() : '';
-      if (m) {
-        const cu = thay.get(m);
-        if (cu === undefined) thay.set(m, i);
-        else nc.addIssue({ code: 'custom', path: ['dong', i, 'ma'], message: `Trùng dòng ${cu + 1}` });
-      }
-      if (typeof x?.soLuong === 'number' && typeof x?.dvt === 'string' && !choSoLe(x.dvt) && !laSoTron(x.soLuong)) nc.addIssue({ code: 'custom', path: ['dong', i, 'soLuong'], message: CAU.soLeSaiDvt });
-    });
-  }, KIEM_LUON);
+export const taoQtTonDau = (donVi?: readonly MucDonVi[]) =>
+  z
+    .object({
+      nhapId: maTuyChon,
+      dong: z
+        .array(
+          z.object({
+            ma: maHang,
+            ten: chu('Nhập tên hàng', 3, 120),
+            kho,
+            dvt: donViTinh,
+            soLuong: z.number({ error: 'Nhập số lượng, hết hàng thì nhập 0' }).int().min(0, 'Không nhập số âm').max(1e10, 'Số lượng quá lớn'),
+            giaVon: tien('Nhập giá vốn, không biết thì nhập 0'),
+          }),
+        )
+        .min(1, 'Thêm ít nhất 1 mặt hàng'),
+    })
+    .superRefine((d, nc) => {
+      if (!Array.isArray(d.dong)) return;
+      const thay = new Map<string, number>();
+      d.dong.forEach((x, i) => {
+        const m = typeof x?.ma === 'string' ? x.ma.trim().toUpperCase() : '';
+        if (m) {
+          const cu = thay.get(m);
+          if (cu === undefined) thay.set(m, i);
+          else nc.addIssue({ code: 'custom', path: ['dong', i, 'ma'], message: `Trùng dòng ${cu + 1}` });
+        }
+        if (typeof x?.soLuong === 'number' && typeof x?.dvt === 'string' && !choSoLe(x.dvt, donVi) && !laSoTron(x.soLuong)) nc.addIssue({ code: 'custom', path: ['dong', i, 'soLuong'], message: CAU.soLeSaiDvt });
+      });
+    }, KIEM_LUON);
+
+export const QtTonDau = taoQtTonDau();
 
 // ---------- Công thợ, gói mẫu
 export const QtCongTho = z.object({
@@ -222,6 +225,39 @@ function canTaiKhoan(d: { loai?: unknown; nganHang?: unknown; soTaiKhoan?: unkno
 export const QtSuaQuy = z
   .object({ id: ma('Chọn quỹ'), loai: z.enum(['tien_mat', 'ngan_hang']), ten: chu('Nhập tên quỹ', 2, 60), nganHang: chuTuyChon(60), soTaiKhoan, chuTaiKhoan: chuTuyChon(60).transform((s) => (s ? boDau(s).toUpperCase() : null)), hoatDong: z.boolean() })
   .superRefine((d, nc) => canTaiKhoan(d, nc), KIEM_LUON);
+
+export const CAU_SO_DU = {
+  dinhDang: 'Mật khẩu sửa số dư gồm đúng 6 chữ số',
+  khongKhop: 'Hai lần nhập mật khẩu 6 số không giống nhau',
+  chuaDat: 'Chưa đặt mật khẩu 6 số để sửa số dư. Chủ gara đặt ở Cài đặt.',
+  saiMatKhau: 'Mật khẩu 6 số chưa đúng',
+  saiMatKhauCu: 'Mật khẩu 6 số cũ chưa đúng',
+  saiMatKhauDangNhap: 'Mật khẩu đăng nhập chủ gara chưa đúng',
+  khongDoi: 'Số dư mới đang bằng số dư hiện tại',
+} as const;
+
+const matKhau6So = z
+  .string({ error: CAU_SO_DU.dinhDang })
+  .trim()
+  .refine((s) => /^\d{6}$/.test(s), CAU_SO_DU.dinhDang);
+
+export const QtDatMatKhauSoDu = z
+  .object({
+    matKhauCu: z.string().trim().nullish().transform((v) => v || null),
+    matKhauDangNhap: z.string().nullish().transform((v) => v || null),
+    matKhauMoi: matKhau6So,
+    nhapLai: z.string({ error: 'Nhập lại mật khẩu 6 số' }).trim(),
+  })
+  .superRefine((d, nc) => {
+    if (d.matKhauMoi && d.nhapLai !== d.matKhauMoi) nc.addIssue({ code: 'custom', path: ['nhapLai'], message: CAU_SO_DU.khongKhop });
+  }, KIEM_LUON);
+
+export const QtSuaSoDu = z.object({
+  id: ma('Chọn quỹ'),
+  soDuMoi: tien('Nhập số dư mới', 'Số dư không được âm'),
+  lyDo: chu('Ghi rõ lý do sửa số dư, ít nhất 5 chữ cái', 5, 200),
+  matKhau: matKhau6So,
+});
 
 export const QtChuyenQuy = z
   .object({

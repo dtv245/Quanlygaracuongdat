@@ -17,7 +17,8 @@ Mở lại phiên thì đọc file này trước, rồi làm tiếp giai đoạn
 | AI chạy trên máy chính | Đã gộp | [#11](https://github.com/dtv245/Quanlygaracuongdat/pull/11) |
 | Chụp biển số để nhận xe | Đã gộp | [#12](https://github.com/dtv245/Quanlygaracuongdat/pull/12) |
 | Thêm lựa chọn Google Gemini | Đã gộp | [#13](https://github.com/dtv245/Quanlygaracuongdat/pull/13) |
-| 10. Xe trong gara và báo giá theo mẫu | Đang làm, nhánh `giai-doan-10` | |
+| 10. Xe trong gara và báo giá theo mẫu | Đã gộp | [#14](https://github.com/dtv245/Quanlygaracuongdat/pull/14) |
+| Trợ lý AI đầy đủ, đơn vị tính, tiếp nhận xe từ kiểm xe, mật khẩu 6 số sửa số dư (bản 1.3.0) | Hoàn thành trên `main` | [#16](https://github.com/dtv245/Quanlygaracuongdat/pull/16) và phần hoàn thiện |
 
 ## Ghi chú cho người làm tiếp
 
@@ -419,3 +420,14 @@ Nhánh `giai-doan-10`. Đọc `docs/GIAI_DOAN_10.md` trước. Quyết định t
 | Màn Xe trong gara, cho xe ra, kiểm xe | Xong. `packages/core/src/xeTrongGara.test.ts`, `tests/may-chu/xe-trong-gara.test.ts`, `tests/may-chu/nang-cap.test.ts`, `tests/e2e/10-xe-trong-gara.spec.ts` |
 | Báo giá và bản in theo ảnh mẫu | Xong. `packages/core/src/banHang.test.ts`, `tests/may-chu/bao-gia-mau.test.ts`, `tests/e2e/11-bao-gia-mau.spec.ts`. Ảnh so với mẫu: `docs/anh/giai-doan-10/so-voi-mau.png` |
 | Chụp tự động, chụp thủ công | Xong. `packages/core/src/mayChup.test.ts`, `packages/core/src/doKhung.test.ts`, `tests/may-chu/https.test.ts`, `tests/e2e/12-chup-tu-dong.spec.ts`. Chưa thử trên iPhone, Android và máy Windows thật: việc 38 đến 41 |
+
+## Bản 1.3.0 — Hoàn thiện Trợ lý AI và các tiện ích theo yêu cầu chủ gara
+
+Quyết định 214 đến 222, việc chủ gara 26 và 44 đến 46. Ảnh màn hình ở `docs/anh/tro-ly/` và `docs/anh/bo-sung/`.
+
+| Phần | Kiểm thử |
+| --- | --- |
+| Trợ lý AI màn riêng (`/tro-ly`), 5 chế độ, lịch sử theo người dùng (tối đa 100 cuộc), ngữ cảnh gợi ý chủ động, tệp đính kèm, xem trước phiếu chi (chỉ Chỉnh sửa / Mở phiếu, không tự ghi sổ), gợi ý báo giá, 7 cỡ màn hình không tràn ngang | `tests/may-chu/tro-ly.test.ts`, `tests/may-chu/tro-ly-khung.test.ts`, `tests/e2e/13-tro-ly.spec.ts`. Đề xuất kho kiến thức kỹ thuật cho giai đoạn sau: `docs/DE_XUAT_KHO_KIEN_THUC_AI.md` |
+| Cài đặt đơn vị tính: thêm, sửa, xóa; bảo vệ đơn vị đang dùng khỏi đổi tên/xóa; áp dụng ngay ở Kho, Mua hàng, Hóa đơn mua vào, Báo giá, Bán hàng, Trả hàng | `tests/may-chu/don-vi.test.ts`, `tests/e2e/14-don-vi-kiem-xe-so-du.spec.ts` |
+| Kiểm xe gặp xe chưa có trong sổ thì cho thẳng vào Tiếp nhận xe trên cả máy tính và điện thoại quét QR, nhận xong tự đánh dấu Có xe và quay lại lượt kiểm | `tests/may-chu/xe-trong-gara.test.ts`, `tests/e2e/14-don-vi-kiem-xe-so-du.spec.ts` |
+| Sửa số dư quỹ phải nhập mật khẩu 6 số (chủ gara đặt/đổi/đặt lại, khóa 5 phút khi sai 5 lần, ghi qua `ghiSo` `sua_so_du`, không ảnh hưởng báo cáo lãi lỗ) | `tests/may-chu/so-du-pin.test.ts`, `tests/may-chu/quyen.test.ts`, `tests/may-chu/ghi-so.test.ts`, `tests/e2e/14-don-vi-kiem-xe-so-du.spec.ts` |

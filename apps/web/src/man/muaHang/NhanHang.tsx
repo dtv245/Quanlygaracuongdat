@@ -63,7 +63,7 @@ function Form({ d, dm, nhap }: { d: ChiTietMua; dm: DanhMuc; nhap?: Nhap | undef
         const g = cho[i];
         if (!g) return [];
         const thua = (x.thucNhan ?? 0) - g.choGiao;
-        const le = (v: number | null) => (v !== null && !choSoLe(g.dvt) && !laSoTron(v) ? CAU_MUA.soTron(g.dvt) : undefined);
+        const le = (v: number | null) => (v !== null && !choSoLe(g.dvt, dm.donVi) && !laSoTron(v) ? CAU_MUA.soTron(g.dvt) : undefined);
         return [[`dong.${i}.thucNhan`, thua > 0 ? CAU_MUA.nhanThua(dinhDangSoLuong(g.choGiao), g.dvt, dinhDangSoLuong(thua)) : le(x.thucNhan)], [`dong.${i}.loi`, le(x.loi)]];
       })),
     }),

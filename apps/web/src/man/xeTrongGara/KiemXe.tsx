@@ -47,6 +47,8 @@ export function KiemXe() {
   const khongThay = canTim.filter((x) => dau.khongThay.includes(x.tiepNhanId));
   const chuaDanh = canTim.length - daThay.length - khongThay.length;
   const xeLa = dau.xeLa.filter((b) => !data.some((x) => x.bienSo === b));
+  const bGo = bienDung(go);
+  const chuaCoGo = Boolean(bGo && !data.some((x) => x.bienSo === bGo));
   const them = (bien: string) => {
     datBaoCo(null);
     const b = bienDung(bien);
@@ -58,6 +60,7 @@ export function KiemXe() {
     if (!co.raTam) dau.danh(co.tiepNhanId, true);
     datBaoCo(co.raTam ? `Xe ${b} có trong sổ, đang ghi là ra tạm. Bấm Xe đã về ở danh sách Trong gara.` : `Xe ${b} có trong sổ, đã đánh dấu Có xe.`);
   };
+  const tiepNhan = (bienSo: string) => void di(`/tiep-nhan/nhan?bien=${encodeURIComponent(bienSo)}&ve=kiem-xe`);
   const luu = async () => {
     datDang(true);
     const kq = await gui<{ lech: number; khop: number }>('/xe-trong-gara/kiem', { thay: daThay.map((x) => x.tiepNhanId), xeLa });
@@ -69,7 +72,7 @@ export function KiemXe() {
   };
   const xong = () => (chuaDanh ? modal.confirm({ title: `Còn ${chuaDanh} xe chưa đánh dấu`, content: 'Lưu bây giờ thì các xe này ghi là Không thấy.', okText: 'Lưu lần kiểm', cancelText: 'Kiểm tiếp', onOk: luu }) : void luu());
   return (
-    <Trang duong={[<Link key="x" to="/xe-trong-gara">Xe trong gara</Link>]} ten="Kiểm xe cuối ngày" phu={`${dinhDangNgay(homNay)}, ${gioCua(luc)}. Đi một vòng bãi, đánh dấu từng xe`}
+    <Trang duong={[<Link key="x" to="/xe-trong-gara">Xe trong gara</Link>]} ten="Kiểm xe cuối ngày" phu={`${dinhDangNgay(homNay)}, ${gioCua(luc)}. Đi một vòng xưởng, đánh dấu từng xe. Kiểm nhiều lần trong ngày đều được`}
       nut={<><Button icon={<MobileOutlined aria-hidden />} onClick={() => { void lanKiem.refetch().then((kq) => { lanMoQr.current = kq.data ? kq.data[0]?.id ?? 0 : null; daNhan.current = null; datQr(true); }); }}>Kiểm bằng điện thoại</Button><Button type="primary" loading={dang} onClick={xong}>Xong, xem chỗ lệch</Button></>}>
       <Luoi cot={4}>
         <The ten="Trong sổ" so={`${data.length} xe`} phu={data.length > canTim.length ? `Gồm ${data.length - canTim.length} xe đang ra tạm` : 'Không có xe nào ra tạm'} />
@@ -92,11 +95,19 @@ export function KiemXe() {
           <Flex gap={12} align="center" wrap>
             <Input aria-label="Biển số xe lạ" placeholder="Gõ biển số" value={go} status={loi ? 'error' : ''} onChange={(e) => { datGo(e.target.value.toUpperCase()); datLoi(null); }} onPressEnter={() => them(go)} style={{ width: 220 }} />
             <Button icon={<PlusOutlined aria-hidden />} onClick={() => them(go)}>Thêm</Button>
+            {chuaCoGo && bGo && <Button type="primary" onClick={() => tiepNhan(bGo)}>Cho vào tiếp nhận xe</Button>}
             <NutChupBien xong={(b) => { datGo(b); datBaoCo(null); datLoi(null); }} />
           </Flex>
           {loi && <Cau>{loi}</Cau>}
           {baoCo && <Cau k="tot">{baoCo}</Cau>}
-          {xeLa.map((b) => <Flex key={b} gap={12} align="center" wrap><BienSo so={b} /><span style={{ color: MAU.do }}>Chưa có phiếu nhận xe</span><Button type="link" size="small" style={{ padding: 0 }} aria-label={`Bỏ xe ${b}`} onClick={() => dau.boLa(b)}>Bỏ</Button></Flex>)}
+          {xeLa.map((b) => (
+            <Flex key={b} gap={12} align="center" wrap>
+              <BienSo so={b} />
+              <span style={{ color: MAU.do }}>Chưa có phiếu nhận xe</span>
+              <Button type="primary" size="small" onClick={() => tiepNhan(b)}>Tiếp nhận xe</Button>
+              <Button type="link" size="small" style={{ padding: 0 }} aria-label={`Bỏ xe ${b}`} onClick={() => dau.boLa(b)}>Bỏ</Button>
+            </Flex>
+          ))}
         </Flex>
       </Card>
       {qr && <HopMaQr viec="kiem_xe" ten="Kiểm xe bằng điện thoại" buoc={['Nối điện thoại vào Wi-Fi của gara.', 'Mở máy ảnh, quét mã này.', 'Đi quanh bãi, bấm Có xe cho từng xe rồi lưu.']} dong={() => datQr(false)} />}

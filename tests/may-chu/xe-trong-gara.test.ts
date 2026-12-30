@@ -345,6 +345,30 @@ describe('Kiểm xe bằng điện thoại', () => {
     expect(m.s.chup()).toEqual(truoc);
     expect((await m.xem('/xe-trong-gara/lan-kiem'))[0].viec).toMatchObject([{ bienSo: cu.bienSo, loai: 'xe_la', khach: cu.tenKhach }]);
   });
+
+  it('xe chưa có trong sổ khi kiểm trên điện thoại thì đưa thẳng vào tiếp nhận xe được, mã hóa đơn bị chặn', async () => {
+    const cu = await nhan('A. Bình');
+    await ra(cu.id);
+    const [ck, hoaDon] = [await noi('kiem_xe'), await noi()];
+    expect((await may('/chup/tra-bien?bien=89A-477.20', { ck: hoaDon })).statusCode).toBe(401);
+    expect((await may('/chup/tiep-nhan', { ck: hoaDon, than: { bienSo: '89A-477.20', dongXe: 'Kia Morning', tenKhach: 'A. Sơn', dienThoai: '0900000720', soKm: 12_000 } })).statusCode).toBe(401);
+
+    // Xe quen trả sẵn thông tin cũ; xe mới trả xe: null.
+    expect((await may(`/chup/tra-bien?bien=${encodeURIComponent(cu.bienSo)}`, { ck })).json()).toMatchObject({ bienSo: cu.bienSo, dangOXuong: null, xe: { dongXe: cu.dongXe }, khach: { ten: cu.tenKhach } });
+    expect((await may('/chup/tra-bien?bien=89a47720', { ck })).json()).toMatchObject({ bienSo: '89A-477.20', dangOXuong: null, xe: null, khach: null });
+
+    // Tiếp nhận xe mới ngay từ màn kiểm xe trên điện thoại.
+    const r = await may('/chup/tiep-nhan', { ck, than: { bienSo: '89a47720', dongXe: 'Kia Morning', tenKhach: 'A. Sơn', dienThoai: '0900000720', soKm: 12_000 } });
+    expect(r.statusCode).toBe(200);
+    const kq = r.json();
+    expect(kq).toMatchObject({ bienSo: '89A-477.20', so: expect.stringMatching(/^TN-/) });
+    expect((await may('/chup/kiem-xe', { ck })).json()).toEqual(expect.arrayContaining([expect.objectContaining({ tiepNhanId: kq.id, bienSo: '89A-477.20', khach: 'A. Sơn' })]));
+
+    // Xe đang ở xưởng rồi thì chặn tiếp nhận lần hai.
+    const trung = await may('/chup/tiep-nhan', { ck, than: { bienSo: '89A-477.20', dongXe: 'Kia Morning', tenKhach: 'A. Sơn', dienThoai: '0900000720', soKm: 12_100 } });
+    expect(trung.statusCode).toBe(422);
+    expect(trung.json().loi.bienSo).toContain(kq.so);
+  });
 });
 
 it('phụ tùng trong báo giá khách duyệt chưa lập đơn cũng chặn xe ra', async () => {
