@@ -1,7 +1,7 @@
 import { CAU, dinhDangNgay, gioCua } from '@garapro/core';
 import { MobileOutlined, PlusOutlined } from '@ant-design/icons';
 import { App, Button, Card, Flex, Input, Segmented, Typography } from 'antd';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
 import { useGui } from '../../chung/gui.tsx';
@@ -10,7 +10,7 @@ import { bayGio, usePhien } from '../../chung/phien.tsx';
 import { Trang } from '../../khung/Trang.tsx';
 import { HopMaQr } from '../chup/HopMaQr.tsx';
 import { NutChupBien } from '../chup/docBien.tsx';
-import { bienDung, cauRaLuc, OXe, useDauKiem, useLanKiem, useXeTrong, type XeTrong } from './chung.tsx';
+import { bienDung, cauRaLuc, O_NHO_KIEM, OXe, useDauKiem, useLanKiem, useXeTrong, type XeTrong } from './chung.tsx';
 
 const { Text } = Typography;
 /** Đi một vòng bãi, đánh dấu từng xe. Chưa bấm Xong thì chưa ghi gì vào sổ. */
@@ -27,20 +27,20 @@ export function KiemXe() {
   const [loi, datLoi] = useState<string | null>(null);
   const [baoCo, datBaoCo] = useState<string | null>(null);
   const [qr, datQr] = useState(false);
-  const [lanMoQr, datLanMoQr] = useState<number | null>(null);
+  const lanMoQr = useRef<number | null>(null);
+  const daNhan = useRef<number | null>(null);
   const [dang, datDang] = useState(false);
   const lanKiem = useLanKiem(qr, 2000);
   useEffect(() => {
     const moiNhat = lanKiem.data?.[0];
-    if (qr && lanMoQr !== null && moiNhat && moiNhat.id > lanMoQr) {
-      datQr(false);
-      datLanMoQr(null);
-      dau.xoa();
+    if (qr && lanMoQr.current !== null && moiNhat && moiNhat.id > lanMoQr.current && daNhan.current !== moiNhat.id) {
+      daNhan.current = moiNhat.id;
+      localStorage.removeItem(O_NHO_KIEM);
       void queryClient.invalidateQueries({ queryKey: ['xe-trong-gara'] });
       notification.success({ title: 'Đã nhận kết quả kiểm xe', description: `${moiNhat.nguoi} vừa lưu lần kiểm bằng điện thoại.` });
       void di('/xe-trong-gara?muc=kiem');
     }
-  }, [dau, di, lanKiem.data, lanMoQr, notification, qr, queryClient]);
+  }, [di, lanKiem.data, notification, qr, queryClient]);
   if (!data) return null;
   const canTim = data.filter((x) => !x.raTam);
   const daThay = canTim.filter((x) => dau.thay.includes(x.tiepNhanId));
@@ -70,7 +70,7 @@ export function KiemXe() {
   const xong = () => (chuaDanh ? modal.confirm({ title: `Còn ${chuaDanh} xe chưa đánh dấu`, content: 'Lưu bây giờ thì các xe này ghi là Không thấy.', okText: 'Lưu lần kiểm', cancelText: 'Kiểm tiếp', onOk: luu }) : void luu());
   return (
     <Trang duong={[<Link key="x" to="/xe-trong-gara">Xe trong gara</Link>]} ten="Kiểm xe cuối ngày" phu={`${dinhDangNgay(homNay)}, ${gioCua(luc)}. Đi một vòng bãi, đánh dấu từng xe`}
-      nut={<><Button icon={<MobileOutlined aria-hidden />} onClick={() => { void lanKiem.refetch().then((kq) => { datLanMoQr(kq.data ? kq.data[0]?.id ?? 0 : null); datQr(true); }); }}>Kiểm bằng điện thoại</Button><Button type="primary" loading={dang} onClick={xong}>Xong, xem chỗ lệch</Button></>}>
+      nut={<><Button icon={<MobileOutlined aria-hidden />} onClick={() => { void lanKiem.refetch().then((kq) => { lanMoQr.current = kq.data ? kq.data[0]?.id ?? 0 : null; daNhan.current = null; datQr(true); }); }}>Kiểm bằng điện thoại</Button><Button type="primary" loading={dang} onClick={xong}>Xong, xem chỗ lệch</Button></>}>
       <Luoi cot={4}>
         <The ten="Trong sổ" so={`${data.length} xe`} phu={data.length > canTim.length ? `Gồm ${data.length - canTim.length} xe đang ra tạm` : 'Không có xe nào ra tạm'} />
         <The ten="Đã thấy ngoài bãi" so={`${daThay.length} xe`} phu="Khớp với sổ" mau={MAU.xanh} />
