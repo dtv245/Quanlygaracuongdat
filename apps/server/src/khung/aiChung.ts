@@ -1,7 +1,7 @@
 import { CAU_AI } from '@garapro/core';
 import { LoiNghiepVu } from './loi.ts';
 
-type MaLoiAi = 'tat' | 'matMang' | 'banQua' | 'quaLau' | 'khongDoc' | 'thieuMoHinh' | 'pdfHong' | 'nhieuTrang' | 'matInternet' | 'saiKhoa' | 'hetTien' | 'hetLuot' | 'saiMoHinh' | 'tuChoi';
+type MaLoiAi = 'tat' | 'matMang' | 'banQua' | 'quaLau' | 'khongDoc' | 'thieuMoHinh' | 'pdfHong' | 'nhieuTrang' | 'matInternet' | 'saiKhoa' | 'hetTien' | 'hetLuot' | 'saiMoHinh' | 'tuChoi' | 'daDung';
 /** AI không dùng được. Câu báo luôn nói rõ vẫn nhập tay được. */
 export class LoiAi extends LoiNghiepVu {
   readonly loai: MaLoiAi;
@@ -23,4 +23,4 @@ export type TinAi = {
   buoc?: unknown[] | undefined;
 };
 export type TraAi = { chu: string; /** Dài quá nên bị cắt giữa chừng. */ cut: boolean; ham: GoiHam[]; dung: { vao: number; ra: number }; moHinh: string; buoc?: unknown[] };
-export type CachHoi = { tools?: { function: { name: string; description: string; parameters: object } }[]; format?: unknown; toiDa: number; han?: number; nhietDo?: number };
+export type CachHoi = { tools?: { function: { name: string; description: string; parameters: object } }[]; format?: unknown; toiDa: number; han?: number; nhietDo?: number; /** Người hỏi bấm Dừng hoặc đóng trang thì ngắt luôn, để AI không chạy tiếp cho không ai xem. */ dung?: AbortSignal | undefined };

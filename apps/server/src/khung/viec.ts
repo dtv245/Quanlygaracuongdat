@@ -71,6 +71,14 @@ export function kiemQuyen(nguoi: Nguoi, quyen: Quyen): void {
   }
 }
 
+/** Gọi lại đúng đường xem của màn hình, đủ bước xét quyền của người đang hỏi, để số ở chỗ khác luôn bằng số trên màn. */
+export function goiXem<T>(nc: NguCanh, duong: string, hoi: Record<string, unknown> = {}): T {
+  const x = moiXem.get(duong);
+  if (!x) throw new Error(`Không có ${duong}`);
+  kiemQuyen(nc.nguoi, x.quyen);
+  return x.lam(nc, x.hoi.parse(hoi)) as T;
+}
+
 /** Kiểm tra dữ liệu, chạy việc, rồi mới xét lỗi ô, cảnh báo và việc phải chờ duyệt. Gọi bên trong giao dịch. */
 export function chayViec(v: Viec, nc: NguCanh, dl: unknown): unknown {
   const kq = v.schema.safeParse(dl);

@@ -2,6 +2,7 @@
 import './heThong.ts';
 import './taiKhoan.ts';
 import './nhap.ts';
+import './cuocTroLy.ts';
 import './danhMuc.ts';
 import './khachXe.ts';
 import './quy.ts';

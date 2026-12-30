@@ -1,6 +1,9 @@
 import { dinhDangNgayNgan } from './ngay.ts';
 import { CAU_BAN } from './quyTac/banHang.ts';
 
+/** Tình trạng một phiếu nhận xe, như người dùng thấy. */
+export const TRANG_THAI_NHAN = { dang_o_xuong: 'Đang ở xưởng', da_giao: 'Đã giao xe', da_tra: 'Đã trả xe' } as const;
+
 /** Xe đang ở đâu trong một lần sửa. Tính từ phiếu đã ghi, không ai phải chọn tay. */
 export type TinhTrangXe = 'ra_tam' | 'chua_duyet' | 'da_xuat' | 'da_duyet' | 'cho_thu' | 'giao_duoc' | 'bao_hanh';
 

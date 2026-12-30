@@ -56,6 +56,7 @@ import { BaoCaoLaiLo, BaoCaoThuChi, KiemTraSo } from './man/baoCao/BaoCao.tsx';
 import { ChotSo } from './man/tongQuan/ChotSo.tsx';
 import { SoNgay } from './man/tongQuan/SoNgay.tsx';
 import { TongQuan } from './man/tongQuan/TongQuan.tsx';
+import { ManTroLy } from './man/troLy/ManTroLy.tsx';
 import { KiemXe } from './man/xeTrongGara/KiemXe.tsx';
 import { XeTrongGara } from './man/xeTrongGara/XeTrongGara.tsx';
 
@@ -110,6 +111,7 @@ const MAN: RouteObject[] = [
   { path: '/cham-cong', element: <ChamCong /> },
   { path: '/ung-luong', element: <UngLuong /> },
   { path: '/bang-luong', element: <BangLuong /> },
+  { path: '/tro-ly', element: <ManTroLy /> },
   { path: '/cai-dat/:muc?', element: <CaiDat /> },
 ];
 /** Bản in mở ở cửa sổ riêng, không có menu. */

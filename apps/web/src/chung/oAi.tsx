@@ -12,6 +12,10 @@ const useAiDangDung = () => useQuery({ queryKey: ['ai', 'tinh-trang'], queryFn: 
 export const useTinhTrangAi = () => useAiDangDung()?.tinhTrang;
 export const useNguonAi = () => useAiDangDung()?.nguon;
 
+export type KetNoiAi = { trangThai: 'san_sang' | 'loi' | 'tat' | 'chua_ro'; nguon: NguonAi; moHinh: string; cau: string | null; luc: number | null };
+/** AI có đang trả lời được không, hỏi lại mỗi phút khi đang mở màn trợ lý. */
+export const useKetNoiAi = () => useQuery({ queryKey: ['ai', 'ket-noi'], queryFn: () => lay<KetNoiAi>('/ai/ket-noi'), refetchInterval: 60_000, retry: false });
+
 /** Gọi một việc của AI, có đang chờ và câu báo lỗi. AI hỏng thì chỉ hiện câu báo, form vẫn dùng bình thường. */
 export function useAi<T>(duong: string) {
   const [dang, datDang] = useState(false);
