@@ -225,7 +225,7 @@ test('trợ lý trả lời từ sổ, điền sẵn phiếu chi, bấm Ghi vào
 
   await tim.fill('Hôm nay quỹ còn bao nhiêu?');
   await page.locator('.ant-select-item-option').filter({ hasText: 'Hỏi trợ lý AI' }).click();
-  await expect(hop(page).getByText('- Tiền mặt 27.850.000 đ')).toBeVisible();
+  await expect(hop(page).getByText('Tiền mặt 27.850.000 đ', { exact: true })).toBeVisible();
   await expect(hop(page).getByRole('button', { name: 'màn Quỹ tiền' })).toBeVisible();
   await o(page, 'Hỏi trợ lý').fill('Ghi chi 450 nghìn tiền mặt mua giấy ráp');
   await o(page, 'Hỏi trợ lý').press('Enter');
