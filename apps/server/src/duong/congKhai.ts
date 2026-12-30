@@ -7,6 +7,7 @@ import { nguoiDung, nhapSai } from '../db/bang.ts';
 import { LoiNghiepVu, LoiO } from '../khung/loi.ts';
 import { bamMatKhau } from '../khung/matKhau.ts';
 import { NguCanh } from '../khung/nguCanh.ts';
+import { diaChiMang } from '../khung/mang.ts';
 import { kiemQuyen } from '../khung/viec.ts';
 import { docCaiDat } from '../nghiepVu/caiDat.ts';
 import { datLaiMatKhauChot, kiemMatKhauChot } from '../nghiepVu/chotSo.ts';
@@ -54,6 +55,15 @@ export function duongCongKhai(app: FastifyInstance, ht: HeThong): void {
     } catch {
       return chung;
     }
+  });
+
+  app.get('/api/dia-chi-mang', async (req) => {
+    nguoiTuYeuCau(ht, req);
+    const chiMayNay = /^(127\.|localhost$|::1$)/.test(ht.cauHinh.diaChi);
+    return {
+      diaChi: diaChiMang().map((ip) => `http://${ip}:${ht.cauHinh.cong}`),
+      chiMayNay,
+    };
   });
 
   app.post('/api/cai-dat-lan-dau', async (req, tra) => {

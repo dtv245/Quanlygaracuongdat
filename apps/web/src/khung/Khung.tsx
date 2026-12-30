@@ -11,6 +11,7 @@ import { TroLyProvider } from './troLy.tsx';
 import { NguoiDangDung } from './NguoiDangDung.tsx';
 import { ThongBao } from './ThongBao.tsx';
 import { XuatExcel } from './XuatExcel.tsx';
+import { HopMoDienThoai } from './HopMoDienThoai.tsx';
 
 const { Text } = Typography;
 
@@ -77,6 +78,7 @@ export function Khung() {
               <OTim />
             </Flex>
             <Flex gap={12} align="center">
+              <HopMoDienThoai />
               <Text type="secondary" className="chi-may-tinh">{dinhDangNgayDay(homNay)}</Text>
               <ThongBao />
               <NguoiDangDung />
