@@ -207,7 +207,7 @@ test('tắt AI: đọc XML, nhập tay theo ảnh, hóa đơn trùng thì so sá
   await expect(page.getByRole('row').filter({ hasText: '0002841' })).toHaveCount(0);
 });
 
-test('trợ lý trả lời từ sổ, điền sẵn phiếu chi, bấm Ghi vào sổ mới ghi. Ô đầu trang tìm được xe và phiếu', async ({ page, mayChu }) => {
+test('trợ lý trả lời từ sổ, điền sẵn phiếu chi, mở phiếu rồi lưu. Ô đầu trang tìm được xe và phiếu', async ({ page, mayChu }) => {
   const nhom = (await xem(page, '/danh-muc')).nhom.find((x: { ten: string }) => x.ten === 'Vật tư tiêu hao').id;
   mayChu.ai.dan((yc) => {
     // Tin đầu là lời dặn của phần mềm, không phải câu hỏi.
@@ -215,7 +215,7 @@ test('trợ lý trả lời từ sổ, điền sẵn phiếu chi, bấm Ghi vào
     const chu: string = tin.at(-1).content;
     if (chu.includes('Hôm nay')) return { ham: [{ ten: 'so_quy', dl: {} }] };
     if (chu.includes('450 nghìn')) return { ham: [{ ten: 'dien_phieu', dl: { chieu: 'chi', loaiChi: 'chi_phi', soTien: 450_000, quyId: n.tienMat, nhomId: nhom, nguoiNhan: null, lyDo: 'Mua giấy ráp', ngay: null } }] };
-    return { chu: JSON.stringify(tin).includes('dien_phieu') ? 'Tôi đã điền sẵn phiếu chi, bạn xem lại rồi bấm Ghi vào sổ.' : 'Trong két và ngân hàng có 27.850.000 đ:\n- Tiền mặt 27.850.000 đ' };
+    return { chu: JSON.stringify(tin).includes('dien_phieu') ? 'Tôi đã điền sẵn phiếu chi. Hãy mở phiếu để kiểm tra rồi lưu.' : 'Trong két và ngân hàng có 27.850.000 đ:\n- Tiền mặt 27.850.000 đ' };
   });
   await page.goto('/');
   const tim = o(page, 'Tìm kiếm');
@@ -233,8 +233,12 @@ test('trợ lý trả lời từ sổ, điền sẵn phiếu chi, bấm Ghi vào
   const so = async () => (await xem(page, '/danh-muc')).quy[0].soDu;
   expect(await so()).toBe(27_850_000);
   await chup(page, 'giai-doan-8/tro-ly');
-  await hop(page).getByRole('button', { name: 'Ghi vào sổ' }).click();
-  await expect(hop(page).getByText('Đã ghi phiếu PC-001')).toBeVisible();
+  await expect(hop(page).getByText('Chưa ghi vào sổ')).toBeVisible();
+  await hop(page).getByRole('button', { name: 'Mở phiếu', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Lập phiếu chi PC-001' })).toBeVisible();
+  await expect(o(page, 'Số tiền')).toHaveValue('450.000');
+  await bam(page, 'Lưu phiếu chi');
+  await expect(page.getByText('Đã lưu phiếu chi PC-001', { exact: false })).toBeVisible();
   expect(await so()).toBe(27_400_000);
   // Từ báo cáo hỏi thêm thì trợ lý mở ra với câu hỏi sẵn.
   await page.goto('/bao-cao?thang=2026-12');
