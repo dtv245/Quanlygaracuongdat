@@ -39,7 +39,7 @@ function FormNoi({ d }: { d: TrangThaiSaoLuu }) {
         <KhungLoi f={f} />
         <O f={f} o="noi1" nhan="Nơi lưu thứ nhất" batBuoc khoa={!laChu} goiY="Thư mục trên máy chính, nên khác ổ với Windows" />
         <O f={f} o="noi2" nhan="Nơi lưu thứ hai" khoa={!laChu} cho="E:\GaraPro" goiY="USB hoặc ổ cứng rời. Máy hỏng thì vẫn còn bản này." />
-        <Typography.Text type="secondary">Giữ bản của 30 ngày gần nhất và bản đầu mỗi tháng trong 12 tháng. Máy tắt lúc 18:00 thì bật lên là sao lưu bù. Bản sao lưu khóa bằng mật khẩu chủ gara, ai nhặt được USB cũng không đọc được.</Typography.Text>
+        <Typography.Text type="secondary">Giữ bản của 30 ngày gần nhất và bản đầu mỗi tháng trong 12 tháng. Máy tắt lúc 18:00 thì bật lên là sao lưu bù. Khôi phục không cần mật khẩu, nên ai có USB này là đọc được dữ liệu gara. Cất USB ở nơi an toàn.</Typography.Text>
         {laChu && <Flex justify="flex-end"><Button type="primary" loading={f.dangGui} onClick={() => void f.gui()}>Lưu nơi sao lưu</Button></Flex>}
       </Flex>
     </Vung>

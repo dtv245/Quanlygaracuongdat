@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
@@ -72,7 +73,8 @@ test('sao lưu, nhập thêm, khôi phục: dữ liệu về đúng lúc sao lư
   await o(page, 'Gõ KHOI PHUC để xác nhận').fill('KHOI PHUC');
   expect(await tienMat(page)).toBe(25_261_000);
 
-  // Bản sao lưu mới khôi phục không cần mật khẩu.
+  // Khôi phục không hỏi mật khẩu.
+  await expect(hop(page).getByLabel(/mật khẩu/i)).toHaveCount(0);
   await chup(page, 'giai-doan-9/khoi-phuc');
   await bam(page, 'Khôi phục dữ liệu');
   await expect(page.getByText('Đã khôi phục dữ liệu')).toBeVisible();
@@ -93,6 +95,21 @@ test('sao lưu, nhập thêm, khôi phục: dữ liệu về đúng lúc sao lư
   await expect(page.getByText('Đã khôi phục dữ liệu')).toBeVisible();
   await vaiTro(page, 'chu');
   expect(await tienMat(page)).toBe(25_261_000);
+});
+
+test('bản sao lưu cũ của máy khác: báo ngay khi chọn file và chỉ cách làm, không hỏi mật khẩu', async ({ page }) => {
+  await taoTaiKhoan(page);
+  await vaiTro(page, 'chu');
+  const nd = await (await page.request.get('/api/sao-luu/tai-ve')).json();
+  // Đổi thành dạng file trước 1.4.0, ruột là dữ liệu khóa bằng khóa của một máy khác.
+  const la = Buffer.alloc(8192, 7);
+  const { khoaDuLieu: _, ...dau } = { ...nd.dau, dang: 1, phienBan: '1.3.0', bam: createHash('sha256').update(la).digest('hex'), muoi: 'AAAA', khoaBoc: 'AAAA' };
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Khôi phục', exact: true }).click();
+  await page.getByLabel('Chọn file sao lưu').setInputFiles({ name: 'ban-cu.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ dau, duLieu: la.toString('base64') })) });
+  await expect(hop(page).getByText('Bản sao lưu này do phần mềm cũ tạo trên máy khác nên không mở được ở đây. Cập nhật phần mềm trên máy đó, bấm Sao lưu ngay, rồi chọn bản mới.').last()).toBeVisible();
+  await expect(hop(page).getByLabel(/mật khẩu/i)).toHaveCount(0);
+  await chup(page, 'bo-sung/khoi-phuc-ban-cu-may-khac');
 });
 
 test('khôi phục trên một máy khác chỉ bằng file tải về, không cần mật khẩu', async ({ page, mayChu, mayKhac, browser }) => {
@@ -118,6 +135,7 @@ test('khôi phục trên một máy khác chỉ bằng file tải về, không c
   await bam(khac, 'Khôi phục dữ liệu');
   await khac.getByLabel('Chọn file sao lưu').setInputFiles(tep);
   await expect(khac.getByText('Đọc được, đủ 8 phần dữ liệu')).toBeVisible();
+  await expect(hop(khac).getByLabel(/mật khẩu/i)).toHaveCount(0);
   await o(khac, 'Gõ KHOI PHUC để xác nhận').fill('KHOI PHUC');
   await chup(khac, 'giai-doan-9/khoi-phuc-may-khac');
   await hop(khac).getByRole('button', { name: 'Khôi phục dữ liệu', exact: true }).click();

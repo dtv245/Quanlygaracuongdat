@@ -1,23 +1,23 @@
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CAU_DU_LIEU, dinhDangLucDu, ngayCua, PHAN_SAO_LUU } from '@garapro/core';
 import type { HeThong } from '../app.ts';
 import type { CauHinh } from '../cauHinh.ts';
-import { nhatKy, phien } from '../db/bang.ts';
+import { nguoiDung, nhatKy, phien } from '../db/bang.ts';
 import { buocDaQua, moDuLieu, moSqlite, SO_BUOC } from '../db/mo.ts';
-import { ghiKhoa } from '../khoa.ts';
+import { docKhoa, ghiKhoa } from '../khoa.ts';
 import { LoiNghiepVu, LoiO } from '../khung/loi.ts';
-import { giaiMa } from '../khung/maHoa.ts';
-import { khoaTuMatKhau } from '../khung/matKhau.ts';
 import type { Nguoi } from '../khung/nguCanh.ts';
 import { docCaiDat, ghiCaiDat } from './caiDat.ts';
 import { kiemTraSo } from './kiemTraSo.ts';
-import { cacBamTep, cacNoi, type DauSaoLuu, docDau, duongTepBam, ganCua, saoLuuRaNoi } from './saoLuu.ts';
+import { cacBamTep, cacNoi, type DauSaoLuu, docDau, duongTepBam, saoLuuRaNoi } from './saoLuu.ts';
 import { thuMucTep } from './tep.ts';
 
 type Ban = { dau: DauSaoLuu; duLieu: string; tep?: Record<string, string> };
 const hong = () => new LoiO({ nguon: CAU_DU_LIEU.hong });
+/** Dữ liệu bị thay lúc khôi phục được cất ở thư mục có tên bắt đầu như thế này. */
+const TRUOC_KHOI_PHUC = 'truoc-khoi-phuc-';
 
 export function docBan(duong: string): Ban {
   if (!docDau(duong)) {
@@ -30,20 +30,50 @@ export function docBan(duong: string): Ban {
     throw hong();
   }
 }
-/** Mở khóa bản sao lưu bằng mật khẩu chủ gara lúc sao lưu. Trả null khi sai mật khẩu. */
-export function moKhoaBan(b: Ban, matKhau: string): Buffer | null {
+
+const ruotBan = (b: Ban): Buffer => {
+  const nd = Buffer.from(b.duLieu, 'base64');
+  if (createHash('sha256').update(nd).digest('hex') !== b.dau.bam) throw hong();
+  return nd;
+};
+/** Khóa đang dùng, rồi đến khóa của dữ liệu đã được thay ở những lần khôi phục trước. */
+function* khoaTrenMay(ht: HeThong): Generator<Buffer> {
+  yield ht.khoa;
+  for (const t of readdirSync(ht.cauHinh.thuMuc).filter((x) => x.startsWith(TRUOC_KHOI_PHUC)).toSorted().toReversed()) {
+    try {
+      yield docKhoa(join(ht.cauHinh.thuMuc, t, 'khoa.bin'));
+    } catch {
+      // Thư mục cũ thiếu file khóa thì bỏ qua, thử thư mục khác.
+    }
+  }
+}
+/**
+ * Tìm khóa mở bản sao lưu, không hỏi mật khẩu. Bản từ 1.4.0 tự mang khóa.
+ * Bản cũ hơn không mang khóa, nhưng dữ liệu bên trong vẫn khóa bằng khóa của máy đã tạo ra nó, nên trên chính máy đó thì mở được ngay.
+ */
+export function timKhoaBan(ht: HeThong, b: Ban): Buffer {
   if (b.dau.dang === 2) {
-    if (!b.dau.khoaDuLieu) return null;
-    const khoa = Buffer.from(b.dau.khoaDuLieu, 'base64');
-    return khoa.length === 32 ? khoa : null;
+    const khoa = Buffer.from(b.dau.khoaDuLieu ?? '', 'base64');
+    if (khoa.length !== 32) throw hong();
+    return khoa;
   }
-  const khoaBoc = b.dau.khoaBoc;
-  if (!b.dau.muoi || !khoaBoc) return null;
+  const tam = join(ht.cauHinh.thuMuc, 'tam');
+  mkdirSync(tam, { recursive: true });
+  const thu = join(mkdtempSync(join(tam, 'khoa-')), 'thu.db');
   try {
-    return giaiMa(khoaTuMatKhau(matKhau, Buffer.from(b.dau.muoi, 'base64')), khoaBoc, ganCua(b.dau));
-  } catch {
-    return null;
+    writeFileSync(thu, ruotBan(b));
+    for (const khoa of khoaTrenMay(ht)) {
+      try {
+        moSqlite(thu, khoa).close();
+        return khoa;
+      } catch {
+        // Không phải khóa này, thử khóa khác.
+      }
+    }
+  } finally {
+    rmSync(join(thu, '..'), { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
+  throw new LoiO({ nguon: CAU_DU_LIEU.banCuMayKhac });
 }
 
 const thuMucCho = (thuMuc: string) => join(thuMuc, 'khoi-phuc-cho');
@@ -61,8 +91,7 @@ type DauCho = { luc: number; khacKhoa: boolean };
  */
 export function chuanBi(ht: HeThong, b: Ban, khoa: Buffer, ten: string, ai: Nguoi | null, noiTep: readonly string[]): { luc: number; thieuTep: number; luuTruoc: string | null } {
   const cho = thuMucCho(ht.cauHinh.thuMuc);
-  const nd = Buffer.from(b.duLieu, 'base64');
-  if (createHash('sha256').update(nd).digest('hex') !== b.dau.bam) throw hong();
+  const nd = ruotBan(b);
   rmSync(cho, { recursive: true, force: true });
   mkdirSync(cho, { recursive: true });
   const tepDb = join(cho, 'garapro.db');
@@ -105,7 +134,7 @@ export function chuanBi(ht: HeThong, b: Ban, khoa: Buffer, ten: string, ai: Nguo
     ghiKhoa(join(cho, 'khoa.bin'), khoa);
     // Lưu bản hiện tại trước khi thay. Máy mới tinh chưa có gì thì không cần.
     let luuTruoc: string | null = null;
-    if (docCaiDat(ht.duLieu.db, 'khoa_sao_luu')) {
+    if (ht.duLieu.db.select({ id: nguoiDung.id }).from(nguoiDung).limit(1).get()) {
       const kq = saoLuuRaNoi(ht, 'truoc_khoi_phuc');
       luuTruoc = kq.find((k) => k.ten)?.ten ?? null;
       if (!luuTruoc) throw new LoiNghiepVu('CHUA_LUU_TRUOC', `Chưa lưu được bản hiện tại nên chưa khôi phục. ${kq[0]?.loi ?? ''}`.trim(), { tieuDe: 'Chưa khôi phục được' });
@@ -147,7 +176,7 @@ export function apDungKhoiPhuc(c: Pick<CauHinh, 'thuMuc'>): boolean {
   const dau = join(cho, 'xong.json');
   if (!existsSync(dau)) return false;
   const { luc, khacKhoa } = JSON.parse(readFileSync(dau, 'utf8')) as DauCho;
-  const cu = join(c.thuMuc, `truoc-khoi-phuc-${luc}`);
+  const cu = join(c.thuMuc, `${TRUOC_KHOI_PHUC}${luc}`);
   mkdirSync(cu, { recursive: true });
   const cat = (ten: string) => { if (existsSync(join(c.thuMuc, ten)) && !existsSync(join(cu, ten))) renameSync(join(c.thuMuc, ten), join(cu, ten)); };
   // Phần ghi dở của file cũ phải đi trước, để không bao giờ nằm cạnh file mới.

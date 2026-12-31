@@ -31,7 +31,7 @@ Trên màn hình có biểu tượng **GaraPro**. Phần mềm tự chạy mỗi
 
 1. Bấm biểu tượng GaraPro trên máy chính.
 2. Tạo tài khoản chủ gara, rồi tài khoản kế toán. Mỗi người tự đặt mật khẩu của mình.
-3. **Ghi mật khẩu chủ gara ra giấy và cất ở nhà.** Bản sao lưu chỉ mở được bằng mật khẩu này. Quên thì không ai mở được.
+3. Ghi mật khẩu chủ gara ra giấy và cất ở nhà. Quên thì lấy lại qua Gmail, xem mục 7.
 4. Vào **Cài đặt**, **Sao lưu**: nơi lưu thứ hai gõ đường dẫn USB, ví dụ `E:\GaraPro`, rồi bấm **Lưu nơi sao lưu**. Bấm **Sao lưu ngay**, cả hai nơi phải hiện dòng xanh.
 
 ### Cài AI đọc hóa đơn và biển số, không bắt buộc
@@ -91,10 +91,20 @@ Phiếu cũ nằm ở cuối màn **Dữ liệu bản cũ**, chỉ để tra c�
 - Phần mềm tự sao lưu lúc 18:00 mỗi ngày ra hai nơi. Máy tắt lúc đó thì lần bật sau làm bù.
 - Có thông báo đỏ **Sao lưu tự động bị lỗi** thì cắm lại USB. Vài phút sau phần mềm tự làm bù.
 - Mỗi tháng một lần, bấm **Tải bản sao lưu** rồi cất file ở một nơi khác gara.
+- **Khôi phục không cần mật khẩu, nên ai có file sao lưu là đọc được mọi số liệu của gara.** Cất USB ở chỗ khóa được, đừng gửi file qua Zalo hay email.
 
-**Khôi phục:** bấm **Khôi phục** ở cuối menu, chọn bản, gõ mật khẩu chủ gara, gõ `KHOI PHUC`. Phần mềm tự lưu bản hiện tại trước. Mọi phiếu nhập sau lúc sao lưu sẽ mất.
+**Khôi phục:** bấm **Khôi phục** ở cuối menu, chọn bản, gõ `KHOI PHUC`. Phần mềm tự lưu bản hiện tại trước. Mọi phiếu nhập sau lúc sao lưu sẽ mất.
 
-**Đổi sang máy mới:** cài phần mềm lên máy mới, mở ra, đừng tạo tài khoản. Bấm **Khôi phục dữ liệu** ở cuối khung, chọn file trên USB, gõ mật khẩu chủ gara. Cắm nguyên USB thì có đủ ảnh. Xong thì gỡ phần mềm ở máy cũ, để không ai nhập nhầm vào hai nơi.
+**Đổi sang máy mới:** cài phần mềm lên máy mới, mở ra, đừng tạo tài khoản. Bấm **Khôi phục dữ liệu** ở cuối khung, chọn file trên USB, gõ `KHOI PHUC`. Cắm nguyên USB thì có đủ ảnh. Xong thì gỡ phần mềm ở máy cũ, để không ai nhập nhầm vào hai nơi.
+
+**File sao lưu tạo từ bản 1.3.0 trở về trước:** khôi phục được ngay trên chính máy đã tạo ra file. Mang sang máy khác thì không mở được. Khi đó mở máy đã tạo file, cập nhật phần mềm, bấm **Sao lưu ngay**, rồi dùng file mới.
+
+**Xóa hết dữ liệu để bắt đầu lại từ đầu.** Cập nhật và gỡ phần mềm đều không xóa dữ liệu, nên phải làm bằng tay trên máy chính. Xóa rồi thì không lấy lại được, và các file sao lưu của bản 1.3.0 trở về trước cũng hết mở được.
+
+1. Cập nhật lên bản mới nhất. Còn muốn giữ đường lui thì bấm **Tải bản sao lưu** và cất file ra USB.
+2. Bấm nút Start, gõ `cmd`, chọn **Run as administrator**, chạy `schtasks /Change /TN GaraPro /DISABLE` rồi `schtasks /End /TN GaraPro`.
+3. Mở `D:\GaraPro`, xóa mọi thứ **bên trong** thư mục `DuLieu`, giữ lại chính thư mục đó. Muốn bỏ cả bản sao lưu cũ thì xóa những gì bên trong `SaoLuu`.
+4. Chạy `schtasks /Change /TN GaraPro /ENABLE` rồi `schtasks /Run /TN GaraPro`. Mở GaraPro, phải thấy màn **Bắt đầu dùng GaraPro**. Điện thoại nào đã cài chứng chỉ thì phải cài lại.
 
 ## 7. Cập nhật và khi có trục trặc
 
