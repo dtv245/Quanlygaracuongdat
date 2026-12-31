@@ -9,7 +9,7 @@ import { HopForm } from '../chung/hopForm.tsx';
 
 const { Text } = Typography;
 export type NoiLuu = { noi: 'noi1' | 'noi2'; duong: string; luc: number | null; ten: string | null; loi: string | null };
-export type TrangThaiSaoLuu = { noi: NoiLuu[]; macDinh: string; caiDat: { noi1: string | null; noi2: string | null }; coTheSaoLuu: boolean; ganNhat: number | null };
+export type TrangThaiSaoLuu = { noi: NoiLuu[]; macDinh: string; caiDat: { noi1: string | null; noi2: string | null }; ganNhat: number | null };
 export const useSaoLuu = () => useQuery({ queryKey: ['sao-luu'], queryFn: () => lay<TrangThaiSaoLuu>('/sao-luu') });
 export const TEN_NOI = { noi1: 'Nơi lưu thứ nhất', noi2: 'Nơi lưu thứ hai' } as const;
 
@@ -48,10 +48,10 @@ export function HopSaoLuu({ dong }: { dong: () => void }) {
   };
   return (
     <Modal open width={560} title="Sao lưu dữ liệu" onCancel={dong}
-      footer={<Flex gap={8} justify="flex-end" wrap><Button onClick={dong}>Đóng</Button><Button href="/api/sao-luu/tai-ve" disabled={!data?.coTheSaoLuu}>Tải bản sao lưu</Button><Button type="primary" loading={dang} disabled={!data?.coTheSaoLuu} onClick={() => void lam()}>Sao lưu ngay</Button></Flex>}>
+      footer={<Flex gap={8} justify="flex-end" wrap><Button onClick={dong}>Đóng</Button><Button href="/api/sao-luu/tai-ve">Tải bản sao lưu</Button><Button type="primary" loading={dang} onClick={() => void lam()}>Sao lưu ngay</Button></Flex>}>
       <Flex vertical gap={16}>
         {data && <CacNoi ds={data.noi} />}
-        <Cau k="canhBao">Bản sao lưu mới không cần mật khẩu để khôi phục. Ai có file có thể đọc dữ liệu gara; hãy cất file và USB ở nơi an toàn.</Cau>
+        <Cau k="canhBao">Khôi phục không cần mật khẩu, nên ai có file sao lưu là đọc được dữ liệu gara. Cất file và USB ở nơi an toàn.</Cau>
         <Text type="secondary">Tải bản sao lưu về rồi chép vào USB hoặc máy khác để cất.</Text>
       </Flex>
     </Modal>
@@ -69,7 +69,7 @@ export function HopChiChuGara({ dong }: { dong: () => void }) {
 }
 
 type Ban = { noi: 'noi1' | 'noi2'; ten: string; luc: number; co: number; truocKhoiPhuc: boolean };
-type XemBan = { luc: number; phienBan: string; phan: Record<string, number>; soTep: number; canMatKhau: boolean; seMat: { donBan: number; phieuMua: number; phieuThuChi: number } };
+type XemBan = { luc: number; phienBan: string; phan: Record<string, number>; soTep: number; seMat: { donBan: number; phieuMua: number; phieuThuChi: number } };
 const nhanBan = (b: Ban) => `${dinhDangLucDu(b.luc)}, ${b.noi === 'noi1' ? 'nơi thứ nhất' : 'nơi thứ hai'}${b.truocKhoiPhuc ? ', trước lần khôi phục' : ''}`;
 
 /** Thay toàn bộ dữ liệu bằng một bản sao lưu. Trước khi thay, máy chủ tự lưu một bản hiện tại. */
@@ -83,7 +83,7 @@ export function HopKhoiPhuc({ dong, mayMoi }: { dong: () => void; /** Máy chưa
   const oTep = useRef<HTMLInputElement>(null);
   const f = useBieuMau<typeof QtKhoiPhuc, { thieuTep: number }>({
     schema: QtKhoiPhuc,
-    dau: { nguon: null as never, matKhau: '', xacNhan: '' },
+    dau: { nguon: null as never, xacNhan: '' },
     khiGui: (dl) => guiTho('/khoi-phuc/lam', dl),
     kiemThem: () => ({ nguon: loiTep ?? undefined }),
     xong: (kq) => {
@@ -149,8 +149,6 @@ export function HopKhoiPhuc({ dong, mayMoi }: { dong: () => void; /** Máy chưa
           </Flex>
         )} />
       <Dong a="Dữ liệu trong file đến" b={ban ? dinhDangLucDu(ban.luc) : 'Chưa rõ'} />
-      {ban?.canMatKhau && <O f={f} o="matKhau" nhan="Mật khẩu lúc sao lưu" batBuoc kieu="matKhau" tuDien="off" goiY="Bản sao lưu cũ cần mật khẩu chủ gara lúc tạo bản" />}
-      {ban && !ban.canMatKhau && <Text type="secondary">Bản này khôi phục không cần mật khẩu.</Text>}
       <O f={f} o="xacNhan" nhan="Gõ KHOI PHUC để xác nhận" batBuoc />
       {ban && !mayMoi && (
         <KhoiKq sai>

@@ -230,7 +230,7 @@ Ngày đã chốt không nhận thêm, không hủy đơn bán, phiếu mua, nh�
 | Chỉ kế toán chốt và mở khóa được | Khóa ký được mã hóa bằng mật khẩu chốt sổ. Không có mật khẩu thì không ký được |
 | Sửa một ngày cũ mà ngày sau vẫn chốt | Bản chụp chỉ chứa phát sinh trong ngày và tiền đếm được, không chứa tiền đầu ngày |
 | Quên mật khẩu chốt sổ | Nhập đúng mã Gmail thì tạo khóa ký mới. Khóa công khai cũ vẫn giữ để kiểm tra các ngày đã chốt trước đó |
-| File sao lưu | File `.json` chứa dữ liệu đã mã hóa. Khôi phục bằng mật khẩu chủ gara tại lúc sao lưu |
+| File sao lưu | File `.json` chứa dữ liệu đã mã hóa. Khôi phục không hỏi mật khẩu, xem quyết định 223 |
 
 Cách này chống xem trộm và sửa trộm file. Người có quyền quản trị Windows trên máy chính vẫn có thể can thiệp, nên máy chính cần mật khẩu Windows riêng.
 
@@ -384,7 +384,7 @@ Mọi giai đoạn đều đọc trang 12 (giải thích nghiệp vụ) và tran
 **Làm:**
 
 1. Bộ cài Windows, tự chạy khi bật máy, cập nhật không mất dữ liệu.
-2. Sao lưu 18:00 mỗi ngày ra hai nơi, khôi phục bằng mật khẩu chủ gara, tự lưu một bản trước khi khôi phục.
+2. Sao lưu 18:00 mỗi ngày ra hai nơi, khôi phục không hỏi mật khẩu (quyết định 223), tự lưu một bản trước khi khôi phục.
 3. Chuyển dữ liệu từ file HTML cũ. Số dư quỹ, tồn kho, nợ còn lại thành số đầu kỳ. Phiếu cũ để tra cứu, không tính lại vào báo cáo mới. Lương tháng nhập mới, vì bản cũ tính theo giờ.
 4. Chạy song song với file HTML một tuần, mỗi tối so quỹ, kho và công nợ.
 

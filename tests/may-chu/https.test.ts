@@ -10,9 +10,9 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { chayMayChu } from '../../apps/server/src/chay.ts';
 import { capChungChi, layGoc } from '../../apps/server/src/khung/chungChi.ts';
 import { type CongHttps, moHttps } from '../../apps/server/src/khung/https.ts';
-import { docBan, moKhoaBan } from '../../apps/server/src/nghiepVu/khoiPhuc.ts';
+import { docBan, timKhoaBan } from '../../apps/server/src/nghiepVu/khoiPhuc.ts';
 import { cacNoi, saoLuuRaNoi } from '../../apps/server/src/nghiepVu/saoLuu.ts';
-import { MAT_KHAU, taoThu } from './thu.ts';
+import { taoThu } from './thu.ts';
 
 const pem = (der: Buffer) => new X509Certificate(der).toString();
 /** Gọi như trình duyệt trên điện thoại đã cài chứng chỉ gốc: chỉ tin đúng chứng chỉ đó. */
@@ -153,7 +153,7 @@ it('khóa chứng chỉ không nằm trong bản sao lưu, kể cả khi mở b�
   expect(cacTep.length).toBeGreaterThan(0);
   expect(cacTep.filter((x) => /chung-chi|khoa\.bin|\.crt/.test(x))).toEqual([]);
   const ban = docBan(join(noi, cacTep.find((x) => x.endsWith('.json')) as string));
-  expect(moKhoaBan(ban, MAT_KHAU.chu_gara)).not.toBeNull();
+  expect(timKhoaBan(t.ht, ban).equals(t.ht.khoa)).toBe(true);
   expect(JSON.stringify(ban)).not.toContain(khoa);
   expect(Object.keys(ban.dau.phan).filter((x) => /chung|khoa|cert/i.test(x))).toEqual([]);
   expect(existsSync(join(t.thuMuc, 'chung-chi', 'garapro.crt'))).toBe(true);

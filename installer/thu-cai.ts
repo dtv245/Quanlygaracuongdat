@@ -140,7 +140,7 @@ assert.notEqual(cai(cu, 'cai-ban-cu'), 0);
 assert.equal((await choLen(60)).phienBan, banMoi);
 
 buoc('Khôi phục bản sao lưu, máy chủ tự bật lại');
-const kp = await goi('POST', '/khoi-phuc/lam', { nguon: { noi: 'noi1', ten: tepSaoLuu }, matKhau: MK, xacNhan: 'KHOI PHUC' });
+const kp = await goi('POST', '/khoi-phuc/lam', { nguon: { noi: 'noi1', ten: tepSaoLuu }, xacNhan: 'KHOI PHUC' });
 assert.match(kp.luuTruoc, /^GaraPro_CuongDat_TruocKhoiPhuc_/);
 await cho(1500);
 await choLen(60);

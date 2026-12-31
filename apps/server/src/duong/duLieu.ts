@@ -14,8 +14,8 @@ import { type Nguoi, NguCanh } from '../khung/nguCanh.ts';
 import { KHONG_CO_DL, kiemQuyen, viec, xem } from '../khung/viec.ts';
 import { docCaiDat, ghiCaiDat } from '../nghiepVu/caiDat.ts';
 import { docNoiDung, soHienTai, tomTatHtml } from '../nghiepVu/chuyenHtml.ts';
-import { chuanBi, docBan, moKhoaBan, noiCoTep } from '../nghiepVu/khoiPhuc.ts';
-import { nguoiTuYeuCau, thuMatKhau } from '../nghiepVu/phien.ts';
+import { chuanBi, docBan, noiCoTep, timKhoaBan } from '../nghiepVu/khoiPhuc.ts';
+import { nguoiTuYeuCau } from '../nghiepVu/phien.ts';
 import { cacNoi, coTep, docDau, dsBan, KEM_TEP_TOI_DA, saoLuuRaNoi, taoBanSaoLuu, tenBan, thuNoi, trangThaiSaoLuu } from '../nghiepVu/saoLuu.ts';
 import { laMayChinh } from './congKhai.ts';
 
@@ -98,26 +98,19 @@ export function duongDuLieu(app: FastifyInstance, ht: HeThong): void {
   app.post('/api/khoi-phuc/xem', async (req) => {
     ai(req);
     const { nguon } = doc(QtXemSaoLuu, req.body);
-    const { dau } = docBan(duongBan(nguon).duong);
+    const ban = docBan(duongBan(nguon).duong);
+    // Không mở được thì báo ngay lúc chọn file, không đợi đến lúc bấm khôi phục.
+    timKhoaBan(ht, ban);
+    const { dau } = ban;
     const sau = (b: typeof donBan | typeof phieuMua | typeof phieuThuChi) => db.select({ n: count() }).from(b).where(gt(b.luc, dau.luc)).get()?.n ?? 0;
-    return { luc: dau.luc, phienBan: dau.phienBan, phan: dau.phan, soTep: dau.soTep, canMatKhau: dau.dang === 1, seMat: { donBan: sau(donBan), phieuMua: sau(phieuMua), phieuThuChi: sau(phieuThuChi) } };
+    return { luc: dau.luc, phienBan: dau.phienBan, phan: dau.phan, soTep: dau.soTep, seMat: { donBan: sau(donBan), phieuMua: sau(phieuMua), phieuThuChi: sau(phieuThuChi) } };
   });
   app.post('/api/khoi-phuc/lam', async (req, tra) => {
     const nguoi = ai(req);
     const dl = doc(QtKhoiPhuc, req.body);
     const { duong, ten } = duongBan(dl.nguon);
     const ban = docBan(duong);
-    let khoa: Buffer | null;
-    if (ban.dau.dang === 1) {
-      let mo: Buffer | null = null;
-      const con = thuMatKhau(ht, 'khoi_phuc', () => (mo = moKhoaBan(ban, dl.matKhau)) !== null);
-      if (con !== null || !mo) throw new LoiO({ matKhau: CAU_DU_LIEU.saiMatKhau });
-      khoa = mo;
-    } else {
-      khoa = moKhoaBan(ban, '');
-      if (!khoa) throw new LoiO({ nguon: CAU_DU_LIEU.hong });
-    }
-    const kq = chuanBi(ht, ban, khoa, ten, nguoi, noiCoTep(ht));
+    const kq = chuanBi(ht, ban, timKhoaBan(ht, ban), ten, nguoi, noiCoTep(ht));
     // Trả lời xong mới khởi động lại, để trình duyệt biết là đã nhận.
     tra.raw.once('finish', () => setTimeout(() => ht.khoiDongLai?.(), 100));
     return { ...kq, luc: ban.dau.luc };

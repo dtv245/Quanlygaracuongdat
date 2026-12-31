@@ -5,9 +5,9 @@ import { chu, chuTuyChon, ngay } from './chung.ts';
 export const CAU_DU_LIEU = {
   khongPhaiSaoLuu: 'Không phải file sao lưu. Chọn file có đuôi .json',
   hong: 'File bị hỏng, chọn bản khác',
-  saiMatKhau: 'Mật khẩu không đúng',
   goDung: 'Gõ đúng chữ KHOI PHUC',
   thieuPhan: (tep: string, phan: string) => `${tep} bị thiếu phần ${phan}. Dữ liệu hiện tại chưa bị thay đổi.`,
+  banCuMayKhac: 'Bản sao lưu này do phần mềm cũ tạo trên máy khác nên không mở được ở đây. Cập nhật phần mềm trên máy đó, bấm Sao lưu ngay, rồi chọn bản mới.',
   banMoiHon: 'Bản sao lưu này do phần mềm mới hơn tạo ra. Cập nhật phần mềm rồi khôi phục lại. Dữ liệu hiện tại chưa bị thay đổi.',
   chuaCamUsb: 'Chưa cắm USB',
   chiChuGara: 'Bạn đang dùng tài khoản kế toán. Đăng nhập tài khoản chủ gara để khôi phục từ bản sao lưu.',
@@ -32,8 +32,6 @@ export type NguonSaoLuu = z.output<typeof nguon>;
 export const QtXemSaoLuu = z.object({ nguon });
 export const QtKhoiPhuc = z.object({
   nguon,
-  // Chỉ bản sao lưu cũ (v1) mới cần mật khẩu. Bản mới tự mang khóa dữ liệu.
-  matKhau: z.string().default(''),
   xacNhan: z.string({ error: CAU_DU_LIEU.goDung }).refine((s) => s.trim() === 'KHOI PHUC', CAU_DU_LIEU.goDung),
 });
 export const QtNoiSaoLuu = z.object({ noi1: chuTuyChon(240), noi2: chuTuyChon(240) }).refine((d) => !d.noi1 || !d.noi2 || d.noi1.replace(/[\\/]+$/, '').toLowerCase() !== d.noi2.replace(/[\\/]+$/, '').toLowerCase(), { path: ['noi2'], message: 'Hai nơi phải khác nhau' });

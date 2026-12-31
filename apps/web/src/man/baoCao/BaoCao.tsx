@@ -37,9 +37,9 @@ function KhungSaoLuu() {
     <Card title="Sao lưu dữ liệu">
       <Flex justify="space-between" align="center" gap={16} wrap>
         <Text>{data?.ganNhat ? `Lần sao lưu gần nhất: ${dinhDangLucDu(data.ganNhat)}.` : 'Chưa sao lưu lần nào.'} Tải file dữ liệu về để cất giữ, hoặc khôi phục khi đổi máy.</Text>
-        <Flex gap={8}>{laChu && <Button onClick={() => datMo(true)}>Khôi phục từ file</Button>}<Button href="/api/sao-luu/tai-ve" disabled={!data?.coTheSaoLuu}>Tải bản sao lưu</Button></Flex>
+        <Flex gap={8}>{laChu && <Button onClick={() => datMo(true)}>Khôi phục từ file</Button>}<Button href="/api/sao-luu/tai-ve">Tải bản sao lưu</Button></Flex>
       </Flex>
-      <Alert type="warning" showIcon message="File sao lưu mới không có mật khẩu. Ai có file có thể đọc dữ liệu gara; hãy cất file ở nơi an toàn." style={{ marginTop: 12 }} />
+      <Alert type="warning" showIcon title="Ai có file sao lưu là đọc được dữ liệu gara. Cất file ở nơi an toàn." style={{ marginTop: 12 }} />
       {mo && <HopKhoiPhuc dong={() => datMo(false)} />}
     </Card>
   );

@@ -431,3 +431,13 @@ Quyết định 214 đến 222, việc chủ gara 26 và 44 đến 46. Ảnh mà
 | Cài đặt đơn vị tính: thêm, sửa, xóa; bảo vệ đơn vị đang dùng khỏi đổi tên/xóa; áp dụng ngay ở Kho, Mua hàng, Hóa đơn mua vào, Báo giá, Bán hàng, Trả hàng | `tests/may-chu/don-vi.test.ts`, `tests/e2e/14-don-vi-kiem-xe-so-du.spec.ts` |
 | Kiểm xe gặp xe chưa có trong sổ thì cho thẳng vào Tiếp nhận xe trên cả máy tính và điện thoại quét QR, nhận xong tự đánh dấu Có xe và quay lại lượt kiểm | `tests/may-chu/xe-trong-gara.test.ts`, `tests/e2e/14-don-vi-kiem-xe-so-du.spec.ts` |
 | Sửa số dư quỹ phải nhập mật khẩu 6 số (chủ gara đặt/đổi/đặt lại, khóa 5 phút khi sai 5 lần, ghi qua `ghiSo` `sua_so_du`, không ảnh hưởng báo cáo lãi lỗ) | `tests/may-chu/so-du-pin.test.ts`, `tests/may-chu/quyen.test.ts`, `tests/may-chu/ghi-so.test.ts`, `tests/e2e/14-don-vi-kiem-xe-so-du.spec.ts` |
+
+## Bản 1.4.1 — Khôi phục không hỏi mật khẩu
+
+Nhánh `khoi-phuc-khong-mat-khau`. Quyết định 223 đến 225, việc chủ gara 28, 31 và 47.
+
+| Việc | Kiểm thử |
+| --- | --- |
+| Nhập đúng mật khẩu chủ gara mà vẫn báo sai: bỏ ô mật khẩu, file cũ tự mở bằng khóa có sẵn trên máy, kể cả khi mật khẩu đã đổi hoặc máy đã đổi khóa sau một lần khôi phục | `tests/may-chu/sao-luu.test.ts` |
+| File cũ của máy khác: báo ngay lúc chọn file và chỉ cách làm | `tests/may-chu/sao-luu.test.ts`, `tests/e2e/09-du-lieu.spec.ts` |
+| Màn Cài đặt, Sao lưu còn ghi ai nhặt được USB cũng không đọc được: sửa cho đúng | |

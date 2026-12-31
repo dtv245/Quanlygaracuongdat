@@ -7,8 +7,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { HeThong } from '../../apps/server/src/app.ts';
 import * as b from '../../apps/server/src/db/bang.ts';
 import { buocDaQua, chepTruocCapNhat, moDuLieu, moSqlite, SO_BUOC } from '../../apps/server/src/db/mo.ts';
-import { docKhoa } from '../../apps/server/src/khoa.ts';
-import { apDungKhoiPhuc, chuanBi, docBan, moKhoaBan } from '../../apps/server/src/nghiepVu/khoiPhuc.ts';
+import { docKhoa, ghiKhoa } from '../../apps/server/src/khoa.ts';
+import { maHoa } from '../../apps/server/src/khung/maHoa.ts';
+import { khoaTuMatKhau } from '../../apps/server/src/khung/matKhau.ts';
+import { apDungKhoiPhuc, chuanBi, docBan, timKhoaBan } from '../../apps/server/src/nghiepVu/khoiPhuc.ts';
 import { kiemTraSo } from '../../apps/server/src/nghiepVu/kiemTraSo.ts';
 import { banCuBo, docDau, mocGanNhat, neuDenGio, saoLuuRaNoi, taoBanSaoLuu } from '../../apps/server/src/nghiepVu/saoLuu.ts';
 import { docTep } from '../../apps/server/src/nghiepVu/tep.ts';
@@ -93,14 +95,14 @@ describe('sao lưu 18:00', () => {
 });
 
 describe('khôi phục trên một máy khác', () => {
-  it('chỉ cần file .json và mật khẩu chủ gara: quỹ, kho, nợ, ảnh, tài khoản đều như cũ', async () => {
+  it('chỉ cần file .json, không cần mật khẩu: quỹ, kho, nợ, ảnh, tài khoản đều như cũ', async () => {
     const anh = await t.taiTep('ke_toan', 'hoa-don.png', PNG);
     const truoc = s.chup();
     const [ban] = saoLuuRaNoi(t.ht, 'tay');
     const tep = join(sl, ban?.ten as string);
     await mayMoi(async (ht) => {
       const b1 = docBan(tep);
-      const khoa = moKhoaBan(b1, MAT_KHAU.chu_gara) as Buffer;
+      const khoa = timKhoaBan(ht, b1);
       expect(khoa.equals(t.ht.khoa)).toBe(true);
       expect(chuanBi(ht, b1, khoa, 'x.json', null, [sl])).toMatchObject({ thieuTep: 0, luuTruoc: null });
       ht.duLieu.sqlite.close();
@@ -132,7 +134,7 @@ describe('khôi phục trên một máy khác', () => {
     const [, ban] = saoLuuRaNoi(t.ht, 'tay');
     await mayMoi((ht) => {
       const b1 = docBan(join(usb, ban?.ten as string));
-      expect(chuanBi(ht, b1, moKhoaBan(b1, MAT_KHAU.chu_gara) as Buffer, 'x', null, []).thieuTep).toBe(0);
+      expect(chuanBi(ht, b1, timKhoaBan(ht, b1), 'x', null, []).thieuTep).toBe(0);
     });
   });
 
@@ -144,14 +146,14 @@ describe('khôi phục trên một máy khác', () => {
       const tep = join(ht.cauHinh.thuMuc, 'tai-ve.json');
       writeFileSync(tep, r.rawPayload);
       const b1 = docBan(tep);
-      expect(chuanBi(ht, b1, moKhoaBan(b1, MAT_KHAU.chu_gara) as Buffer, 'x', null, []).thieuTep).toBe(0);
+      expect(chuanBi(ht, b1, timKhoaBan(ht, b1), 'x', null, []).thieuTep).toBe(0);
     });
     // Không có ảnh đi kèm thì vẫn khôi phục được, và nói rõ thiếu bao nhiêu ảnh.
     await mayMoi((ht) => {
       const tep = join(ht.cauHinh.thuMuc, 'khong-anh.json');
       writeFileSync(tep, taoBanSaoLuu(t.ht).nd);
       const b1 = docBan(tep);
-      expect(chuanBi(ht, b1, moKhoaBan(b1, MAT_KHAU.chu_gara) as Buffer, 'x', null, []).thieuTep).toBe(1);
+      expect(chuanBi(ht, b1, timKhoaBan(ht, b1), 'x', null, []).thieuTep).toBe(1);
     });
   });
 
@@ -161,9 +163,9 @@ describe('khôi phục trên một máy khác', () => {
     expect(nd.includes(t.ht.khoa.toString('base64'))).toBe(true);
     expect(Buffer.from(JSON.parse(nd).duLieu, 'base64').subarray(0, 15).toString('latin1')).not.toBe('SQLite format 3');
     const b1 = JSON.parse(nd);
-    expect(moKhoaBan(b1, '')?.equals(t.ht.khoa)).toBe(true);
-    expect(moKhoaBan(b1, 'mat-khau-sai')?.equals(t.ht.khoa)).toBe(true);
-    const khoa = moKhoaBan(b1, MAT_KHAU.chu_gara) as Buffer;
+    const khoa = timKhoaBan(t.ht, b1);
+    expect(khoa.equals(t.ht.khoa)).toBe(true);
+    expect(() => timKhoaBan(t.ht, { ...b1, dau: { ...b1.dau, khoaDuLieu: 'abc' } })).toThrow('File bị hỏng, chọn bản khác');
     const hong = Buffer.from(b1.duLieu, 'base64');
     hong[5000] = (hong[5000] as number) ^ 255;
     expect(() => chuanBi(t.ht, { ...b1, duLieu: hong.toString('base64') }, khoa, 'x', null, [])).toThrow('File bị hỏng, chọn bản khác');
@@ -174,8 +176,8 @@ describe('khôi phục trên một máy khác', () => {
     const cu = JSON.parse(taoBanSaoLuu(t.ht).nd);
     await t.lam('chu_gara', '/doi-mat-khau', { hienTai: MAT_KHAU.chu_gara, matKhau: 'mat-khau-moi-1', nhapLai: 'mat-khau-moi-1' });
     const moi = JSON.parse(taoBanSaoLuu(t.ht).nd);
-    expect(moKhoaBan(moi, '')?.equals(t.ht.khoa)).toBe(true);
-    expect(moKhoaBan(cu, '')?.equals(t.ht.khoa)).toBe(true);
+    expect(timKhoaBan(t.ht, moi).equals(t.ht.khoa)).toBe(true);
+    expect(timKhoaBan(t.ht, cu).equals(t.ht.khoa)).toBe(true);
   });
 
   it('chọn nhầm file, file thiếu phần, bản có sổ lệch: báo đúng câu, dữ liệu đang dùng không đổi', async () => {
@@ -221,12 +223,12 @@ describe('khôi phục qua màn hình', () => {
     const nguon = { noi: 'noi1', ten: 'GaraPro_CuongDat_Backup_2026-12-31.json' };
     t.datGio('2026-12-31', '19:00');
     await t.lam('ke_toan', '/quy/chuyen', { tuQuyId: s.q.vcb, denQuyId: s.q.tienMat, soTien: 1_000_000, ngay: '2026-12-31', maGiaoDich: 'FT1', dienGiai: 'Rút tiền', phi: 0, ghiChu: '' }).catch(() => undefined);
-    expect((await goi('ke_toan', '/khoi-phuc/lam', { nguon, matKhau: MAT_KHAU.chu_gara, xacNhan: 'KHOI PHUC' })).nd).toMatchObject({ thongBao: 'Bạn đang dùng tài khoản kế toán. Đăng nhập tài khoản chủ gara để khôi phục từ bản sao lưu.' });
-    expect((await goi(null, '/khoi-phuc/lam', { nguon, matKhau: MAT_KHAU.chu_gara, xacNhan: 'KHOI PHUC' })).ma).toBe(401);
+    expect((await goi('ke_toan', '/khoi-phuc/lam', { nguon, xacNhan: 'KHOI PHUC' })).nd).toMatchObject({ thongBao: 'Bạn đang dùng tài khoản kế toán. Đăng nhập tài khoản chủ gara để khôi phục từ bản sao lưu.' });
+    expect((await goi(null, '/khoi-phuc/lam', { nguon, xacNhan: 'KHOI PHUC' })).ma).toBe(401);
     expect((await goi('chu_gara', '/khoi-phuc/lam', { nguon, xacNhan: 'khoi' })).nd.loi).toEqual({ xacNhan: 'Gõ đúng chữ KHOI PHUC' });
     expect((await goi('chu_gara', '/khoi-phuc/xem', { nguon })).nd).toMatchObject({ luc: luc('2026-12-31', '18:00'), seMat: { donBan: 0, phieuMua: 0 } });
     expect((await goi('chu_gara', '/khoi-phuc/xem', { nguon: { noi: 'noi1', ten: '../garapro.db' } })).ma).toBe(422);
-    const r = await goi('chu_gara', '/khoi-phuc/lam', { nguon, matKhau: MAT_KHAU.chu_gara, xacNhan: 'KHOI PHUC' });
+    const r = await goi('chu_gara', '/khoi-phuc/lam', { nguon, xacNhan: 'KHOI PHUC' });
     expect(r.nd).toMatchObject({ luuTruoc: 'GaraPro_CuongDat_TruocKhoiPhuc_2026-12-31_1900.json', thieuTep: 0 });
     expect(docDau(join(sl, r.nd.luuTruoc))?.luc).toBe(luc('2026-12-31', '19:00'));
     expect(existsSync(join(t.thuMuc, 'khoi-phuc-cho', 'xong.json'))).toBe(true);
@@ -243,6 +245,64 @@ describe('khôi phục qua màn hình', () => {
     expect(Object.keys(x.phan)).toHaveLength(8);
     expect(t.db.select().from(b.nguoiDung).where(eq(b.nguoiDung.vaiTro, 'chu_gara')).all()).toHaveLength(1);
     expect(readFileSync(join(t.thuMuc, 'tam', `${ma}.json`), 'utf8').startsWith('{"dau":')).toBe(true);
+  });
+});
+
+describe('bản sao lưu trước 1.4.0, khóa bằng mật khẩu chủ gara lúc đó', () => {
+  /** Đúng dạng file của bản 1.3.0: khóa dữ liệu bị bọc bằng mật khẩu, trong file không có khóa nào dùng ngay được. */
+  const banCu = (ht: HeThong, matKhau: string) => {
+    const goc = JSON.parse(taoBanSaoLuu(ht).nd);
+    const { khoaDuLieu: _, ...d } = { ...goc.dau, dang: 1, phienBan: '1.3.0', muoi: randomBytes(16).toString('base64') };
+    const khoaBoc = maHoa(khoaTuMatKhau(matKhau, Buffer.from(d.muoi, 'base64')), ht.khoa, JSON.stringify([d.dang, d.phienBan, d.luc, d.phan, d.soTep, d.bam, d.muoi]));
+    return { ...goc, dau: { ...d, khoaBoc } };
+  };
+  const nguon = { noi: 'noi1', ten: 'GaraPro_CuongDat_Backup_2026-12-30.json' };
+  const cat = (ban: unknown) => { mkdirSync(sl, { recursive: true }); writeFileSync(join(sl, nguon.ten), JSON.stringify(ban)); };
+  const CAU_MAY_KHAC = 'Bản sao lưu này do phần mềm cũ tạo trên máy khác nên không mở được ở đây. Cập nhật phần mềm trên máy đó, bấm Sao lưu ngay, rồi chọn bản mới.';
+
+  it('trên chính máy đã tạo ra nó thì khôi phục được ngay, dù mật khẩu chủ gara đã đổi từ lâu', async () => {
+    cat(banCu(t.ht, 'mat-khau-da-quen'));
+    const truoc = s.chup();
+    s.noCu('phai_thu', { khachId: s.k.baoViet }, 'BH-03', 500_000);
+    expect(s.chup()).not.toEqual(truoc);
+    const x = await t.tho('POST', '/khoi-phuc/xem', { nguon }, t.cookie.chu_gara);
+    expect([x.ma, Object.keys(x.nd.phan).length]).toEqual([200, 8]);
+    const r = await t.tho('POST', '/khoi-phuc/lam', { nguon, xacNhan: 'KHOI PHUC' }, t.cookie.chu_gara);
+    expect([r.ma, r.nd.luuTruoc]).toEqual([200, 'GaraPro_CuongDat_TruocKhoiPhuc_2026-12-31_1715.json']);
+    const { sqlite } = moDuLieu(join(t.thuMuc, 'khoi-phuc-cho', 'garapro.db'), t.ht.khoa);
+    expect((sqlite.prepare('SELECT sum(so_tien) s FROM cong_no').get() as { s: number }).s).toBe(truoc.no.phai_thu);
+    sqlite.close();
+    // File thử khóa được dọn ngay, không để lại bản chép dữ liệu nào.
+    expect(readdirSync(join(t.thuMuc, 'tam'))).toEqual([]);
+  });
+
+  it('máy đã khôi phục từ máy khác nên đổi khóa: vẫn mở được bản cũ, nhờ khóa cất cùng dữ liệu trước đó', async () => {
+    await mayMoi((ht) => {
+      const cu = banCu(ht, 'mat-khau-cu');
+      const khoaCu = ht.khoa;
+      const b1 = JSON.parse(taoBanSaoLuu(t.ht).nd);
+      ghiKhoa(ht.cauHinh.tepKhoa, ht.khoa);
+      chuanBi(ht, b1, timKhoaBan(ht, b1), 'x', null, []);
+      ht.duLieu.sqlite.close();
+      expect(apDungKhoiPhuc(ht.cauHinh)).toBe(true);
+      const khoa = docKhoa(ht.cauHinh.tepKhoa);
+      expect(khoa.equals(khoaCu)).toBe(false);
+      expect(timKhoaBan({ ...ht, khoa }, cu).equals(khoaCu)).toBe(true);
+    });
+  });
+
+  it('của máy khác thì báo ngay lúc chọn file và chỉ cách làm. File hỏng thì báo hỏng. Dữ liệu không đổi', async () => {
+    const truoc = s.chup();
+    await mayMoi((ht) => cat(banCu(ht, MAT_KHAU.chu_gara)));
+    for (const duong of ['/khoi-phuc/xem', '/khoi-phuc/lam']) {
+      const r = await t.tho('POST', duong, { nguon, xacNhan: 'KHOI PHUC' }, t.cookie.chu_gara);
+      expect([r.ma, r.nd.loi]).toEqual([422, { nguon: CAU_MAY_KHAC }]);
+    }
+    const hong = banCu(t.ht, MAT_KHAU.chu_gara);
+    cat({ ...hong, duLieu: `AAAA${hong.duLieu.slice(4)}` });
+    expect((await t.tho('POST', '/khoi-phuc/xem', { nguon }, t.cookie.chu_gara)).nd.loi).toEqual({ nguon: 'File bị hỏng, chọn bản khác' });
+    expect(s.chup()).toEqual(truoc);
+    expect(existsSync(join(t.thuMuc, 'khoi-phuc-cho'))).toBe(false);
   });
 });
 
