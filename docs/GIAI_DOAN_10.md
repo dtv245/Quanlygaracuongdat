@@ -15,6 +15,7 @@ Thêm ngày 29/12/2026, sau khi chín giai đoạn trên đã làm xong. Chủ g
 - Xe bảo hành mà gara hoặc nhà cung cấp chịu tiền thì giao được khi không có đơn bán.
 - Xe ra tạm vẫn tính là còn trong gara. Quá giờ hẹn về thì nhắc ở Tổng quan.
 - Xe còn nợ cũ quay lại thì hiện số nợ ngay lúc nhận xe.
+- Từ bản 1.5.0, kiểm xe theo `docs/NGHIEP_VU_KIEM_XE_CAMERA.md`: xe không thấy thì xác nhận là đã ra, quét biển số liên tục.
 - Kiểm xe trên máy tính và trên điện thoại, dùng lại mã QR và nút Chụp biển số đang có. Lưu ai kiểm, lúc nào, lệch xe nào, đã xử lý ra sao.
 - Ô Xe trong gara ở Tổng quan. Màn Chốt sổ hiện kết quả kiểm xe, còn lệch vẫn chốt được.
 

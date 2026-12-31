@@ -32,6 +32,17 @@ describe('Lúc nào máy tự chụp', () => {
     expect(nhac).toBeNull();
   });
 
+  it('quét biển số liên tục: chụp xong chờ chuyển sang xe khác mới chụp tiếp, đứng yên một chỗ thì không chụp lại', () => {
+    let t = batDauChup(0);
+    const chup: number[] = [];
+    for (let luc = 0; luc < 12_000; luc += 125) {
+      const k = buocChup(t, { ...TOT, doiCanh: luc >= 6000 && luc < 6500 }, luc, 'bien_so', 'tu_dong', true);
+      t = k.t;
+      if (k.chup) chup.push(luc);
+    }
+    expect(chup).toEqual([1000, 7000]);
+  });
+
   it('chưa đủ 1 giây đã rung tay, hết rõ hoặc mất góc thì đếm lại từ đầu', () => {
     for (const hong of [{ ...TOT, yen: false }, { ...TOT, ro: false }, { ...TOT, thay: false }]) {
       expect(chay('hoa_don', 'tu_dong', [[0.875, TOT], [0.125, hong], [0.875, TOT], [0.125, hong], [0.875, TOT]]).chup).toEqual([]);

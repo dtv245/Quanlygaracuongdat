@@ -338,7 +338,7 @@ viec({
       // Đơn hủy thì lần giao xe đó cũng không còn, phiếu tiếp nhận mở lại nếu xe chưa vào lần khác.
       const goc = don.baoGiaId ? layBaoGia(db, don.baoGiaId).tiepNhanId : null;
       const tn = db.select().from(tiepNhan).where(and(eq(tiepNhan.xeId, don.xeId), eq(tiepNhan.trangThai, 'da_giao'))).orderBy(desc(tiepNhan.id)).all().find((t) => t.id === goc || t.dongLuc === giao.giaoLuc);
-      if (tn) db.update(tiepNhan).set({ trangThai: 'dang_o_xuong', dongLuc: null }).where(eq(tiepNhan.id, tn.id)).run();
+      if (tn) db.update(tiepNhan).set({ trangThai: 'dang_o_xuong', dongLuc: null, lyDoTra: null }).where(eq(tiepNhan.id, tn.id)).run();
     }
     nc.canDuyet(`Hủy đơn ${don.so}, ${tien(don.tong)}. Lý do: ${lyDo}.`);
     nc.ghi(`Hủy đơn ${don.so}`, {

@@ -62,6 +62,8 @@ Máy khác phải dùng chung Wi-Fi với máy chính.
 2. Trong phần mềm: **Hóa đơn mua vào**, **Hiện mã QR**. Quét bằng điện thoại, hoặc gõ địa chỉ hiện dưới mã. Trang này chỉ để chụp hóa đơn.
 3. Muốn mở cả phần mềm trên điện thoại hoặc máy khác, ví dụ để chụp biển số lúc nhận xe: gõ phần đầu của địa chỉ dưới mã, bỏ đoạn từ `/chup`, ví dụ `http://192.168.1.10:8088`, rồi đăng nhập.
 
+4. Kiểm xe hằng ngày bằng điện thoại: **Xe trong gara**, **Kiểm xe**, **Kiểm bằng điện thoại**, quét mã rồi bấm **Quét biển số**. Cách làm đầy đủ ở `docs/NGHIEP_VU_KIEM_XE_CAMERA.md`.
+
 ### Để điện thoại tự chụp, không bắt buộc
 
 Không làm phần này thì điện thoại vẫn chụp được bằng máy ảnh của nó. Làm một lần cho mỗi điện thoại thì chụp ngay trong trang, máy tự chụp khi thấy đủ hóa đơn hoặc biển số.

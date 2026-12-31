@@ -1,5 +1,5 @@
-import { boDau, CAU_BAN, CAU_XE, cong, dinhDangNgayGio, dinhDangSo, gioCua, KHOA_XE, type KhoaXe, lucTu, QtDaVe, QtGiaoBaoHanh, QtIdHoi, QtKhongSua, QtRaTam, QtSuaHenVe, xetChoRa } from '@garapro/core';
-import { and, asc, desc, eq, isNull } from 'drizzle-orm';
+import { boDau, CAU_BAN, CAU_XE, LY_DO_KIEM_XE, viSaoChuaRa, cong, dinhDangNgayGio, dinhDangSo, gioCua, KHOA_XE, type KhoaXe, lucTu, QtDaVe, QtGiaoBaoHanh, QtIdHoi, QtKhongSua, QtRaTam, QtSuaHenVe, xetChoRa } from '@garapro/core';
+import { and, asc, desc, eq, gt, gte, isNull } from 'drizzle-orm';
 import { baoGia, donBan, giaoXe, khach, tiepNhan, xe, xeRaTam } from '../db/bang.ts';
 import type { Db } from '../db/mo.ts';
 import { LoiNghiepVu } from '../khung/loi.ts';
@@ -49,6 +49,35 @@ export function xetPhieu(db: Db, tn: TiepNhan, boDon?: number): KhoaXe & { don: 
     ...xetChoRa({ dangRaTam: Boolean(raTamDangMo(db, tn.id)), duyetChuaCoDon: Boolean(duyet), coDon: don.length > 0, donChuaThu: don.some((d) => chuaThuXong(db, d.id)), daXuat: soMon > 0, baoHanh: Boolean(baoHanhDangLam(db, tn.xeId)) }),
     don, duyet, soMon,
   };
+}
+
+/** Xe không còn ngoài bãi thì ghi là đã ra được không, null là được. */
+export const vuongKhiRa = (db: Db, tn: TiepNhan): string | null => viSaoChuaRa(xetPhieu(db, tn));
+
+/**
+ * Kiểm xe không thấy, người kiểm xác nhận xe đã ra: đóng phiếu nhận xe để số xe trong gara đúng ngay.
+ * Không tự ghi lần giao xe, vì không ai biết người nhận, số km. Đơn bán vẫn nằm ở Chờ giao xe để ghi bù.
+ * Trả câu còn vướng gì khi chưa cho ra được, lúc đó không đổi gì.
+ */
+export function ghiRaTheoKiem(nc: NguCanh, tiepNhanId: number): string | null {
+  const tn = layTiepNhan(nc.db, tiepNhanId);
+  if (tn.trangThai !== 'dang_o_xuong') return KHOA_XE.daRa;
+  const x = xetPhieu(nc.db, tn);
+  const vuong = viSaoChuaRa(x);
+  if (vuong) return vuong;
+  const trangThai = x.tinhTrang === 'chua_duyet' ? 'da_tra' : 'da_giao';
+  nc.db.update(tiepNhan).set({ trangThai, dongLuc: nc.luc, lyDoTra: LY_DO_KIEM_XE }).where(eq(tiepNhan.id, tn.id)).run();
+  nc.ghi('Cho xe ra', { loai: 'tiep_nhan', id: tn.id, truocSau: `Xe ${bienCua(nc.db, tn)}, ${tn.so} đóng lại${x.tinhTrang === 'giao_duoc' ? `. Đơn ${x.don.map((d) => d.so).join(', ')} chờ ghi người nhận, số km` : ''}`, lyDo: LY_DO_KIEM_XE });
+  return null;
+}
+
+/** Phiếu do kiểm xe đóng mà mở lại được: xe chưa có phiếu mới, và chưa ai ghi giao xe sau đó. */
+export function moLaiDuoc(db: Db, tiepNhanId: number | null): TiepNhan | undefined {
+  const tn = tiepNhanId === null ? undefined : db.select().from(tiepNhan).where(eq(tiepNhan.id, tiepNhanId)).get();
+  if (!tn || tn.trangThai === 'dang_o_xuong' || tn.lyDoTra !== LY_DO_KIEM_XE) return undefined;
+  if (db.select({ id: tiepNhan.id }).from(tiepNhan).where(and(eq(tiepNhan.xeId, tn.xeId), gt(tiepNhan.id, tn.id))).get()) return undefined;
+  const daGiao = db.select({ id: giaoXe.id }).from(giaoXe).innerJoin(donBan, eq(donBan.id, giaoXe.donBanId)).where(and(eq(donBan.xeId, tn.xeId), eq(donBan.trangThai, 'da_ghi'), gte(giaoXe.luc, tn.dongLuc ?? tn.luc))).get();
+  return daGiao ? undefined : tn;
 }
 
 /** Giao xe từ đơn bán: xe phải ở trong gara, và lần này không còn báo giá nào chưa tính tiền. */

@@ -254,6 +254,12 @@ test('kiểm xe trên máy tính: đánh dấu, xe lạ, chỗ lệch xử lý x
   await expect(oSo(page, 'Ngoài bãi, chưa có trong sổ')).toContainText('1 xe');
   await chup(page, 'giai-doan-10/kiem-xe');
   await bam(page, 'Xong, xem chỗ lệch');
+  // Xe đã bấm Không thấy thì chọn sẵn là đã ra. Bỏ chọn để xử lý sau như một chỗ lệch.
+  const oRa = hop(page).getByRole('checkbox', { name: 'Xe 29D-560.18 đã ra' });
+  await expect(oRa).toBeChecked();
+  await chup(page, 'kiem-xe-camera/may-tinh-xe-da-ra');
+  await oRa.uncheck();
+  await bam(page, 'Lưu lần kiểm');
   await expect(page.getByText('Lần kiểm 20/12, 17:40, còn 3 việc cần xử lý')).toBeVisible();
   const veKiem = page.url();
   await page.goto('/chot-so');
@@ -317,6 +323,7 @@ test('kiểm xe trên điện thoại: quét mã, bấm Có xe, chụp biển xe
   await bam(dt, 'Thêm vào lần kiểm');
   await bam(dt, 'Xong, còn 1 xe chưa thấy');
   await expect(dt.getByRole('heading', { name: 'Có 2 chỗ lệch' })).toBeVisible();
+  await expect(dt.getByRole('checkbox', { name: 'Xe 29D-560.18 đã ra' })).toBeChecked();
   await chup(dt, 'giai-doan-10/kiem-xe-dt-3');
   // Mất Wi-Fi lúc lưu thì dấu vẫn còn, có mạng lại bấm Lưu tiếp.
   await nc.setOffline(true);
@@ -324,12 +331,50 @@ test('kiểm xe trên điện thoại: quét mã, bấm Có xe, chụp biển xe
   await expect(dt.getByText('Các dấu đã đánh vẫn giữ trên điện thoại.', { exact: false })).toBeVisible();
   await nc.setOffline(false);
   await bam(dt, 'Lưu lần kiểm');
-  await expect(dt.getByText('3 xe khớp, 1 xe ra tạm, 2 chỗ lệch chờ xử lý trên máy tính.')).toBeVisible();
+  await expect(dt.getByText('3 xe khớp, 1 xe đã ra, 1 xe ra tạm, 1 chỗ lệch chờ xử lý trên máy tính.')).toBeVisible();
   await chup(dt, 'giai-doan-10/kiem-xe-dt-4');
   await bam(dt, 'Xong');
   await nc.close();
   await page.goto('/xe-trong-gara?muc=kiem');
-  await expect(page.locator('.cho-lech')).toHaveCount(3);
+  await expect(page.locator('.cho-lech')).toHaveCount(2);
+  // Xe đã ra không còn trong gara. Lỡ ghi nhầm thì mở lại phiếu.
+  await expect(oSo(page, 'Còn trong gara')).toContainText('4 xe');
+  await chup(page, 'kiem-xe-camera/mo-lai-phieu');
+  await bam(page, 'Mở lại phiếu xe 29D-560.18');
+  await expect(oSo(page, 'Còn trong gara')).toContainText('5 xe');
+});
+
+test('quét biển số bằng máy ảnh của điện thoại: biển gần giống thì hỏi lại, chưa chọn xong thì chưa cho lưu, xe ghi nhầm là đã ra thì mở lại phiếu', async ({ page, browser, mayChu }) => {
+  mayChu.datGio('2026-12-20', '09:00');
+  for (const x of [XE.tuan, XE.quan]) await nhan(page, x);
+  mayChu.datGio('2026-12-20', '17:41');
+  await page.goto('/xe-trong-gara/kiem-xe');
+  const { dt, nc } = await moDienThoai(page, browser, () => bam(page, 'Kiểm bằng điện thoại'));
+  const quet = async (bienSo: string | null) => { mayChu.ai.dan(() => ({ json: { bienSo } })); await dt.getByLabel('Quét biển số').and(dt.locator('input')).setInputFiles(await anhBien(page, bienSo ?? '...')); };
+  await quet('99A-402.77');
+  await expect(dt.getByText('Đọc được 99A-402.77. Trong sổ có 99A-402.71', { exact: false })).toBeVisible();
+  await expect(dt.getByRole('button', { name: 'Xong, còn 2 xe chưa thấy' })).toBeDisabled();
+  await chup(dt, 'kiem-xe-camera/bien-gan-giong', false);
+  await bam(dt, 'Là xe 99A-402.71');
+  await expect(dt.getByRole('heading', { name: 'Kiểm xe, 1 trên 2' })).toBeVisible();
+  await quet(null);
+  await bam(dt, 'Bỏ ảnh này');
+  await quet('89A-477.20');
+  await expect(dt.getByText('Xe mới vào, chưa nhận (1)')).toBeVisible();
+  await bam(dt, 'Xong, còn 1 xe chưa thấy');
+  await expect(dt.getByText('Bấm Lưu thì 1 xe được ghi là đã ra lúc này.', { exact: false })).toBeVisible();
+  await chup(dt, 'kiem-xe-camera/xem-lai-truoc-khi-luu', false);
+  await bam(dt, 'Lưu lần kiểm');
+  await expect(dt.getByText('1 xe khớp, 1 xe đã ra, 1 chỗ lệch chờ xử lý trên máy tính.')).toBeVisible();
+
+  // Kiểm lại, thấy xe vừa ghi là đã ra: mở lại phiếu cũ chứ không nhận xe mới.
+  await bam(dt, 'Xong');
+  await bam(dt, 'Kiểm lại');
+  await quet('29D-560.18');
+  await bam(dt, 'Lần trước ghi nhầm, mở lại phiếu');
+  await expect(dt.getByText('của xe 29D-560.18. Đã đánh dấu Có xe.', { exact: false })).toBeVisible();
+  await expect(dt.getByRole('heading', { name: 'Kiểm xe, 1 trên 2' })).toBeVisible();
+  await nc.close();
 });
 
 /** Ảnh biển số vẽ bằng trình duyệt, để không phải để ảnh xe thật trong kho mã. */

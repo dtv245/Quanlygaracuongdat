@@ -8,14 +8,20 @@ import type { canhTrong } from '../canhCamera.ts';
 export type Phim = (hat: number) => ReturnType<typeof canhTrong>;
 const lamPhim = (ve: Phim) => Buffer.concat(Array.from({ length: 6 }, (_, i) => ve(i + 1).toBuffer('image/jpeg', 92)));
 
+/** Đi qua nhiều xe: mỗi cảnh đứng yên vài giây, giữa hai cảnh là lúc đang đi. Phim chạy 30 khung một giây. */
+export const phimDiQua = (canh: Phim[], diGiua: Phim, giay = 2.5) => {
+  const doan = (ve: Phim, s: number) => { const k = Array.from({ length: 6 }, (_, i) => ve(i + 1).toBuffer('image/jpeg', 92)); return Buffer.concat(Array.from({ length: Math.round(s * 30) }, (_, i) => k[i % 6] as Buffer)); };
+  return Buffer.concat(canh.flatMap((ve) => [doan(ve, giay), doan(diGiua, 1)]));
+};
+
 /**
  * Trình duyệt riêng có camera giả đang chiếu đoạn phim. Không có phim thì camera có nhưng người dùng bấm Không cho phép.
  * Trình duyệt chung của các kiểm thử khác thì được đặt là máy không có camera, xem playwright.config.ts.
  */
-export async function voiCamera(ve: Phim | null, lam: (b: Browser) => Promise<void>, them: string[] = []) {
+export async function voiCamera(ve: Phim | Buffer | null, lam: (b: Browser) => Promise<void>, them: string[] = []) {
   const thuMuc = mkdtempSync(join(tmpdir(), 'garapro-phim-'));
   const tep = join(thuMuc, 'phim.mjpeg');
-  if (ve) writeFileSync(tep, lamPhim(ve));
+  if (ve) writeFileSync(tep, Buffer.isBuffer(ve) ? ve : lamPhim(ve));
   const b = await chromium.launch({
     channel: process.env.PW_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : 'chrome'),
     args: [...them, '--use-fake-device-for-media-stream', ...(ve ? ['--use-fake-ui-for-media-stream', `--use-file-for-fake-video-capture=${tep}`] : ['--deny-permission-prompts'])],

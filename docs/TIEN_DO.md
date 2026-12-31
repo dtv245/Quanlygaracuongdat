@@ -441,3 +441,12 @@ Nhánh `khoi-phuc-khong-mat-khau`. Quyết định 223 đến 225, việc chủ 
 | Nhập đúng mật khẩu chủ gara mà vẫn báo sai: bỏ ô mật khẩu, file cũ tự mở bằng khóa có sẵn trên máy, kể cả khi mật khẩu đã đổi hoặc máy đã đổi khóa sau một lần khôi phục | `tests/may-chu/sao-luu.test.ts` |
 | File cũ của máy khác: báo ngay lúc chọn file và chỉ cách làm | `tests/may-chu/sao-luu.test.ts`, `tests/e2e/09-du-lieu.spec.ts` |
 | Màn Cài đặt, Sao lưu còn ghi ai nhặt được USB cũng không đọc được: sửa cho đúng | |
+
+## Bản 1.5.0 — Kiểm xe bằng camera
+
+Nghiệp vụ ở `docs/NGHIEP_VU_KIEM_XE_CAMERA.md`. Quyết định 226 đến 233, việc chủ gara 48. Ảnh ở `docs/anh/kiem-xe-camera/`.
+
+| Việc | Kiểm thử |
+| --- | --- |
+| Lưu lần kiểm thì xe không thấy được ghi là đã ra, xe chưa tính tiền thì chặn, ghi nhầm thì mở lại phiếu. Tiền, kho, công nợ không đổi | `tests/may-chu/xe-trong-gara.test.ts`, `packages/core/src/xeTrongGara.test.ts` |
+| Quét biển số liên tục, biển gần giống thì hỏi lại | `tests/may-chu/bien-so.test.ts`, `packages/core/src/mayChup.test.ts`, `tests/e2e/12-chup-tu-dong.spec.ts`, `tests/e2e/10-xe-trong-gara.spec.ts` |

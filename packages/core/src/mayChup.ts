@@ -18,19 +18,20 @@ export const CAU_CHUP = {
   tay: 'Bấm nút tròn để chụp',
   nhac: 'Quá 10 giây chưa chụp được. Đổi sang Thủ công rồi bấm nút tròn.',
   khongMo: 'Không mở được camera trong trang. Mở máy ảnh của điện thoại để chụp.',
+  keTiep: 'Đã chụp. Đi sang xe kế tiếp',
   daChup: (n: number) => `Đã chụp ${n} ảnh`,
 } as const;
 
 /** Những gì dò được trên một khung hình. Ảnh xe không phải tìm gì nên thay luôn là có. */
-export type KhungHinh = { thay: boolean; ro: boolean; yen: boolean; /** Cảnh đã khác hẳn tấm vừa tự chụp, chỉ cần cho ảnh xe. */ doiCanh?: boolean };
+export type KhungHinh = { thay: boolean; ro: boolean; yen: boolean; /** Cảnh đã khác hẳn tấm vừa tự chụp, chỉ cần khi chụp nhiều tấm liền. */ doiCanh?: boolean };
 export type TrangThaiChup = { batDau: number; yenTu: number | null; truoc: number | null; daChup: boolean };
 export const batDauChup = (luc: number): TrangThaiChup => ({ batDau: luc, yenTu: null, truoc: null, daChup: false });
 
-/** Xét một khung hình. Chụp một lần rồi thôi, ảnh xe thì chờ chuyển máy sang chỗ khác mới chụp tấm nữa. */
-export function buocChup(t: TrangThaiChup, k: KhungHinh, luc: number, loai: LoaiChup, cach: CachChup): { t: TrangThaiChup; dat: boolean; chup: boolean; nhac: boolean } {
+/** Xét một khung hình. Chụp một lần rồi thôi. Ảnh xe, và biển số khi quét liên tục cả bãi, thì chờ chuyển máy sang chỗ khác mới chụp tấm nữa. */
+export function buocChup(t: TrangThaiChup, k: KhungHinh, luc: number, loai: LoaiChup, cach: CachChup, nhieuTam = loai === 'anh_xe'): { t: TrangThaiChup; dat: boolean; chup: boolean; nhac: boolean } {
   const dat = k.thay && k.ro;
   if (cach === 'thu_cong') return { t: batDauChup(luc), dat, chup: false, nhac: false };
-  if (t.daChup && !(loai === 'anh_xe' && k.doiCanh)) return { t: { ...t, truoc: luc }, dat, chup: false, nhac: false };
+  if (t.daChup && !(nhieuTam && k.doiCanh)) return { t: { ...t, truoc: luc }, dat, chup: false, nhac: false };
   const batDau = t.daChup ? luc : t.batDau;
   const lienTuc = t.truoc !== null && luc - t.truoc <= KHUNG_XA;
   const yenTu = dat && k.yen ? (lienTuc && !t.daChup ? (t.yenTu ?? luc) : luc) : null;

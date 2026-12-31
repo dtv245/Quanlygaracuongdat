@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { demXe, KHOA_XE, tomTatKiem, type ViecCuaXe, xetChoRa } from './xeTrongGara.ts';
+import { demXe, goiYRa, KHOA_XE, tomTatKiem, type ViecCuaXe, xetChoRa } from './xeTrongGara.ts';
 import { lucCua } from './ngay.ts';
 
 const KHONG: ViecCuaXe = { dangRaTam: false, duyetChuaCoDon: false, coDon: false, donChuaThu: false, daXuat: false, baoHanh: false };
@@ -45,6 +45,18 @@ describe('đếm xe trong ngày', () => {
   });
   it('xe đã ra từ hôm trước không tính, xe ra sau ngày đang xem thì ngày đó vẫn còn', () => {
     expect(dem([{ vaoLuc: luc('20', '09:00'), raLuc: luc('30', '23:59') }, { vaoLuc: luc('20', '09:00'), raLuc: lucCua('2027-01-01', '00:00') }])).toEqual({ dau: 1, vao: 0, ra: 0, con: 1 });
+  });
+});
+
+describe('kiểm xe không thấy thì có chọn sẵn là đã ra không', () => {
+  const X = { bienSo: '89C-112.99', luc: 100, vuong: null };
+  const LAN = { batDau: 200, daThay: 3, xeLa: [] as string[] };
+  it('xe bình thường thì chọn sẵn', () => expect(goiYRa(X, LAN)).toEqual({ duoc: true, chon: true, cau: null }));
+  it('chưa tính tiền xong thì không chọn được', () => expect(goiYRa({ ...X, vuong: KHOA_XE.lapDon }, LAN)).toMatchObject({ duoc: false, chon: false, cau: `Chưa tính tiền xong. ${KHOA_XE.lapDon}` }));
+  it('có thể là kiểm sót thì để người kiểm tự chọn', () => {
+    expect(goiYRa(X, { ...LAN, daThay: 0 })).toMatchObject({ duoc: true, chon: false });
+    expect(goiYRa({ ...X, luc: 201 }, LAN)).toMatchObject({ duoc: true, chon: false });
+    expect(goiYRa(X, { ...LAN, xeLa: ['30G-771.08', '89C-112.69'] })).toMatchObject({ duoc: true, chon: false, cau: 'Ngoài bãi có xe 89C-112.69, biển gần giống. Xem lại có đọc nhầm không.' });
   });
 });
 

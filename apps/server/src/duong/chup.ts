@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { CAU, chuanBienSo, loiTheoO, ngayCua, QtKiemXe, QtTiepNhan, THIEU_HOA_DON } from '@garapro/core';
+import { bienGanGiong, CAU, chuanBienSo, loiTheoO, ngayCua, QtKiemXe, QtMoLaiPhieu, QtTiepNhan, THIEU_HOA_DON } from '@garapro/core';
 import { and, asc, eq, inArray, isNull, lt } from 'drizzle-orm';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -10,13 +10,14 @@ import { khongCo, LoiNghiepVu, LoiO } from '../khung/loi.ts';
 import { diaChiMang, trongMang } from '../khung/mang.ts';
 import { type Nguoi, NguCanh } from '../khung/nguCanh.ts';
 import { docCaiDat } from '../nghiepVu/caiDat.ts';
+import { vuongKhiRa } from '../nghiepVu/choXeRa.ts';
 import { docBienSo } from '../nghiepVu/docBienSo.ts';
 import { docHangCho } from '../nghiepVu/docHoaDon.ts';
 import { nhanTep } from '../nghiepVu/hoaDonVao.ts';
-import { doiChieuBien, luuKiemXe } from '../nghiepVu/kiemXe.ts';
+import { doiChieuBien, luuKiemXe, moLaiPhieu } from '../nghiepVu/kiemXe.ts';
 import { nguoiTuYeuCau } from '../nghiepVu/phien.ts';
 import { ganTep, luuTep } from '../nghiepVu/tep.ts';
-import { phieuDangMo, taoTiepNhan } from '../nghiepVu/tiepNhan.ts';
+import { layTiepNhan, phieuDangMo, taoTiepNhan } from '../nghiepVu/tiepNhan.ts';
 import { xeTrongGara } from '../nghiepVu/xeChung.ts';
 import { tenMay } from './congKhai.ts';
 
@@ -153,7 +154,7 @@ export function duongChup(app: FastifyInstance, ht: HeThong): void {
   // ---------- Kiểm xe
   app.get('/api/chup/kiem-xe', async (req) => {
     dienThoai(req, 'kiem_xe');
-    return xeTrongGara(db).map((x) => ({ tiepNhanId: x.tiepNhanId, bienSo: x.bienSo, khach: x.khach, dongXe: x.dongXe, raTam: x.raTam !== null }));
+    return xeTrongGara(db).map((x) => ({ tiepNhanId: x.tiepNhanId, bienSo: x.bienSo, khach: x.khach, dongXe: x.dongXe, raTam: x.raTam !== null, luc: x.luc, vuong: x.raTam ? null : vuongKhiRa(db, layTiepNhan(db, x.tiepNhanId)) }));
   });
   app.post('/api/chup/kiem-xe', async (req) => {
     const { nguoi } = dienThoai(req, 'kiem_xe');
@@ -196,9 +197,21 @@ export function duongChup(app: FastifyInstance, ht: HeThong): void {
       return ra;
     }).immediate();
   });
-  /** Ảnh biển số gửi lên để đọc rồi bỏ, không lưu thành file. */
+  /** Lần kiểm trước ghi nhầm là đã ra, nay thấy xe vẫn ở bãi. */
+  app.post('/api/chup/mo-lai', async (req) => {
+    const { nguoi } = dienThoai(req, 'kiem_xe');
+    const kq = QtMoLaiPhieu.safeParse(req.body);
+    if (!kq.success) throw new LoiO(loiTheoO(kq.error));
+    return sqlite.transaction(() => moLaiPhieu(new NguCanh({ ht, nguoi }), kq.data.dongId)).immediate();
+  });
+  /**
+   * Ảnh biển số gửi lên để đọc rồi bỏ, không lưu thành file. Đọc xong thì so luôn với sổ.
+   * Biển không có trong gara mà chỉ khác một ký tự với xe đang ở gara thì trả xe đó ở `gan`, để hỏi lại. Đọc nhầm một số là vừa sinh xe vào giả, vừa mất một xe.
+   */
   app.post('/api/chup/bien-so', async (req) => {
     const { nguoi } = dienThoai(req, 'kiem_xe');
-    return docBienSo(new NguCanh({ ht, nguoi }), req.body);
+    const doc = await docBienSo(new NguCanh({ ht, nguoi }), req.body);
+    const so = doiChieuBien(db, doc.bienSo);
+    return { ...doc, ...so, gan: so.trongSo ? null : (bienGanGiong(doc.bienSo, xeTrongGara(db).map((x) => ({ bienSo: x.bienSo, khach: x.khach }))) ?? doc.gan) };
   });
 }

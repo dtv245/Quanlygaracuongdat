@@ -28,7 +28,7 @@ async function coCamera(): Promise<boolean> {
   return may.enumerateDevices().then((ds) => ds.some((d) => d.kind === 'videoinput'), () => false);
 }
 
-type Chup = { loai: LoaiChup; xong: (anh: File[]) => void; /** Mở máy ảnh của điện thoại, hoặc chọn file khi là máy tính. */ mayCuaMay: () => void; /** Chọn ảnh đã có trong máy. */ coSan: () => void };
+type Chup = { loai: LoaiChup; xong: (anh: File[]) => void; /** Mở máy ảnh của điện thoại, hoặc chọn file khi là máy tính. */ mayCuaMay: () => void; /** Chọn ảnh đã có trong máy. */ coSan: () => void; /** Biển số: chụp xong không đóng khung, chuyển sang xe khác thì chụp tiếp. */ lienTuc?: boolean; /** Kết quả của các ảnh vừa chụp, hiện ngay trong khung. */ ke?: ReactNode };
 /** Nút chụp nào cũng dùng chung chỗ này: mở được camera trong trang thì mở khung camera, không thì chụp theo cách cũ. */
 export function useMayAnh(c: Chup): { mo: () => void; khung: ReactNode } {
   const [dangMo, datMo] = useState(false);
@@ -77,9 +77,9 @@ const CHUA: Thay = { dat: false, mo: false, nhac: false };
 
 /**
  * Khung camera dùng chung. Việc dò chạy ngay trên máy đang cầm, không gửi khung hình nào đi đâu. Chỉ ảnh đã chụp mới đưa ra ngoài.
- * Hóa đơn thì xem lại rồi mới dùng. Biển số thì đóng khung luôn để điền vào ô. Ảnh xe thì chụp được nhiều tấm rồi bấm Xong.
+ * Hóa đơn thì xem lại rồi mới dùng. Biển số thì đóng khung luôn để điền vào ô, quét cả bãi thì để khung mở chụp tiếp xe sau. Ảnh xe thì chụp được nhiều tấm rồi bấm Xong.
  */
-function MayAnh({ loai, xong, mayCuaMay, coSan, dong }: Chup & { dong: () => void }) {
+function MayAnh({ loai, xong, mayCuaMay, coSan, dong, lienTuc = false, ke }: Chup & { dong: () => void }) {
   const hop = useRef<HTMLDialogElement>(null);
   const phim = useRef<HTMLVideoElement>(null);
   const [cach, datCach] = useState(() => docCach(loai));
@@ -90,6 +90,8 @@ function MayAnh({ loai, xong, mayCuaMay, coSan, dong }: Chup & { dong: () => voi
   const [daCo, datDaCo] = useState<File[]>([]);
   const tt = useRef<{ t: ReturnType<typeof batDauChup>; truoc: AnhXam | null; daChup: AnhXam | null }>({ t: batDauChup(0), truoc: null, daChup: null });
   const dangChup = useRef(false);
+  const [soQuet, datSoQuet] = useState(0);
+  const [choDi, datChoDi] = useState(false);
 
   useEffect(() => {
     const truoc = document.activeElement;
@@ -129,8 +131,14 @@ function MayAnh({ loai, xong, mayCuaMay, coSan, dong }: Chup & { dong: () => voi
     datThay(CHUA);
     if (loai === 'hoa_don') datCho({ tep, url: URL.createObjectURL(tep) });
     else if (loai === 'anh_xe') datDaCo((ds) => [...ds, tep]);
-    else { xong([tep]); dong(); }
-  }, [loai, xong, dong]);
+    else {
+      xong([tep]);
+      if (!lienTuc) return dong();
+      datSoQuet((n) => n + 1);
+      datChoDi(true);
+      navigator.vibrate?.(80);
+    }
+  }, [loai, xong, dong, lienTuc]);
   const chupMoi = useRef(chup);
   useEffect(() => void (chupMoi.current = chup));
 
@@ -146,9 +154,10 @@ function MayAnh({ loai, xong, mayCuaMay, coSan, dong }: Chup & { dong: () => voi
       if (v && v.readyState >= 2 && v.clientWidth && !document.hidden && !dangChup.current) {
         const s = tt.current;
         const k = xetKhung(loai, layNguon(v, veNho, veManh), s.truoc, s.daChup);
-        const b = buocChup(s.t, k, luc, loai, 'tu_dong');
+        const b = buocChup(s.t, k, luc, loai, 'tu_dong', lienTuc || loai === 'anh_xe');
         Object.assign(s, { t: b.t, truoc: k.nho });
-        const moi = { dat: b.dat, mo: k.thay && !k.ro, nhac: b.nhac };
+        const moi = { dat: b.dat, mo: k.thay && !k.ro, nhac: b.nhac && (!lienTuc || !soQuet || k.thay) };
+        datChoDi(b.t.daChup);
         datThay((c) => (c.dat === moi.dat && c.mo === moi.mo && c.nhac === moi.nhac ? c : moi));
         if (b.chup) void chupMoi.current();
       }
@@ -156,7 +165,7 @@ function MayAnh({ loai, xong, mayCuaMay, coSan, dong }: Chup & { dong: () => voi
     };
     xem();
     return () => clearTimeout(hen);
-  }, [dangDo, loai]);
+  }, [dangDo, loai, lienTuc, soQuet]);
 
   const batDauLai = () => { Object.assign(tt.current, { t: batDauChup(performance.now()), truoc: null, daChup: null }); datThay(CHUA); };
   const doiCach = (c: CachChup) => {
@@ -167,7 +176,8 @@ function MayAnh({ loai, xong, mayCuaMay, coSan, dong }: Chup & { dong: () => voi
   // Đóng kiểu nào cũng giữ các ảnh xe đã chụp, người dùng xem lại và bỏ tấm thừa ở form.
   const ra = () => { dong(); if (daCo.length) xong(daCo); };
   const [cau, kieu] = hong ? [CAU_CHUP.khongMo, 'nhac']
-    : cach === 'thu_cong' ? [daCo.length ? CAU_CHUP.daChup(daCo.length) : CAU_CHUP.tay, '']
+    : cach === 'thu_cong' ? [daCo.length + soQuet ? CAU_CHUP.daChup(daCo.length + soQuet) : CAU_CHUP.tay, '']
+      : lienTuc && choDi ? [CAU_CHUP.keTiep, 'dat']
       : thay.nhac ? [CAU_CHUP.nhac, 'nhac']
         : thay.dat && !(loai === 'anh_xe' && daCo.length) ? [CAU_CHUP[loai].dat, 'dat']
           : daCo.length ? [CAU_CHUP.daChup(daCo.length), ''] : thay.mo ? [CAU_CHUP.mo, ''] : [CAU_CHUP[loai].tim, ''];
@@ -199,11 +209,12 @@ function MayAnh({ loai, xong, mayCuaMay, coSan, dong }: Chup & { dong: () => voi
           </Flex>
         ) : (
           <Flex vertical gap={16}>
+            {ke}
             <Segmented<CachChup> block size="large" aria-label="Cách chụp" value={cach} onChange={doiCach} options={Object.entries(CACH_CHUP).map(([value, label]) => ({ value: value as CachChup, label }))} />
             <Flex justify="space-between" align="center">
               <Button type="link" size="large" className="may-anh-ben" onClick={() => { ra(); coSan(); }}>Ảnh có sẵn</Button>
               <button type="button" className={`may-anh-bam ${kieu === 'dat' ? 'dat' : ''} ${cach}`} aria-label="Chụp" disabled={!san} onClick={() => void chup()}><i /></button>
-              <Button type="link" size="large" className="may-anh-ben" onClick={ra}>{daCo.length ? 'Xong' : 'Đóng'}</Button>
+              <Button type="link" size="large" className="may-anh-ben" onClick={ra}>{daCo.length || lienTuc ? 'Xong' : 'Đóng'}</Button>
             </Flex>
           </Flex>
         )}
