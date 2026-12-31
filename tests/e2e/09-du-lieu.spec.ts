@@ -62,22 +62,17 @@ test('sao lưu, nhập thêm, khôi phục: dữ liệu về đúng lúc sao lư
   // Trang 10 form 9, nhập sai.
   await page.getByRole('button', { name: 'Khôi phục', exact: true }).click();
   await page.getByLabel('Chọn file sao lưu').setInputFiles({ name: 'baocao.xlsx', mimeType: 'application/octet-stream', buffer: Buffer.from('PK') });
-  await o(page, 'Mật khẩu chủ gara').fill('');
   await o(page, 'Gõ KHOI PHUC để xác nhận').fill('khoi');
   await bam(page, 'Khôi phục dữ liệu');
-  await cacLoi(page, ['Không phải file sao lưu. Chọn file có đuôi .json', 'Nhập mật khẩu chủ gara', 'Gõ đúng chữ KHOI PHUC']);
+  await cacLoi(page, ['Không phải file sao lưu. Chọn file có đuôi .json', 'Gõ đúng chữ KHOI PHUC']);
   await chup(page, 'giai-doan-9/khoi-phuc-loi');
   await chon(page, 'File sao lưu', '30/12/2026, 18:00, nơi thứ hai');
   await expect(page.getByText('Đọc được, đủ 8 phần dữ liệu')).toBeVisible();
   await expect(hop(page)).toContainText('Gồm 2 phiếu thu chi.');
   await o(page, 'Gõ KHOI PHUC để xác nhận').fill('KHOI PHUC');
-  await o(page, 'Mật khẩu chủ gara').fill('sai-mat-khau');
-  await bam(page, 'Khôi phục dữ liệu');
-  await cacLoi(page, ['Mật khẩu không đúng']);
   expect(await tienMat(page)).toBe(25_261_000);
 
-  // Nhập đúng.
-  await o(page, 'Mật khẩu chủ gara').fill(MAT_KHAU.chu);
+  // Bản sao lưu mới khôi phục không cần mật khẩu.
   await chup(page, 'giai-doan-9/khoi-phuc');
   await bam(page, 'Khôi phục dữ liệu');
   await expect(page.getByText('Đã khôi phục dữ liệu')).toBeVisible();
@@ -92,7 +87,6 @@ test('sao lưu, nhập thêm, khôi phục: dữ liệu về đúng lúc sao lư
   // Khôi phục nhầm thì vẫn lấy lại được, vì có bản lưu ngay trước đó.
   await page.getByRole('button', { name: 'Khôi phục', exact: true }).click();
   await chon(page, 'File sao lưu', 'nơi thứ nhất, trước lần khôi phục');
-  await o(page, 'Mật khẩu chủ gara').fill(MAT_KHAU.chu);
   await o(page, 'Gõ KHOI PHUC để xác nhận').fill('KHOI PHUC');
   await expect(page.getByText('Đọc được, đủ 8 phần dữ liệu')).toBeVisible();
   await bam(page, 'Khôi phục dữ liệu');
@@ -101,7 +95,7 @@ test('sao lưu, nhập thêm, khôi phục: dữ liệu về đúng lúc sao lư
   expect(await tienMat(page)).toBe(25_261_000);
 });
 
-test('khôi phục trên một máy khác chỉ bằng file tải về và mật khẩu chủ gara', async ({ page, mayChu, mayKhac, browser }) => {
+test('khôi phục trên một máy khác chỉ bằng file tải về, không cần mật khẩu', async ({ page, mayChu, mayKhac, browser }) => {
   await taoTaiKhoan(page);
   await vaiTro(page, 'chu');
   const quyId = (await lamApi(page, '/quy/them', { loai: 'tien_mat', ten: 'Tiền mặt', soDuDau: 25_811_000, tuNgay: '2026-12-01' })).id;
@@ -124,7 +118,6 @@ test('khôi phục trên một máy khác chỉ bằng file tải về và mật
   await bam(khac, 'Khôi phục dữ liệu');
   await khac.getByLabel('Chọn file sao lưu').setInputFiles(tep);
   await expect(khac.getByText('Đọc được, đủ 8 phần dữ liệu')).toBeVisible();
-  await o(khac, 'Mật khẩu chủ gara').fill(MAT_KHAU.chu);
   await o(khac, 'Gõ KHOI PHUC để xác nhận').fill('KHOI PHUC');
   await chup(khac, 'giai-doan-9/khoi-phuc-may-khac');
   await hop(khac).getByRole('button', { name: 'Khôi phục dữ liệu', exact: true }).click();

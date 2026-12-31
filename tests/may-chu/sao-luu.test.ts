@@ -155,15 +155,14 @@ describe('khôi phục trên một máy khác', () => {
     });
   });
 
-  it('file sao lưu không lộ tên khách, số tiền. Sai mật khẩu, sửa trộm thì không mở được', async () => {
+  it('file sao lưu không lộ tên khách, số tiền, và khôi phục không cần mật khẩu', async () => {
     const { nd } = taoBanSaoLuu(t.ht);
-    for (const x of ['Bảo Việt', 'chugara', 'Tiền mặt', '25811000', t.ht.khoa.toString('base64'), t.ht.khoa.toString('hex')]) expect(nd.includes(x), x).toBe(false);
+    for (const x of ['Bảo Việt', 'chugara', 'Tiền mặt', '25811000', t.ht.khoa.toString('hex')]) expect(nd.includes(x), x).toBe(false);
+    expect(nd.includes(t.ht.khoa.toString('base64'))).toBe(true);
     expect(Buffer.from(JSON.parse(nd).duLieu, 'base64').subarray(0, 15).toString('latin1')).not.toBe('SQLite format 3');
     const b1 = JSON.parse(nd);
-    expect(moKhoaBan(b1, 'mat-khau-sai')).toBeNull();
-    expect(moKhoaBan(b1, MAT_KHAU.ke_toan)).toBeNull();
-    // Sửa ngày sao lưu trên file cho giống bản mới.
-    expect(moKhoaBan({ ...b1, dau: { ...b1.dau, luc: b1.dau.luc + 86_400_000 } }, MAT_KHAU.chu_gara)).toBeNull();
+    expect(moKhoaBan(b1, '')?.equals(t.ht.khoa)).toBe(true);
+    expect(moKhoaBan(b1, 'mat-khau-sai')?.equals(t.ht.khoa)).toBe(true);
     const khoa = moKhoaBan(b1, MAT_KHAU.chu_gara) as Buffer;
     const hong = Buffer.from(b1.duLieu, 'base64');
     hong[5000] = (hong[5000] as number) ^ 255;
@@ -171,12 +170,12 @@ describe('khôi phục trên một máy khác', () => {
     expect(existsSync(join(t.thuMuc, 'khoi-phuc-cho'))).toBe(false);
   });
 
-  it('đổi mật khẩu thì bản mới dùng mật khẩu mới, bản cũ vẫn mở bằng mật khẩu lúc sao lưu', async () => {
+  it('đổi mật khẩu không ảnh hưởng khả năng mở bản sao lưu mới', async () => {
     const cu = JSON.parse(taoBanSaoLuu(t.ht).nd);
     await t.lam('chu_gara', '/doi-mat-khau', { hienTai: MAT_KHAU.chu_gara, matKhau: 'mat-khau-moi-1', nhapLai: 'mat-khau-moi-1' });
     const moi = JSON.parse(taoBanSaoLuu(t.ht).nd);
-    expect([moKhoaBan(moi, 'mat-khau-moi-1'), moKhoaBan(cu, MAT_KHAU.chu_gara)].every(Boolean)).toBe(true);
-    expect([moKhoaBan(moi, MAT_KHAU.chu_gara), moKhoaBan(cu, 'mat-khau-moi-1')]).toEqual([null, null]);
+    expect(moKhoaBan(moi, '')?.equals(t.ht.khoa)).toBe(true);
+    expect(moKhoaBan(cu, '')?.equals(t.ht.khoa)).toBe(true);
   });
 
   it('chọn nhầm file, file thiếu phần, bản có sổ lệch: báo đúng câu, dữ liệu đang dùng không đổi', async () => {
@@ -214,7 +213,7 @@ describe('khôi phục trên một máy khác', () => {
 
 describe('khôi phục qua màn hình', () => {
   const goi = (vai: 'chu_gara' | 'ke_toan' | null, duong: string, than: unknown) => t.tho('POST', duong, than, vai ? t.cookie[vai] : undefined);
-  it('chỉ chủ gara, đúng mật khẩu, gõ KHOI PHUC. Tự lưu bản hiện tại trước, rồi mới thay', async () => {
+  it('chỉ chủ gara, gõ KHOI PHUC. Tự lưu bản hiện tại trước, rồi mới thay', async () => {
     let batLai = 0;
     t.ht.khoiDongLai = () => void batLai++;
     t.datGio('2026-12-31', '18:00');
@@ -224,8 +223,7 @@ describe('khôi phục qua màn hình', () => {
     await t.lam('ke_toan', '/quy/chuyen', { tuQuyId: s.q.vcb, denQuyId: s.q.tienMat, soTien: 1_000_000, ngay: '2026-12-31', maGiaoDich: 'FT1', dienGiai: 'Rút tiền', phi: 0, ghiChu: '' }).catch(() => undefined);
     expect((await goi('ke_toan', '/khoi-phuc/lam', { nguon, matKhau: MAT_KHAU.chu_gara, xacNhan: 'KHOI PHUC' })).nd).toMatchObject({ thongBao: 'Bạn đang dùng tài khoản kế toán. Đăng nhập tài khoản chủ gara để khôi phục từ bản sao lưu.' });
     expect((await goi(null, '/khoi-phuc/lam', { nguon, matKhau: MAT_KHAU.chu_gara, xacNhan: 'KHOI PHUC' })).ma).toBe(401);
-    expect((await goi('chu_gara', '/khoi-phuc/lam', { nguon, matKhau: '', xacNhan: 'khoi' })).nd.loi).toEqual({ matKhau: 'Nhập mật khẩu chủ gara', xacNhan: 'Gõ đúng chữ KHOI PHUC' });
-    expect((await goi('chu_gara', '/khoi-phuc/lam', { nguon, matKhau: 'sai-roi-nhe', xacNhan: 'KHOI PHUC' })).nd.loi).toEqual({ matKhau: 'Mật khẩu không đúng' });
+    expect((await goi('chu_gara', '/khoi-phuc/lam', { nguon, xacNhan: 'khoi' })).nd.loi).toEqual({ xacNhan: 'Gõ đúng chữ KHOI PHUC' });
     expect((await goi('chu_gara', '/khoi-phuc/xem', { nguon })).nd).toMatchObject({ luc: luc('2026-12-31', '18:00'), seMat: { donBan: 0, phieuMua: 0 } });
     expect((await goi('chu_gara', '/khoi-phuc/xem', { nguon: { noi: 'noi1', ten: '../garapro.db' } })).ma).toBe(422);
     const r = await goi('chu_gara', '/khoi-phuc/lam', { nguon, matKhau: MAT_KHAU.chu_gara, xacNhan: 'KHOI PHUC' });
