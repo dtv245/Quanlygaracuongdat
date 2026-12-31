@@ -32,7 +32,8 @@ export type NguonSaoLuu = z.output<typeof nguon>;
 export const QtXemSaoLuu = z.object({ nguon });
 export const QtKhoiPhuc = z.object({
   nguon,
-  matKhau: z.string({ error: 'Nhập mật khẩu chủ gara' }).min(1, 'Nhập mật khẩu chủ gara'),
+  // Chỉ bản sao lưu cũ (v1) mới cần mật khẩu. Bản mới tự mang khóa dữ liệu.
+  matKhau: z.string().default(''),
   xacNhan: z.string({ error: CAU_DU_LIEU.goDung }).refine((s) => s.trim() === 'KHOI PHUC', CAU_DU_LIEU.goDung),
 });
 export const QtNoiSaoLuu = z.object({ noi1: chuTuyChon(240), noi2: chuTuyChon(240) }).refine((d) => !d.noi1 || !d.noi2 || d.noi1.replace(/[\\/]+$/, '').toLowerCase() !== d.noi2.replace(/[\\/]+$/, '').toLowerCase(), { path: ['noi2'], message: 'Hai nơi phải khác nhau' });

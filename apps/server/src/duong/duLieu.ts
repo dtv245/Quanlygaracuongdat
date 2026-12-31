@@ -100,16 +100,23 @@ export function duongDuLieu(app: FastifyInstance, ht: HeThong): void {
     const { nguon } = doc(QtXemSaoLuu, req.body);
     const { dau } = docBan(duongBan(nguon).duong);
     const sau = (b: typeof donBan | typeof phieuMua | typeof phieuThuChi) => db.select({ n: count() }).from(b).where(gt(b.luc, dau.luc)).get()?.n ?? 0;
-    return { luc: dau.luc, phienBan: dau.phienBan, phan: dau.phan, soTep: dau.soTep, seMat: { donBan: sau(donBan), phieuMua: sau(phieuMua), phieuThuChi: sau(phieuThuChi) } };
+    return { luc: dau.luc, phienBan: dau.phienBan, phan: dau.phan, soTep: dau.soTep, canMatKhau: dau.dang === 1, seMat: { donBan: sau(donBan), phieuMua: sau(phieuMua), phieuThuChi: sau(phieuThuChi) } };
   });
   app.post('/api/khoi-phuc/lam', async (req, tra) => {
     const nguoi = ai(req);
     const dl = doc(QtKhoiPhuc, req.body);
     const { duong, ten } = duongBan(dl.nguon);
     const ban = docBan(duong);
-    let khoa: Buffer | null = null;
-    const con = thuMatKhau(ht, 'khoi_phuc', () => (khoa = moKhoaBan(ban, dl.matKhau)) !== null);
-    if (con !== null || !khoa) throw new LoiO({ matKhau: CAU_DU_LIEU.saiMatKhau });
+    let khoa: Buffer | null;
+    if (ban.dau.dang === 1) {
+      let mo: Buffer | null = null;
+      const con = thuMatKhau(ht, 'khoi_phuc', () => (mo = moKhoaBan(ban, dl.matKhau)) !== null);
+      if (con !== null || !mo) throw new LoiO({ matKhau: CAU_DU_LIEU.saiMatKhau });
+      khoa = mo;
+    } else {
+      khoa = moKhoaBan(ban, '');
+      if (!khoa) throw new LoiO({ nguon: CAU_DU_LIEU.hong });
+    }
     const kq = chuanBi(ht, ban, khoa, ten, nguoi, noiCoTep(ht));
     // Trả lời xong mới khởi động lại, để trình duyệt biết là đã nhận.
     tra.raw.once('finish', () => setTimeout(() => ht.khoiDongLai?.(), 100));

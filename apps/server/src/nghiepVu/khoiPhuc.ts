@@ -32,9 +32,15 @@ export function docBan(duong: string): Ban {
 }
 /** Mở khóa bản sao lưu bằng mật khẩu chủ gara lúc sao lưu. Trả null khi sai mật khẩu. */
 export function moKhoaBan(b: Ban, matKhau: string): Buffer | null {
-  const { khoaBoc, ...d } = b.dau;
+  if (b.dau.dang === 2) {
+    if (!b.dau.khoaDuLieu) return null;
+    const khoa = Buffer.from(b.dau.khoaDuLieu, 'base64');
+    return khoa.length === 32 ? khoa : null;
+  }
+  const khoaBoc = b.dau.khoaBoc;
+  if (!b.dau.muoi || !khoaBoc) return null;
   try {
-    return giaiMa(khoaTuMatKhau(matKhau, Buffer.from(d.muoi, 'base64')), khoaBoc, ganCua(d));
+    return giaiMa(khoaTuMatKhau(matKhau, Buffer.from(b.dau.muoi, 'base64')), khoaBoc, ganCua(b.dau));
   } catch {
     return null;
   }

@@ -7,7 +7,6 @@ import type { HeThong } from '../app.ts';
 import { nguoiDung, tepDinhKem } from '../db/bang.ts';
 import type { Db } from '../db/mo.ts';
 import { LoiNghiepVu } from '../khung/loi.ts';
-import { maHoa } from '../khung/maHoa.ts';
 import { dungMatKhau, khoaTuMatKhau } from '../khung/matKhau.ts';
 import { PHIEN_BAN } from '../phienBan.ts';
 import { docCaiDat, ghiCaiDat, type MucCaiDat } from './caiDat.ts';
@@ -16,7 +15,7 @@ import { thuMucTep } from './tep.ts';
 export type Noi = 'noi1' | 'noi2';
 export const GIO_SAO_LUU = 18;
 /** Phần đầu của file sao lưu, đọc được mà không cần mật khẩu. Không chứa tên khách hay số tiền nào. */
-export type DauSaoLuu = { phanMem: 'GaraPro'; loai: 'sao_luu'; dang: 1; phienBan: string; luc: number; phan: Record<string, number>; soTep: number; bam: string; muoi: string; khoaBoc: string };
+export type DauSaoLuu = { phanMem: 'GaraPro'; loai: 'sao_luu'; dang: 1 | 2; phienBan: string; luc: number; phan: Record<string, number>; soTep: number; bam: string; muoi?: string; khoaBoc?: string; /** Bản v2 tự mang khóa dữ liệu, nên file không còn được bảo vệ bằng mật khẩu. */ khoaDuLieu?: string };
 /** Đầu file được gắn vào phần mã hóa, nên sửa ngày hay số dòng trên file thì không mở được nữa. */
 export const ganCua = (d: Omit<DauSaoLuu, 'khoaBoc'>): string => JSON.stringify([d.dang, d.phienBan, d.luc, d.phan, d.soTep, d.bam, d.muoi]);
 
@@ -48,12 +47,10 @@ export const duongTepBam = (goc: string, bam: string) => join(goc, bam.slice(0, 
 /** File .json: phần đầu để đọc nhanh, rồi đến cả file dữ liệu vốn đã mã hóa. Khóa mở dữ liệu được bọc bằng mật khẩu chủ gara. */
 export function taoBanSaoLuu(ht: HeThong, kemTep = false): { nd: string; dau: DauSaoLuu } {
   const { db } = ht.duLieu;
-  const k = docCaiDat(db, 'khoa_sao_luu');
-  if (!k) throw new LoiNghiepVu('CHUA_CO_KHOA', 'Chủ gara đăng nhập một lần thì phần mềm mới sao lưu được');
   const duLieu = chupDuLieu(ht);
   const bam = cacBamTep(db);
-  const d = { phanMem: 'GaraPro' as const, loai: 'sao_luu' as const, dang: 1 as const, phienBan: PHIEN_BAN, luc: ht.dongHo(), phan: demPhan(db), soTep: bam.length, bam: createHash('sha256').update(duLieu).digest('hex'), muoi: k.muoi };
-  const dau: DauSaoLuu = { ...d, khoaBoc: maHoa(Buffer.from(k.khoa, 'base64'), ht.khoa, ganCua(d)) };
+  // Bản v2 giữ khóa dữ liệu ngay trong file để khôi phục không cần mật khẩu. Ai có file có thể đọc toàn bộ dữ liệu gara.
+  const dau: DauSaoLuu = { phanMem: 'GaraPro', loai: 'sao_luu', dang: 2, phienBan: PHIEN_BAN, luc: ht.dongHo(), phan: demPhan(db), soTep: bam.length, bam: createHash('sha256').update(duLieu).digest('hex'), khoaDuLieu: ht.khoa.toString('base64') };
   const goc = thuMucTep(ht.cauHinh.thuMuc);
   const tep = kemTep ? `,"tep":${JSON.stringify(Object.fromEntries(bam.filter((b) => existsSync(duongTepBam(goc, b))).map((b) => [b, readFileSync(duongTepBam(goc, b)).toString('base64')])))}` : '';
   return { nd: `{"dau":${JSON.stringify(dau)},"duLieu":"${duLieu.toString('base64')}"${tep}}`, dau };
@@ -152,7 +149,6 @@ export function mocGanNhat(luc: number): number {
 /** Nơi nào chưa có bản nào từ mốc 18:00 gần nhất thì làm. Máy tắt lúc 18:00 thì bật lên là làm bù, USB cắm lại cũng vậy. */
 export function neuDenGio(ht: HeThong): KetQuaNoi[] {
   const { db } = ht.duLieu;
-  if (!docCaiDat(db, 'khoa_sao_luu')) return [];
   const moc = mocGanNhat(ht.dongHo());
   const batDau = Math.min(...db.select({ luc: nguoiDung.taoLuc }).from(nguoiDung).all().map((n) => n.luc));
   if (batDau > moc) return [];
@@ -174,7 +170,7 @@ export function trangThaiSaoLuu(ht: HeThong) {
   const { db } = ht.duLieu;
   const tt = docCaiDat(db, 'sao_luu_tt') ?? {};
   const noi = cacNoi(ht).map((n) => ({ ...n, ...(tt[n.noi]?.duong === n.duong ? { luc: tt[n.noi]?.luc ?? null, ten: tt[n.noi]?.ten ?? null, loi: tt[n.noi]?.loi ?? null } : { luc: null, ten: null, loi: null }) }));
-  return { noi, macDinh: ht.cauHinh.thuMucSaoLuu, caiDat: docCaiDat(db, 'sao_luu'), coKhoa: docCaiDat(db, 'khoa_sao_luu') !== null, ganNhat: Math.max(0, ...noi.map((n) => n.luc ?? 0)) || null };
+  return { noi, macDinh: ht.cauHinh.thuMucSaoLuu, caiDat: docCaiDat(db, 'sao_luu'), coTheSaoLuu: true, ganNhat: Math.max(0, ...noi.map((n) => n.luc ?? 0)) || null };
 }
 export function nhacSaoLuu(ht: HeThong): string | null {
   const t = trangThaiSaoLuu(ht);
@@ -192,7 +188,7 @@ export function docDau(duong: string): DauSaoLuu | null {
     const i = chu.indexOf(',"duLieu":"');
     if (!chu.startsWith('{"dau":') || i < 0) return null;
     const d = JSON.parse(chu.slice(7, i)) as DauSaoLuu;
-    return d.phanMem === 'GaraPro' && d.loai === 'sao_luu' && d.dang === 1 ? d : null;
+    return d.phanMem === 'GaraPro' && d.loai === 'sao_luu' && (d.dang === 1 || d.dang === 2) ? d : null;
   } catch {
     return null;
   } finally {
