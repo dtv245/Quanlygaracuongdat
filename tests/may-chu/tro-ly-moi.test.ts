@@ -237,7 +237,8 @@ describe('đang trả lời', () => {
     ai.dan(() => { setTimeout(() => ngat.abort(), 50); return new Promise((x) => { tha = () => x({ ham: [{ ten: 'khach_con_no', dl: {} }] }); }); });
     await expect(fetch(goc, { method: 'POST', signal: ngat.signal, headers: { 'content-type': 'application/json', cookie: m.t.cookie.ke_toan as string }, body: JSON.stringify({ tin: [{ vai: 'nguoi', chu: 'Ai nợ?' }] }) })).rejects.toThrow();
     await expect.poll(() => m.t.db.select().from(b.aiGoi).all().map((g) => g.ketQua)).toEqual(['daDung']);
-    expect(ai.boNgang()).toBe(1);
+    // Máy AI giả thấy kết nối đóng sau khi phần mềm đã ghi sổ một nhịp, nên phải chờ.
+    await expect.poll(() => ai.boNgang()).toBe(1);
     tha();
     expect(ai.yeuCau).toHaveLength(1);
   });
