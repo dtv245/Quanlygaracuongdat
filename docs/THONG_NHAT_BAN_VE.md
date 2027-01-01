@@ -1,7 +1,7 @@
 # Thống nhất nghiệp vụ trên bản vẽ Figma
 
 Ngày 01/01/2027. Đã soát 14 trang Figma, so với kế hoạch và phần mềm đang chạy, rồi sửa các chỗ nói khác nhau.
-Phần mềm không phải sửa. Muốn quay lại bản cũ: mở lịch sử phiên bản trong Figma, chọn "Trước khi thống nhất nghiệp vụ".
+Lần này chỉ sửa bản vẽ. Phần mềm còn 4 chỗ phải sửa theo, ghi ở mục cuối. Muốn quay lại bản cũ: mở lịch sử phiên bản trong Figma, chọn "Trước khi thống nhất nghiệp vụ".
 
 ## Cần chủ gara xem lại
 
@@ -51,3 +51,10 @@ Phần mềm không phải sửa. Muốn quay lại bản cũ: mở lịch sử 
 | Xe của đơn BH-139 | Trùng biển số xe C. Lan | 89A-512.06 | 2, 11, 13 |
 | Hóa đơn chờ xác nhận | Trùng số hóa đơn đã nhập | 0000531, 1.860.000 đ | 7 |
 | Tên, địa chỉ trên phiếu in | Hai kiểu | Theo đầu tờ báo giá của gara | 4, 5, 11 |
+
+## Phần mềm còn phải sửa theo
+
+1. Màn Tạo đơn bán từ báo giá: lãi trước tiền công thợ chưa trừ vật tư sơn đã xuất kho cho xe.
+2. Lập báo giá và bán lẻ: phụ tùng chưa có ô nhập số tháng bảo hành, nên luôn là 0.
+3. Báo giá khách từ chối: chưa có câu hướng dẫn và nút Cho xe ra.
+4. Màn Chốt sổ: câu kiểm xe còn lệch chưa giống bản vẽ.
