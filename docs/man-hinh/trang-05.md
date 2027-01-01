@@ -178,7 +178,7 @@
 - Các bước
 - 1. Nhập số tờ từng mệnh giá.
 - 2. Tìm nguyên nhân nếu bị lệch.
-- 3. Chốt sổ.
+- 3. Bấm Chốt sổ, nhập mật khẩu chốt sổ.
 - Phần mềm tự làm
 - • Tính số phải có trong két.
 - • AI so với thói quen thu chi để tìm khoản quên ghi.
@@ -905,7 +905,7 @@ Nếu hồ sơ còn thiếu giấy tờ, anh chị báo giúp gara để bổ su
 - 13. Mẫu in đối chiếu nợ, phiếu chi
 - Biên bản đối chiếu gửi khách ký xác nhận số nợ
 - GARA CƯỜNG ĐẠT
-- Thôn Thổ Hoàng, Xã Ân Thi, Hưng Yên
+- Dãn dân Thổ Hoàng, Xã Ân Thi, Tỉnh Hưng Yên
 - Ngày 31/12/2026
 - BIÊN BẢN ĐỐI CHIẾU CÔNG NỢ
 - Từ 01/12/2026 đến 31/12/2026
@@ -921,7 +921,7 @@ Nếu hồ sơ còn thiếu giấy tờ, anh chị báo giúp gara để bổ su
 - Đại diện khách hàng Ký, ghi rõ họ tên
 - Đại diện gara Ký, ghi rõ họ tên
 - GARA CƯỜNG ĐẠT
-- Thôn Thổ Hoàng, Xã Ân Thi, Hưng Yên
+- Dãn dân Thổ Hoàng, Xã Ân Thi, Tỉnh Hưng Yên
 - Số PC-203
 - PHIẾU CHI
 - Ngày 31/12/2026

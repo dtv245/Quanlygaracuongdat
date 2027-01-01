@@ -234,7 +234,7 @@
 - AI kiểm tra đơn
 - Giá từng dòng khớp với báo giá khách đã duyệt.
 - Hai phụ tùng đều đủ hàng.
-- Lãi trước tiền công thợ: 2.980.000 đ , sau khi trừ giá vốn phụ tùng.
+- Lãi trước tiền công thợ: 2.510.000 đ, sau khi trừ giá vốn phụ tùng và vật tư sơn.
 - Công thợ 2.100.000 đ
 - Phụ tùng 2.750.000 đ
 - Tổng đơn 4.850.000 đ
@@ -283,7 +283,7 @@
 - AI kiểm tra đơn
 - Giá từng dòng khớp với báo giá khách đã duyệt.
 - Đèn sương mù trái chưa có trong kho.
-- Lãi trước tiền công thợ: 2.980.000 đ , sau khi trừ giá vốn phụ tùng.
+- Lãi trước tiền công thợ: 2.510.000 đ, sau khi trừ giá vốn phụ tùng và vật tư sơn.
 - Công thợ 2.100.000 đ
 - Phụ tùng 2.750.000 đ
 - Tổng đơn 4.850.000 đ
@@ -340,7 +340,7 @@
 - AI kiểm tra đơn
 - Giá từng dòng khớp với báo giá khách đã duyệt.
 - Hai phụ tùng đều đủ hàng.
-- Lãi trước tiền công thợ: 2.980.000 đ , sau khi trừ giá vốn phụ tùng.
+- Lãi trước tiền công thợ: 2.510.000 đ, sau khi trừ giá vốn phụ tùng và vật tư sơn.
 - Công thợ 2.100.000 đ
 - Phụ tùng 2.750.000 đ
 - Tổng đơn 4.850.000 đ
@@ -423,8 +423,8 @@
 - [ ]
 - Trả giấy tờ và chìa khóa
 - Bảo hành
-- Sơn tai xe 6 tháng, đến 30/06/2027
-- Đèn sương mù 3 tháng, đến 31/03/2027
+- Sơn tai xe 12 tháng, đến 31/12/2027
+- Đèn sương mù 6 tháng, đến 30/06/2027
 - Đã tự cập nhật
 - Kho trừ 1 cản trước, 1 đèn sương mù
 - Quỹ tiền mặt cộng 500.000 đ
@@ -778,7 +778,7 @@
 - đ
 - Bằng giá trong danh mục
 - Bảo hành
-- [6 tháng]
+- [12 tháng]
 - Cộng vào báo giá 1.200.000 đ
 - Hủy
 - Thêm vào báo giá
@@ -1482,8 +1482,8 @@ Báo giá có hiệu lực 15 ngày. Anh trả lời giúp gara đồng ý hoặ
 - [Đã thu 500.000 đ, ghi nợ 4.350.000 đ]
 - Ảnh lúc giao xe
 - [trống: Chưa nhập]
-- Bảo hành sơn tai xe đến 30/06/2027
-- Bảo hành đèn sương mù đến 31/03/2027
+- Bảo hành sơn tai xe đến 31/12/2027
+- Bảo hành đèn sương mù đến 30/06/2027
 - Nhắc bảo dưỡng khi xe đi đến 45.000 km
 - Hủy
 - Xác nhận đã giao xe
@@ -1618,10 +1618,11 @@ Báo giá có hiệu lực 15 ngày. Anh trả lời giúp gara đồng ý hoặ
 |---|---|---|---|
 | Nháp | Sửa Xóa Lưu và gửi khách | Khách đồng ý | Khách chưa nhận được báo giá. |
 | Chờ khách duyệt | Sửa thành bản mới Gửi lại Khách đồng ý Khách từ chối | Tạo đơn bán | Chưa biết khách làm hạng mục nào. |
+| Khách từ chối | Sửa thành bản mới Cho xe ra Sao chép thành phiếu mới | Tạo đơn bán | Chưa biết khách làm hạng mục nào. |
 | Khách đã duyệt | Nhận cọc Tạo phiếu mua Báo phát sinh Tạo đơn bán | Sửa giá, Xóa | Giá đã chốt với khách. |
 | Chờ hàng | Tạo phiếu mua Đổi hàng khác | Tạo đơn bán | Thiếu phụ tùng để xuất. |
-| Chờ thu tiền | Tạo đơn bán Thu tiền | Giao xe | Chưa thu tiền hoặc chưa ghi nợ có hạn trả. |
-| Còn nợ | Thu nợ Nhắc nợ Giao xe Trả hàng | Sửa đơn | Đơn đã ghi sổ. Sai thì hủy đơn trong ngày hoặc trả hàng. |
+| Chờ thu tiền | Thu tiền | Giao xe | Chưa thu tiền hoặc chưa ghi nợ có hạn trả. |
+| Còn nợ | Thu nợ Nhắc nợ Giao xe Trả hàng | Sửa đơn | Đơn đã ghi sổ. Sai thì hủy đơn khi ngày chưa chốt sổ hoặc trả hàng. |
 | Đã thu đủ | In phiếu thu Giao xe Trả hàng | Sửa đơn, Thu tiền | Không còn khoản nào phải thu. |
 | Đã hủy | Xem Sao chép thành phiếu mới | Mọi nút khác | Phiếu giữ lại để tra cứu. |
 

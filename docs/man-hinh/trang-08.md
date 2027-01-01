@@ -264,7 +264,7 @@
 - %
 - Chỉ từ 0 đến 100%
 - Lưu nháp
-- Lưu và gửi khách
+- Lưu và xem trước
 - Lập báo giá Nhập đúng
 - Khách hàng *
 - [A. Dũng]
@@ -286,7 +286,7 @@
 - Giảm giá 5% -182.500 đ
 - Tổng báo giá 3.467.500 đ
 - Lưu nháp
-- Lưu và gửi khách
+- Lưu và xem trước
 
 | Ô nhập | Bắt buộc | Quy tắc kiểm tra | Thông báo khi sai |
 |---|---|---|---|
@@ -336,7 +336,7 @@
 - Lưu đơn và xuất kho
 - Tạo đơn bán Nhập đúng
 - Khách hàng *
-- C. Lan, 09xx.xxx.255
+- C. Lan, 09xx.xxx.455
 - Không có nợ cũ
 - Biển số
 - [89A-204.55]
@@ -399,7 +399,7 @@
 - [01/12/2026]
 - Hạn trả đang trước ngày hóa đơn
 - Lưu nháp
-- Lưu và nhập kho
+- Lưu phiếu mua
 - Tạo phiếu mua Nhập đúng
 - Nhà cung cấp *
 - Phụ Tùng Hùng Phát
@@ -419,9 +419,9 @@
 - Hạn trả *
 - [30/01/2027]
 - Tổng tiền phiếu mua 3.740.000 đ
-- Nợ Hùng Phát sau khi lưu 6.140.000 đ
+- Nợ Hùng Phát sau khi nhận hàng 6.140.000 đ
 - Lưu nháp
-- Lưu và nhập kho
+- Lưu phiếu mua
 
 | Ô nhập | Bắt buộc | Quy tắc kiểm tra | Thông báo khi sai |
 |---|---|---|---|
@@ -449,7 +449,7 @@
 - Ngày nhận *
 - [02/12/2026]
 - Trước ngày bán của đơn BH-02 (04/12)
-- Mã giao dịch
+- Mã giao dịch *
 - [FT26365001]
 - Mã này đã ghi ở phiếu PT-209
 - Hủy
@@ -465,7 +465,7 @@
 - Vietcombank
 - Ngày nhận *
 - [31/12/2026]
-- Mã giao dịch
+- Mã giao dịch *
 - [FT26365118]
 - Trừ vào BH-02 1.800.000 đ
 - Trừ vào BH-142 2.200.000 đ
@@ -478,15 +478,15 @@
 | Số tiền nhận | Có | Lớn hơn 0. Thừa thì phải chọn cách xử lý. | Nhiều hơn số nợ 850.000 đ. Sửa lại, hoặc chọn giữ làm tiền cọc. |
 | Nhận vào quỹ | Có | Chọn từ danh sách quỹ. | Chọn quỹ nhận tiền |
 | Ngày nhận | Có | Từ ngày bán đến hôm nay. | Trước ngày bán của đơn BH-02 (04/12) |
-| Mã giao dịch | Không | Không trùng, để tránh ghi một lần chuyển khoản hai lần. | Mã này đã ghi ở phiếu PT-209 |
+| Mã giao dịch | Có | Bắt buộc khi chuyển khoản. Không trùng mã đã ghi. | Mã này đã ghi ở phiếu PT-209 |
 
 ## Form 9. Trả tiền nhà cung cấp
 
 - 9. Trả tiền nhà cung cấp
 - Màn Công nợ, nút Trả tiền
 - Trả tiền nhà cung cấp Nhập sai
-- Chưa lưu được, còn 3 chỗ cần sửa
-- Số tiền trả Trả từ quỹ Ảnh ủy nhiệm chi
+- Chưa lưu được, còn 4 chỗ cần sửa
+- Số tiền trả Trả từ quỹ Ảnh ủy nhiệm chi Mã giao dịch
 - Nhà cung cấp *
 - Phụ Tùng Hùng Phát
 - Số tiền trả *
@@ -501,6 +501,9 @@
 - Ảnh ủy nhiệm chi
 - [unc.docx]
 - Không nhận file Word. Dùng ảnh hoặc PDF.
+- Mã giao dịch *
+- [trống: Chưa nhập]
+- Nhập mã giao dịch chuyển khoản
 - Hủy
 - Xác nhận trả tiền
 - Trả tiền nhà cung cấp Nhập đúng
@@ -516,6 +519,8 @@
 - [31/12/2026]
 - Ảnh ủy nhiệm chi
 - [unc-3112.jpg]
+- Mã giao dịch *
+- [FT26365207]
 - Vietcombank sau khi trả 91.200.000 đ
 - Hùng Phát còn được trả 1.140.000 đ
 - Hủy
@@ -526,6 +531,7 @@
 | Số tiền trả | Có | Lớn hơn 0, không vượt số đang nợ. | Nhiều hơn số đang nợ 6.140.000 đ |
 | Trả từ quỹ | Có | Số dư phải đủ. | BIDV còn 12.000.000 đ, không đủ |
 | Ngày trả | Có | Không sau hôm nay. | Ngày này chưa tới |
+| Mã giao dịch | Có | Bắt buộc khi chuyển khoản. Không trùng mã đã ghi. | Nhập mã giao dịch chuyển khoản |
 | Ảnh ủy nhiệm chi | Không | JPG, PNG, HEIC, PDF dưới 10 MB. | Không nhận file Word. Dùng ảnh hoặc PDF. |
 
 ## Form 10. Mặt hàng trong kho

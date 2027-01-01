@@ -52,6 +52,10 @@
 - Tiền mặt trong két 27.850.000 đ
 - Khách còn nợ 13.000.000 đ
 - Gara nợ nhà cung cấp 14.855.800 đ
+- Xe còn trong gara 5 xe
+- Xe vào hôm nay 2 xe
+- Xe ra hôm nay 3 xe
+- Xe đã ra, chưa trả tiền 13.000.000 đ
 - Doanh thu 14 ngày gần nhất
 - Bấm vào cột để xem ngày đó
 - 0
@@ -76,13 +80,15 @@
 - 31/12
 - Đơn vị: triệu đồng
 - AI nhắc việc hôm nay
+- Hôm nay chưa kiểm xe
+- Kiểm xe
 - Bảo Việt nợ 1.800.000 đ đã 27 ngày
 - Soạn tin nhắc
-- Cản trước Toyota Vios chỉ còn 1 cái
+- Cản trước Toyota Vios chỉ còn 2 cái
 - Tạo phiếu mua
-- Còn 3 người chưa trả lương tháng 12
+- Còn 6 người chưa trả lương tháng 12
 - Mở bảng lương
-- 3 báo giá chờ khách trên 2 ngày
+- 1 báo giá chờ khách trên 2 ngày
 - Xem báo giá
 - Đơn bán trong ngày
 
@@ -131,7 +137,7 @@
 - 104.150.000 đ
 - Gồm cả trả lương tháng 11
 - Lãi ròng
-- 41.375.000 đ
+- 41.975.000 đ
 - Xem chi tiết ở Báo cáo
 - Doanh thu từng ngày trong tháng
 - Trung bình 5.726.000 đ mỗi ngày làm việc
@@ -338,6 +344,10 @@
 - Tiền mặt trong két 27.850.000 đ
 - Khách còn nợ 13.000.000 đ
 - Gara nợ nhà cung cấp 14.855.800 đ
+- Xe còn trong gara 5 xe
+- Xe vào hôm nay 2 xe
+- Xe ra hôm nay 3 xe
+- Xe đã ra, chưa trả tiền 13.000.000 đ
 - Doanh thu 14 ngày gần nhất
 - Bấm vào cột để xem ngày đó
 - 0
@@ -362,13 +372,15 @@
 - 31/12
 - Đơn vị: triệu đồng
 - AI nhắc việc hôm nay
+- Hôm nay chưa kiểm xe
+- Kiểm xe
 - Bảo Việt nợ 1.800.000 đ đã 27 ngày
 - Soạn tin nhắc
-- Cản trước Toyota Vios chỉ còn 1 cái
+- Cản trước Toyota Vios chỉ còn 2 cái
 - Tạo phiếu mua
-- Còn 3 người chưa trả lương tháng 12
+- Còn 6 người chưa trả lương tháng 12
 - Mở bảng lương
-- 3 báo giá chờ khách trên 2 ngày
+- 1 báo giá chờ khách trên 2 ngày
 - Xem báo giá
 - Đơn bán trong ngày
 
@@ -447,6 +459,7 @@
 - Không còn phiếu nháp 0 phiếu
 - Đơn bán khớp phiếu thu và công nợ 3 đơn
 - Đã ghi phiếu cơm thợ bị quên 200.000 đ
+- Kiểm xe còn lệch 1 xe, vẫn chốt được 3 xe khớp
 - Thu chi trong ngày
 
 | Giờ | Phiếu | Nội dung | Quỹ | Số tiền |
@@ -475,6 +488,7 @@
 - Không còn phiếu nháp 0 phiếu
 - Đơn bán khớp phiếu thu và công nợ 3 đơn
 - Đã ghi phiếu cơm thợ bị quên 200.000 đ
+- Kiểm xe còn lệch 1 xe, vẫn chốt được 3 xe khớp
 - Thu chi trong ngày
 
 | Giờ | Phiếu | Nội dung | Quỹ | Số tiền |
@@ -519,7 +533,7 @@
 
 | Giờ | Đơn | Biển số | Khách | Doanh thu | Đã thu | Còn nợ |
 |---|---|---|---|---|---|---|
-| 14:50 | BH-139 | 89A-204.55 | Chủ xe 89A-204.55 Khách lẻ | 3.400.000 đ | 3.400.000 đ | 0 đ |
+| 14:50 | BH-139 | 89A-512.06 | Chủ xe 89A-512.06 Khách lẻ | 3.400.000 đ | 3.400.000 đ | 0 đ |
 
 - Thu chi trong ngày
 
@@ -554,7 +568,7 @@
 
 | Giờ | Đơn | Biển số | Khách | Doanh thu | Đã thu | Còn nợ |
 |---|---|---|---|---|---|---|
-| 14:50 | BH-139 | 89A-204.55 | Chủ xe 89A-204.55 Khách lẻ | 3.400.000 đ | 3.400.000 đ | 0 đ |
+| 14:50 | BH-139 | 89A-512.06 | Chủ xe 89A-512.06 Khách lẻ | 3.400.000 đ | 3.400.000 đ | 0 đ |
 
 - Thu chi trong ngày
 
@@ -598,7 +612,7 @@
 
 | Giờ | Đơn | Biển số | Khách | Doanh thu | Đã thu | Còn nợ |
 |---|---|---|---|---|---|---|
-| 14:50 | BH-139 | 89A-204.55 | Chủ xe 89A-204.55 Khách lẻ | 3.400.000 đ | 3.400.000 đ | 0 đ |
+| 14:50 | BH-139 | 89A-512.06 | Chủ xe 89A-512.06 Khách lẻ | 3.400.000 đ | 3.400.000 đ | 0 đ |
 
 - Thu chi trong ngày
 

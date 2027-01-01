@@ -97,7 +97,7 @@
 ## Sơ đồ hoặc ghi chú
 
 - Ai làm, khi nào
-- Kế toán hoặc thợ được giao, khi hàng đến gara.
+- Kế toán hoặc chủ gara, khi hàng đến gara.
 - Các bước
 - 1. Đếm và nhập số thực nhận.
 - 2. Kiểm tra chất lượng, giá nhập.
@@ -186,7 +186,7 @@
 - [2]
 - Đang còn 8 cái
 - Người nhận
-- Nguyễn Văn Cường
+- Trần Văn Đạt
 - Dùng cho
 - Xe 89C-112.99 (BG-142)
 - Ghi chú
@@ -209,7 +209,7 @@
 - • Tính giá vốn vật tư vào đúng xe.
 - Chặn hoặc cảnh báo
 - • Không xuất quá số đang còn.
-- • Hàng đang giữ cho xe khác thì cảnh báo.
+- • Hàng đang giữ cho xe khác thì không cho xuất.
 
 ## Màn 5. Kiểm kê kho
 
@@ -239,7 +239,7 @@
 | PT-11 | Đèn sương mù trái Vios | Phụ tùng | Cái | 1 | [1] | 0 | 0 |  |
 | SN-01 | Sơn lót 2K Sikkens | Sơn gò | Cái | 5 | [5] | 0 | 0 |  |
 | SN-02 | Bả Matit trét Autowave | Sơn gò | Cái | 6 | [6] | 0 | 0 |  |
-| SN-04 | Dầu bóng 2K | Sơn gò | Lít | 2 | [1] | -1 | -340.000 | [Hao hụt khi pha] |
+| SN-04 | Dầu bóng 2K | Sơn gò | Lít | 1,7 | [0,7] | -1 | -340.000 | [Hao hụt khi pha] |
 
 - AI tìm nguyên nhân lệch
 - Ngày 29/12 phiếu BG-138 có việc thay bugi nhưng chưa ghi xuất kho. Kiểm tra lại trước khi trừ 1 cái bugi.
@@ -1145,7 +1145,7 @@
 - 16. Mẫu in phiếu nhập, phiếu xuất
 - In khổ A5, có chỗ ký cho người giao và người nhận
 - GARA CƯỜNG ĐẠT
-- Thôn Thổ Hoàng, Xã Ân Thi, Hưng Yên
+- Dãn dân Thổ Hoàng, Xã Ân Thi, Tỉnh Hưng Yên
 - Số MH-120
 - PHIẾU NHẬP KHO
 - Ngày 30/12/2026, Kho Phụ Tùng
@@ -1163,7 +1163,7 @@
 - Thủ kho Ký, ghi rõ họ tên
 - Người lập Ký, ghi rõ họ tên
 - GARA CƯỜNG ĐẠT
-- Thôn Thổ Hoàng, Xã Ân Thi, Hưng Yên
+- Dãn dân Thổ Hoàng, Xã Ân Thi, Tỉnh Hưng Yên
 - Số XK-031
 - PHIẾU XUẤT KHO
 - Ngày 31/12/2026, Kho Sơn Gò

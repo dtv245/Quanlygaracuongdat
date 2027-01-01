@@ -283,7 +283,7 @@
 
 - Kiểm xe trên điện thoại
 - Mở bằng mã QR như khi chụp hóa đơn. Kế toán hoặc chủ gara cầm điện thoại đi quanh bãi.
-- Bước 1. Đánh dấu xe
+- Bước 1. Quét biển số
 - 17:41
 - Kiểm xe, 2 trên 4
 - 99A-402.71 A. Tuấn, Ford Ranger
@@ -293,36 +293,41 @@
 - 30G-771.08 PTI, Kia Seltos
 - 89A-118.36 C. Thảo, Mazda CX-5
 - 89A-204.55 đang ra tạm, không cần tìm.
+- Quét biển số
 - Xong, còn 2 xe chưa thấy
 - Xe không có trong sổ
-- Thấy xe nào thì bấm Có xe. Xe chưa làm nằm trên cùng.
-- Bước 2. Xe lạ
+- Đi quanh bãi, máy tự chụp và đánh dấu từng xe. Không quét được thì bấm Có xe.
+- Bước 2. Xe mới vào
 - 17:44
 - Xe không có trong sổ
 - 89A-477.20
 - Biển số
 - [89A-477.20]
 - Xe này từng đến gara, tháng 11. Lần này chưa có phiếu nhận xe.
+- Cho vào tiếp nhận xe
 - Thêm vào lần kiểm
 - Chụp lại
-- Máy tự chụp khi thấy biển số, hoặc tự bấm. Xem lại rồi mới thêm.
-- Bước 3. Chỗ lệch
+- Nhận xe ngay trên điện thoại. Nhận xong, xe tự được đánh dấu Có xe.
+- Bước 3. Xe không thấy
 - 17:47
 - Có 2 chỗ lệch
 - 29D-560.18
 - Trong sổ còn, ngoài bãi không thấy.
+- [x] Xe đã ra
 - 89A-477.20
 - Ngoài bãi có, trong sổ chưa có.
+- Tiếp nhận xe
+- Bấm Lưu thì 1 xe được ghi là đã ra lúc này. Xe không đánh dấu thì vẫn ở trong sổ, chờ xem lại.
 - Lưu lần kiểm
 - Kiểm tiếp
-- Xử lý ngay trên điện thoại hoặc để máy tính làm tiếp.
+- Xe không thấy được chọn sẵn Xe đã ra. Xe chưa tính tiền xong thì không cho ghi ra.
 - Bước 4. Đã lưu
 - 17:48
-- Đã lưu lần kiểm xe 3 xe khớp, 1 xe ra tạm, 2 chỗ lệch chờ xử lý trên máy tính.
+- Đã lưu lần kiểm xe 3 xe khớp, 1 xe ra tạm, 1 xe đã ra, 1 chỗ lệch chờ xử lý trên máy tính.
 - Người kiểm Nguyễn Thị Hoa
 - Lúc 17:48, 31/12
 - Xong
-- Lần kiểm lưu lại ai kiểm, lúc nào, lệch xe nào.
+- Bấm Lưu mới ghi. Lưu ai kiểm, lúc nào, xe nào ra.
 
 ## Màn 8. Chỗ lệch và các lần kiểm xe
 
@@ -333,27 +338,25 @@
 - Kiểm xe
 - Nhận xe
 - Còn trong gara
-- 5 xe
-- 4 xe ngoài bãi, 1 xe ra tạm
+- 4 xe
+- 3 xe ngoài bãi, 1 xe ra tạm
 - Vào hôm nay
 - 2 xe
 - Lúc 08:10 và 08:40
 - Ra hôm nay
-- 3 xe
+- 4 xe
 - Không tính xe ra tạm
 - Đã ra, chưa trả tiền
 - 13.000.000 đ
 - 4 đơn của 3 xe
-- Trong gara (5)
+- Trong gara (4)
 - Xe vào, xe ra
 - Đã ra, chưa trả tiền (4)
 - Các lần kiểm xe
-- Lần kiểm 31/12, 17:48, còn 3 việc cần xử lý
+- Lần kiểm 31/12, 17:48, còn 2 việc cần xử lý
 - 29D-560.18 A. Quân, Hyundai Accent
-- Có trong sổ, không thấy ngoài bãi Khách không sửa từ 23/12, có thể đã lấy xe mà quên ghi.
-- Khách đã lấy xe
-- Xe ra tạm
-- Đã tìm thấy
+- Đã ghi là xe đã ra lúc 17:48 Khách từ chối báo giá BG-135 từ 22/12. Nếu xe vẫn ở gara thì bấm Mở lại phiếu.
+- Mở lại phiếu
 - 89A-477.20 Chưa có phiếu nhận xe
 - Có ngoài bãi, chưa có trong sổ Nhận xe, hoặc bỏ qua nếu khách chỉ gửi nhờ.
 - Nhận xe
@@ -420,10 +423,10 @@
 | Khách không sửa nữa, đã lấy xe | Không | Không | Không phải thu | Chỉ còn trong Xe ra và lịch sử xe |
 | Xe còn nợ cũ quay lại gara | Có | Có | Nợ cũ | Hiện nợ cũ ngay lúc nhận xe để kế toán hỏi khách |
 
-- Xe ra phải có một trong ba lý do
-- Giao xe, ra tạm, hoặc khách không sửa nữa. Giao xe cần thu đủ, hoặc ghi nợ có hạn trả. Khách không sửa nữa chỉ chọn được khi khách chưa duyệt báo giá, chưa xuất phụ tùng.
+- Xe ra phải có một trong bốn lý do
+- Giao xe, ra tạm, khách không sửa nữa, hoặc kiểm xe không thấy. Giao xe cần thu đủ, hoặc ghi nợ có hạn trả. Khách không sửa nữa chỉ chọn được khi khách chưa duyệt báo giá, chưa xuất phụ tùng.
 - Kiểm xe mỗi ngày
-- Không bắt buộc. Đến 17:30 chưa kiểm thì Tổng quan nhắc. Màn Chốt sổ hiện kết quả kiểm xe, còn lệch vẫn chốt được. Kiểm xe không làm thay đổi tiền, kho, công nợ.
+- Không bắt buộc. Đến 17:30 chưa kiểm thì Tổng quan nhắc. Màn Chốt sổ hiện kết quả kiểm xe, còn lệch vẫn chốt được. Không thấy xe thì chọn Xe đã ra. Chưa tính tiền xong thì chặn. Kiểm xe không làm thay đổi tiền, kho, công nợ.
 - Ô Xe trong gara ở Tổng quan
 - Hiện số xe còn trong gara, vào, ra hôm nay. Hiện tổng tiền của xe đã ra mà chưa trả. Bấm vào ô thì mở đúng danh sách.
 
@@ -440,5 +443,5 @@
 | Xe | Có đơn, đã thu hoặc ghi nợ | Giao xe Ra tạm | Khách không sửa nữa | Đơn đã lập. Muốn bỏ thì hủy đơn trước. |
 | Xe | Đang ra tạm | Xe đã về Sửa giờ hẹn | Cho xe ra | Xe đang ở ngoài. Bấm Xe đã về trước. |
 | Xe | Đã ra, còn nợ | Thu tiền Nhắc nợ | Cho xe ra | Xe đã ra rồi. |
-| Kiểm xe | Đã lưu | Xử lý chỗ lệch In | Sửa kết quả | Lần kiểm đã lưu. Kiểm lại thì tạo lần mới. |
+| Kiểm xe | Đã lưu | Xử lý chỗ lệch Mở lại phiếu In | Sửa kết quả | Lần kiểm đã lưu. Kiểm lại thì tạo lần mới. |
 
