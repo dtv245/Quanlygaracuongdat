@@ -54,7 +54,7 @@
 | PT-215 | 31/12, 17:12 | Khách trả tiền đơn | A. Dũng trả phần tự chi, BH-142 | Tiền mặt | Xem | +500.000 đ |
 | PT-214 | 31/12, 16:20 | Khách trả tiền đơn | A. Thắng, BH-140, xe 89A-345.67 | Tiền mặt | Xem | +1.539.000 đ |
 | PC-199 | 31/12, 10:05 | Điện, nước | Tiền điện xưởng tháng 12 | Vietcombank | Xem | -3.180.000 đ |
-| PT-213 | 30/12, 15:40 | Khách trả tiền đơn | BH-139, xe 89A-204.55 | MB Bank | Xem | +3.400.000 đ |
+| PT-213 | 30/12, 15:40 | Khách trả tiền đơn | BH-139, xe 89A-512.06 | MB Bank | Xem | +3.400.000 đ |
 | PC-198 | 30/12, 09:15 | Vật tư tiêu hao | Giấy ráp P240, băng dính giấy 3M | Tiền mặt | Chưa có ảnh | -450.000 đ |
 | PC-197 | 28/12, 14:30 | Ứng lương | TU-104, Nguyễn Văn Cường | Tiền mặt | Xem | -1.000.000 đ |
 | PC-196 | 28/12, 09:10 | Ăn uống | Tiền cơm thợ, ghi trùng | Tiền mặt | Đã hủy | 350.000 đ |
@@ -116,7 +116,7 @@
 | PT-215 | 31/12, 17:12 | Khách trả tiền đơn | A. Dũng trả phần tự chi, BH-142 | Tiền mặt | Xem | +500.000 đ |
 | PT-214 | 31/12, 16:20 | Khách trả tiền đơn | A. Thắng, BH-140, xe 89A-345.67 | Tiền mặt | Xem | +1.539.000 đ |
 | PC-199 | 31/12, 10:05 | Điện, nước | Tiền điện xưởng tháng 12 | Vietcombank | Xem | -3.180.000 đ |
-| PT-213 | 30/12, 15:40 | Khách trả tiền đơn | BH-139, xe 89A-204.55 | MB Bank | Xem | +3.400.000 đ |
+| PT-213 | 30/12, 15:40 | Khách trả tiền đơn | BH-139, xe 89A-512.06 | MB Bank | Xem | +3.400.000 đ |
 | PC-198 | 30/12, 09:15 | Vật tư tiêu hao | Giấy ráp P240, băng dính giấy 3M | Tiền mặt | Chưa có ảnh | -450.000 đ |
 | PC-197 | 28/12, 14:30 | Ứng lương | TU-104, Nguyễn Văn Cường | Tiền mặt | Xem | -1.000.000 đ |
 | PC-196 | 28/12, 09:10 | Ăn uống | Tiền cơm thợ, ghi trùng | Tiền mặt | Đã hủy | 350.000 đ |
@@ -173,7 +173,7 @@
 - Lưu và lập phiếu nữa
 - Lưu phiếu chi
 - Viết một câu, AI điền phiếu
-- [chiều nay trả tiền cơm thợ 350k tiền mặt]
+- [chiều nay trả tiền cơm thợ 200k tiền mặt]
 - Điền phiếu
 - Chụp hóa đơn
 - Chi cho việc gì
@@ -192,7 +192,7 @@
 - Thông tin phiếu
 - Chia nhiều khoản
 - Số tiền * AI điền
-- [350.000]
+- [200.000]
 - đ
 - Trả từ quỹ * AI điền
 - Tiền mặt
@@ -215,8 +215,8 @@
 - Thêm ảnh
 - Sau khi lưu
 - Tiền mặt trước 27.850.000 đ
-- Chi lần này -350.000 đ
-- Tiền mặt còn 27.500.000 đ
+- Chi lần này -200.000 đ
+- Tiền mặt còn 27.650.000 đ
 - AI kiểm tra
 - Chưa có phiếu tiền cơm nào trong ngày 31/12.
 - Số tiền bằng các ngày trước.
@@ -698,7 +698,7 @@
 - 13. Mẫu in phiếu thu và sổ thu chi
 - Mẫu in phiếu chi nằm ở bảng 13 của trang Công nợ và quỹ tiền
 - GARA CƯỜNG ĐẠT
-- Thôn Thổ Hoàng, Xã Ân Thi, Hưng Yên
+- Dãn dân Thổ Hoàng, Xã Ân Thi, Tỉnh Hưng Yên
 - Số PT-216
 - PHIẾU THU
 - Ngày 31/12/2026
@@ -712,7 +712,7 @@
 - Người thu Ký, ghi rõ họ tên
 - Chủ gara Ký, ghi rõ họ tên
 - GARA CƯỜNG ĐẠT
-- Thôn Thổ Hoàng, Xã Ân Thi, Hưng Yên
+- Dãn dân Thổ Hoàng, Xã Ân Thi, Tỉnh Hưng Yên
 - Quỹ: Tiền mặt
 - SỔ THU CHI
 - Ngày 31/12/2026
@@ -722,9 +722,9 @@
 |  | Tồn đầu ngày |  | 25.811.000 |
 | PT-214 | A. Thắng, BH-140 | +1.539.000 | 27.350.000 |
 | PT-215 | A. Dũng, BH-142 | +500.000 | 27.850.000 |
-| PC-200 | Tiền cơm thợ | -350.000 | 27.500.000 |
+| PC-200 | Tiền cơm thợ | -200.000 | 27.650.000 |
 
-- Tồn cuối ngày 27.500.000 đ
+- Tồn cuối ngày 27.650.000 đ
 - Người lập Ký, ghi rõ họ tên
 - Chủ gara Ký, ghi rõ họ tên
 

@@ -36,6 +36,10 @@
 - Tiền mặt trong két 27.850.000 đ
 - Khách còn nợ 13.000.000 đ
 - Gara nợ nhà cung cấp 14.855.800 đ
+- Xe còn trong gara 5 xe
+- Xe vào hôm nay 2 xe
+- Xe ra hôm nay 3 xe
+- Xe đã ra, chưa trả tiền 13.000.000 đ
 - Doanh thu 14 ngày gần nhất
 - Bấm vào cột để xem ngày đó
 - 0
@@ -60,13 +64,15 @@
 - 31/12
 - Đơn vị: triệu đồng
 - AI nhắc việc hôm nay
+- Hôm nay chưa kiểm xe
+- Kiểm xe
 - Bảo Việt nợ 1.800.000 đ đã 27 ngày
 - Soạn tin nhắc
-- Cản trước Toyota Vios chỉ còn 1 cái
+- Cản trước Toyota Vios chỉ còn 2 cái
 - Tạo phiếu mua
-- Còn 3 người chưa trả lương tháng 12
+- Còn 6 người chưa trả lương tháng 12
 - Mở bảng lương
-- 3 báo giá chờ khách trên 2 ngày
+- 1 báo giá chờ khách trên 2 ngày
 - Xem báo giá
 - Đơn bán trong ngày
 
@@ -121,6 +127,10 @@
 - Tiền mặt trong két 27.850.000 đ
 - Khách còn nợ 13.000.000 đ
 - Gara nợ nhà cung cấp 14.855.800 đ
+- Xe còn trong gara 5 xe
+- Xe vào hôm nay 2 xe
+- Xe ra hôm nay 3 xe
+- Xe đã ra, chưa trả tiền 13.000.000 đ
 - Doanh thu 14 ngày gần nhất
 - Bấm vào cột để xem ngày đó
 - 0
@@ -145,13 +155,15 @@
 - 31/12
 - Đơn vị: triệu đồng
 - AI nhắc việc hôm nay
+- Hôm nay chưa kiểm xe
+- Kiểm xe
 - Bảo Việt nợ 1.800.000 đ đã 27 ngày
 - Soạn tin nhắc
-- Cản trước Toyota Vios chỉ còn 1 cái
+- Cản trước Toyota Vios chỉ còn 2 cái
 - Tạo phiếu mua
-- Còn 3 người chưa trả lương tháng 12
+- Còn 6 người chưa trả lương tháng 12
 - Mở bảng lương
-- 3 báo giá chờ khách trên 2 ngày
+- 1 báo giá chờ khách trên 2 ngày
 - Xem báo giá
 - Đơn bán trong ngày
 
@@ -212,7 +224,7 @@
 - Techcombank 0 đ
 - Ghi thu chi
 - Viết một câu, AI điền phiếu
-- [chiều nay trả tiền cơm thợ 350k tiền mặt]
+- [chiều nay trả tiền cơm thợ 200k tiền mặt]
 - Điền phiếu
 - Nguồn tiền AI điền
 - Tiền mặt tại két
@@ -221,7 +233,7 @@
 - Lý do AI điền
 - [Tiền cơm thợ]
 - Số tiền AI điền
-- [350.000]
+- [200.000]
 - đ
 - Ghi sổ quỹ
 - Nhật ký dòng tiền
@@ -233,7 +245,7 @@
 | 31/12, 17:12 | Tiền mặt | Thu | A. Dũng trả phần tự chi đơn BH-142 (89C-112.99) | +500.000 đ |  |
 | 31/12, 16:20 | Tiền mặt | Thu | Khách thanh toán đơn BH-140 (89A-345.67, A. Thắng) | +1.539.000 đ |  |
 | 31/12, 10:05 | Vietcombank | Chi | Tiền điện xưởng tháng 12 | -3.180.000 đ |  |
-| 30/12, 15:40 | MB Bank | Thu | Khách thanh toán đơn BH-139 (89A-204.55) | +3.400.000 đ |  |
+| 30/12, 15:40 | MB Bank | Thu | Khách thanh toán đơn BH-139 (89A-512.06) | +3.400.000 đ |  |
 | 30/12, 09:15 | Tiền mặt | Chi | Mua giấy ráp P240, băng dính giấy 3M | -450.000 đ |  |
 | 28/12, 14:30 | Tiền mặt | Chi | Ứng lương TU-104, Nguyễn Văn Cường | -1.000.000 đ |  |
 | 26/12, 08:50 | Vietcombank | Thu | Bảo hiểm PVI thanh toán đơn BH-128 | +7.850.000 đ |  |
@@ -261,7 +273,7 @@
 
 - Thêm dòng
 - Tổng tiền phiếu nhập 3.115.800 đ
-- Hoàn tất nhập kho
+- Lưu và nhập kho
 - Phiếu đã nhập
 
 | Mã phiếu | Ngày | Nhà cung cấp | Hàng hóa | Tổng tiền | Thanh toán |
@@ -457,7 +469,7 @@
 |---|---|---|---|---|---|---|---|---|---|
 | BH-141 | 31/12/2026 | 99A-318.20 (A. Hùng) | Khách lẻ | Dịch vụ | Hàn sàn, sơn gầm | 1 | 2.650.000 đ | Ghi nợ |  |
 | BH-140 | 31/12/2026 | 89A-345.67 (A. Thắng) | Khách lẻ | Dịch vụ | Thanh toán theo BG-001 | 1 | 1.539.000 đ | Tiền mặt |  |
-| BH-139 | 30/12/2026 | 89A-204.55 (C. Lan) | Khách lẻ | Dịch vụ | Gò, sơn cánh cửa sau | 1 | 3.400.000 đ | MB Bank |  |
+| BH-139 | 30/12/2026 | 89A-512.06 | Khách lẻ | Dịch vụ | Gò, sơn cánh cửa sau | 1 | 3.400.000 đ | MB Bank |  |
 | BH-133 | 24/12/2026 | 30G-771.08 (PTI Hưng Yên) | Bảo hiểm | Hàng hóa | Thay đèn hậu, sơn cản sau | 1 | 4.200.000 đ | Ghi nợ |  |
 | BH-02 | 04/12/2026 | 89C-112.99 (Bảo Việt Hưng Yên) | Bảo hiểm | Hàng hóa | Cản trước Toyota Vios | 1 | 1.800.000 đ | Ghi nợ |  |
 
@@ -557,8 +569,8 @@ Mong quý công ty kiểm tra hồ sơ và cho gara biết ngày dự kiến chu
 - 71.925.000 đ
 - Điện nước, chi xưởng, lương
 - Lợi nhuận ròng
-- 41.375.000 đ
-- +4,2% so với tháng 11
+- 41.975.000 đ
+- +5,7% so với tháng 11
 - Kết quả kinh doanh
 
 | Khoản mục | Tháng 12 | Tháng 11 | Thay đổi |
@@ -570,10 +582,11 @@ Mong quý công ty kiểm tra hồ sơ và cho gara biết ngày dự kiến chu
 | Lợi nhuận gộp | 113.300.000 | 104.800.000 | +8,1% |
 | Chi phí vận hành, điện nước, chi xưởng | -14.850.000 | -13.900.000 | +6,8% |
 | Lương nhân viên | -57.075.000 | -51.200.000 | +11,5% |
-| Lợi nhuận ròng | 41.375.000 | 39.700.000 | +4,2% |
+| Thu nhập khác, bán phế liệu | 600.000 | 0 | Mới có |
+| Lợi nhuận ròng | 41.975.000 | 39.700.000 | +5,7% |
 
 - AI giải thích
-- Lãi tăng 1.675.000 đ so với tháng 11. Nguyên nhân chính là doanh thu phụ tùng tăng 5.700.000 đ và doanh thu dịch vụ tăng 5.400.000 đ , trong khi giá vốn chỉ tăng 2.600.000 đ . Cần chú ý: 13.000.000 đ khách còn nợ đã tính vào doanh thu nhưng chưa thu được tiền.
+- Lãi tăng 2.275.000 đ so với tháng 11. Nguyên nhân chính là doanh thu phụ tùng tăng 5.700.000 đ và doanh thu dịch vụ tăng 5.400.000 đ , trong khi giá vốn chỉ tăng 2.600.000 đ . Cần chú ý: 13.000.000 đ khách còn nợ đã tính vào doanh thu nhưng chưa thu được tiền.
 - Hỏi thêm về báo cáo
 - Sao lưu dữ liệu
 - Lần sao lưu gần nhất: 30/12/2026, 18:05, lưu trên máy này. Tải file dữ liệu về để cất giữ, hoặc khôi phục khi đổi máy.

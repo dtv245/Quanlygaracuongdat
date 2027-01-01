@@ -28,9 +28,9 @@
 
 | Chứng từ | Các trạng thái | Sửa được khi | Hủy được khi | Ai làm |
 |---|---|---|---|---|
-| Báo giá, BG | Nháp Chờ duyệt Đã duyệt Đã xong | Trước khi khách duyệt. Sau đó phải tạo bản sửa và gửi lại. | Khi chưa có đơn bán | Kế toán |
-| Đơn bán, BH | Nháp Đã ghi sổ Đã thu đủ Đã giao xe | Chỉ khi còn nháp | Trong ngày chưa chốt sổ. Sau đó dùng phiếu trả hàng. | Kế toán lập, chủ gara hủy |
-| Phiếu mua, MH | Nháp Chờ giao Đã nhập kho Đã trả đủ | Trước khi nhập kho | Khi hàng chưa bán ra | Kế toán lập, chủ gara hủy |
+| Báo giá, BG | Nháp Chờ duyệt Đã duyệt Đã xong Chờ hàng Khách từ chối Đã hủy | Trước khi khách duyệt. Sau đó phải tạo bản sửa và gửi lại. | Khi chưa có đơn bán | Kế toán |
+| Đơn bán, BH | Nháp Đã ghi sổ Đã thu đủ Đã giao xe Chờ thu tiền Còn nợ Đã hủy | Chỉ khi còn nháp | Trong ngày chưa chốt sổ. Sau đó dùng phiếu trả hàng. | Kế toán lập, kế toán hủy thì chủ gara duyệt |
+| Phiếu mua, MH | Nháp Chờ giao Đã nhập kho Đã trả đủ Nhận một phần Đã hủy | Trước khi nhập kho | Khi hàng chưa bán ra | Kế toán lập, kế toán hủy thì chủ gara duyệt |
 | Hóa đơn mua vào | Mới nhận Cần sửa Đã xác nhận | Trước khi xác nhận | Theo phiếu mua | Chủ gara, kế toán |
 | Phiếu thu, chi | Nháp Đã ghi sổ Đã chốt sổ | Khi còn nháp | Trước khi chốt sổ | Kế toán, chủ gara |
 | Kiểm kê, KK | Đang đếm Chờ duyệt Đã chỉnh kho | Trước khi duyệt | Trước khi duyệt | Kế toán nhập số đếm, chủ gara duyệt |
@@ -175,6 +175,9 @@
 | Xem giá vốn, lãi lỗ | Được làm | Chỉ xem |
 | Thu tiền, chi tiền | Được làm | Được làm |
 | Hủy phiếu đã ghi sổ | Được làm | Chờ duyệt |
+| Hoàn tiền cho khách | Được làm | Chờ duyệt |
+| Bán dưới giá vốn | Được làm | Chờ duyệt |
+| Duyệt kiểm kê, chỉnh kho | Được làm | Chờ duyệt |
 | Chấm công, tính lương | Được làm | Được làm |
 | Chốt sổ, mở khóa sổ đã chốt | Chỉ xem | Được làm |
 | Khôi phục, xóa dữ liệu | Được làm | Không |
@@ -482,7 +485,7 @@
 - Toyota Vios, A. Dũng
 - Đơn gốc *
 - BH-142, sơn tai xe
-- Còn bảo hành đến 30/06/2027
+- Còn bảo hành đến 31/12/2027
 - Hạng mục lỗi *
 - Sơn tai xe trước
 - Lỗi thế nào *
@@ -536,7 +539,7 @@
 - [1.300.000]
 - đ
 - Bảo hành
-- [6 tháng]
+- [12 tháng]
 - Hủy
 - Lưu công việc
 
@@ -656,16 +659,13 @@
 - 9. Sao lưu và khôi phục
 - Nút Sao lưu, Khôi phục ở cuối menu bên trái
 - Sao lưu và khôi phục Nhập sai
-- Chưa lưu được, còn 3 chỗ cần sửa
-- File sao lưu Mật khẩu chủ gara Gõ KHOI PHUC để xác nhận
+- Chưa lưu được, còn 2 chỗ cần sửa
+- File sao lưu Gõ KHOI PHUC để xác nhận
 - File sao lưu *
 - [baocao.xlsx]
 - Không phải file sao lưu. Chọn file có đuôi .json
 - Dữ liệu trong file đến File bị hỏng, chọn bản khác
 - [trống: Chưa nhập]
-- Mật khẩu chủ gara *
-- [••••]
-- Mật khẩu không đúng
 - Gõ KHOI PHUC để xác nhận *
 - [khoi]
 - Gõ đúng chữ KHOI PHUC
@@ -677,8 +677,6 @@
 - Đọc được, đủ 8 phần dữ liệu
 - Dữ liệu trong file đến File bị hỏng, chọn bản khác
 - [30/12/2026, 18:00]
-- Mật khẩu chủ gara *
-- [••••••••••]
 - Gõ KHOI PHUC để xác nhận *
 - [KHOI PHUC]
 - Dữ liệu nhập sau 18:00 ngày 30/12 Sẽ mất
@@ -690,8 +688,7 @@
 |---|---|---|---|
 | File sao lưu | Có | File .json do phần mềm tạo. | Không phải file sao lưu. Chọn file có đuôi .json |
 | Dữ liệu trong file đến | Không | Tự đọc từ file. | File bị hỏng, chọn bản khác |
-| Mật khẩu chủ gara | Có | Chỉ chủ gara khôi phục được. | Mật khẩu không đúng |
-| Gõ KHOI PHUC để xác nhận | Có | Tránh bấm nhầm. | Gõ đúng chữ KHOI PHUC |
+| Gõ KHOI PHUC để xác nhận | Có | Tránh bấm nhầm. Chỉ chủ gara khôi phục được. | Gõ đúng chữ KHOI PHUC |
 
 ## Form 10. Xuất Excel
 

@@ -39,7 +39,7 @@
 | Nhận lúc | Cách nhập | Nhà cung cấp | Số hóa đơn | Tổng tiền | Tình trạng |  |
 |---|---|---|---|---|---|---|
 | 31/12, 09:42 | Ảnh điện thoại | NPP Sơn PPG Chính Hãng | 0002841 | 3.115.800 đ | Cần sửa | Sửa |
-| 31/12, 09:15 | File XML | Phụ Tùng Hùng Phát | 0000512 | 3.740.000 đ | Chờ xác nhận | Xem và lưu |
+| 31/12, 09:15 | File XML | Phụ Tùng Hùng Phát | 0000531 | 1.860.000 đ | Chờ xác nhận | Xem và lưu |
 | 30/12, 16:20 | Ảnh điện thoại | Phụ Tùng Hùng Phát | 0000498 | 2.400.000 đ | Nghi trùng | So sánh |
 | 30/12, 11:05 | Ảnh điện thoại | Chưa rõ | Chưa rõ | Chưa rõ | Chưa đọc được | Chụp lại |
 
@@ -80,7 +80,7 @@
 | Nhận lúc | Cách nhập | Nhà cung cấp | Số hóa đơn | Tổng tiền | Tình trạng |  |
 |---|---|---|---|---|---|---|
 | 31/12, 09:42 | Ảnh điện thoại | NPP Sơn PPG Chính Hãng | 0002841 | 3.115.800 đ | Cần sửa | Sửa |
-| 31/12, 09:15 | File XML | Phụ Tùng Hùng Phát | 0000512 | 3.740.000 đ | Chờ xác nhận | Xem và lưu |
+| 31/12, 09:15 | File XML | Phụ Tùng Hùng Phát | 0000531 | 1.860.000 đ | Chờ xác nhận | Xem và lưu |
 | 30/12, 16:20 | Ảnh điện thoại | Phụ Tùng Hùng Phát | 0000498 | 2.400.000 đ | Nghi trùng | So sánh |
 | 30/12, 11:05 | Ảnh điện thoại | Chưa rõ | Chưa rõ | Chưa rõ | Chưa đọc được | Chụp lại |
 
@@ -359,7 +359,7 @@
 | Nhận lúc | Cách nhập | Nhà cung cấp | Số hóa đơn | Tổng tiền | Tình trạng |  |
 |---|---|---|---|---|---|---|
 | 31/12, 09:42 | Ảnh điện thoại | NPP Sơn PPG Chính Hãng | 0002841 | 3.115.800 đ | Cần sửa | Sửa |
-| 31/12, 09:15 | File XML | Phụ Tùng Hùng Phát | 0000512 | 3.740.000 đ | Chờ xác nhận | Xem và lưu |
+| 31/12, 09:15 | File XML | Phụ Tùng Hùng Phát | 0000531 | 1.860.000 đ | Chờ xác nhận | Xem và lưu |
 | 30/12, 16:20 | Ảnh điện thoại | Phụ Tùng Hùng Phát | 0000498 | 2.400.000 đ | Nghi trùng | So sánh |
 | 30/12, 11:05 | Ảnh điện thoại | Chưa rõ | Chưa rõ | Chưa rõ | Chưa đọc được | Chụp lại |
 
