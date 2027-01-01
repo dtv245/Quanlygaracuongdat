@@ -121,6 +121,7 @@ export function HopTuChoi({ d, ban, dong }: { d: ChiTietBg; ban: BanBg; dong: ()
   });
   return (
     <HopForm f={f} ten={ban.loai === 'phat_sinh' ? 'Khách từ chối phần phát sinh' : `Khách từ chối ${d.so}`} nut="Ghi khách từ chối" dong={dong} rong={520} nguyHiem>
+      {ban.loai === 'chinh' && <span>Kho và quỹ không đổi. Xe còn ở gara thì mở Xe trong gara, bấm Cho xe ra.</span>}
       <O f={f} o="lyDo" nhan="Vì sao khách từ chối" batBuoc kieu="chon" luaChon={tuDs(LY_DO_TU_CHOI)} />
       <O f={f} o="ghiChu" nhan="Ghi rõ thêm" />
     </HopForm>

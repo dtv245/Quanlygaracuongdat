@@ -1,5 +1,5 @@
 import {
-  type AiTra, type CachXacNhan, CAU_BAN, dinhDangSo, dinhDangSoLuong, dinhDangPhanTram, giaSauGiam, lechGia, type LoaiDong, PHUONG_AN, type PhuongAn, phuongAnCuaNhom, TEN_AI_TRA, TEN_LOAI_DONG, tienDongBan, TRANG_THAI_BG, type TrangThaiBg, type TrangThaiDon,
+  type AiTra, baoHanhCong, baoHanhHang, type CachXacNhan, CAU_BAN, dinhDangSo, dinhDangSoLuong, dinhDangPhanTram, giaSauGiam, lechGia, type LoaiDong, PHUONG_AN, type PhuongAn, phuongAnCuaNhom, TEN_AI_TRA, TEN_LOAI_DONG, tienDongBan, TRANG_THAI_BG, type TrangThaiBg, type TrangThaiDon,
 } from '@garapro/core';
 import { useQuery } from '@tanstack/react-query';
 import { AutoComplete, Checkbox, Tag, Typography } from 'antd';
@@ -31,7 +31,7 @@ export type ChiTietBg = Omit<BaoGiaTom, 'thieu'> & {
   baoGia: { id: number; so: string; ngay: string; tiepNhanId: number | null; xeId: number; khachId: number; loaiKhach: LoaiKhachBan; soKm: number; diaChi: string | null; tinhTrang: string | null; hieuLuc: string; henXong: string; ghiChuNoiBo: string | null; nhacKm: number | null; trangThai: string; lyDoTuChoi: string | null; luc: number; huyLuc: number | null; huyNguoi: string | null; huyLyDo: string | null };
   xe: Xe; chuXe: Khach; hoSo: { congTyId: number; soHoSo: string; mucTuTra: number; giamDinh: string | null; dienThoaiGiamDinh: string | null; congTy: string; dienThoaiCongTy: string | null } | null; nguoiLap: string; cacBan: BanBg[];
   tien: TienBan & { chia: ChiaTien | null }; tep: { hong: Tep[]; baoLanh: Tep[]; dongY: Tep[] }; hangThieu: HangThieu[]; cacCoc: Coc[];
-  donBan: { id: number; so: string; trangThai: TrangThaiDon } | null; donCu: { id: number; so: string }[]; tiepNhan: { id: number; so: string; trangThai: string } | null; hanMoi: string; nhatKy: NhatKyDong[];
+  donBan: { id: number; so: string; trangThai: TrangThaiDon } | null; donCu: { id: number; so: string }[]; tiepNhan: { id: number; so: string; trangThai: string } | null; /** Phiếu tiếp nhận còn mở khi xe còn trong gara. */ phieuMo: number | null; hanMoi: string; nhatKy: NhatKyDong[];
 };
 export type ChiaTien = { tong: number; khongTra: number; phanBaoHiem: number; tuTra: number; baoHiem: number; khach: number };
 
@@ -52,8 +52,8 @@ export type DongForm = {
   gocId?: number | null; loai: LoaiDong; congThoId: number | null; matHangId: number | null; ten: string; dvt: string | null; soLuong: number | null; donGia: number | null; /** Chỉ còn ở dòng của phiếu cũ. */ giam: number | null; phuongAn: PhuongAn | null; xuatXu: string; mienPhi: boolean; aiTra: AiTra | null; baoHanhThang: number | null;
 };
 const TRONG = { gocId: null, congThoId: null, matHangId: null, ten: '', giam: 0, phuongAn: null, xuatXu: '', mienPhi: false, aiTra: null, baoHanhThang: 0, soLuong: 1000 } as const;
-export const dongCong = (c: Partial<CongTho>, tc: Partial<DongForm> = {}): DongForm => ({ ...TRONG, loai: 'dich_vu', congThoId: c.id ?? null, ten: c.ten ?? '', dvt: 'Lần', phuongAn: c.nhom ? phuongAnCuaNhom(c.nhom) : null, donGia: c.donGia ?? null, baoHanhThang: c.baoHanhThang ?? 0, ...tc });
-export const dongHang = (m: MatHang, tc: Partial<DongForm> = {}): DongForm => ({ ...TRONG, loai: 'hang_hoa', matHangId: m.id, ten: m.ten, dvt: m.dvt, phuongAn: 'thay_the', xuatXu: m.xuatXu ?? '', donGia: m.giaBan || null, ...tc });
+export const dongCong = (c: Partial<CongTho>, tc: Partial<DongForm> = {}): DongForm => ({ ...TRONG, loai: 'dich_vu', congThoId: c.id ?? null, ten: c.ten ?? '', dvt: 'Lần', phuongAn: c.nhom ? phuongAnCuaNhom(c.nhom) : null, donGia: c.donGia ?? null, baoHanhThang: baoHanhCong(c), ...tc });
+export const dongHang = (m: MatHang, tc: Partial<DongForm> = {}): DongForm => ({ ...TRONG, loai: 'hang_hoa', matHangId: m.id, ten: m.ten, dvt: m.dvt, phuongAn: 'thay_the', xuatXu: m.xuatXu ?? '', donGia: m.giaBan || null, baoHanhThang: baoHanhHang(m.kho), ...tc });
 export const dongGoi = (dm: DanhMuc, g: DongGoi): DongForm | null => {
   if (g.loai === 'hang_hoa') {
     const m = dm.matHang.find((x) => x.id === g.matHangId);
@@ -102,8 +102,10 @@ export const canhBaoGiaBan = (dm: DanhMuc, gia: GiaTruoc, ds: DongForm[], chietK
     if (m && !d.mienPhi && giaSauGiam(d.donGia, d.giam ?? 0, chietKhau) < m.giaVon) return [`dong.${i}.donGia`, CAU_BAN.duoiVon(m.giaVon)];
     return [`dong.${i}.donGia`, cauLech(dm, d.donGia, giaTruoc(dm, gia, d))];
   }));
-/** Các dòng đang có lỗi, để nói vì sao tổng chưa đúng. */
-export const dongSai = (f: BieuMau, ds: unknown[]) => ds.map((_, i) => i).filter((i) => Object.keys(f.loi).some((o) => o.startsWith(`dong.${i}.`) && !o.endsWith('.aiTra')));
+/** Gõ tiếp tên việc thì số tháng điền sẵn đổi theo. Người dùng đã sửa, hoặc đã lấy từ bảng giá công, thì giữ nguyên. */
+export const baoHanhKhiGoTen = (cu: { ten: string; baoHanhThang: number | null }, ten: string): number | null => ((cu.baoHanhThang ?? 0) === baoHanhCong({ ten: cu.ten }) ? baoHanhCong({ ten }) : cu.baoHanhThang);
+/** Các dòng đang có lỗi, để nói vì sao tổng chưa đúng. Ai trả và bảo hành không đổi tổng. */
+export const dongSai = (f: BieuMau, ds: unknown[]) => ds.map((_, i) => i).filter((i) => Object.keys(f.loi).some((o) => o.startsWith(`dong.${i}.`) && !o.endsWith('.aiTra') && !o.endsWith('.baoHanhThang')));
 export const cauDongSai = (sai: number[]) => `Tổng chưa đúng vì ${sai.map((i) => `dòng ${i + 1}`).join(' và ')} đang sai. Sửa xong phần mềm tính lại.`;
 
 const sl = dinhDangSoLuong;
@@ -122,11 +124,11 @@ export function BangHangMuc({ f, dm, baoHiem = false, banLe }: { f: BieuMau; dm:
   const hang = (i: number) => dm.matHang.find((m) => m.id === ds[i]?.matHangId);
   const cong = dm.congTho.filter((c) => c.hoatDong);
   return (
-    <BangNhap f={f} anNut toiThieu={0} dongMoi={() => dongCong({})}
+    <BangNhap f={f} anNut gon={!banLe} toiThieu={0} dongMoi={() => dongCong({})}
       cot={[
         ...(banLe ? [{ ten: 'Loại', rong: 120, o: (i: number) => <O {...o(i, 'loai', 'loại')} kieu="chon" luaChon={tuBang(TEN_LOAI_DONG)} khiDoi={(v) => dat(i, { ...dongCong({}), loai: v, dvt: v === 'dich_vu' ? 'Lần' : null, aiTra: ds[i]?.aiTra ?? null })} /> }] : []),
         {
-          ten: banLe ? 'Việc hoặc hàng' : 'Hạng mục, tên phụ tùng', rong: 250,
+          ten: banLe ? 'Việc hoặc hàng' : 'Hạng mục, tên phụ tùng', rong: 246,
           o: (i) => {
             const d = ds[i];
             const m = hang(i);
@@ -139,22 +141,23 @@ export function BangHangMuc({ f, dm, baoHiem = false, banLe }: { f: BieuMau; dm:
                     options={cong.map((x) => ({ value: x.ten, label: `${x.ten}, ${dinhDangSo(x.donGia)} đ` }))} showSearch={{ filterOption: (tim, x) => String(x?.value).toLowerCase().includes(tim.toLowerCase()) }}
                     onChange={(v) => {
                       const x = cong.find((y) => y.ten === v);
-                      dat(i, x ? { ten: x.ten, congThoId: x.id, phuongAn: phuongAnCuaNhom(x.nhom), donGia: x.donGia, baoHanhThang: x.baoHanhThang } : { ten: v ?? '', congThoId: null });
+                      dat(i, x ? { ten: x.ten, congThoId: x.id, phuongAn: phuongAnCuaNhom(x.nhom), donGia: x.donGia, baoHanhThang: baoHanhCong(x) } : { ten: v ?? '', congThoId: null, ...(d ? { baoHanhThang: baoHanhKhiGoTen(d, v ?? '') } : {}) });
                     }} />
                 )} />
             );
           },
         },
         ...(banLe ? [] : [
-          { ten: 'Phương án', rong: 116, o: (i: number) => <O {...o(i, 'phuongAn', 'phương án')} kieu="chon" luaChon={tuBang(PHUONG_AN)} /> },
-          { ten: 'Xuất xứ', rong: 110, o: (i: number) => <O {...o(i, 'xuatXu', 'xuất xứ')} cho="Nếu có" /> },
+          { ten: 'Phương án', rong: 108, o: (i: number) => <O {...o(i, 'phuongAn', 'phương án')} kieu="chon" luaChon={tuBang(PHUONG_AN)} /> },
+          { ten: 'Xuất xứ', rong: 78, o: (i: number) => <O {...o(i, 'xuatXu', 'xuất xứ')} cho="Nếu có" /> },
         ]),
-        { ten: 'ĐVT', rong: 86, o: (i) => (ds[i]?.loai === 'hang_hoa' ? hang(i)?.dvt : <O {...o(i, 'dvt', 'đơn vị')} kieu="chon" cho="" luaChon={chonDonViCong(dm, ds[i]?.dvt)} />) },
-        { ten: 'SL', rong: 86, phai: true, o: (i) => { const m = banLe ? hang(i) : undefined; return <O {...o(i, 'soLuong', 'số lượng')} kieu="sl" goiY={m && `Kho còn ${sl(Math.max(0, m.ton - m.giu))}`} />; } },
-        { ten: 'Đơn giá', rong: 140, phai: true, o: (i) => <O {...o(i, 'donGia', 'đơn giá')} kieu="tien" hauTo="" /> },
-        ...(banLe ? [] : [{ ten: 'Miễn phí', rong: 74, o: (i: number) => <O {...o(i, 'mienPhi', 'miễn phí')} con={(p) => <Checkbox id={p.id} aria-label={`Dòng ${i + 1}, miễn phí`} checked={Boolean(p.value)} onChange={(e) => p.onChange(e.target.checked)} />} /> }]),
-        { ten: 'Thành tiền', rong: 105, phai: true, o: (i) => { const d = ds[i]; return d && <><b>{vietTienDong(d, tienDong(d))}</b>{!d.mienPhi && <GiamCu giam={d.giam} />}</>; } },
-        ...(baoHiem ? [{ ten: 'Ai trả', rong: 120, o: (i: number) => <O {...o(i, 'aiTra', 'ai trả')} kieu="chon" luaChon={tuBang(TEN_AI_TRA)} /> }] : []),
+        { ten: 'ĐVT', rong: 78, o: (i) => (ds[i]?.loai === 'hang_hoa' ? hang(i)?.dvt : <O {...o(i, 'dvt', 'đơn vị')} kieu="chon" cho="" luaChon={chonDonViCong(dm, ds[i]?.dvt)} />) },
+        { ten: 'SL', rong: banLe ? 86 : 58, phai: true, o: (i) => { const m = banLe ? hang(i) : undefined; return <O {...o(i, 'soLuong', 'số lượng')} kieu="sl" goiY={m && `Kho còn ${sl(Math.max(0, m.ton - m.giu))}`} />; } },
+        { ten: 'Đơn giá', rong: 112, phai: true, o: (i) => <O {...o(i, 'donGia', 'đơn giá')} kieu="tien" hauTo="" /> },
+        ...(banLe ? [] : [{ ten: 'Miễn phí', rong: 48, o: (i: number) => <O {...o(i, 'mienPhi', 'miễn phí')} con={(p) => <Checkbox id={p.id} aria-label={`Dòng ${i + 1}, miễn phí`} checked={Boolean(p.value)} onChange={(e) => p.onChange(e.target.checked)} />} /> }]),
+        { ten: 'Thành tiền', rong: 92, phai: true, o: (i) => { const d = ds[i]; return d && <><b>{vietTienDong(d, tienDong(d))}</b>{!d.mienPhi && <GiamCu giam={d.giam} />}</>; } },
+        { ten: 'Bảo hành', rong: 94, o: (i) => <O {...o(i, 'baoHanhThang', 'bảo hành')} kieu="so" hauTo="tháng" /> },
+        ...(baoHiem ? [{ ten: 'Ai trả', rong: 112, o: (i: number) => <O {...o(i, 'aiTra', 'ai trả')} kieu="chon" luaChon={tuBang(TEN_AI_TRA)} /> }] : []),
       ]} />
   );
 }

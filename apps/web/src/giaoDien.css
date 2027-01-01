@@ -33,6 +33,7 @@ a { color: #0958d9; }
 .bang-nhap th { background: #fafafa; font-weight: 600; padding: 10px 8px; border-bottom: 1px solid #f0f0f0; white-space: nowrap; }
 .bang-nhap td { padding: 8px; border-bottom: 1px solid #f0f0f0; vertical-align: top; line-height: 32px; }
 .bang-nhap td .ant-flex { line-height: 20px; }
+.bang-nhap.gon th, .bang-nhap.gon td { padding-left: 6px; padding-right: 6px; }
 .da-huy td { color: #595959; text-decoration: line-through; }
 .da-huy td .ant-tag { text-decoration: none; display: inline-block; }
 .nen-in { min-height: 100vh; background: #f0f0f0; padding-bottom: 24px; }

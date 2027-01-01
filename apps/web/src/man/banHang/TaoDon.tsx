@@ -119,7 +119,7 @@ function Form({ x, soTiep, nhap }: { x: XemTruoc; soTiep: string; nhap?: BanNhap
                 {lech.length ? lech.map((d) => { const n = tienXuat(d) - d.thanhTien; return <span key={d.id}>Phụ tùng {n > 0 ? 'nhiều hơn' : 'ít hơn'} báo giá {dinhDangTien(Math.abs(n))} vì {thuongDau(d.ten)} xuất {dinhDangSoLuong(xuat(d))} {d.dvt.toLowerCase()}.</span>; }) : <span>Giá từng dòng khớp với báo giá khách đã duyệt.</span>}
                 {hang.length > 0 && !x.thieu.length && <span>Phụ tùng đều đủ hàng.</span>}
                 {x.thieu.map((t) => <span key={t.dongId} style={{ color: MAU.do }}>{t.ten} {t.dungDuoc <= 0 ? 'chưa có trong kho' : `chỉ còn ${dinhDangSoLuong(t.dungDuoc)}`}.</span>)}
-                <span>Lãi trước tiền công thợ: <b>{dinhDangTien(x.laiTruocCong)}</b>, sau khi trừ giá vốn phụ tùng.</span>
+                <span>Lãi trước tiền công thợ: <b>{dinhDangTien(x.laiTruocCong)}</b>, sau khi trừ giá vốn phụ tùng và vật tư sơn.</span>
               </Flex>
             </TheNhac>
             <Vung ten="Tổng đơn">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chamSoLe, chiaBaoHiem, congThangNgay, crc16, type DongBan, giaSauGiam, maVietQr, noiDungChuyenKhoan, PHUONG_AN, quaHaiNgay, tienBangChuChan, tienTraLai, tinGuiBaoGia, tongBan, vietSoBaoGia } from './index.ts';
+import { baoHanhCong, baoHanhHang, BAO_HANH_SAN, chamSoLe, chiaBaoHiem, congThangNgay, crc16, type DongBan, giaSauGiam, maVietQr, noiDungChuyenKhoan, PHUONG_AN, quaHaiNgay, tienBangChuChan, tienTraLai, tinGuiBaoGia, tongBan, vietSoBaoGia } from './index.ts';
 
 const dv = (donGia: number, aiTra: 'bao_hiem' | 'khach' = 'khach'): DongBan => ({ loai: 'dich_vu', soLuong: 1000, donGia, aiTra });
 const hh = (donGia: number, aiTra: 'bao_hiem' | 'khach' = 'khach', soLuong = 1000): DongBan => ({ loai: 'hang_hoa', soLuong, donGia, aiTra });
@@ -80,8 +80,23 @@ describe('Trả hàng', () => {
   it('trả 1 đèn sương mù giá 950.000 đ', () => expect(tienTraLai({ soLuong: 1000, donGia: 950_000 }, 0, 0, 1000)).toBe(950_000));
 });
 
+describe('Số tháng bảo hành điền sẵn', () => {
+  it('phụ tùng 6 tháng, việc sơn 12 tháng, để ở một chỗ', () => expect(BAO_HANH_SAN).toEqual({ phuTung: 6, son: 12 }));
+  it('hàng ở Kho Phụ Tùng thì 6 tháng, vật tư ở Kho Sơn Gò thì 0', () => expect([baoHanhHang('phu_tung'), baoHanhHang('son_go')]).toEqual([6, 0]));
+  it.each([
+    ['việc sơn chưa ghi số tháng', { ten: 'Sơn tai xe trước', nhom: 'son', baoHanhThang: 0 }, 12],
+    ['việc sơn đã ghi 6 tháng thì theo bảng giá công', { ten: 'Sơn tai xe trước', nhom: 'son', baoHanhThang: 6 }, 6],
+    ['việc gò', { ten: 'Gò nắn tai xe trước', nhom: 'go', baoHanhThang: 0 }, 0],
+    ['việc máy đã ghi 3 tháng', { ten: 'Đại tu máy', nhom: 'may', baoHanhThang: 3 }, 3],
+    ['việc sơn gõ tay, chưa có trong bảng giá công', { ten: 'Sơn ba đờ sốc' }, 12],
+    ['gõ tay không dấu', { ten: 'son cop sau' }, 12],
+    ['việc gõ tay khác', { ten: 'Kiểm tra, cân chỉnh đèn' }, 0],
+    ['tên có chữ bắt đầu giống sơn', { ten: 'Song song thước lái' }, 0],
+  ] as const)('%s', (_, c, thang) => expect(baoHanhCong(c)).toBe(thang));
+});
+
 describe('Bảo hành, đơn vị, giá sau giảm', () => {
-  it.each([['2026-12-31', 6, '2027-06-30'], ['2026-12-31', 3, '2027-03-31'], ['2026-11-30', 3, '2027-02-28'], ['2027-11-30', 3, '2028-02-29']])('%s cộng %i tháng là %s', (a, n, b) => expect(congThangNgay(a, n)).toBe(b));
+  it.each([['2026-12-31', 12, '2027-12-31'], ['2026-12-31', 6, '2027-06-30'], ['2026-12-31', 3, '2027-03-31'], ['2026-11-30', 3, '2027-02-28'], ['2027-11-30', 3, '2028-02-29']])('%s cộng %i tháng là %s', (a, n, b) => expect(congThangNgay(a, n)).toBe(b));
   it('việc tính theo lần là số tròn, theo giờ thì cho số lẻ', () => {
     expect([chamSoLe('dich_vu', 'Lần'), chamSoLe('dich_vu', 'Giờ'), chamSoLe('hang_hoa', 'Cái'), chamSoLe('hang_hoa', 'Lít')]).toEqual([false, true, false, true]);
   });

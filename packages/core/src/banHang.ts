@@ -1,6 +1,6 @@
 import { congNgay, dinhDangNgayNgan, laNgay, ngayTrongThang } from './ngay.ts';
 import { boDau } from './chu.ts';
-import { choSoLe, type MucDonVi, type NhomCong, timDonVi } from './danhMuc.ts';
+import { choSoLe, type Kho, type MucDonVi, type NhomCong, timDonVi } from './danhMuc.ts';
 import { cong, dinhDangTien, phanTram, thanhTien } from './tien.ts';
 
 export type LoaiDong = 'dich_vu' | 'hang_hoa';
@@ -76,6 +76,14 @@ export function congThangNgay(ngay: string, so: number): string {
   const dau = new Date(Date.UTC(n, t - 1 + so, 1)).toISOString().slice(0, 7);
   return `${dau}-${String(Math.min(d, ngayTrongThang(dau))).padStart(2, '0')}`;
 }
+
+/** Số tháng bảo hành điền sẵn khi lập phiếu. Hai số này theo điều khoản trên tờ báo giá, muốn đổi thì sửa ở đây. */
+export const BAO_HANH_SAN = { phuTung: 6, son: 12 } as const;
+/** Vật tư sơn ở Kho Sơn Gò không phải phụ tùng nên không tự điền. */
+export const baoHanhHang = (kho: Kho): number => (kho === 'phu_tung' ? BAO_HANH_SAN.phuTung : 0);
+/** Bảng giá công đã ghi số tháng thì theo đó. Chưa ghi thì việc sơn lấy số điền sẵn. Việc gõ tay không có nhóm nên nhìn tên việc. */
+export const baoHanhCong = (c: { ten?: string | undefined; nhom?: NhomCong | undefined; baoHanhThang?: number | undefined }): number =>
+  c.baoHanhThang || ((c.nhom ? c.nhom === 'son' : /^son(\s|$)/.test(boDau(c.ten ?? '').trim())) ? BAO_HANH_SAN.son : 0);
 
 export const DVT_CONG: Record<string, boolean> = { Lần: false, Công: true, Giờ: true, Cái: false, Bộ: false, Quả: false, Xe: false, Lít: true };
 /** Tiền công tính theo lần, cái là số tròn, theo giờ thì cho số lẻ. */

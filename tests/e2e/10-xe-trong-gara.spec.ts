@@ -223,6 +223,74 @@ test('hôm qua còn 6 xe, hôm nay vào 2, ra 3 thì còn 5. Đã ra chưa trả
   }
 });
 
+test('khách từ chối báo giá: bấm Cho xe ra ngay ở báo giá, xe rời danh sách Trong gara, kho và quỹ không đổi', async ({ page, mayChu }) => {
+  mayChu.datGio('2026-12-20', '09:00');
+  await vaiTro(page, 'chu');
+  await lamApi(page, '/kho/ton-dau', { dong: [{ ma: 'PT-01', ten: 'Cản trước Toyota Vios', kho: 'phu_tung', dvt: 'Cái', soLuong: 2000, giaVon: 1_250_000 }] });
+  await vaiTro(page, 'keToan');
+  const soSach = async () => {
+    const { matHang, quy } = await xem(page, '/danh-muc');
+    return { kho: matHang.map((h: { ma: string; ton: number; giu: number; giaTri: number }) => [h.ma, h.ton, h.giu, h.giaTri]), quy: quy.map((q: { ten: string; soDu: number }) => [q.ten, q.soDu]), phaiThu: (await xem(page, '/xe-trong-gara/so')).chuaTra.tien, phieu: (await xem(page, '/kho/phieu-xuat')).length };
+  };
+  const CAU = 'Kho và quỹ không đổi. Xe còn ở gara thì mở Xe trong gara, bấm Cho xe ra.';
+  const nutRa = page.getByRole('button', { name: 'Cho xe ra', exact: true });
+  await nhan(page, XE.dung);
+  await nhan(page, XE.lan);
+  const can = (await xem(page, '/danh-muc')).matHang[0].id;
+  const { id } = await lamApi(page, '/bao-gia/luu', { ...XE.dung, loaiKhach: 'le', dong: [{ loai: 'dich_vu', phuongAn: 'son_go', ten: 'Sơn cản trước', dvt: 'Lần', soLuong: 1000, donGia: 1_200_000, baoHanhThang: 12 }, { loai: 'hang_hoa', phuongAn: 'thay_the', matHangId: can, dvt: 'Cái', soLuong: 1000, donGia: 1_800_000, baoHanhThang: 6 }], chietKhau: 0, hieuLucNgay: 15, henXong: '2027-01-05T17:00', tepIds: [] });
+  await lamApi(page, '/bao-gia/gui', { id });
+  const truoc = await soSach();
+  expect(truoc.kho).toEqual([['PT-01', 2000, 0, 2_500_000]]);
+
+  await page.goto(`/bao-gia/${id}`);
+  await expect(nutRa).toHaveCount(0);
+  await bam(page, 'Khách từ chối');
+  await expect(hop(page).getByText(CAU, { exact: true })).toBeVisible();
+  await chon(page, 'Vì sao khách từ chối', 'Giá cao');
+  await chup(page, 'khop-ban-ve/khach-tu-choi');
+  await bam(page, 'Ghi khách từ chối');
+  await expect(page.getByText('Khách từ chối. Lý do: Giá cao')).toBeVisible();
+  await expect(hop(page)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Sửa thành bản mới' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sao chép thành phiếu mới' })).toBeVisible();
+  await chup(page, 'khop-ban-ve/bao-gia-tu-choi');
+
+  // Đúng hộp Cho xe ra đang có ở màn Xe trong gara.
+  await nutRa.click();
+  await expect(hop(page).getByText('Cho xe 89C-112.99 ra khỏi gara')).toBeVisible();
+  await expect(hop(page).getByRole('radio', { name: /Giao xe cho khách/ })).toBeDisabled();
+  await hop(page).getByRole('radio', { name: /^Khách không sửa nữa/ }).check();
+  await chup(page, 'khop-ban-ve/bao-gia-cho-xe-ra');
+  await hop(page).getByRole('button', { name: 'Cho xe ra', exact: true }).click();
+  await expect(page.getByText('Xe 89C-112.99 đã ra khỏi gara')).toBeVisible();
+  await expect(hop(page)).toHaveCount(0);
+  await expect(nutRa).toHaveCount(0);
+  await expect(page.getByText('Khách từ chối. Lý do: Giá cao')).toBeVisible();
+  await page.goto('/xe-trong-gara');
+  await expect(hang(page, '89A-204.55')).toBeVisible();
+  await expect(hang(page, '89C-112.99')).toHaveCount(0);
+  await expect(oSo(page, 'Còn trong gara')).toContainText('1 xe');
+  expect(await soSach()).toEqual(truoc);
+
+  // ---------- Từ chối phần phát sinh: không có câu kia, báo giá vẫn đã duyệt, xe vẫn trong gara
+  const bg = await duyet(page, XE.lan, 2_600_000);
+  const thoId = (await xem(page, '/danh-muc')).nhanVien[0].id;
+  await lamApi(page, '/bao-gia/phat-sinh', { id: bg, dong: [{ loai: 'dich_vu', phuongAn: 'sua_chua', ten: 'Thay giá đỡ cản trước', dvt: 'Lần', soLuong: 1000, donGia: 450_000 }], nguoiPhatHienId: thoId, henXong: '2027-01-05T17:00', moTa: 'Tháo cản ra thấy giá đỡ bên trong đã gãy', tepIds: [] });
+  const ps = (await xem(page, `/bao-gia/chi-tiet?id=${bg}`)).cacBan.at(-1).id;
+  await lamApi(page, '/bao-gia/gui', { id: bg, banId: ps });
+  await page.goto(`/bao-gia/${bg}`);
+  await bam(page, 'Khách từ chối');
+  await expect(hop(page).getByText('Khách từ chối phần phát sinh')).toBeVisible();
+  await expect(hop(page).getByText(CAU)).toHaveCount(0);
+  await chon(page, 'Vì sao khách từ chối', 'Khách chưa muốn sửa');
+  await bam(page, 'Ghi khách từ chối');
+  await expect(page.getByText('Phát sinh lần 1, khách từ chối')).toBeVisible();
+  await expect(nutRa).toHaveCount(0);
+  expect((await xem(page, `/bao-gia/chi-tiet?id=${bg}`)).trangThai).toBe('da_duyet');
+  await page.goto('/xe-trong-gara');
+  await expect(hang(page, '89A-204.55')).toBeVisible();
+});
+
 test('kiểm xe trên máy tính: đánh dấu, xe lạ, chỗ lệch xử lý xong, màn Chốt sổ hiện kết quả', async ({ page, mayChu }) => {
   mayChu.datGio('2026-12-20', '09:00');
   for (const x of [XE.quan, XE.tuan, XE.thao]) await nhan(page, x);
@@ -263,8 +331,8 @@ test('kiểm xe trên máy tính: đánh dấu, xe lạ, chỗ lệch xử lý x
   await expect(page.getByText('Lần kiểm 20/12, 17:40, còn 3 việc cần xử lý')).toBeVisible();
   const veKiem = page.url();
   await page.goto('/chot-so');
-  await expect(page.getByText('Kiểm xe còn lệch')).toBeVisible();
-  await expect(page.getByText('17:40, 2 xe khớp, lệch 2 xe')).toBeVisible();
+  await expect(page.getByText('Kiểm xe còn lệch 2 xe, vẫn chốt được', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: '2 xe khớp', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Chốt sổ', exact: true })).toBeEnabled();
   await chup(page, 'giai-doan-10/chot-so');
   await page.goto(veKiem);

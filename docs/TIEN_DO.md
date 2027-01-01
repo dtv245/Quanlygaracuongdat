@@ -450,3 +450,16 @@ Nghiệp vụ ở `docs/NGHIEP_VU_KIEM_XE_CAMERA.md`. Quyết định 226 đến
 | --- | --- |
 | Lưu lần kiểm thì xe không thấy được ghi là đã ra, xe chưa tính tiền thì chặn, ghi nhầm thì mở lại phiếu. Tiền, kho, công nợ không đổi | `tests/may-chu/xe-trong-gara.test.ts`, `packages/core/src/xeTrongGara.test.ts` |
 | Quét biển số liên tục, biển gần giống thì hỏi lại | `tests/may-chu/bien-so.test.ts`, `packages/core/src/mayChup.test.ts`, `tests/e2e/12-chup-tu-dong.spec.ts`, `tests/e2e/10-xe-trong-gara.spec.ts` |
+
+## Khớp bản vẽ — 4 việc còn lại sau khi thống nhất nghiệp vụ
+
+Nhánh `khop-ban-ve`, gộp sẵn nhánh của PR 18 và PR 19. Đề bài ở `docs/THONG_NHAT_BAN_VE.md`. Quyết định 236 đến 242, việc chủ gara 49. Ảnh ở `docs/anh/khop-ban-ve/`.
+
+| Việc | Kiểm thử |
+| --- | --- |
+| 1. Lãi trước tiền công thợ trừ cả vật tư sơn đã xuất, tính phần thợ trả lại, bằng số ở chi tiết đơn | `tests/may-chu/ban-hang.test.ts` mục Lãi trước tiền công thợ ở màn Tạo đơn bán; `tests/e2e/04-ban-hang.spec.ts`: trọn xe 89C-112.99 |
+| 2. Ô Bảo hành cho phụ tùng, điền sẵn 6 và 12 tháng, phiếu cũ giữ nguyên | `packages/core/src/banHang.test.ts` mục Số tháng bảo hành điền sẵn; `tests/may-chu/ban-hang.test.ts` mục Bảo hành từng dòng; `tests/e2e/04-ban-hang.spec.ts`: trọn xe 89C-112.99, bảo hành phụ tùng |
+| 3. Khách từ chối báo giá thì cho xe ra được ngay ở báo giá | `tests/may-chu/xe-trong-gara.test.ts`: khách từ chối báo giá; `tests/e2e/10-xe-trong-gara.spec.ts`: khách từ chối báo giá |
+| 4. Chốt sổ khi kiểm xe còn lệch | `tests/e2e/07-chot-so.spec.ts`: kiểm xe còn lệch 1 xe; `tests/e2e/10-xe-trong-gara.spec.ts`: kiểm xe trên máy tính |
+
+Kết quả mong đợi cũ đã đổi theo bản vẽ mới: lãi ở màn Tạo đơn bán của xe 89C-112.99 từ 2.980.000 đ thành 2.510.000 đ; hạn bảo hành sơn từ 30/06/2027 thành 31/12/2027, đèn từ 31/03/2027 thành 30/06/2027; câu kiểm xe ở màn Chốt sổ.

@@ -1,4 +1,4 @@
-import { cong, dinhDangDienThoai, dinhDangSoLuong, dinhDangTien, boDau, khopTim, PHUONG_AN, phuongAnCuaNhom, QtChiaBaoHiem, QtThemCong, thanhTien, thuongDau } from '@garapro/core';
+import { baoHanhCong, cong, dinhDangDienThoai, dinhDangSoLuong, dinhDangTien, boDau, khopTim, PHUONG_AN, phuongAnCuaNhom, QtChiaBaoHiem, QtThemCong, thanhTien, thuongDau } from '@garapro/core';
 import { AutoComplete, Button, Checkbox, Flex, Input, Modal, Select, Typography } from 'antd';
 import { useState } from 'react';
 import type { Tep } from '../../chung/api.ts';
@@ -8,7 +8,7 @@ import { Bang, Cau, Dong, KhoiKq, Luoi } from '../../chung/hienThi.tsx';
 import { HopForm } from '../../chung/hopForm.tsx';
 import { TaiTep } from '../../chung/TaiTep.tsx';
 import { FormMatHang } from '../kho/form.tsx';
-import { cauLech, type DongForm, dongCong, dongGoi, dongHang, giaTruoc, useGiaTruoc } from './chung.tsx';
+import { baoHanhKhiGoTen, cauLech, type DongForm, dongCong, dongGoi, dongHang, giaTruoc, useGiaTruoc } from './chung.tsx';
 
 const sl = dinhDangSoLuong;
 
@@ -100,7 +100,7 @@ export function HopThemCong({ dm, noi = 'báo giá', dong, them }: { dm: DanhMuc
           con={(p) => (
             <AutoComplete id={p.id} style={{ width: '100%' }} status={p.status} value={p.value ?? ''} placeholder="Chưa nhập" onBlur={p.onBlur}
               options={dm.congTho.filter((x) => x.hoatDong && (!f.gt.phuongAn || phuongAnCuaNhom(x.nhom) === f.gt.phuongAn)).map((x) => ({ value: x.ten }))} showSearch={{ filterOption: (t, d) => t.trim().length >= 2 && khopTim(String(d?.value), t) }}
-              onChange={(v) => { p.onChange(v); const x = cong1(v); if (x) f.dat({ phuongAn: phuongAnCuaNhom(x.nhom), donGia: x.donGia, baoHanhThang: x.baoHanhThang }); }} />
+              onChange={(v) => { p.onChange(v); const x = cong1(v); f.dat(x ? { phuongAn: phuongAnCuaNhom(x.nhom), donGia: x.donGia, baoHanhThang: baoHanhCong(x) } : { baoHanhThang: baoHanhKhiGoTen({ ten: f.gt.ten ?? '', baoHanhThang: f.gt.baoHanhThang ?? null }, v ?? '') }); }} />
           )} />
         <O f={f} o="donGia" nhan="Đơn giá" batBuoc kieu="tien" tot={c && f.gt.donGia === c.donGia && 'Bằng giá trong danh mục'} />
         <O f={f} o="baoHanhThang" nhan="Bảo hành" kieu="so" hauTo="tháng" />

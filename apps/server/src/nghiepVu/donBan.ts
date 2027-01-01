@@ -30,6 +30,13 @@ type DongMoi = Omit<typeof donBanDong.$inferInsert, 'id' | 'donBanId'>;
 
 export const dongCuaDon = (db: Db, id: number) => db.select().from(donBanDong).where(eq(donBanDong.donBanId, id)).orderBy(donBanDong.id).all();
 
+/** Ghi hạn bảo hành của các dòng có số tháng, tính từ ngày khách nhận. Trả về các dòng đó. */
+function ghiHanBaoHanh(db: Db, don: DonBan, tuNgay: string) {
+  const coBh = dongCuaDon(db, don.id).filter((d) => d.baoHanhThang > 0);
+  for (const d of coBh) db.insert(baoHanh).values({ donBanId: don.id, donBanDongId: d.id, xeId: don.xeId, ten: d.ten, tuNgay, denNgay: congThangNgay(tuNgay, d.baoHanhThang) }).run();
+  return coBh;
+}
+
 function kiemNgayBan(nc: NguCanh, ngay: string) {
   if (ngay <= nc.homNay && daChot(nc.db, ngay)) nc.loi('ngay', CAU_BAN.daChotBan(ngay));
   else kiemNgay(nc, ngay);
@@ -168,6 +175,8 @@ viec({
       (d, [khoanId]) => (dl.thuNgay > 0 ? { quy: [{ quyId: dl.quyId as number, soTien: dl.thuNgay, nhom: 'khach_tra', doiTuong: k?.ten, maGiaoDich: dl.maGiaoDich, dienGiai: `${k?.ten} trả tiền đơn ${d.so}` }], no: [{ khoanId: khoanId as number, soTien: -dl.thuNgay, loai: 'thu' }] } : { quy: [], no: [] }),
     );
     if (dl.ghiNo > 0) db.update(khoanNo).set({ hanTra: dl.hanTra }).where(and(eq(khoanNo.gocLoai, 'don_ban'), eq(khoanNo.gocId, don.id))).run();
+    // Bán hàng mang về thì không có lần giao xe nào, khách cầm hàng ngay ngày bán.
+    if (!don.xeId) ghiHanBaoHanh(db, don, don.ngay);
     if (dl.nhapId) xoaNhap(nc, dl.nhapId);
     nc.ghi('Lưu đơn bán', { loai: 'don_ban', id: don.id, truocSau: `${don.so}, ${ten}, tổng ${tien(tong)}. ${xuatGi(dong)}. ${dl.thuNgay ? `Thu ${tien(dl.thuNgay)} vào ${q?.ten}` : 'Chưa thu tiền'}${dl.ghiNo ? `, ghi nợ ${tien(dl.ghiNo)} đến ${dinhDangNgay(dl.hanTra as string)}` : ''}` });
     return { id: don.id, so: don.so, tong, phieu };
@@ -379,8 +388,7 @@ viec({
     const g = db.insert(giaoXe).values({ donBanId: don.id, nguoiNhan: dl.nguoiNhan, dienThoaiNhan: dl.dienThoaiNhan, soKm: dl.soKm, giaoLuc: lucTu(dl.luc), phuTungCu: dl.phuTungCu, kiemTra: dl.kiemTra, luc: nc.luc, nguoiId: nc.nguoi.id }).returning().get();
     ganTep(nc, dl.tepIds, 'giao_xe', g.id, 'ky_giao');
     const tuNgay = ngayCua(g.giaoLuc);
-    const coBh = dongCuaDon(db, don.id).filter((d) => d.baoHanhThang > 0);
-    for (const d of coBh) db.insert(baoHanh).values({ donBanId: don.id, donBanDongId: d.id, xeId: x.id, ten: d.ten, tuNgay, denNgay: congThangNgay(tuNgay, d.baoHanhThang) }).run();
+    const coBh = ghiHanBaoHanh(db, don, tuNgay);
     db.update(xe).set({ soKm: dl.soKm, ...(b?.nhacKm ? { baoDuongKm: b.nhacKm } : {}) }).where(eq(xe.id, x.id)).run();
     if (tn) {
       // Gõ giờ giao sớm hơn giờ nhận thì lấy giờ nhận, để số xe còn trong gara theo ngày không bị âm.

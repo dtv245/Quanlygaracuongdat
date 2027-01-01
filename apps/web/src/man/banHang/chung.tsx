@@ -18,7 +18,7 @@ export type ChiTietDon = DonTom & {
   phieu: { id: number; so: string; chieu: 'thu' | 'chi'; ngay: string; luc: number; soTien: number; doiTuong: string | null; dienGiai: string | null; maGiaoDich: string | null; trangThai: string; quy: string; loaiQuy: 'tien_mat' | 'ngan_hang'; nguonLoai: string; tongPhieu: number }[]; daTra: number;
   truCoc: { soTien: number; dienGiai: string | null; luc: number; ten: string | null }[]; coc: CocKhach[]; phiThe: number; traHang: PhieuTra[];
   giao: { id: number; nguoiNhan: string; dienThoaiNhan: string | null; soKm: number | null; giaoLuc: number; phuTungCu: PhuTungCu; kiemTra: string[]; tep: Tep[] } | null;
-  kiemGiao: string[]; baoHanh: { id: number; ten: string; tuNgay: string; denNgay: string }[]; doiLai: { kho: string[]; quy: { ten: string; soTien: number }[]; no: { ten: string; soTien: number }[] }; nhatKy: NhatKyDong[];
+  kiemGiao: string[]; baoHanh: { id: number; donBanDongId: number; ten: string; tuNgay: string; denNgay: string }[]; doiLai: { kho: string[]; quy: { ten: string; soTien: number }[]; no: { ten: string; soTien: number }[] }; nhatKy: NhatKyDong[];
   lai: { khachTra: number; phuTung: number; vatTu: number; chiRieng: number; thuKhac: number; haoHut: number; conLai: number } | null;
 };
 export const useDon = (id: string | number | undefined) => useQuery({ queryKey: ['don-ban', 'chi-tiet', String(id)], queryFn: () => lay<ChiTietDon>(`/don-ban/chi-tiet?id=${id}`), enabled: Boolean(id) });

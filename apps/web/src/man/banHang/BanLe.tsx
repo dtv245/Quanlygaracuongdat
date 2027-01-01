@@ -38,7 +38,7 @@ function Form({ dm, soTiep, nhap, cu }: { dm: DanhMuc; soTiep: string; nhap?: Ba
   const [mo, datMo] = useState<'cong' | 'phu-tung' | 'khach' | null>(null);
   const [xong, datXong] = useState(false);
   const quy = quyThu(dm);
-  const tuCu = (): DongForm[] => (cu?.dong ?? []).flatMap((x) => { const m = dm.matHang.find((y) => y.id === x.matHangId); return m ? [dongHang(m, { soLuong: x.soLuong, donGia: x.donGia })] : [dongCong(dm.congTho.find((c) => c.id === x.congThoId) ?? { ten: x.ten }, { soLuong: x.soLuong, donGia: x.donGia, dvt: x.dvt })]; });
+  const tuCu = (): DongForm[] => (cu?.dong ?? []).flatMap((x) => { const m = dm.matHang.find((y) => y.id === x.matHangId); return m ? [dongHang(m, { soLuong: x.soLuong, donGia: x.donGia, baoHanhThang: x.baoHanhThang })] : [dongCong(dm.congTho.find((c) => c.id === x.congThoId) ?? { ten: x.ten }, { soLuong: x.soLuong, donGia: x.donGia, dvt: x.dvt, baoHanhThang: x.baoHanhThang })]; });
   const schema = useMemo(() => boTrongTruoc(taoQtDonLe(dm.donVi)), [dm.donVi]);
   const f = useBieuMau<typeof QtDonLe, { id: number; so: string; tong: number; phieu: { id: number; so: string }[]; choDuyet?: number }>({
     schema,

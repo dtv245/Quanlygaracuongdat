@@ -1,7 +1,7 @@
 # Thống nhất nghiệp vụ trên bản vẽ Figma
 
 Ngày 01/01/2027. Đã soát 14 trang Figma, so với kế hoạch và phần mềm đang chạy, rồi sửa các chỗ nói khác nhau.
-Lần này chỉ sửa bản vẽ. Phần mềm còn 4 chỗ phải sửa theo, ghi ở mục cuối. Muốn quay lại bản cũ: mở lịch sử phiên bản trong Figma, chọn "Trước khi thống nhất nghiệp vụ".
+Lần này chỉ sửa bản vẽ. Phần mềm có 4 chỗ phải sửa theo, đã sửa xong, ghi ở mục cuối. Muốn quay lại bản cũ: mở lịch sử phiên bản trong Figma, chọn "Trước khi thống nhất nghiệp vụ".
 
 ## Cần chủ gara xem lại
 
@@ -52,9 +52,11 @@ Lần này chỉ sửa bản vẽ. Phần mềm còn 4 chỗ phải sửa theo, 
 | Hóa đơn chờ xác nhận | Trùng số hóa đơn đã nhập | 0000531, 1.860.000 đ | 7 |
 | Tên, địa chỉ trên phiếu in | Hai kiểu | Theo đầu tờ báo giá của gara | 4, 5, 11 |
 
-## Phần mềm còn phải sửa theo
+## Phần mềm đã sửa theo
 
-1. Màn Tạo đơn bán từ báo giá: lãi trước tiền công thợ chưa trừ vật tư sơn đã xuất kho cho xe.
-2. Lập báo giá và bán lẻ: phụ tùng chưa có ô nhập số tháng bảo hành, nên luôn là 0.
-3. Báo giá khách từ chối: chưa có câu hướng dẫn và nút Cho xe ra.
-4. Màn Chốt sổ: câu kiểm xe còn lệch chưa giống bản vẽ.
+Cả 4 chỗ đã sửa trên nhánh `khop-ban-ve`. Kiểm thử chứng minh ở mục Khớp bản vẽ trong `docs/TIEN_DO.md`, chỗ tự quyết ở quyết định 236 đến 242.
+
+1. Màn Tạo đơn bán từ báo giá: lãi trước tiền công thợ đã trừ vật tư sơn xuất kho cho xe, bằng số ở chi tiết đơn.
+2. Lập báo giá và bán lẻ: có cột Bảo hành, điền sẵn 6 tháng cho phụ tùng và 12 tháng cho việc sơn, sửa được.
+3. Báo giá khách từ chối: có câu hướng dẫn và nút Cho xe ra.
+4. Màn Chốt sổ: câu kiểm xe còn lệch đúng bản vẽ, vẫn chốt được.

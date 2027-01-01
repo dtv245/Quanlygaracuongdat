@@ -203,8 +203,8 @@ function BaoHanh({ d }: { d: ChiTietDon }) {
   return (
     <Vung ten="Bảo hành">
       <Flex vertical gap={6}>
-        {ds.map((x) => <span key={x.id}>{x.ten} {x.baoHanhThang} tháng, đến {dinhDangNgay(d.baoHanh.find((b) => b.ten === x.ten)?.denNgay ?? congThangNgay(homNay, x.baoHanhThang))}</span>)}
-        {!d.giao && <Typography.Text type="secondary">Tính từ ngày giao xe.</Typography.Text>}
+        {ds.map((x) => <span key={x.id}>{x.ten} {x.baoHanhThang} tháng, đến {dinhDangNgay(d.baoHanh.find((b) => b.donBanDongId === x.id)?.denNgay ?? congThangNgay(homNay, x.baoHanhThang))}</span>)}
+        {!d.giao && d.xe && <Typography.Text type="secondary">Tính từ ngày giao xe.</Typography.Text>}
       </Flex>
     </Vung>
   );

@@ -132,7 +132,9 @@ xem({
     const x = db.select().from(xe).where(eq(xe.id, b.xeId)).get();
     return {
       baoGia: { id: b.id, so: b.so, ngay: b.ngay, loaiKhach: b.loaiKhach }, xe: x, chuXe: db.select().from(khach).where(eq(khach.id, b.khachId)).get(), congTy: hs ? (db.select().from(khach).where(eq(khach.id, hs.congTyId)).get()?.ten ?? null) : null,
-      dong: coThieu, tien: t, chia: tienBaoGia(db, b).chia, laiTruocCong: t.tong - cong(coThieu, (d) => Math.round(((d.giaVon ?? 0) * d.soLuong) / 1000)),
+      dong: coThieu, tien: t, chia: tienBaoGia(db, b).chia,
+      // Vật tư lấy đúng hàm của phần Lãi của xe này ở chi tiết đơn, nên hai màn luôn ra một số.
+      laiTruocCong: t.tong - cong(coThieu, (d) => Math.round(((d.giaVon ?? 0) * d.soLuong) / 1000)) - laiCuaXe(db, b.id).vatTu,
       phatSinhCho: Boolean(choTraLoi(db, b.id)), don: donCuaBaoGia(db, b.id) ?? null,
       thieu: coThieu.filter((d) => d.thieu > 0).map((d) => ({ dongId: d.id, matHangId: d.matHangId as number, ma: d.ma ?? '', ten: d.ten, dvt: d.dvt, ton: d.hang?.ton ?? 0, dungDuoc: d.hang?.dungDuoc ?? 0, can: d.soLuong, thieu: d.thieu, ncc: nccTungMua(db, d.matHangId as number) })),
     };

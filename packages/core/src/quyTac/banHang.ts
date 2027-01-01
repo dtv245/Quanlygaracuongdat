@@ -276,7 +276,7 @@ export const taoQtDonLe = (donVi?: readonly MucDonVi[]) =>
       dong: z
         .array(
           z
-            .object({ loai: z.enum(['dich_vu', 'hang_hoa']), congThoId: maTuyChon, matHangId: maTuyChon, ten: z.string().trim().max(200).nullish().transform((v) => v ?? ''), dvt: chu('Chọn đơn vị', 1, 20), soLuong: z.number({ error: 'Nhập số lượng' }).int('Nhập số lượng').max(1e10, 'Số lượng quá lớn'), donGia: tienDuong('Phải lớn hơn 0') })
+            .object({ loai: z.enum(['dich_vu', 'hang_hoa']), congThoId: maTuyChon, matHangId: maTuyChon, ten: z.string().trim().max(200).nullish().transform((v) => v ?? ''), dvt: chu('Chọn đơn vị', 1, 20), soLuong: z.number({ error: 'Nhập số lượng' }).int('Nhập số lượng').max(1e10, 'Số lượng quá lớn'), donGia: tienDuong('Phải lớn hơn 0'), baoHanhThang: thang })
             .superRefine((d, nc) => {
               if (d.loai === 'hang_hoa' && !d.matHangId) nc.addIssue({ code: 'custom', path: ['matHangId'], message: 'Chọn mã hàng' });
               if (d.loai === 'dich_vu' && (typeof d.ten !== 'string' || d.ten.trim().length < 2)) nc.addIssue({ code: 'custom', path: ['ten'], message: 'Nhập tên công việc' });

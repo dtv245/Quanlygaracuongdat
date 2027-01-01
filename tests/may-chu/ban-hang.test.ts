@@ -38,8 +38,8 @@ const baoGia = (dong: DongBg[], tc: Record<string, unknown> = {}) => ({ ...XE, l
 const BG142 = () =>
   baoGia(
     [
-      cong('Gò nắn tai xe trước', 900_000, { aiTra: 'bao_hiem' }), cong('Sơn tai xe trước', 1_200_000, { aiTra: 'bao_hiem', baoHanhThang: 6 }), hang(s.h.can, 1_800_000, { aiTra: 'bao_hiem' }),
-      hang(s.h.den, 950_000, { aiTra: 'bao_hiem', baoHanhThang: 3 }), cong('Kiểm tra, cân chỉnh đèn', 350_000, { aiTra: 'khach' }),
+      cong('Gò nắn tai xe trước', 900_000, { aiTra: 'bao_hiem' }), cong('Sơn tai xe trước', 1_200_000, { aiTra: 'bao_hiem', baoHanhThang: 12 }), hang(s.h.can, 1_800_000, { aiTra: 'bao_hiem' }),
+      hang(s.h.den, 950_000, { aiTra: 'bao_hiem', baoHanhThang: 6 }), cong('Kiểm tra, cân chỉnh đèn', 350_000, { aiTra: 'khach' }),
     ],
     { loaiKhach: 'bao_hiem', congTyBhId: s.k.baoViet, soHoSo: 'BV-HY-2612-045', chia: { mucTuTra: 500_000, giamDinh: 'Anh Nam', dienThoaiGiamDinh: '0900000333', tepIds: [] }, tepIds: [anh()] },
   );
@@ -105,7 +105,7 @@ describe('Trọn vẹn xe 89C-112.99', () => {
     expect(await loi('/don-ban/giao-xe', { ...giao, luc: '2026-12-31T17:00' })).toEqual({ luc: expect.stringContaining('17:12') });
     await t.lam('ke_toan', '/don-ban/giao-xe', giao);
     const xong = await don(o.id);
-    expect(xong.baoHanh.map((x: { ten: string; denNgay: string }) => [x.ten, x.denNgay])).toEqual([['Sơn tai xe trước', '2027-06-30'], ['Đèn sương mù trái Vios', '2027-03-31']]);
+    expect(xong.baoHanh.map((x: { ten: string; denNgay: string }) => [x.ten, x.denNgay])).toEqual([['Sơn tai xe trước', '2027-12-31'], ['Đèn sương mù trái Vios', '2027-06-30']]);
     expect((await t.xem('ke_toan', '/tiep-nhan'))[0]).toMatchObject({ so: 'TN-001', trangThai: 'da_giao' });
     expect((await bg(g.id)).trangThai).toBe('da_xong');
     expect(laiMotXe(t.db, g.id)).toMatchObject({ doanhThu: 4_850_000, giaVon: 2_340_000, laiRong: 2_510_000 });
@@ -337,6 +337,106 @@ describe('Thu tiền', () => {
     await t.lam('ke_toan', '/don-ban/thu', dl, { xacNhan: { [r.nd.canhBao[0].ma]: true } });
     expect(s.chup().no.phai_thu).toBe(2_370_000);
     expect(await t.xem('ke_toan', `/khach/no?id=${s.k.dung}`)).toMatchObject({ khachId: s.k.dung, tongNo: 2_370_000, quaHan: [{ gocSo: 'BH-001', con: 870_000 }] });
+  });
+});
+
+describe('Lãi trước tiền công thợ ở màn Tạo đơn bán', () => {
+  const xemTruoc = (id: number) => t.xem('ke_toan', `/don-ban/xem-truoc?baoGiaId=${id}`);
+  /** Đơn mẫu trong bản vẽ: khách duyệt 4.850.000 đ, cản và đèn vốn 1.870.000 đ. */
+  async function daDuyet() {
+    const g = await lap(BG142());
+    await gui(g.id);
+    await duyet(g.id, ['Kiểm tra, cân chỉnh đèn']);
+    return { id: g.id, xeId: (await bg(g.id)).baoGia.xeId as number };
+  }
+  const xuat = (xeId: number | null, dong: { matHangId: number; soLuong: number }[]) => t.lam('ke_toan', '/kho/xuat', { nguoiNhanId: nv.dat, dungCho: xeId ? `xe:${xeId}` : 'chung', ngay: '2026-12-30', dong });
+  const vatTuMau = () => [{ matHangId: s.h.ba, soLuong: 2000 }, { matHangId: s.h.dau, soLuong: 500 }];
+
+  it('đơn 4.850.000 đ, phụ tùng vốn 1.870.000 đ: chưa xuất vật tư thì 2.980.000 đ, xuất 470.000 đ thì 2.510.000 đ, đúng bằng lãi ở chi tiết đơn', async () => {
+    const g = await daDuyet();
+    expect((await xemTruoc(g.id)).laiTruocCong).toBe(2_980_000);
+    await xuat(g.xeId, vatTuMau());
+    // Vật tư dùng chung thì không tính vào xe này.
+    await xuat(null, [{ matHangId: s.h.ba, soLuong: 1000 }]);
+    expect((await xemTruoc(g.id)).laiTruocCong).toBe(2_510_000);
+    const { lai } = await don((await taoDon(g.id)).id);
+    expect(lai).toMatchObject({ phuTung: 1_870_000, vatTu: 470_000, conLai: 2_510_000 });
+  });
+
+  it('thợ trả lại 1 hộp bả còn dùng được thì lãi cộng lại 150.000 đ, trả hộp hỏng thì không. Khớp phần vật tư ở chi tiết đơn', async () => {
+    const g = await daDuyet();
+    const x = await xuat(g.xeId, vatTuMau());
+    const dongId = t.db.select().from(b.xuatKhoDong).where(eq(b.xuatKhoDong.matHangId, s.h.ba)).get()?.id;
+    await t.lam('ke_toan', '/kho/tra-lai', { xuatKhoId: x.id, dongId, soLuong: 1000, tinhTrang: 'dung_duoc', nguoiTraId: nv.dat });
+    expect((await xemTruoc(g.id)).laiTruocCong).toBe(2_660_000);
+    await t.lam('ke_toan', '/kho/tra-lai', { xuatKhoId: x.id, dongId, soLuong: 1000, tinhTrang: 'hong', nguoiTraId: nv.dat });
+    const { laiTruocCong } = await xemTruoc(g.id);
+    expect(laiTruocCong).toBe(2_660_000);
+    const { lai } = await don((await taoDon(g.id)).id);
+    expect(lai.vatTu).toBe(320_000);
+    expect(laiTruocCong).toBe(lai.khachTra - lai.phuTung - lai.vatTu);
+  });
+
+  it('hủy phiếu xuất thì về 2.980.000 đ. Chi riêng cho xe không nằm trong số này. Hủy đơn rồi mở lại vẫn ra đúng số cũ', async () => {
+    const g = await daDuyet();
+    const x = await xuat(g.xeId, vatTuMau());
+    await t.lam('ke_toan', '/kho/huy-xuat', { id: x.id, lyDo: 'Ghi nhầm xe' }, DUYET);
+    expect((await xemTruoc(g.id)).laiTruocCong).toBe(2_980_000);
+    await xuat(g.xeId, vatTuMau());
+    const nhomId = t.db.select().from(b.nhomThuChi).where(eq(b.nhomThuChi.ten, 'Vật tư tiêu hao')).get()?.id;
+    await t.lam('ke_toan', '/thu-chi/chi', { loai: 'chi_phi', soTien: 300_000, quyId: s.q.tienMat, ngay: '2026-12-30', nhomId, nguoiNhan: 'Xưởng phay mâm', xeId: g.xeId, lyDo: 'Thuê ngoài phay mâm xe', maGiaoDich: null, dong: null, dinhKy: null, tepIds: [] });
+    expect((await xemTruoc(g.id)).laiTruocCong).toBe(2_510_000);
+    const o = await taoDon(g.id);
+    expect((await don(o.id)).lai).toMatchObject({ vatTu: 470_000, chiRieng: 300_000, conLai: 2_210_000 });
+    await t.lam('ke_toan', '/don-ban/huy', { id: o.id, lyDo: 'Ghi nhầm hàng, giá' }, DUYET);
+    expect((await xemTruoc(g.id)).laiTruocCong).toBe(2_510_000);
+  });
+});
+
+describe('Bảo hành từng dòng', () => {
+  const thuDu = async (donId: number, tong: number) => {
+    await t.lam('ke_toan', '/don-ban/thu', thu(donId, [{ khoanId: await khoan(donId), cach: s.q.tienMat, soTien: tong }]));
+    t.troi(5 * 60_000);
+  };
+  const hanCua = async (donId: number) => (await don(donId)).baoHanh.map((x: { ten: string; denNgay: string }) => [x.ten, x.denNgay]);
+
+  it('giao xe ngày 31/12/2026: sơn 12 tháng đến 31/12/2027, đèn 6 tháng đến 30/06/2027, cản 0 tháng thì không có', async () => {
+    await quaNgay('2026-12-31');
+    const o = await xongDon(baoGia([cong('Sơn tai xe trước', 1_200_000, { baoHanhThang: 12 }), hang(s.h.den, 950_000, { baoHanhThang: 6 }), hang(s.h.can, 1_800_000, { baoHanhThang: 0 })]));
+    expect((await don(o.id)).dong.map((d: { baoHanhThang: number }) => d.baoHanhThang)).toEqual([12, 6, 0]);
+    expect(await hanCua(o.id)).toEqual([]);
+    await thuDu(o.id, o.tong);
+    await t.lam('ke_toan', '/don-ban/giao-xe', { donBanId: o.id, nguoiNhan: 'A. Dũng', soKm: 42_855, luc: '2026-12-31T09:05', phuTungCu: 'khach_bo', kiemTra: [], tepIds: [] });
+    expect(await hanCua(o.id)).toEqual([['Sơn tai xe trước', '2027-12-31'], ['Đèn sương mù trái Vios', '2027-06-30']]);
+  });
+
+  it('báo giá, bản mới và phát sinh: lưu đúng số tháng từng phụ tùng, sai khoảng 0 đến 36 thì báo đúng câu', async () => {
+    for (const baoHanhThang of [-1, 37, 1.5]) expect(await loi('/bao-gia/luu', baoGia([hang(s.h.den, 950_000, { baoHanhThang })]))).toEqual({ 'dong.0.baoHanhThang': 'Nhập từ 0 đến 36 tháng' });
+    const g = await lap(baoGia([hang(s.h.den, 950_000, { baoHanhThang: 36 }), hang(s.h.can, 1_800_000)]));
+    // Phiếu cũ không có số tháng thì vẫn là 0, máy chủ không tự điền.
+    expect((await banCuoi(g.id)).dong.map((d: { baoHanhThang: number }) => d.baoHanhThang)).toEqual([36, 0]);
+  });
+
+  it('bán lẻ lưu số tháng của từng dòng, có xe thì hạn tính từ ngày giao xe', async () => {
+    await t.lam('ke_toan', '/tiep-nhan/nhan', nhanXe());
+    const xe1 = t.db.select().from(b.xe).where(eq(b.xe.bienSo, '89C-112.99')).get();
+    const le = (baoHanhThang: number) => ({ khachId: xe1?.khachId, xeId: xe1?.id, loaiKhach: 'le', ngay: '2026-12-30', dong: [{ loai: 'hang_hoa', matHangId: s.h.den, dvt: 'Cái', soLuong: 1000, donGia: 950_000, baoHanhThang }], thuNgay: 950_000, quyId: s.q.tienMat, ghiNo: 0 });
+    expect(await loi('/don-ban/ban-le', le(37))).toEqual({ 'dong.0.baoHanhThang': 'Nhập từ 0 đến 36 tháng' });
+    const o = await t.lam('ke_toan', '/don-ban/ban-le', le(6));
+    expect((await don(o.id)).dong[0].baoHanhThang).toBe(6);
+    expect(await hanCua(o.id)).toEqual([]);
+    t.troi(5 * 60_000);
+    await t.lam('ke_toan', '/don-ban/giao-xe', { donBanId: o.id, nguoiNhan: 'A. Dũng', soKm: 42_855, luc: '2026-12-30T09:05', phuTungCu: 'khach_bo', kiemTra: [], tepIds: [] });
+    expect(await hanCua(o.id)).toEqual([['Đèn sương mù trái Vios', '2027-06-30']]);
+  });
+
+  it('bán lẻ không có xe thì không có ngày giao xe, hạn tính từ ngày bán. Hết hạn rồi khách đổi thì được nhắc', async () => {
+    const o = await t.lam('ke_toan', '/don-ban/ban-le', { khachId: s.k.dung, loaiKhach: 'le', ngay: '2026-12-30', dong: [{ loai: 'hang_hoa', matHangId: s.h.den, dvt: 'Cái', soLuong: 1000, donGia: 950_000, baoHanhThang: 1 }, { loai: 'hang_hoa', matHangId: s.h.ba, dvt: 'Cái', soLuong: 1000, donGia: 195_000, baoHanhThang: 0 }], thuNgay: 1_145_000, quyId: s.q.tienMat, ghiNo: 0 });
+    expect(await hanCua(o.id)).toEqual([['Đèn sương mù trái Vios', '2027-01-30']]);
+    await quaNgay('2027-02-10');
+    const id = (await don(o.id)).dong[0].id;
+    const kq = await t.goi('ke_toan', '/don-ban/tra-hang', { donBanId: o.id, dong: [{ id, soLuong: 1000, tinhTrang: 'loi' }], lyDo: 'Hàng lỗi, trong hạn bảo hành', cachXuLy: 'doi', nccId: s.n.hungPhat });
+    expect(kq.nd.canhBao[0].tieuDe).toBe('Hết bảo hành từ ngày 30/01/2027');
   });
 });
 

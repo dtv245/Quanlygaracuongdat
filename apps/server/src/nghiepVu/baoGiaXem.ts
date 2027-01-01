@@ -12,6 +12,7 @@ import { tonKho } from './ghiSo.ts';
 import { conDungDuoc, dangGiu, thieuHang } from './giuHang.ts';
 import { nccGanNhat } from './muaHangXem.ts';
 import { tepCua } from './tep.ts';
+import { phieuDangMo } from './tiepNhan.ts';
 
 function tomTat(db: Db, b: BaoGia, homNay: string) {
   const x = db.select().from(xe).where(eq(xe.id, b.xeId)).get();
@@ -103,6 +104,8 @@ xem({
       donBan: don ? { id: don.id, so: don.so, trangThai: trangThaiDon(db, don) } : null,
       donCu,
       tiepNhan: tn ? { id: tn.id, so: tn.so, trangThai: tn.trangThai } : null,
+      /** Phiếu tiếp nhận của lần vào này còn mở, tức là xe còn trong gara. Báo giá lập trước khi xe vào thì chưa gắn phiếu, nên tìm theo xe. */
+      phieuMo: tn ? (tn.trangThai === 'dang_o_xuong' ? tn.id : null) : (phieuDangMo(db, b.xeId)?.id ?? null),
       hanMoi: congNgay(nc.homNay, 15),
       nhatKy: db.select().from(nhatKy).where(and(eq(nhatKy.loai, 'bao_gia'), eq(nhatKy.doiTuongId, id))).orderBy(desc(nhatKy.id)).all(),
     };

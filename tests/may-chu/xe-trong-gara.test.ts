@@ -79,6 +79,34 @@ describe('Cho xe ra: máy chủ chặn khi chưa tính tiền', () => {
     expect(await so()).toMatchObject({ con: 0, ra: 1 });
   });
 
+  it('khách từ chối báo giá: xe còn trong gara thì báo giá biết phiếu đang mở, cho ra rồi thì hết. Kho, quỹ, công nợ không đổi', async () => {
+    const xe = { bienSo: '89C-112.99', dongXe: 'Toyota Vios', tenKhach: 'A. Dũng', dienThoai: '0900000112', soKm: 42_850 };
+    const phieuMo = async (id: number) => (await m.xem(`/bao-gia/chi-tiet?id=${id}`)).phieuMo;
+    // Báo giá lập qua điện thoại, xe vào sau.
+    const g = await m.lap([cong('Sơn tai xe trước', 1_200_000), hang(m.s.h.den, 950_000)]);
+    await m.lam('/bao-gia/gui', { id: g.id });
+    expect(await phieuMo(g.id)).toBeNull();
+    const cu = (await m.lam('/tiep-nhan/nhan', xe)).id;
+    expect(await phieuMo(g.id)).toBe(cu);
+    const truoc = m.s.chup();
+    await m.lam('/bao-gia/tu-choi', { id: g.id, lyDo: 'Giá cao' });
+    expect(await choRa(cu)).toMatchObject({ khongSua: null });
+    await ra(cu);
+    expect(m.s.chup()).toEqual(truoc);
+    expect(await phieuMo(g.id)).toBeNull();
+    // Báo giá của lần vào đã xong thì không nhận nhầm phiếu của lần vào sau.
+    await m.quaNgay('2026-12-31');
+    const sau = (await m.lam('/tiep-nhan/nhan', xe)).id;
+    const g2 = await m.lap([cong('Sơn tai xe trước', 1_100_000)]);
+    await m.lam('/bao-gia/gui', { id: g2.id });
+    await m.lam('/bao-gia/tu-choi', { id: g2.id, lyDo: 'Giá cao' });
+    expect(await phieuMo(g2.id)).toBe(sau);
+    await ra(sau);
+    await m.quaNgay('2027-01-02');
+    await m.lam('/tiep-nhan/nhan', xe);
+    expect(await phieuMo(g2.id)).toBeNull();
+  });
+
   it('đã xuất phụ tùng cho xe mà chưa có đơn: phải trả lại kho mới cho ra', async () => {
     const x = await nhan();
     const xeId = (await m.xem('/xe-trong-gara'))[0].xeId;

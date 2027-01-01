@@ -104,7 +104,7 @@ function DongTo({ menhGia, so, doi }: { menhGia: number; so: number | null; doi:
 function MucKiemXe({ k }: { k: Du['kiemXe'] }) {
   if (!k) return <Muc tot={false} ten="Chưa kiểm xe trong ngày" so={<Link to="/xe-trong-gara/kiem-xe">Kiểm xe</Link>} />;
   const ke = `${gioCua(k.luc)}, ${k.khop} xe khớp`;
-  if (k.chuaXuLy) return <Muc tot={false} ten="Kiểm xe còn lệch" so={<Link to="/xe-trong-gara?muc=kiem">{ke}, lệch {k.chuaXuLy} xe</Link>} />;
+  if (k.chuaXuLy) return <Muc tot={false} ten={`Kiểm xe còn lệch ${k.chuaXuLy} xe, vẫn chốt được`} so={<Link to="/xe-trong-gara?muc=kiem">{k.khop} xe khớp</Link>} />;
   return <Muc tot ten={k.lech ? 'Kiểm xe, chỗ lệch đã xử lý xong' : 'Kiểm xe khớp với sổ'} so={ke} />;
 }
 const Muc = ({ tot, ten, so }: { tot: boolean; ten: string; so: ReactNode }) => (
