@@ -1,4 +1,4 @@
-import { boDau, cachNgay, CAU_BAN, chiaBaoHiem, congNgay, dinhDangDienThoai, dinhDangNgay, dinhDangTien, LOAI_KHACH, lucTu, type QtBaoGia, taoQtBaoGia, thuongDau, tongBan } from '@garapro/core';
+import { boDau, cachNgay, CAU_BAN, chiaBaoHiem, congNgay, dinhDangDienThoai, dinhDangNgay, dinhDangTien, ganGiamTien, LOAI_KHACH, lucTu, type QtBaoGia, taoQtBaoGia, thuongDau, tongBan } from '@garapro/core';
 import { AppstoreOutlined, InboxOutlined, ToolOutlined } from '@ant-design/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { App, Button, Divider, Flex, Result, Typography } from 'antd';
@@ -17,7 +17,7 @@ import { Trang } from '../../khung/Trang.tsx';
 import type { GoiYAi, HangGoiY } from '../troLy/kieu.ts';
 import { OCongTyBh } from '../khachXe/form.tsx';
 import { type LichSuSua, loiKm, OXeKhach, TheNhac, useDienXe, useTraBien, useXeOXuong } from '../tiepNhan/chung.tsx';
-import { BangHangMuc, banChinh, boDongTrong, boTrongTruoc, canhBaoGiaBan, cauDongSai, type ChiTietBg, dongCong, type DongForm, dongCu, dongHang, dongNhap, dongSai, dongTinh, giaTruoc, loiGia, useBaoGia, useGiaTruoc } from './chung.tsx';
+import { BangHangMuc, banChinh, boDongTrong, boTrongTruoc, canhBaoGiaBan, cauDongSai, type ChiTietBg, dongCong, type DongForm, dongCu, dongHang, dongNhap, dongSai, dongTinh, giaTruoc, loiGia, OGiamTien, useBaoGia, useGiaTruoc } from './chung.tsx';
 import { type ChiaForm, HopChiaTien, HopChonPhuTung, HopGoiMau, HopThemCong } from './hopThem.tsx';
 
 const CHIA_TRONG: ChiaForm = { mucTuTra: 0, giamDinh: null, dienThoaiGiamDinh: null, tepIds: [] };
@@ -75,9 +75,9 @@ function Form({ dm, cu, sua, nhap, soTiep, bien: bienDau, tuTroLy }: { dm: DanhM
   const f = useBieuMau<typeof QtBaoGia, { id: number; so: string; tong: number }>({
     schema,
     dau: {
-      tiepNhanId: sua ? (b?.tiepNhanId ?? null) : null, bienSo: cu?.bienSo ?? bienDau, tenKhach: cu?.chuXe.ten ?? '', dienThoai: dinhDangDienThoai(cu?.chuXe.dienThoai), dongXe: '', soKm: b?.soKm ?? (null as never), thayDongHo: false,
+      tiepNhanId: sua ? (b?.tiepNhanId ?? null) : null, bienSo: cu?.bienSo ?? bienDau, tenKhach: cu?.chuXe.ten ?? '', dienThoai: dinhDangDienThoai(cu?.chuXe.dienThoai), dongXe: '', soKm: b?.soKm ?? null, thayDongHo: false,
       loaiKhach: b?.loaiKhach ?? 'le', congTyBhId: cu?.hoSo?.congTyId ?? null, soHoSo: sua ? (cu?.hoSo?.soHoSo ?? '') : '',
-      dong: (banCu?.dong.map((d) => ({ ...dongCu(d), ...(sua ? { gocId: d.gocId } : { gocId: null, giam: 0 }) })) ?? []) as never, chietKhau: banCu?.chietKhau ?? 0,
+      dong: (banCu?.dong.map((d) => ({ ...dongCu(d), ...(sua ? { gocId: d.gocId } : { gocId: null, giam: 0 }) })) ?? []) as never, chietKhau: banCu?.chietKhau ?? 0, giamTien: banCu?.tien.giamTien ?? 0,
       diaChi: b?.diaChi ?? '', tinhTrang: b?.tinhTrang ?? '', hieuLucNgay: sua && b ? cachNgay(b.ngay, b.hieuLuc) : 15, henXong: sua && b ? b.henXong : `${congNgay(homNay, 1)}T17:00`, ghiChuNoiBo: b?.ghiChuNoiBo ?? '', ghiChuKhach: banCu?.ghiChuKhach ?? '', nhacKm: b?.nhacKm ?? null,
       ...formNhap,
       ...(formNhap?.dong ? { dong: dongNhap(formNhap.dong as DongForm[]) as never } : {}),
@@ -93,7 +93,7 @@ function Form({ dm, cu, sua, nhap, soTiep, bien: bienDau, tuTroLy }: { dm: DanhM
       henXong: Boolean(gt.henXong && lucTu(gt.henXong) <= bayGio()) && CAU_BAN.gioNayQua,
       ...loiGia(dm, gia, boDongTrong(gt.dong as DongForm[])),
     }),
-    canhBaoThem: (gt) => canhBaoGiaBan(dm, gia, gt.dong as DongForm[], gt.chietKhau ?? 0),
+    canhBaoThem: (gt) => canhBaoGiaBan(dm, gia, gt.dong as DongForm[], gt.chietKhau ?? 0, gt.giamTien ?? 0),
     xong: (kq) => {
       notification.success({ title: `Đã lưu báo giá ${kq.so}`, description: `Tổng ${dinhDangTien(kq.tong)}. Xem lại rồi gửi cho khách.` });
       datXong(true);
@@ -143,9 +143,10 @@ function Form({ dm, cu, sua, nhap, soTiep, bien: bienDau, tuTroLy }: { dm: DanhM
   }, [sanDien]);
   const tinh = dongTinh(dong);
   const vuaThay = tra?.xe ? monVuaLam(tra.lichSu, dong, homNay) : [];
-  const t = tongBan(tinh, f.gt.chietKhau ?? 0);
+  const daGiam = ganGiamTien(tinh, f.gt.chietKhau ?? 0, f.gt.giamTien ?? 0);
+  const t = tongBan(daGiam, f.gt.chietKhau ?? 0);
   const chia = f.gt.chia as ChiaForm;
-  const c = chiaBaoHiem(tinh, f.gt.chietKhau ?? 0, chia.mucTuTra ?? 0);
+  const c = chiaBaoHiem(daGiam, f.gt.chietKhau ?? 0, chia.mucTuTra ?? 0);
   const sai = dongSai(f, dong);
   const soDong = (loai: string) => tinh.filter((d) => d.loai === loai).length;
   const tenKhachTra = dong.filter((d) => d.aiTra === 'khach' && d.ten).map((d) => thuongDau(d.ten)).join(', ');
@@ -230,6 +231,7 @@ function Form({ dm, cu, sua, nhap, soTiep, bien: bienDau, tuTroLy }: { dm: DanhM
                   <div style={{ width: 150 }}><O f={f} o="chietKhau" nhan="Giảm giá" kieu="pt" /></div>
                   <span style={{ paddingTop: 32 }}>{t.chietKhau ? '-' : ''}{dinhDangTien(t.chietKhau)}</span>
                 </Flex>
+                <OGiamTien f={f} tong={t.tong} />
                 <Dong a="Tổng báo giá" tien={t.tong} dam mau={MAU.lam} />
                 {laBh && (
                   <>

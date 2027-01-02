@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
-import { anhMau, chon, chup, expect, lamApi, MAT_KHAU, type MayChu, taiAnh, taoTaiKhoan, test, vaiTro } from './nen.ts';
+import { anhMau, chon, chup, expect, lamApi, MAT_KHAU, type MayChu, nhapTon, taiAnh, taoTaiKhoan, test, vaiTro } from './nen.ts';
 
 const hop = (page: Page) => page.getByRole('dialog').last();
 const bam = (page: Page, ten: string) => page.getByRole('button', { name: ten, exact: true }).last().click();
@@ -116,7 +116,7 @@ test('khôi phục trên một máy khác chỉ bằng file tải về, không c
   await taoTaiKhoan(page);
   await vaiTro(page, 'chu');
   const quyId = (await lamApi(page, '/quy/them', { loai: 'tien_mat', ten: 'Tiền mặt', soDuDau: 25_811_000, tuNgay: '2026-12-01' })).id;
-  await lamApi(page, '/kho/ton-dau', { dong: [{ ma: 'PT-01', ten: 'Cản trước Toyota Vios', kho: 'phu_tung', dvt: 'Cái', soLuong: 3000, giaVon: 1_250_000 }] });
+  await nhapTon(page, [{ ma: 'PT-01', ten: 'Cản trước Toyota Vios', kho: 'phu_tung', dvt: 'Cái', soLuong: 3000, giaVon: 1_250_000 }]);
   const anh = anhMau('hoa-don.png', [30, 90, 160]);
   const nhomId = (await xem(page, '/danh-muc')).nhom.find((n: { ten: string }) => n.ten === 'Ăn uống').id;
   const tepId = await taiAnh(page, anh);

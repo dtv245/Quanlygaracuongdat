@@ -441,3 +441,74 @@ Nhánh `khoi-phuc-khong-mat-khau`. Quyết định 223 đến 225, việc chủ 
 | Nhập đúng mật khẩu chủ gara mà vẫn báo sai: bỏ ô mật khẩu, file cũ tự mở bằng khóa có sẵn trên máy, kể cả khi mật khẩu đã đổi hoặc máy đã đổi khóa sau một lần khôi phục | `tests/may-chu/sao-luu.test.ts` |
 | File cũ của máy khác: báo ngay lúc chọn file và chỉ cách làm | `tests/may-chu/sao-luu.test.ts`, `tests/e2e/09-du-lieu.spec.ts` |
 | Màn Cài đặt, Sao lưu còn ghi ai nhặt được USB cũng không đọc được: sửa cho đúng | |
+
+## Bản 1.5.0 — Kiểm xe bằng camera
+
+Nghiệp vụ ở `docs/NGHIEP_VU_KIEM_XE_CAMERA.md`. Quyết định 226 đến 233, việc chủ gara 48. Ảnh ở `docs/anh/kiem-xe-camera/`.
+
+| Việc | Kiểm thử |
+| --- | --- |
+| Lưu lần kiểm thì xe không thấy được ghi là đã ra, xe chưa tính tiền thì chặn, ghi nhầm thì mở lại phiếu. Tiền, kho, công nợ không đổi | `tests/may-chu/xe-trong-gara.test.ts`, `packages/core/src/xeTrongGara.test.ts` |
+| Quét biển số liên tục, biển gần giống thì hỏi lại | `tests/may-chu/bien-so.test.ts`, `packages/core/src/mayChup.test.ts`, `tests/e2e/12-chup-tu-dong.spec.ts`, `tests/e2e/10-xe-trong-gara.spec.ts` |
+
+## Khớp bản vẽ — 4 việc còn lại sau khi thống nhất nghiệp vụ
+
+Nhánh `khop-ban-ve`, gộp sẵn nhánh của PR 18 và PR 19. Đề bài ở `docs/THONG_NHAT_BAN_VE.md`. Quyết định 236 đến 242, việc chủ gara 49. Ảnh ở `docs/anh/khop-ban-ve/`.
+
+| Việc | Kiểm thử |
+| --- | --- |
+| 1. Lãi trước tiền công thợ trừ cả vật tư sơn đã xuất, tính phần thợ trả lại, bằng số ở chi tiết đơn | `tests/may-chu/ban-hang.test.ts` mục Lãi trước tiền công thợ ở màn Tạo đơn bán; `tests/e2e/04-ban-hang.spec.ts`: trọn xe 89C-112.99 |
+| 2. Ô Bảo hành cho phụ tùng, điền sẵn 6 và 12 tháng, phiếu cũ giữ nguyên | `packages/core/src/banHang.test.ts` mục Số tháng bảo hành điền sẵn; `tests/may-chu/ban-hang.test.ts` mục Bảo hành từng dòng; `tests/e2e/04-ban-hang.spec.ts`: trọn xe 89C-112.99, bảo hành phụ tùng |
+| 3. Khách từ chối báo giá thì cho xe ra được ngay ở báo giá | `tests/may-chu/xe-trong-gara.test.ts`: khách từ chối báo giá; `tests/e2e/10-xe-trong-gara.spec.ts`: khách từ chối báo giá |
+| 4. Chốt sổ khi kiểm xe còn lệch | `tests/e2e/07-chot-so.spec.ts`: kiểm xe còn lệch 1 xe; `tests/e2e/10-xe-trong-gara.spec.ts`: kiểm xe trên máy tính |
+
+Kết quả mong đợi cũ đã đổi theo bản vẽ mới: lãi ở màn Tạo đơn bán của xe 89C-112.99 từ 2.980.000 đ thành 2.510.000 đ; hạn bảo hành sơn từ 30/06/2027 thành 31/12/2027, đèn từ 31/03/2027 thành 30/06/2027; câu kiểm xe ở màn Chốt sổ.
+
+## Đổi ngày nhận xe, ngày thu tiền — theo yêu cầu của chủ gara ngày 02/01/2027
+
+Nhánh `sua-ngay-nhan-xe-thu-tien`, nối tiếp nhánh `khop-ban-ve`. Quyết định 243 đến 248, việc chủ gara 50. Ảnh ở `docs/anh/doi-ngay/`.
+
+| Việc | Kiểm thử |
+| --- | --- |
+| Nhận xe không bắt buộc số km, số khung | `tests/may-chu/doi-ngay.test.ts` mục số km và số khung không bắt buộc; `tests/e2e/15-doi-ngay.spec.ts`: nhận xe |
+| Chọn giờ xe vào lúc nhận, sửa giờ vào của phiếu đã nhận, phải có mật khẩu 6 số | `tests/may-chu/doi-ngay.test.ts` mục giờ xe vào; `tests/e2e/15-doi-ngay.spec.ts`: nhận xe |
+| Chọn ngày thu tiền khác hôm nay, phải có mật khẩu 6 số | `tests/may-chu/doi-ngay.test.ts` mục ngày thu tiền; `tests/e2e/15-doi-ngay.spec.ts`: thu tiền đơn bán, lập phiếu thu |
+| Đổi ngày của phiếu thu đã ghi | `tests/may-chu/doi-ngay.test.ts` mục đổi ngày thu của phiếu đã ghi; `tests/e2e/15-doi-ngay.spec.ts`: thu tiền đơn bán |
+
+Kết quả mong đợi cũ đã đổi theo yêu cầu: không còn câu Nhập số km ở nhận xe và thêm khách; ba kiểm thử thu tiền lùi ngày gửi kèm mật khẩu 6 số; tên mật khẩu ở Cài đặt đổi thành Mật khẩu 6 số.
+
+## Nhập kho, kiểm kê từ Excel và khách vãng lai — theo yêu cầu của chủ gara ngày 02/01/2027
+
+Cùng nhánh `sua-ngay-nhan-xe-thu-tien`. Quyết định 249 đến 252. Ảnh ở `docs/anh/nhap-excel/`.
+
+| Việc | Kiểm thử |
+| --- | --- |
+| Nhập tồn kho từ file Excel, chọn được ngày cũ, phải có mật khẩu 6 số | `tests/may-chu/nhap-excel.test.ts` mục đọc file Excel, nhập thẳng vào kho; `tests/e2e/16-nhap-excel.spec.ts`: gara mới dùng phần mềm |
+| Kiểm kê bằng file Excel: tải file đếm, điền, nhập lại | `tests/may-chu/nhap-excel.test.ts` mục kiểm kê bằng file Excel; `tests/e2e/16-nhap-excel.spec.ts`: kiểm kê |
+| Bán cho khách vãng lai | `tests/may-chu/nhap-excel.test.ts` mục khách vãng lai; `tests/e2e/16-nhap-excel.spec.ts`: bán cho khách vãng lai |
+
+Kiểm thử cũ đã đổi: chỗ nào nhập tồn ban đầu thì gửi kèm mật khẩu 6 số, kết quả mong đợi giữ nguyên.
+
+## Giảm tiền, làm tròn cho khách — theo yêu cầu của chủ gara ngày 02/01/2027
+
+Nhánh `giam-tien-lam-tron`, nối tiếp nhánh `sua-ngay-nhan-xe-thu-tien`. Quyết định 253 đến 256. Ảnh ở `docs/anh/giam-tien/`.
+
+| Việc | Kiểm thử |
+| --- | --- |
+| Lập báo giá, sửa bản mới: giảm phần trăm, giảm tiền, làm tròn. Bản in có dòng Giảm tiền | `packages/core/src/banHang.test.ts` mục Giảm tiền trên tổng; `tests/may-chu/giam-tien.test.ts` mục báo giá giảm tiền; `tests/e2e/17-giam-tien.spec.ts`: lập báo giá |
+| Tạo đơn bán từ báo giá: bớt thêm lúc tính tiền | `tests/may-chu/giam-tien.test.ts` mục đơn bán bớt thêm; `tests/e2e/17-giam-tien.spec.ts`: tạo đơn bán |
+| Bán lẻ, khách vãng lai: giảm tiền, làm tròn | `tests/may-chu/giam-tien.test.ts` mục bán lẻ; `tests/e2e/17-giam-tien.spec.ts`: bán lẻ |
+| Trả hàng, bán dưới giá vốn, báo cáo, file Excel tính theo giá đã giảm | `tests/may-chu/giam-tien.test.ts` mục trả hàng, giá vốn, báo cáo |
+
+Kiểm thử cũ đã đổi: ba chỗ so nguyên kết quả tính tổng có thêm ô `giamTien: 0` (`banHang.test.ts`, `nang-cap.test.ts`), số tiền giữ nguyên. Nhãn ở popup khách đồng ý đổi từ "đã trừ chiết khấu" thành "đã trừ giảm giá".
+
+## Làm chủ nhật tính 1,5 công — theo yêu cầu của chủ gara ngày 02/01/2027
+
+Cùng nhánh `giam-tien-lam-tron`. Quyết định 257 đến 260, việc chủ gara 17. Ảnh ở `docs/anh/cham-cong-chu-nhat/`.
+
+| Việc | Kiểm thử |
+| --- | --- |
+| Chủ nhật cả ngày 1,5 công, nửa ngày 0,75 công, hiện đúng số trên bảng công, form cả xưởng và bảng lương | `packages/core/src/luong.test.ts` mục công của một ngày; `tests/may-chu/luong.test.ts` mục làm chủ nhật; `tests/e2e/06-luong.spec.ts`: chấm công |
+| Ăn trưa theo ngày đi làm thật, lãi từng ngày cộng lại bằng cả tháng, tháng đã trả lương giữ nguyên | `tests/may-chu/luong.test.ts` mục làm chủ nhật |
+
+Kết quả mong đợi cũ đã đổi theo yêu cầu: Hoa làm thêm chủ nhật 27/12 từ 28 công, 9.440.000 đ thành 28,5 công, 9.590.000 đ; câu báo ở ô ngày công của bảng lương.

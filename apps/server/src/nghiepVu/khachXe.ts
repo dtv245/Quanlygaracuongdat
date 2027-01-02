@@ -38,7 +38,7 @@ function kiemKhach(nc: NguCanh, dl: { dienThoai: string }, tru = 0) {
   if (trung) nc.loi('dienThoai', CAU.trungSoDt(trung.ten));
 }
 
-export type XeKhachVao = { bienSo: string; tenKhach: string; dienThoai: string; dongXe: string | null; soKm: number; soKhung?: string | null; thayDongHo: boolean };
+export type XeKhachVao = { bienSo: string; tenKhach: string; dienThoai: string; dongXe: string | null; soKm: number | null; soKhung?: string | null; thayDongHo: boolean };
 /**
  * Tìm xe theo biển số khi nhận xe hoặc lập báo giá. Xe chưa có hồ sơ thì lập khách và xe mới.
  * Lỗi báo ngay ở các ô biển số, chủ xe, điện thoại, số km.
@@ -52,7 +52,8 @@ export function xeVaKhach(nc: NguCanh, dl: XeKhachVao) {
     if (!k) throw khongCo('khách này');
     if (boDau(k.ten) !== boDau(dl.tenKhach)) nc.loi('tenKhach', CAU_BAN.xeCuaAi(k.ten));
     if (cungSo && cungSo.id !== k.id) nc.loi('dienThoai', CAU.trungSoDt(cungSo.ten));
-    if (cu.soKm !== null && dl.soKm < cu.soKm && !dl.thayDongHo) nc.loi('soKm', CAU_BAN.lanTruocKm(dinhDangSo(cu.soKm)));
+    const giam = cu.soKm !== null && dl.soKm !== null && dl.soKm < cu.soKm;
+    if (giam && !dl.thayDongHo) nc.loi('soKm', CAU_BAN.lanTruocKm(dinhDangSo(cu.soKm ?? 0)));
     nc.dungNeuLoi();
     if (k.dienThoai !== dl.dienThoai) {
       db.update(khach).set({ dienThoai: dl.dienThoai }).where(eq(khach.id, k.id)).run();
@@ -65,9 +66,10 @@ export function xeVaKhach(nc: NguCanh, dl: XeKhachVao) {
       nhoDongXe(nc, moi.dongXe);
       nc.ghi('Sửa hồ sơ xe', { loai: 'xe', id: cu.id, truocSau: `${cu.bienSo}: ${doi}` });
     }
-    if (doi || cu.soKm !== dl.soKm) db.update(xe).set({ ...moi, soKm: dl.soKm }).where(eq(xe.id, cu.id)).run();
-    if (cu.soKm !== null && dl.soKm < cu.soKm) nc.ghi('Xe đã thay đồng hồ', { loai: 'xe', id: cu.id, truocSau: `${cu.bienSo}: số km ${dinhDangSo(cu.soKm)} thành ${dinhDangSo(dl.soKm)}` });
-    return { xe: { ...cu, ...moi, soKm: dl.soKm }, khach: { ...k, dienThoai: dl.dienThoai }, moi: false };
+    const soKm = dl.soKm ?? cu.soKm;
+    if (doi || cu.soKm !== soKm) db.update(xe).set({ ...moi, soKm }).where(eq(xe.id, cu.id)).run();
+    if (giam) nc.ghi('Xe đã thay đồng hồ', { loai: 'xe', id: cu.id, truocSau: `${cu.bienSo}: số km ${dinhDangSo(cu.soKm ?? 0)} thành ${dinhDangSo(dl.soKm ?? 0)}` });
+    return { xe: { ...cu, ...moi, soKm }, khach: { ...k, dienThoai: dl.dienThoai }, moi: false };
   }
   if (!dl.dongXe) nc.loi('dongXe', 'Chọn loại xe');
   if (cungSo && boDau(cungSo.ten) !== boDau(dl.tenKhach)) nc.loi('dienThoai', CAU.trungSoDt(cungSo.ten));

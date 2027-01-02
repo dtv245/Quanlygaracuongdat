@@ -139,9 +139,12 @@ function xuLyViec(ht: HeThong, v: Viec, req: FastifyRequest): unknown {
   return ketQua ?? {};
 }
 
+/** Mật khẩu đã xét xong trước khi chờ duyệt, nên không cất theo việc. */
+const boMatKhau = (dl: unknown): unknown => (dl !== null && typeof dl === 'object' && 'matKhau' in dl ? { ...dl, matKhau: null } : dl);
+
 function guiChoDuyet(nc: NguCanh, v: Viec, dl: unknown, xacNhan: Record<string, unknown>, moTa: string, khoa: string | null) {
   return nc.ht.duLieu.sqlite.transaction(() => {
-    const r = nc.db.insert(yeuCauDuyet).values({ luc: nc.luc, nguoiId: nc.nguoi.id, duong: v.duong, duLieu: dl, xacNhan, moTa }).returning().get();
+    const r = nc.db.insert(yeuCauDuyet).values({ luc: nc.luc, nguoiId: nc.nguoi.id, duong: v.duong, duLieu: boMatKhau(dl), xacNhan, moTa }).returning().get();
     nc.ghi('Gửi chủ gara duyệt', { loai: 'yeu_cau_duyet', id: r.id, truocSau: moTa });
     const ketQua = { choDuyet: r.id };
     if (khoa) nc.db.insert(yeuCauDaLam).values({ khoa, nguoiId: nc.nguoi.id, duong: v.duong, ketQua, luc: nc.luc }).run();

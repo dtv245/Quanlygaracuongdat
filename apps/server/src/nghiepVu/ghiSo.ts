@@ -1,5 +1,5 @@
-import { cong, dinhDangNgayNgan, dinhDangSoLuong, dinhDangTien, type Kho, type LoaiKho, type LoaiNo, thanhTien } from '@garapro/core';
-import { and, desc, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
+import { CAU_DOI_NGAY, CAU_THU, cong, dinhDangNgayNgan, dinhDangSoLuong, dinhDangTien, type Kho, type LoaiKho, type LoaiNo, thanhTien } from '@garapro/core';
+import { and, desc, eq, gt, inArray, isNull, notInArray, sql } from 'drizzle-orm';
 import { congNo, khoanNo, matHang, nhomThuChi, phieuThuChi, quy, soQuy, theKho } from '../db/bang.ts';
 import type { Db } from '../db/mo.ts';
 import { khongCo, LoiNghiepVu, LoiO } from '../khung/loi.ts';
@@ -195,6 +195,9 @@ export function ghiSo(nc: NguCanh, p: PhieuGhi): { ct: ChungTu; phieu: { id: num
 const conHieuLuc = <T extends typeof soQuy | typeof theKho | typeof congNo>(b: T, ten: string, ct: ChungTu) =>
   and(eq(b.ctLoai, ct.loai), eq(b.ctId, ct.id), isNull(b.daoCua), sql.raw(`NOT EXISTS (SELECT 1 FROM ${ten} d WHERE d.dao_cua = ${ten}.id)`));
 
+/** Dòng công nợ của một chứng từ, bỏ dòng đã thay vì đổi ngày. Phiếu đã hủy vẫn đọc được như lúc ghi. */
+export const NO_CHUA_SUA = sql.raw('cong_no.dao_cua IS NULL AND NOT EXISTS (SELECT 1 FROM cong_no d WHERE d.dao_cua = cong_no.id AND d.do_sua = 1)');
+
 export type TuyChonHuy = {
   lyDo: string;
   /** Ô nhập để báo lỗi, ví dụ ô chọn phiếu cần hủy. */
@@ -266,6 +269,56 @@ export function suaDongPhieu(nc: NguCanh, p: { id: number; ngay: string; chieu: 
     db.insert(soQuy).values({ ...moi, nhomId: m.nhomId, dienGiai: m.dienGiai, mucBaoCao: d.nhomId === m.nhomId ? d.mucBaoCao : mucCua(layNhom(db, m.nhomId, p.chieu), d.mucBaoCao === 'gia_von') }).run();
     ghiLichSu(`Sửa nhóm, nội dung phiếu ${d.ctSo}`);
   }
+}
+
+/**
+ * Đổi ngày một lần thu tiền đã ghi. Sổ gốc không sửa được nên ghi dòng ngược ở ngày cũ rồi ghi dòng mới ở ngày mới,
+ * cùng quỹ, cùng số tiền: số dư quỹ và công nợ hiện tại không đổi, chỉ số của các ngày ở giữa đổi.
+ * Mọi phiếu của lần thu đó (phiếu thu, phí thẻ, tiền thừa trả lại) cùng chuyển sang ngày mới.
+ */
+export function doiNgayThu(nc: NguCanh, ct: ChungTu, cu: string, moi: string, o: string): void {
+  const { db } = nc;
+  const quyCu = db.select().from(soQuy).where(and(conHieuLuc(soQuy, 'so_quy', ct), eq(soQuy.ngay, cu))).all();
+  // Đơn bán còn có dòng ghi doanh thu, dòng đó theo ngày bán nên giữ nguyên.
+  const noCu = db.select().from(congNo).where(and(conHieuLuc(congNo, 'cong_no', ct), eq(congNo.ngay, cu), inArray(congNo.loai, LOAI_THU_TIEN))).all();
+  if (!quyCu.length) throw new LoiNghiepVu('DA_HUY', `${ct.so} đã hủy rồi`);
+
+  kiemNgay(nc, moi, o);
+  for (const d of noCu) {
+    const k = db.select().from(khoanNo).where(eq(khoanNo.id, d.khoanId)).get();
+    if (!k) throw khongCo('khoản nợ này');
+    const laNhanCoc = d.loai === 'nhan_coc';
+    if (!laNhanCoc && moi < k.ngay) nc.loi(o, k.so === 'coc' ? CAU_DOI_NGAY.truocNhanCoc(k.ngay) : CAU_THU.truocBan(k.gocSo, k.ngay));
+    // Tiền thu vào phải có trước lần dùng nó: trừ cọc, hoàn cọc, hoàn tiền cho khách.
+    const dung = db
+      .select({ ngay: sql<string | null>`min(${congNo.ngay})` })
+      .from(congNo)
+      .where(and(eq(congNo.khoanId, k.id), notInArray(congNo.id, noCu.map((x) => x.id)), isNull(congNo.daoCua), sql`NOT EXISTS (SELECT 1 FROM cong_no d WHERE d.dao_cua = ${congNo.id})`, laNhanCoc ? sql`${congNo.soTien} < 0` : eq(congNo.loai, 'hoan_tien')))
+      .get()?.ngay;
+    if (dung && moi > dung) nc.loi(o, CAU_DOI_NGAY.sauKhiDung(dung));
+  }
+  nc.dungNeuLoi();
+  const ghiLichSu = theoDoiSua(nc, [cu, moi]);
+
+  const chung = { luc: nc.luc, nguoiId: nc.nguoi.id };
+  const viSao = `Đổi ngày thu sang ${dinhDangNgayNgan(moi)}`;
+  for (const { id, ...d } of quyCu) {
+    db.insert(soQuy).values({ ...d, ...chung, soTien: -d.soTien, daoCua: id, doSua: true, dienGiai: `${viSao}: ${d.dienGiai}` }).run();
+    db.insert(soQuy).values({ ...d, ...chung, ngay: moi }).run();
+  }
+  for (const { id, ...d } of noCu) {
+    db.insert(congNo).values({ ...d, ...chung, soTien: -d.soTien, daoCua: id, doSua: true, dienGiai: `${viSao}: ${d.dienGiai}` }).run();
+    db.insert(congNo).values({ ...d, ...chung, ngay: moi }).run();
+  }
+  // Dời sang ngày sau thì những ngày ở giữa thiếu khoản này, quỹ không được âm ở ngày nào.
+  const tong = (quyId: number) => cong(quyCu.filter((x) => x.quyId === quyId), (x) => x.soTien);
+  for (const quyId of new Set(quyCu.map((d) => d.quyId))) kiemQuy(db, quyId, moi < cu ? moi : cu, tong(quyId), o);
+
+  const phieu = [...new Set(quyCu.map((d) => d.phieuId).filter((x) => x !== null))];
+  if (phieu.length) db.update(phieuThuChi).set({ ngay: moi }).where(inArray(phieuThuChi.id, phieu)).run();
+  const coc = noCu.filter((d) => d.loai === 'nhan_coc').map((d) => d.khoanId);
+  if (coc.length) db.update(khoanNo).set({ ngay: moi }).where(inArray(khoanNo.id, coc)).run();
+  ghiLichSu(`Đổi ngày thu ${ct.so} từ ${dinhDangNgayNgan(cu)} thành ${dinhDangNgayNgan(moi)}`);
 }
 
 export type KhoanMoi = Omit<typeof khoanNo.$inferInsert, 'id' | 'luc'>;

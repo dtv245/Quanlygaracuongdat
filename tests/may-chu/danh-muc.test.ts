@@ -5,7 +5,7 @@ import { congNo, khach, matHang, nhatKy, soQuy } from '../../apps/server/src/db/
 import { KIEU_EXCEL } from '../../apps/server/src/khung/excel.ts';
 import { soDuQuy, tonKho } from '../../apps/server/src/nghiepVu/ghiSo.ts';
 import { laiLoKy } from '../../apps/server/src/nghiepVu/laiLo.ts';
-import { type MayThu, taoThu } from './thu.ts';
+import { type MayThu, taoThu, PIN } from './thu.ts';
 
 let t: MayThu;
 beforeEach(async () => void (t = await taoThu()));
@@ -65,7 +65,6 @@ describe('Khách và xe', () => {
       dongXe: 'Chọn loại xe',
       ten: 'Nhập tên chủ xe',
       dienThoai: 'Số điện thoại cần đủ 10 số',
-      soKm: 'Nhập số km',
       soKhung: 'Số khung có 17 ký tự, mới nhập 8',
     });
     expect(await loi('/khach-xe/them', { ...DUNG, bienSo: '89a 34567' })).toEqual({ bienSo: 'Biển này đang thuộc A. Thắng. Mở hồ sơ hoặc đổi chủ xe.' });
@@ -143,7 +142,7 @@ describe('Mặt hàng', () => {
 
   it('đã có phiếu thì không đổi đơn vị, kho và giá vốn', async () => {
     const m = { ma: 'SN-04', ten: 'Dầu bóng 2K', kho: 'son_go', dvt: 'Lít', giaVon: 340_000 };
-    await t.lam(KT, '/kho/ton-dau', { dong: [{ ...m, soLuong: 2000 }] });
+    await t.nhapTon(KT, [{ ...m, soLuong: 2000 }]);
     const { id, giaBan } = t.db.select().from(matHang).get() as { id: number; giaBan: number };
     expect(giaBan).toBe(442_000);
     expect(await loi('/mat-hang/luu', { ...m, id, giaBan, dvt: 'Can', kho: 'phu_tung', giaVon: 1 })).toEqual({ dvt: 'Đã có phiếu thì không đổi được', kho: 'Đã có phiếu thì không đổi được. Dùng Chuyển kho.', giaVon: 'Không sửa tay được' });
@@ -177,25 +176,26 @@ describe('Nhập tồn kho ban đầu', () => {
   });
 
   it('ghi đúng 2.690.000 đ, quỹ, công nợ và lãi không đổi, nhập lại mã đã có thì chặn', async () => {
-    expect(await t.lam(KT, '/kho/ton-dau', { dong })).toEqual({ soMatHang: 3, giaTri: 2_690_000 });
+    expect(await t.nhapTon(KT, dong)).toEqual({ soMatHang: 3, giaTri: 2_690_000 });
     const m = t.db.select().from(matHang).all();
     expect(m.map((x) => tonKho(t.db, x.id))).toEqual([10_000, 6000, 2000]);
     expect([t.db.select().from(soQuy).all(), t.db.select().from(congNo).all()]).toEqual([[], []]);
     expect(phatSinhLai()).toBe(0);
-    expect(await loi('/kho/ton-dau', { dong: [dong[0]] })).toEqual({ 'dong.0.ma': 'PT-02 đang là bugi Denso Iridium' });
+    expect(await loi('/kho/ton-dau', { dong: [dong[0]], matKhau: PIN })).toEqual({ 'dong.0.ma': 'PT-02 đang là bugi Denso Iridium' });
   });
 
   it('mã đã tạo mà chưa có phiếu thì vẫn nhập tồn được, giá vốn 0 thì cảnh báo', async () => {
     await t.lam(KT, '/mat-hang/luu', { ...dong[0], giaBan: 200_000, soLuong: undefined });
-    expect(await canhBao('/kho/ton-dau', { dong: [{ ...dong[0], giaVon: 0 }] })).toEqual(['Bằng 0 thì lãi sẽ bị tính cao']);
-    await t.lam(KT, '/kho/ton-dau', { dong: [dong[0]] });
+    await t.lam('chu_gara', '/cai-dat/mat-khau-so-du', { matKhauMoi: PIN, nhapLai: PIN });
+    expect(await canhBao('/kho/ton-dau', { dong: [{ ...dong[0], giaVon: 0 }], matKhau: PIN })).toEqual(['Bằng 0 thì lãi sẽ bị tính cao']);
+    await t.nhapTon(KT, [dong[0]]);
     expect(t.db.select().from(matHang).all()).toHaveLength(1);
   });
 
   it('lưu nháp rồi ghi chính thức thì bản nháp mất', async () => {
     const { id } = await t.lam(KT, '/nhap/luu', { loai: 'ton_dau', ten: 'Tồn kho ban đầu, 3 dòng', duLieu: { dong } });
     expect(await t.xem(KT, '/nhap?loai=ton_dau')).toHaveLength(1);
-    await t.lam(KT, '/kho/ton-dau', { nhapId: id, dong });
+    await t.nhapTon(KT, dong, { nhapId: id });
     expect(await t.xem(KT, '/nhap?loai=ton_dau')).toHaveLength(0);
   });
 });

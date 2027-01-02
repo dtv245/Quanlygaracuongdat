@@ -1,30 +1,35 @@
 import { CAU, chuanBienSo, dinhDangNgayNgan, dinhDangSo, gioCua, loiTheoO, ngayCua, QtTiepNhan } from '@garapro/core';
-import { CameraOutlined, CheckCircleFilled } from '@ant-design/icons';
+import { CameraOutlined, CheckCircleFilled, FormOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, AutoComplete, Button, Checkbox, Flex, Input, Result, Spin, Typography } from 'antd';
+import { Alert, App, AutoComplete, Button, Checkbox, Flex, Input, Result, Spin, Typography } from 'antd';
 import { useEffect, useState } from 'react';
 import { guiTho, hoi, lay, LoiApi } from '../../chung/api.ts';
 import { BienSo, Cau, Dong, MAU } from '../../chung/hienThi.tsx';
-import { useDauKiem } from '../xeTrongGara/chung.tsx';
+import { OChonRa, useChonRa, useDauKiem } from '../xeTrongGara/chung.tsx';
 import { useDocBien } from './docBien.tsx';
+import { layCongHttps } from './https.ts';
 import { KhungDt, NutTo, type Toi } from './khungDienThoai.tsx';
+import { useQuetBien } from './quetBien.tsx';
 
 const { Text, Title } = Typography;
-type XeKiem = { tiepNhanId: number; bienSo: string; khach: string; dongXe: string; raTam: boolean };
-type DaLuu = { luc: number; nguoi: string; khop: number; raTam: number; lech: number };
-type DoiBien = { bienSo: string; trongSo: { tiepNhanId: number; raTam: boolean } | null; lanTruoc: string | null };
+type XeKiem = { tiepNhanId: number; bienSo: string; khach: string; dongXe: string; raTam: boolean; luc: number; vuong: string | null };
+type DaLuu = { luc: number; nguoi: string; khop: number; raTam: number; lech: number; daRa: string[]; daVe: string[]; chuaRa: { bienSo: string; viSao: string }[] };
+type DoiBien = { bienSo: string; trongSo: { tiepNhanId: number; raTam: boolean } | null; lanTruoc: string | null; moLai: number | null };
 type TraBienDt = {
   bienSo: string; dangOXuong: string | null;
   xe: { dongXe: string; soKm: number | null; soKhung: string | null } | null;
   khach: { ten: string; dienThoai: string | null } | null;
   dongXeDs: string[];
 };
-const cauTom = (k: DaLuu) => [`${k.khop} xe khớp`, k.raTam && `${k.raTam} xe ra tạm`, k.lech ? `${k.lech} chỗ lệch chờ xử lý trên máy tính` : 'không lệch xe nào'].filter(Boolean).join(', ');
+const cauTom = (k: DaLuu) => [`${k.khop} xe khớp`, k.daRa.length && `${k.daRa.length} xe đã ra`, k.raTam && `${k.raTam} xe ra tạm`, k.lech ? `${k.lech} chỗ lệch chờ xử lý trên máy tính` : 'không lệch xe nào'].filter(Boolean).join(', ');
 
-/** Cầm điện thoại đi quanh bãi, thấy xe nào thì bấm Có xe. Xe chưa có trong sổ có thể đưa thẳng vào tiếp nhận xe. */
+/**
+ * Cầm điện thoại đi quanh bãi, quét biển từng xe hoặc bấm Có xe. Xe có trong sổ thì tự đánh dấu, xe chưa có là xe mới vào,
+ * xe trong sổ mà không thấy thì xác nhận đã ra trước khi lưu. Chưa bấm Lưu lần kiểm thì sổ chưa đổi.
+ */
 export function KiemXeDienThoai({ toi }: { toi: Toi }) {
   const ngay = ngayCua(toi.luc);
-  const dau = useDauKiem(ngay);
+  const dau = useDauKiem(ngay, toi.luc);
   const { data, error, refetch } = useQuery({ queryKey: ['chup', 'kiem-xe'], queryFn: () => lay<XeKiem[]>('/chup/kiem-xe'), refetchInterval: 30_000 });
   const [buoc, datBuoc] = useState<'danh' | 'xe-la' | 'lech' | 'nhan-xe'>('danh');
   const [bienNhan, datBienNhan] = useState<string>('');
@@ -33,38 +38,48 @@ export function KiemXeDienThoai({ toi }: { toi: Toi }) {
   const [nghi, datNghi] = useState(false);
   const [dang, datDang] = useState(false);
   const [loi, datLoi] = useState<string | null>(null);
+  const quet = useQuetBien({ thay: (bien, trongSo) => (trongSo ? dau.danh(trongSo.tiepNhanId, true) : dau.themLa(bien)) });
+  const { data: https } = useQuery({ queryKey: ['chup', 'https'], queryFn: layCongHttps, enabled: !window.isSecureContext, staleTime: Infinity });
+  const daThay = (x: XeKiem) => dau.thay.includes(x.tiepNhanId);
+  const chua = (data ?? []).filter((x) => !x.raTam && !daThay(x));
+  const xeLa = dau.xeLa.filter((b) => !data?.some((x) => x.bienSo === b));
+  const chonRa = useChonRa(chua, { batDau: dau.batDau ?? toi.luc, daThay: dau.thay.length, xeLa });
   const khung = { ten: toi.gara ?? undefined, tieuDe: 'Kiểm xe' };
   const moNhanXe = (b: string) => { datBienNhan(b); datBuoc('nhan-xe'); };
-  if (nghi) return <KhungDt {...khung}><Result status="success" title="Xong" subTitle="Đóng trang này được rồi. Muốn kiểm lại thì không phải quét lại mã." extra={<Button size="large" onClick={() => { datNghi(false); datLuu(null); datBuoc('danh'); void refetch(); }}>Kiểm lại</Button>} /></KhungDt>;
+  if (nghi) return <KhungDt {...khung}><Result status="success" title="Xong" subTitle="Đóng trang này được rồi. Muốn kiểm lại thì không phải quét lại mã." extra={<Button size="large" onClick={() => { datNghi(false); datLuu(null); datBuoc('danh'); chonRa.xoa(); void refetch(); }}>Kiểm lại</Button>} /></KhungDt>;
   if (luu) {
     return (
       <KhungDt {...khung}>
         <Flex vertical align="center" gap={12} style={{ paddingTop: 48, textAlign: 'center' }}>
           <CheckCircleFilled style={{ fontSize: 56, color: MAU.xanh }} /><Title level={4} style={{ margin: 0 }}>Đã lưu lần kiểm xe</Title><Text>{cauTom(luu)}.</Text>
         </Flex>
+        {luu.chuaRa.map((x) => <TheLech key={x.bienSo} bien={x.bienSo} cau={`Chưa ghi ra được. ${x.viSao}`} />)}
         <div style={{ background: '#f5f5f5', borderRadius: 8, padding: 12 }}><Dong a="Người kiểm" b={luu.nguoi} /><Dong a="Lúc" b={`${gioCua(luu.luc)}, ${dinhDangNgayNgan(ngayCua(luu.luc))}`} /></div>
         <div style={{ marginTop: 'auto' }}><NutTo chinh onClick={() => datNghi(true)}>Xong</NutTo></div>
       </KhungDt>
     );
   }
   if (!data) return <KhungDt {...khung}>{error ? <Result status="warning" title="Chưa mở được danh sách xe" subTitle={error.message} extra={<Button size="large" onClick={() => void refetch()}>Thử lại</Button>} /> : <Flex justify="center" style={{ padding: 80 }}><Spin size="large" /></Flex>}</KhungDt>;
-  const canTim = data.filter((x) => !x.raTam);
-  const co = (x: XeKiem) => dau.thay.includes(x.tiepNhanId);
-  const thay = canTim.filter(co);
-  const chua = canTim.filter((x) => !co(x));
-  const raTam = data.filter((x) => x.raTam);
-  const xeLa = dau.xeLa.filter((b) => !data.some((x) => x.bienSo === b));
+  const thay = data.filter(daThay);
+  const canTim = [...chua, ...thay];
+  const raTam = data.filter((x) => x.raTam && !daThay(x));
   const luuLan = async () => {
     datDang(true);
     datLoi(null);
     try {
-      datLuu(await guiTho<DaLuu>('/chup/kiem-xe', { thay: thay.map((x) => x.tiepNhanId), xeLa }));
+      datLuu(await guiTho<DaLuu>('/chup/kiem-xe', { thay: thay.map((x) => x.tiepNhanId), xeLa, ra: chonRa.ra }));
       dau.xoa();
+      quet.xoa();
     } catch (e) {
       datLoi((e as Error).message);
     } finally {
       datDang(false);
     }
+  };
+  const moLaiXong = async (kq: { id: number; so: string; bienSo: string }) => {
+    dau.nhanXong(kq.id, kq.bienSo);
+    datVuaNhan(`Đã mở lại phiếu ${kq.so} của xe ${kq.bienSo}. Đã đánh dấu Có xe.`);
+    await refetch();
   };
   if (buoc === 'nhan-xe') {
     return (
@@ -98,26 +113,34 @@ export function KiemXeDienThoai({ toi }: { toi: Toi }) {
     return (
       <KhungDt {...khung}>
         <Title level={4} style={{ margin: 0 }}>{soLech ? `Có ${soLech} chỗ lệch` : 'Khớp với sổ'}</Title>
-        {chua.map((x) => <TheLech key={x.tiepNhanId} bien={x.bienSo} cau="Trong sổ còn, ngoài bãi không thấy." />)}
-        {xeLa.map((b) => (
-          <TheLech key={b} bien={b} cau="Ngoài bãi có, trong sổ chưa có." nut={<Button type="primary" size="small" style={{ marginTop: 8 }} onClick={() => moNhanXe(b)}>Tiếp nhận xe</Button>} />
-        ))}
+        {xeLa.map((b) => <TheLech key={b} bien={b} cau="Ngoài bãi có, trong sổ chưa có." nut={<div style={{ marginTop: 8 }}><NutXeLa bien={b} nhan={moNhanXe} xong={moLaiXong} /></div>} />)}
+        {chonRa.ds.map((d) => <OChonRa key={d.x.tiepNhanId} d={d} doi={(c) => chonRa.doi(d.x.tiepNhanId, c)} xe={<Flex gap={8} align="center" wrap><BienSo so={d.x.bienSo} /><Text type="secondary" style={{ fontSize: 13 }}>{d.x.khach}, {d.x.dongXe}</Text></Flex>} />)}
+        {chua.length > 0 && <Text>{chonRa.ra.length ? `Bấm Lưu thì ${chonRa.ra.length} xe được ghi là đã ra lúc này.` : 'Chưa chọn xe nào là đã ra.'} Xe không đánh dấu thì vẫn ở trong sổ, chờ xem lại.</Text>}
         {!soLech && <Text>{thay.length} xe trong sổ đều thấy ngoài bãi.</Text>}
         {loi && <Alert type="error" showIcon title={loi} description="Các dấu đã đánh vẫn giữ trên điện thoại. Có mạng lại thì bấm Lưu lần kiểm." />}
         <Flex vertical gap={12} style={{ marginTop: 'auto' }}><NutTo chinh dang={dang} onClick={() => void luuLan()}>Lưu lần kiểm</NutTo><NutTo onClick={() => datBuoc('danh')}>Kiểm tiếp</NutTo></Flex>
       </KhungDt>
     );
   }
+  // Còn ảnh chưa biết là xe nào thì chưa được kết luận xe nào đã ra.
+  const soCho = quet.dangDoc + quet.canXem.length;
   return (
     <KhungDt {...khung}>
       <Title level={4} style={{ margin: 0 }}>Kiểm xe, {thay.length} trên {canTim.length}</Title>
       {vuaNhan && <Alert type="success" showIcon closable title={vuaNhan} onClose={() => datVuaNhan(null)} />}
+      {quet.o}
+      {toi.docBien
+        ? <NutTo chinh icon={<CameraOutlined aria-hidden />} onClick={quet.mo}>Quét biển số</NutTo>
+        : <Alert type="info" showIcon title="Chưa quét được biển số vì AI đang tắt hoặc chưa nối" description="Bật ở máy tính: Cài đặt, Trợ lý AI. Trong lúc đó vẫn bấm Có xe hoặc gõ biển số được." />}
+      {toi.docBien && !window.isSecureContext && https?.cong && <Text type="secondary" style={{ fontSize: 13 }}>Muốn máy tự chụp liên tục, không phải bấm từng xe, thì <a href="/cai-chung-chi">cài một lần cho điện thoại</a>.</Text>}
+      {quet.dangDoc > 0 && <Flex gap={8} align="center"><Spin size="small" /><Text>Đang đọc {quet.dangDoc} ảnh biển số</Text></Flex>}
+      {quet.canXem.map((x) => quet.the(x, (b) => { const y = data.find((z) => z.bienSo === b); return y ? { tiepNhanId: y.tiepNhanId, raTam: y.raTam } : null; }))}
       <div>
         {/* Xe chưa thấy nằm trên cùng. */}
         {[...chua, ...thay].map((x) => (
           <Flex key={x.tiepNhanId} align="center" justify="space-between" gap={12} style={{ padding: '9px 0', borderBottom: '1px solid #f0f0f0' }}>
             <Flex vertical gap={2} align="flex-start" style={{ minWidth: 0 }}><BienSo so={x.bienSo} /><Text type="secondary" style={{ fontSize: 13 }}>{x.khach}, {x.dongXe}</Text></Flex>
-            {co(x)
+            {daThay(x)
               ? <Button type="text" aria-label={`Bỏ dấu xe ${x.bienSo}`} icon={<CheckCircleFilled aria-hidden style={{ fontSize: 26, color: MAU.xanh }} />} onClick={() => dau.danh(x.tiepNhanId, false)} style={{ width: 44, height: 44 }} />
               : <Button size="large" aria-label={`Có xe ${x.bienSo}`} onClick={() => dau.danh(x.tiepNhanId, true)}>Có xe</Button>}
           </Flex>
@@ -125,18 +148,20 @@ export function KiemXeDienThoai({ toi }: { toi: Toi }) {
         {!canTim.length && <Text type="secondary">Trong sổ không có xe nào phải tìm.</Text>}
       </div>
       {raTam.length > 0 && <Text type="secondary">{raTam.map((x) => x.bienSo).join(', ')} đang ra tạm, không cần tìm.</Text>}
+      {xeLa.length > 0 && <Text strong>Xe mới vào, chưa nhận ({xeLa.length})</Text>}
       {xeLa.map((b) => (
         <Flex key={b} gap={8} align="center" justify="space-between" wrap>
           <Flex gap={8} align="center" wrap><BienSo so={b} /><span style={{ color: MAU.do, fontSize: 13 }}>Không có trong sổ</span></Flex>
           <Flex gap={4} align="center">
-            <Button type="primary" size="small" onClick={() => moNhanXe(b)}>Tiếp nhận xe</Button>
+            <NutXeLa bien={b} nhan={moNhanXe} xong={moLaiXong} />
             <Button type="link" size="small" aria-label={`Bỏ xe ${b}`} onClick={() => dau.boLa(b)}>Bỏ</Button>
           </Flex>
         </Flex>
       ))}
       <Flex vertical gap={12} style={{ marginTop: 'auto', paddingTop: 12 }}>
-        <NutTo chinh onClick={() => datBuoc('lech')}>{chua.length ? `Xong, còn ${chua.length} xe chưa thấy` : 'Xong'}</NutTo>
-        <NutTo icon={<CameraOutlined aria-hidden />} onClick={() => datBuoc('xe-la')}>Xe không có trong sổ</NutTo>
+        {soCho > 0 && <Text style={{ textAlign: 'center' }}>Còn {soCho} ảnh chưa xong. Chờ đọc hoặc chọn lại ở trên rồi mới xem chỗ lệch.</Text>}
+        <NutTo chinh={!toi.docBien || !chua.length} khoa={soCho > 0} onClick={() => { void refetch(); datBuoc('lech'); }}>{chua.length ? `Xong, còn ${chua.length} xe chưa thấy` : 'Xong'}</NutTo>
+        <NutTo icon={<FormOutlined aria-hidden />} onClick={() => datBuoc('xe-la')}>Xe không có trong sổ</NutTo>
       </Flex>
     </KhungDt>
   );
@@ -144,6 +169,18 @@ export function KiemXeDienThoai({ toi }: { toi: Toi }) {
 const TheLech = ({ bien, cau, nut }: { bien: string; cau: string; nut?: React.ReactNode }) => (
   <div style={{ background: '#fff2f0', border: '1px solid #ffccc7', borderRadius: 8, padding: 12 }}><BienSo so={bien} /><div style={{ marginTop: 6 }}>{cau}</div>{nut}</div>
 );
+
+/** Xe mới vào thì tiếp nhận. Xe mà lần kiểm trước ghi nhầm là đã ra thì mở lại phiếu cũ, để báo giá của xe không bị rời ra. */
+function NutXeLa({ bien, nhan, xong }: { bien: string; nhan: (bien: string) => void; xong: (kq: { id: number; so: string; bienSo: string }) => Promise<void> }) {
+  const { message } = App.useApp();
+  const { data: d } = useQuery({ queryKey: ['chup', 'doi-bien', bien], queryFn: () => lay<DoiBien>(hoi('/chup/doi-bien', { bien })) });
+  const [dang, datDang] = useState(false);
+  const moLai = async () => {
+    datDang(true);
+    try { await xong(await guiTho('/chup/mo-lai', { dongId: d?.moLai })); } catch (e) { void message.error((e as Error).message); } finally { datDang(false); }
+  };
+  return d?.moLai ? <Button type="primary" size="small" loading={dang} onClick={() => void moLai()}>Lần trước ghi nhầm, mở lại phiếu</Button> : <Button type="primary" size="small" onClick={() => nhan(bien)}>Tiếp nhận xe</Button>;
+}
 
 /** Xe ngoài bãi mà trong sổ chưa có: chụp biển hoặc gõ tay, đưa vào tiếp nhận xe ngay hoặc thêm vào lần kiểm. */
 function XeLa({ toi, khung, data, them, nhanXe, ve }: { toi: Toi; khung: { ten: string | undefined; tieuDe: string }; data: XeKiem[]; them: (bien: string) => void; nhanXe: (bien: string) => void; ve: () => void }) {
@@ -155,7 +192,7 @@ function XeLa({ toi, khung, data, them, nhanXe, ve }: { toi: Toi; khung: { ten: 
   const b = chuanBienSo(bien);
   const { data: d } = useQuery({ queryKey: ['chup', 'doi-bien', b], queryFn: () => lay<DoiBien>(hoi('/chup/doi-bien', { bien: b })), enabled: Boolean(b) });
   const trong = b && data.find((x) => x.bienSo === b);
-  const cau = trong ? (trong.raTam ? 'Xe này có trong sổ, đang ghi là ra tạm. Bấm Xe đã về trên máy tính.' : 'Xe này có trong sổ. Bấm Thêm để đánh dấu Có xe.') : b && d?.bienSo === b ? (d.lanTruoc ? `Xe này từng đến gara, ${d.lanTruoc}. Lần này chưa có phiếu nhận xe.` : 'Xe này chưa đến gara lần nào. Chưa có phiếu nhận xe.') : null;
+  const cau = trong ? (trong.raTam ? 'Xe này có trong sổ, đang ghi là ra tạm. Bấm Thêm để ghi xe đã về.' : 'Xe này có trong sổ. Bấm Thêm để đánh dấu Có xe.') : b && d?.bienSo === b ? (d.lanTruoc ? `Xe này từng đến gara, ${d.lanTruoc}. Lần này chưa có phiếu nhận xe.` : 'Xe này chưa đến gara lần nào. Chưa có phiếu nhận xe.') : null;
   return (
     <KhungDt {...khung}>
       <Title level={4} style={{ margin: 0 }}>Xe không có trong sổ</Title>
@@ -215,7 +252,7 @@ function NhanXeDt({ khung, bienSo, xong, ve }: { khung: { ten: string | undefine
       dongXe: dongXe.trim(),
       tenKhach: tenKhach.trim(),
       dienThoai: dienThoai.trim(),
-      soKm: kmSo as number,
+      soKm: kmSo,
       soKhung: soKhung.trim() || null,
       thayDongHo,
       nhapId: null,
@@ -278,7 +315,7 @@ function NhanXeDt({ khung, bienSo, xong, ve }: { khung: { ten: string | undefine
           {loiO.dienThoai && <Cau>{loiO.dienThoai}</Cau>}
         </div>
         <div>
-          <label htmlFor="dt-km">Số km <span aria-hidden style={{ color: '#cf1322' }}>*</span></label>
+          <label htmlFor="dt-km">Số km (không bắt buộc)</label>
           <Input id="dt-km" size="large" inputMode="numeric" value={soKm} status={loiO.soKm ? 'error' : ''} placeholder={kmTruoc !== null ? `Lần trước ${dinhDangSo(kmTruoc)}` : '12000'} style={{ marginTop: 4 }} onChange={(e) => { datSoKm(e.target.value); datLoiO((cu) => ({ ...cu, soKm: '' })); }} />
           {loiO.soKm && <Cau>{loiO.soKm}</Cau>}
           {kmThap && <Checkbox checked={thayDongHo} onChange={(e) => datThayDongHo(e.target.checked)} style={{ marginTop: 6 }}>Đã thay đồng hồ km</Checkbox>}

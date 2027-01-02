@@ -20,7 +20,7 @@
 - Không hủy
 - Hủy phiếu MH-121
 - Khách từ chối báo giá BG-141?
-- Hàng đang giữ cho xe này sẽ được trả về kho.
+- Kho và quỹ không đổi. Xe còn ở gara thì mở Xe trong gara, bấm Cho xe ra.
 - Vì sao khách từ chối *
 - Giá cao
 - Quay lại
@@ -64,7 +64,7 @@
 - 3. Popup cảnh báo, vẫn cho làm tiếp
 - Người dùng quyết định. Phần mềm ghi tên người đã chọn làm tiếp vào nhật ký.
 - Giá bán thấp hơn giá vốn
-- Đèn sương mù trái: bán 500.000 đ, vốn 620.000 đ, lỗ 120.000 đ mỗi cái.
+- Đèn sương mù trái: bán 500.000 đ, vốn 620.000 đ, lỗ 120.000 đ mỗi cái. Kế toán bán thì chờ chủ gara duyệt.
 - Lý do *
 - Khách quen, chủ gara đồng ý
 - Vẫn bán giá này
@@ -118,7 +118,7 @@
 - Đã lưu phiếu mua MH-121 Kho cộng 3 mặt hàng, nợ PPG tăng 3.115.800 đ. Xem phiếu
 - Đã thu 4.000.000 đ của Bảo Việt Vào Vietcombank. Còn nợ 2.150.000 đ. In phiếu thu
 - Đã chuyển 20.000.000 đ Từ tiền mặt sang Vietcombank.
-- Chưa gửi được tin cho C. Thảo Zalo không phản hồi. Tin vẫn còn trong nháp. Gửi lại
+- Chưa chép được lời nhắn cho C. Thảo Bôi đen nội dung tin rồi chép tay. Mở lại lời nhắn
 - Chưa in được phiếu Không tìm thấy máy in Canon LBP. Kiểm tra dây và nguồn. In lại
 - Sao lưu tự động bị lỗi USB sao lưu chưa được cắm. Bản gần nhất là 30/12. Chọn nơi lưu khác
 - Dầu bóng 2K sắp hết Còn 2 lít, mức tối thiểu 4 lít. Tạo phiếu mua

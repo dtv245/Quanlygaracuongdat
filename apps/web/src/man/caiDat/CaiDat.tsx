@@ -18,7 +18,7 @@ import { BangGiaCong, GoiMauDs } from './GiaCong.tsx';
 import { CaiDatSaoLuu } from './SaoLuuTuDong.tsx';
 import { FormGara } from './ThongTinGara.tsx';
 import { CaiDatAi } from './TroLyAi.tsx';
-import { HopMatKhauSoDu, useMatKhauSoDu } from '../quy/form.tsx';
+import { HopMatKhauSoDu, useMatKhauSoDu } from '../../chung/matKhau6So.tsx';
 
 const { Text } = Typography;
 
@@ -82,7 +82,7 @@ function FormQuyTac({ d }: { d: DuLieu }) {
             <Vung ten="Cách tính lương">
               <Luoi>
                 <O {...c} o="congDuThang" nhan="Đủ lương tháng khi đi làm đủ" batBuoc kieu="sl" hauTo="công" />
-                <O {...c} o="congNuaNgay" nhan="Nửa ngày tính là" batBuoc kieu="sl" hauTo="công" />
+                <O {...c} o="congNuaNgay" nhan="Nửa ngày tính là" batBuoc kieu="sl" hauTo="công" goiY="Làm chủ nhật thì nhân 1,5" />
               </Luoi>
             </Vung>
             <Vung ten="Ngưỡng cảnh báo">
@@ -101,11 +101,11 @@ function FormQuyTac({ d }: { d: DuLieu }) {
         phai={
           <>
             <Vung
-              ten="Mật khẩu sửa số dư (6 số)"
+              ten="Mật khẩu 6 số"
               phai={laChu && mkSoDu && <Button size="small" type={mkSoDu.daDat ? 'default' : 'primary'} onClick={() => datMoPin(true)}>{mkSoDu.daDat ? 'Đổi mật khẩu 6 số' : 'Đặt mật khẩu 6 số'}</Button>}
             >
               <Dong a="Tình trạng" b={mkSoDu?.daDat ? `Đã đặt lúc ${dinhDangLuc(mkSoDu.luc ?? 0)}` : 'Chưa đặt'} />
-              <Text type="secondary" style={{ display: 'block', marginTop: 8 }}>Bắt buộc nhập mật khẩu 6 số mỗi khi sửa số dư quỹ tiền. Chỉ chủ gara đặt hoặc đổi được.</Text>
+              <Text type="secondary" style={{ display: 'block', marginTop: 8 }}>Phải nhập khi sửa số dư quỹ tiền, đổi giờ xe vào, đổi ngày thu tiền và nhập thẳng vào kho. Chỉ chủ gara đặt hoặc đổi được.</Text>
             </Vung>
             <Vung ten="Số chứng từ">
               <Bang size="small" rowKey="loai" dataSource={d.soTiepTheo} columns={[{ title: 'Loại', dataIndex: 'ten' }, { title: 'Số tiếp theo', dataIndex: 'so' }]} />
@@ -159,7 +159,7 @@ const QUYEN: [string, string, string][] = [
   ['Duyệt kiểm kê', DUOC, 'Chờ duyệt'],
   ['Chấm công, tính lương', DUOC, DUOC],
   ['Chốt sổ, mở khóa sổ đã chốt', 'Chỉ xem', DUOC],
-  ['Đặt, đổi mật khẩu 6 số sửa số dư', DUOC, 'Không'],
+  ['Đặt, đổi mật khẩu 6 số', DUOC, 'Không'],
   ['Tạo tài khoản, khôi phục dữ liệu', DUOC, 'Không'],
 ];
 const theQuyen = (t: string) => (t === 'Không' ? <Text type="secondary">{t}</Text> : <Tag color={{ [DUOC]: 'green', 'Chỉ xem': 'blue', 'Chờ duyệt': 'gold' }[t]}>{t}</Tag>);

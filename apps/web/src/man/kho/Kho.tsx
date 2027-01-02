@@ -53,6 +53,7 @@ export function Kho() {
         }}>
           <Button icon={<DownOutlined aria-hidden />} iconPlacement="end">Việc khác</Button>
         </Dropdown>
+        <Button onClick={() => void di('/kho/ton-dau')}>Nhập từ Excel</Button>
         <Button onClick={() => void di('/kho/kiem-ke')}>Kiểm kê</Button>
         <Button onClick={() => datMo('xuat')}>Xuất kho nội bộ</Button>
         <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={() => void di('/mua-hang/tao')}>Phiếu nhập kho</Button>

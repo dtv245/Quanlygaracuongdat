@@ -1,4 +1,4 @@
-import { dinhDangNgay, dinhDangSo, dinhDangTien, LY_DO_SUA_BG, ngayCua, type QtBanMoi, taoQtBanMoi, tongBan } from '@garapro/core';
+import { dinhDangNgay, dinhDangSo, dinhDangTien, ganGiamTien, LY_DO_SUA_BG, ngayCua, type QtBanMoi, taoQtBanMoi, tongBan } from '@garapro/core';
 import { Alert, App, Button, Flex, Result, Typography } from 'antd';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -7,7 +7,7 @@ import { type DanhMuc, tuDs, useDanhMuc } from '../../chung/danhMuc.ts';
 import { Cau, Dong, HaiCot, MAU, Vung } from '../../chung/hienThi.tsx';
 import { RoiTrang } from '../../chung/roiTrang.tsx';
 import { Trang } from '../../khung/Trang.tsx';
-import { BangHangMuc, banChinh, boDongTrong, boTrongTruoc, canhBaoGiaBan, cauDongSai, type ChiTietBg, type DongForm, dongCu, dongSai, dongTinh, loiGia, tienDong, useBaoGia, useGiaTruoc, vietTienDong } from './chung.tsx';
+import { BangHangMuc, banChinh, boDongTrong, boTrongTruoc, canhBaoGiaBan, cauDongSai, type ChiTietBg, type DongForm, dongCu, dongSai, dongTinh, loiGia, OGiamTien, tienDong, useBaoGia, useGiaTruoc, vietTienDong } from './chung.tsx';
 import { NganGui } from './hopKhach.tsx';
 import { HopChonPhuTung, HopThemCong } from './hopThem.tsx';
 
@@ -37,12 +37,12 @@ function Form({ d, dm, xong }: { d: ChiTietBg; dm: DanhMuc; xong: () => void }) 
   const schema = useMemo(() => boTrongTruoc(taoQtBanMoi(dm.donVi)), [dm.donVi]);
   const f = useBieuMau<typeof QtBanMoi, { id: number; ban: number; tong: number }>({
     schema,
-    dau: { id: d.id, dong: cu.dong.map(dongCu) as never, chietKhau: cu.chietKhau, lyDo: null as never, ghiChuKhach: cu.ghiChuKhach ?? '' },
+    dau: { id: d.id, dong: cu.dong.map(dongCu) as never, chietKhau: cu.chietKhau, giamTien: cu.tien.giamTien, lyDo: null as never, ghiChuKhach: cu.ghiChuKhach ?? '' },
     duong: '/bao-gia/ban-moi',
     hoiMayChu: true,
     doi: (gt) => ({ ...gt, dong: boDongTrong(gt.dong as DongForm[]) }),
     kiemThem: (gt) => loiGia(dm, gia, boDongTrong(gt.dong as DongForm[])),
-    canhBaoThem: (gt) => canhBaoGiaBan(dm, gia, gt.dong as DongForm[], gt.chietKhau ?? 0),
+    canhBaoThem: (gt) => canhBaoGiaBan(dm, gia, gt.dong as DongForm[], gt.chietKhau ?? 0, gt.giamTien ?? 0),
     xong: (kq) => {
       notification.success({ title: `Đã lưu bản ${kq.ban}, tổng ${dinhDangTien(kq.tong)}`, description: `Bản ${kq.ban - 1} vẫn được giữ để đối chiếu.` });
       datRoi(true);
@@ -52,7 +52,7 @@ function Form({ d, dm, xong }: { d: ChiTietBg; dm: DanhMuc; xong: () => void }) 
   const dong = f.gt.dong as DongForm[];
   const laBh = d.loaiKhach === 'bao_hiem';
   const them = (ds: DongForm[]) => f.dat({ dong: [...boDongTrong(dong), ...ds.map((x) => ({ ...x, aiTra: laBh ? null : 'khach' }))] as never });
-  const tong = tongBan(dongTinh(dong), f.gt.chietKhau ?? 0).tong;
+  const tong = tongBan(ganGiamTien(dongTinh(dong), f.gt.chietKhau ?? 0, f.gt.giamTien ?? 0), f.gt.chietKhau ?? 0).tong;
   const lech = tong - cu.tien.tong;
   const sai = dongSai(f, dong);
   const thayDoi = [
@@ -86,6 +86,7 @@ function Form({ d, dm, xong }: { d: ChiTietBg; dm: DanhMuc; xong: () => void }) 
               <O f={f} o="lyDo" nhan="Lý do sửa" batBuoc kieu="chon" luaChon={tuDs(LY_DO_SUA_BG)} />
               <O f={f} o="ghiChuKhach" nhan="Ghi chú cho khách" kieu="dai" />
               <O f={f} o="chietKhau" nhan="Giảm giá" kieu="pt" />
+              <OGiamTien f={f} tong={tong} />
               <div>
                 <Dong a={`Tổng bản ${cu.ban}`} tien={cu.tien.tong} />
                 {sai.length ? <Cau>{cauDongSai(sai)}</Cau> : <><Dong a={`${lech > 0 ? 'Tăng' : 'Giảm'} so với bản ${cu.ban}`} tien={lech} /><Dong a={`Tổng bản ${moi}`} tien={tong} dam mau={MAU.lam} /></>}

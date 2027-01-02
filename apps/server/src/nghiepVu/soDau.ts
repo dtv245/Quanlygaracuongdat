@@ -7,6 +7,7 @@ import { KHONG_CO_DL, taiVe, viec } from '../khung/viec.ts';
 import { dsDonVi, quyTac } from './caiDat.ts';
 import { dangDung } from './chung.ts';
 import { ghiSo, huySo, moKhoan } from './ghiSo.ts';
+import { kiemPin, xetPin } from './matKhau6So.ts';
 import { kiemNgay } from './ngaySo.ts';
 import { xoaNhap } from './nhap.ts';
 
@@ -16,8 +17,13 @@ viec({
   ten: 'Ghi tồn kho ban đầu',
   quyen: 'ca_hai',
   schema: (nc) => taoQtTonDau(dsDonVi(nc.db)),
-  lam: (nc, { nhapId, dong }) => {
+  // Nhập thẳng vào kho không qua phiếu mua nào, nên phải có mật khẩu 6 số.
+  truoc: kiemPin,
+  lam: (nc, { nhapId, dong, ngay: ngayTon }) => {
     const { db } = nc;
+    const ngay = ngayTon ?? nc.homNay;
+    xetPin(nc);
+    kiemNgay(nc, ngay);
     const coSan = new Map(db.select().from(matHang).all().map((m) => [m.ma, m]));
     dong.forEach((d, i) => {
       const cu = coSan.get(d.ma);
@@ -34,11 +40,11 @@ viec({
     });
     // Mỗi mặt hàng là một chứng từ riêng, nên nhập thêm món quên lần đầu cũng được.
     for (const { m, soLuong } of hang) {
-      if (soLuong > 0) ghiSo(nc, { ct: { loai: 'ton_dau', id: m.id, so: 'Tồn đầu' }, ngay: nc.homNay, oNgay: '', dienGiai: 'Tồn kho ban đầu', kho: [{ matHangId: m.id, kho: m.kho, soLuong, giaVon: m.giaVon, loai: 'dau_ky' }] });
+      if (soLuong > 0) ghiSo(nc, { ct: { loai: 'ton_dau', id: m.id, so: 'Tồn đầu' }, ngay, oNgay: 'ngay', dienGiai: 'Tồn kho ban đầu', kho: [{ matHangId: m.id, kho: m.kho, soLuong, giaVon: m.giaVon, loai: 'dau_ky' }] });
     }
     const giaTri = cong(hang, (h) => thanhTien(h.soLuong, h.m.giaVon));
     if (nhapId) xoaNhap(nc, nhapId);
-    nc.ghi('Nhập tồn kho ban đầu', { truocSau: `${hang.length} mặt hàng, ${dinhDangTien(giaTri)}` });
+    nc.ghi('Nhập tồn kho ban đầu', { truocSau: `${hang.length} mặt hàng, ${dinhDangTien(giaTri)}${ngay === nc.homNay ? '' : `, tính từ ngày ${dinhDangNgay(ngay)}`}` });
     return { soMatHang: hang.length, giaTri };
   },
 });

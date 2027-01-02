@@ -6,7 +6,7 @@ import type { Db } from '../db/mo.ts';
 import type { NguCanh } from '../khung/nguCanh.ts';
 import { KHONG_CO_DL, taiVe, xem } from '../khung/viec.ts';
 import { baoGiaDangLam } from './baoGia.ts';
-import { conNo, dongCuaPhieu } from './ghiSo.ts';
+import { conNo, dongCuaPhieu, NO_CHUA_SUA } from './ghiSo.ts';
 import { daChot } from './ngaySo.ts';
 import { taoExcel } from '../khung/excel.ts';
 import { daTraKhoan, layPhieu } from './thuChi.ts';
@@ -92,7 +92,7 @@ function thayDoi(nc: NguCanh, p: ReturnType<typeof layPhieu>, dong: ReturnType<t
   }
   if (p.nguonLoai === 'tra_luong') ds.push('Lãi không trừ thêm, vì lương đã tính ở bảng lương.');
   if (p.nguonLoai === 'phieu') {
-    const no = db.select({ n: congNo, k: khoanNo, ten: sql<string>`coalesce(${khach.ten}, ${nhaCungCap.ten}, '')` }).from(congNo).innerJoin(khoanNo, eq(khoanNo.id, congNo.khoanId)).leftJoin(khach, eq(khach.id, khoanNo.khachId)).leftJoin(nhaCungCap, eq(nhaCungCap.id, khoanNo.nccId)).where(and(eq(congNo.ctLoai, 'phieu'), eq(congNo.ctId, p.nguonId), isNull(congNo.daoCua))).all();
+    const no = db.select({ n: congNo, k: khoanNo, ten: sql<string>`coalesce(${khach.ten}, ${nhaCungCap.ten}, '')` }).from(congNo).innerJoin(khoanNo, eq(khoanNo.id, congNo.khoanId)).leftJoin(khach, eq(khach.id, khoanNo.khachId)).leftJoin(nhaCungCap, eq(nhaCungCap.id, khoanNo.nccId)).where(and(eq(congNo.ctLoai, 'phieu'), eq(congNo.ctId, p.nguonId), NO_CHUA_SUA)).all();
     for (const { n, k, ten } of no) {
       const doi = `${n.soTien < 0 ? 'giảm' : 'tăng'} ${tien(Math.abs(n.soTien))}`;
       ds.push(k.so === 'coc' ? `Tiền cọc của ${ten} ${doi}.` : k.so === 'phai_tra' ? `Nợ ${ten}, phiếu ${k.gocSo} ${doi}.` : `${ten} nợ đơn ${k.gocSo} ${doi}${n.loai === 'giam_no' ? ', gara chịu' : ''}.`);

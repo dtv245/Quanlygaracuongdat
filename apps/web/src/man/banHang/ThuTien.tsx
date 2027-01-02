@@ -1,10 +1,11 @@
-import { CAU_BAN, cong, congNgay, dinhDangPhanTram, dinhDangSo, dinhDangTien, maVietQr, NGAN_HANG, noiDungChuyenKhoan, phanTram, QtThuDon, thuongDau } from '@garapro/core';
+import { CAU, CAU_BAN, CAU_THU, cong, congNgay, dinhDangPhanTram, dinhDangSo, dinhDangTien, maVietQr, NGAN_HANG, noiDungChuyenKhoan, phanTram, QtThuDon, thuongDau } from '@garapro/core';
 import { App, Button, Flex, QRCode, Typography } from 'antd';
 import { BangNhap } from '../../chung/bangNhap.tsx';
 import { O, useBieuMau } from '../../chung/bieuMau.tsx';
 import { type DanhMuc, tuBang } from '../../chung/danhMuc.ts';
 import { Dong, KhoiKq, Luoi, MAU } from '../../chung/hienThi.tsx';
 import { HopForm } from '../../chung/hopForm.tsx';
+import { loiPin, OMatKhauDoiNgay } from '../../chung/matKhau6So.tsx';
 import { usePhien } from '../../chung/phien.tsx';
 import { type ChiTietDon, type KhoanDon, quyThu } from './chung.tsx';
 
@@ -47,12 +48,14 @@ export function ThuTien({ d, dm, dong }: { d: ChiTietDon; dm: DanhMuc; dong: () 
   };
   const f = useBieuMau<typeof QtThuDon, { id: number; so: string; phieu: { id: number; so: string }[]; thuNgay: number; ghiNo: number; choDuyet?: number }>({
     schema: QtThuDon,
-    dau: { donBanId: d.id, dong: dau() as never, xuLyThua: null },
+    dau: { donBanId: d.id, ngay: homNay, matKhau: '', dong: dau() as never, xuLyThua: null },
     duong: '/don-ban/thu',
+    // Thu hôm nay thì để máy chủ lấy ngày, lỡ chờ duyệt sang hôm sau vẫn đúng ngày ghi tiền.
+    doi: (gt) => (gt.ngay === homNay ? { ...gt, ngay: null, matKhau: null } : gt),
     hoiMayChu: true,
     kiemThem: (gt) => {
       const ds = gt.dong as DongThu[];
-      const loi: Record<string, string | undefined | false> = {};
+      const loi: Record<string, string | undefined | false> = { ngay: !gt.ngay ? 'Nhập ngày thu' : gt.ngay > homNay ? CAU.chuaToi : gt.ngay < d.ngay && CAU_THU.truocBan(d.so, d.ngay), matKhau: loiPin(gt, Boolean(gt.ngay) && (gt.ngay as string) < homNay) };
       ds.forEach((x, i) => {
         const l = loaiCua(x.cach);
         if (l === 'ngan_hang' && !x.maGiaoDich?.trim()) loi[`dong.${i}.maGiaoDich`] = 'Nhập mã giao dịch sau khi thấy tiền về tài khoản';
@@ -132,6 +135,10 @@ export function ThuTien({ d, dm, dong }: { d: ChiTietDon; dm: DanhMuc; dong: () 
   return (
     <HopForm f={f} ten={`Thu tiền đơn ${d.so}`} nut="Xác nhận và in phiếu thu" dong={dong} rong={980}>
       <Flex gap={32} wrap><span>Tổng đơn <b>{dinhDangTien(d.tong)}</b></span><span>Đã đặt cọc <b>{dinhDangTien(cong(d.coc, (c) => c.con))}</b></span><span>Phải thu <b style={{ color: MAU.lam }}>{dinhDangTien(phaiThu)}</b></span></Flex>
+      <Luoi>
+        <O f={f} o="ngay" nhan="Ngày thu" batBuoc kieu="ngay" />
+        <OMatKhauDoiNgay f={f} hien={Boolean(f.gt.ngay) && (f.gt.ngay as string) < homNay} />
+      </Luoi>
       <BangNhap f={f} nutThem="Thêm nguồn thu" dongMoi={() => { const k = cho.find((y) => chiaCua(ds, y.id) < y.con) ?? cho[0]; return { ...MOI, khoanId: k?.id ?? null, soTien: k ? Math.max(0, k.con - chiaCua(ds, k.id)) || null : null }; }}
         cot={[
           { ten: 'Ai trả', rong: 210, o: (i) => <O f={f} o={`dong.${i}.khoanId`} nhan={`Dòng ${i + 1}, ai trả`} anNhan kieu="chon" luaChon={cho.map((k) => ({ value: k.id, label: tenKhoan(k, nhieu) }))} khoa={cho.length === 1} /> },

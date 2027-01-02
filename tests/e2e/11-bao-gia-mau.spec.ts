@@ -1,6 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { chon, chup, expect, lamApi, taoTaiKhoan, test, vaiTro } from './nen.ts';
+import { chon, chup, expect, lamApi, nhapTon, taoTaiKhoan, test, vaiTro } from './nen.ts';
 
 const hop = (page: Page) => page.getByRole('dialog');
 const bam = (page: Page, ten: string) => page.getByRole('button', { name: ten, exact: true }).click();
@@ -19,7 +19,7 @@ test.beforeEach(async ({ page, mayChu }) => {
   await taoTaiKhoan(page);
   await vaiTro(page, 'chu');
   await lamApi(page, '/cai-dat/gara', { ten: 'Gara ô tô Cường Đạt', diaChi: 'Dãn dân Thổ Hoàng, Xã Ân Thi, Tỉnh Hưng Yên', dienThoai: '0900000366', khoGiay: 'A5' });
-  await lamApi(page, '/kho/ton-dau', { dong: PHU_TUNG.map(([ma, ten, dvt, , gia]) => ({ ma, ten, dvt, kho: 'phu_tung', soLuong: 10_000, giaVon: gia / 2 })) });
+  await nhapTon(page, PHU_TUNG.map(([ma, ten, dvt, , gia]) => ({ ma, ten, dvt, kho: 'phu_tung', soLuong: 10_000, giaVon: gia / 2 })));
   const co = Object.fromEntries((await xem(page, '/danh-muc')).matHang.map((m: { id: number; ma: string }) => [m.ma, m.id]));
   for (const [ma, ten, dvt, , gia] of PHU_TUNG) await lamApi(page, '/mat-hang/luu', { id: co[ma], ma, ten, dvt, kho: 'phu_tung', giaVon: gia / 2, giaBan: gia, tonToiThieu: 0, viTri: null });
 });

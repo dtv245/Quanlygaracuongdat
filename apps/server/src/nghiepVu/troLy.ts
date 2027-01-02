@@ -94,7 +94,7 @@ export const CONG_CU: CongCu[] = [
     },
   }),
   congCu({
-    ten: 'cham_cong', moTa: 'Bảng chấm công một tháng: mỗi người bao nhiêu công, nghỉ mấy ngày.', dang: THANG, nguon: { ten: 'Chấm công', duong: '/cham-cong' },
+    ten: 'cham_cong', moTa: 'Bảng chấm công một tháng: mỗi người bao nhiêu công, nghỉ mấy ngày. Làm chủ nhật cả ngày tính 1,5 công, nửa ngày 0,75 công.', dang: THANG, nguon: { ten: 'Chấm công', duong: '/cham-cong' },
     lam: ({ db }, { thang: t }) => {
       const dem = db.select({ id: chamCong.nhanVienId, loai: chamCong.loai, n: sql<number>`count(*)` }).from(chamCong).where(sql`${chamCong.ngay} BETWEEN ${dauThang(t)} AND ${cuoiThang(t)}`).groupBy(chamCong.nhanVienId, chamCong.loai).all();
       const cua = (id: number, loai: string) => dem.find((d) => d.id === id && d.loai === loai)?.n ?? 0;

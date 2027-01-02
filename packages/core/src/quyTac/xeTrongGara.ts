@@ -13,7 +13,12 @@ export const QtKhongSua = z.object({ tiepNhanId });
 /** Xe bảo hành mà khách không trả tiền thì không có đơn bán. Vẫn ghi người nhận, số km, giờ giao như form Giao xe. */
 export const QtGiaoBaoHanh = QtGiaoXe.pick({ nguoiNhan: true, dienThoaiNhan: true, soKm: true, luc: true }).extend({ tiepNhanId });
 
-/** Phiếu nào đã thấy xe, và biển số các xe lạ ngoài bãi. Xe trong sổ mà không có trong danh sách thấy là không thấy. */
-export const QtKiemXe = z.object({ thay: z.array(z.number().int().positive()).max(500), xeLa: z.array(bienSo).max(100) });
+const cacPhieu = z.array(z.number().int().positive()).max(500);
+/**
+ * Phiếu nào đã thấy xe, và biển số các xe lạ ngoài bãi. Xe trong sổ mà không có trong danh sách thấy là không thấy.
+ * `ra` là các xe không thấy mà người kiểm xác nhận đã ra. Máy chủ xem lại từng xe, còn vướng tiền thì để lại thành chỗ lệch.
+ */
+export const QtKiemXe = z.object({ thay: cacPhieu, xeLa: z.array(bienSo).max(100), ra: cacPhieu.default([]) });
+export const QtMoLaiPhieu = z.object({ dongId: ma('Chọn xe') });
 export const QtXuLyLech = z.object({ dongId: ma('Chọn xe'), cach: z.enum(['da_thay', 'bo_qua']) });
 export const QtNgayXe = z.object({ ngay: ngay() });

@@ -180,6 +180,7 @@
 | Lọc số liệu | Chọn loại doanh thu, loại khách, cách trả tiền. | Không có phiếu | Số tiền và danh sách đổi theo bộ lọc. |
 | Xem sổ ngày cũ | Bấm vào ngày trên lịch hoặc cột trên biểu đồ. | Không có phiếu | Ngày đã chốt có hình khóa. |
 | Xem việc cần làm | Đọc danh sách AI nhắc, bấm nút ở cuối dòng. | Không có phiếu | Mở đúng màn và điền sẵn. |
+| Xem xe trong gara | Xem số xe còn, vào, ra, chưa trả tiền. Bấm vào số. | Không có phiếu | Mở đúng danh sách ở màn Xe trong gara. |
 | Hỏi trợ lý AI | Gõ câu hỏi, ví dụ: hôm nay thu được bao nhiêu. | Không có phiếu | AI chỉ trả lời hoặc điền sẵn, bạn bấm lưu. |
 
 - Nếu gặp trường hợp khác
@@ -196,7 +197,7 @@
 
 - 7. Màn Tiếp nhận xe
 - Ghi lại xe nào vào, tình trạng ra sao, khách muốn làm gì
-- Ai làm Kế toán hoặc thợ nhận xe
+- Ai làm Kế toán hoặc chủ gara
 - Khi nào làm Ngay khi xe vào gara
 - Cần có trước Biển số và số điện thoại khách
 - Làm xong thì sang Báo giá
@@ -206,7 +207,7 @@
 |---|---|---|---|
 | Nhận xe | Nhập biển số, loại xe, tên chủ xe, số điện thoại, số km. Số khung có thì nhập. | Không có phiếu | Xe cũ thì tự hiện chủ xe và lịch sử sửa. |
 | Nhận xe bảo hành | Chọn đơn cũ, chọn chỗ bị lỗi, chọn ai chịu chi phí. | Không có phiếu | Đơn mới nối với đơn cũ. |
-| Khách không sửa nữa | Mở phiếu, bấm Trả xe, ghi lý do. | Không có phiếu | Phiếu đóng lại, xe rời danh sách đang làm. |
+| Khách không sửa nữa | Mở Xe trong gara, bấm Cho xe ra, chọn Khách không sửa nữa. | Không có phiếu | Phiếu đóng lại, xe rời danh sách Trong gara. |
 
 - Nếu gặp trường hợp khác
 
@@ -235,14 +236,14 @@
 | Khách đồng ý | Bỏ chọn việc khách không làm, bấm Khách đồng ý. | Không có phiếu | Giữ phụ tùng cho xe, báo món còn thiếu. |
 | Nhận tiền cọc | Bấm Nhận cọc, nhập số tiền và quỹ. | Phiếu thu | Quỹ tăng. Tiền cọc trừ vào đơn khi thu tiền. |
 | Báo phát sinh | Thêm việc mới, gửi khách, chờ đồng ý mới làm. | Không có phiếu | Cộng vào tổng tiền đã duyệt. |
-| Hoàn cọc | Chọn phiếu cọc, nhập số giữ lại, bấm Hoàn tiền. | Phiếu chi | Quỹ giảm phần hoàn lại. |
+| Hoàn cọc | Chọn phiếu cọc, nhập số giữ lại, bấm Hoàn tiền. Cần chủ gara duyệt. | Phiếu chi | Quỹ giảm phần hoàn lại. |
 
 - Nếu gặp trường hợp khác
 
 | Tình huống | Cách xử lý |
 |---|---|
 | Khách xin bớt giá | Khách chưa duyệt thì sửa giá và gửi lại bản mới. |
-| Khách từ chối | Bấm Khách từ chối, chọn lý do. Kho và quỹ không đổi. |
+| Khách từ chối | Bấm Khách từ chối, chọn lý do. Kho và quỹ không đổi. Xe còn ở gara thì mở Xe trong gara, bấm Cho xe ra. |
 | Phụ tùng hết hàng | Vẫn duyệt được, phiếu chuyển sang Chờ hàng. Bấm Tạo phiếu mua. |
 
 - Ví dụ
@@ -309,7 +310,7 @@
 
 - 11. Màn Hóa đơn mua vào
 - Chụp hóa đơn là có phiếu mua, và giữ ảnh gốc để tra lại
-- Ai làm Ai cũng chụp được, kế toán xác nhận
+- Ai làm Kế toán hoặc chủ gara
 - Khi nào làm Khi nhận hóa đơn từ nhà cung cấp
 - Cần có trước Hóa đơn giấy, PDF hoặc XML
 - Làm xong thì sang Mua hàng
@@ -355,7 +356,7 @@
 | Tình huống | Cách xử lý |
 |---|---|
 | Đếm thiếu so với sổ | Tìm phiếu xuất quên ghi trước, rồi mới ghi lý do lệch. |
-| Hàng đang giữ cho xe khác | Phần mềm cảnh báo, muốn lấy thì bỏ giữ ở báo giá kia. |
+| Hàng đang giữ cho xe khác | Phần mềm không cho xuất. Muốn lấy thì bỏ giữ ở báo giá kia. |
 | Muốn sửa số tồn | Không sửa thẳng được. Lập đợt kiểm kê. |
 
 - Ví dụ
@@ -571,7 +572,7 @@
 | Thu nhiều nhưng lãi ít | Có thể đang thu nợ cũ, hoặc giá vốn tháng này cao. |
 
 - Ví dụ
-- Tháng 12 thu hơn chi 46.600.000 đ, còn lãi ròng 41.375.000 đ. Hai số này khác nghĩa: một bên là tiền thật, một bên là lãi.
+- Tháng 12 thu hơn chi 46.600.000 đ, còn lãi ròng 41.975.000 đ. Hai số này khác nghĩa: một bên là tiền thật, một bên là lãi.
 
 ## 21. Màn Cài đặt
 
@@ -599,3 +600,31 @@
 
 - Ví dụ
 - Tiền mặt ban đầu nhập ở ô Số dư ban đầu của quỹ. Không lập phiếu thu cho số này, vì đây không phải tiền mới thu.
+
+## 22. Màn Xe trong gara
+
+- 22. Màn Xe trong gara
+- Biết xe nào còn, xe nào vào, xe nào ra, xe nào đã ra mà chưa trả tiền
+- Ai làm Kế toán hoặc chủ gara
+- Khi nào làm Mỗi ngày, và khi xe ra khỏi gara
+- Cần có trước Phiếu nhận xe
+- Làm xong thì sang Công nợ và Chốt sổ
+- Từng nghiệp vụ trong màn này
+
+| Nghiệp vụ | Làm thế nào | Phiếu thu, phiếu chi | Phần mềm tự đổi |
+|---|---|---|---|
+| Giao xe cho khách | Thu đủ tiền, hoặc ghi nợ có hạn trả, rồi bấm Cho xe ra. | Không có phiếu | Còn nợ thì xe vào danh sách Đã ra, chưa trả tiền. |
+| Ra tạm, còn quay lại | Ghi người lái và giờ hẹn về. | Không có phiếu | Vẫn tính trong gara. Quá giờ thì Tổng quan nhắc. |
+| Khách không sửa nữa | Chỉ chọn được khi khách chưa duyệt, chưa xuất phụ tùng. | Không có phiếu | Phiếu đóng lại, xe rời danh sách Trong gara. |
+| Kiểm xe mỗi ngày | Quét biển số cả bãi. Xe mới thì tiếp nhận, xe không thấy thì ghi đã ra. | Không có phiếu | Bấm Lưu lần kiểm mới ghi. Kết quả hiện ở Chốt sổ. |
+
+- Nếu gặp trường hợp khác
+
+| Tình huống | Cách xử lý |
+|---|---|
+| Xe không thấy mà chưa tính tiền | Không cho ghi ra. Để lại thành chỗ lệch, lập đơn và thu tiền trước. |
+| Ghi nhầm xe đã ra | Bấm Mở lại phiếu ở lần kiểm đó. Báo giá cũ vẫn còn. |
+| Khách đã duyệt rồi đổi ý | Hủy báo giá trước, rồi mới cho xe ra. |
+
+- Ví dụ
+- Ngày 31/12, xe 89C-112.99, đơn BH-142 4.850.000 đ. A. Dũng trả 500.000 đ, Bảo Việt nợ 4.350.000 đ, có hạn trả. Xe được giao, và tự vào danh sách Đã ra, chưa trả tiền.

@@ -1,8 +1,9 @@
+import { createCanvas, loadImage } from '@napi-rs/canvas';
 import type { Browser, Page } from '@playwright/test';
 import { HOA_DON_PPG } from '../aiGia.ts';
 import { canhBien, canhHoaDon, canhTrong } from '../canhCamera.ts';
 import { chup, expect, lamApi, MAT_KHAU, moDienThoai, nhanXe, taoTaiKhoan, test, vaiTro } from './nen.ts';
-import { ghiCau, theoDoi, voiCamera } from './mayAnhGia.ts';
+import { ghiCau, phimDiQua, theoDoi, voiCamera } from './mayAnhGia.ts';
 
 const bam = (page: Page, ten: string) => page.getByRole('button', { name: ten, exact: true }).click();
 const may = (dt: Page) => dt.getByRole('dialog', { name: /^Chụp / });
@@ -83,6 +84,40 @@ test('biển số, tự động: thấy biển thì tự chụp đúng một l�
     expect(chi(goi, 'kiem-xe')).toBe(0);
   });
 });
+
+test('quét cả bãi: camera mở liên tục, đi qua hai xe thì tự chụp từng xe, xe có trong sổ tự đánh dấu, xe chưa có là xe mới vào', async ({ page, mayChu }) => {
+  let lan = 0;
+  // Xe đầu nhìn thấy là xe trong sổ, xe sau là xe mới. Nếu máy chụp lại xe cũ thì ảnh thứ hai không có màu đỏ, trả null cho hỏng kiểm thử.
+  mayChu.ai.dan(async (y) => ({ json: { bienSo: ++lan % 2 ? '89C 11299' : (await laXeDo(y.messages[1].images[0])) ? '30G 77108' : null } }));
+  const phim = phimDiQua([(hat) => canhBien({ hat }), (hat) => canhBien({ hat, tren: '30G', duoi: '771.08', than: '#7a2020', y: 0.45 })], (hat) => canhTrong({ hat }));
+  await voiCamera(phim, async (b) => {
+    await nhanXe(page);
+    await page.goto('/xe-trong-gara/kiem-xe');
+    const { dt } = await moDienThoai(page, b, () => bam(page, 'Kiểm bằng điện thoại'));
+    const goi = theoDoi(dt);
+    await bam(dt, 'Quét biển số');
+    await expect(may(dt).getByText('Có trong sổ, đã đánh dấu Có xe')).toBeVisible({ timeout: 20_000 });
+    await chup(dt, 'kiem-xe-camera/quet-co-trong-so', false);
+    await expect(may(dt).getByText('Chưa có trong sổ, là xe mới vào')).toBeVisible({ timeout: 20_000 });
+    await chup(dt, 'kiem-xe-camera/quet-xe-moi', false);
+    await may(dt).getByRole('button', { name: 'Xong', exact: true }).click();
+    await expect(may(dt)).toBeHidden();
+    await expect(dt.getByRole('heading', { name: 'Kiểm xe, 1 trên 1' })).toBeVisible();
+    await expect(dt.getByText('Xe mới vào, chưa nhận (1)')).toBeVisible();
+    // Quét chỉ đánh dấu trên điện thoại, chưa ghi gì vào sổ.
+    expect(chi(goi, 'kiem-xe')).toBe(0);
+    await chup(dt, 'kiem-xe-camera/sau-khi-quet', false);
+  });
+});
+
+/** Xe thứ hai trong phim màu đỏ. */
+async function laXeDo(anh: string) {
+  const a = await loadImage(Buffer.from(anh, 'base64'));
+  const c = createCanvas(a.width, a.height).getContext('2d');
+  c.drawImage(a, 0, 0);
+  const [r, g] = c.getImageData(Math.round(a.width * 0.06), Math.round(a.height * 0.45), 1, 1).data;
+  return (r as number) > (g as number) * 2;
+}
 
 for (const [ten, ve, dau] of [
   ['khung trống', (hat: number) => canhTrong({ hat }), 'Đưa đủ 4 góc tờ giấy vào khung'],

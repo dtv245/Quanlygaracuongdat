@@ -58,7 +58,7 @@ describe('Cập nhật từ bản 1.1.0', () => {
       const nay = await xem(`/bao-gia/chi-tiet?id=${g.id}`);
       expect(nay.baoGia.so).toBe(g.so);
       // Báo giá cũ có giảm 10% và 5% ở từng dòng thì tiền vẫn như đã báo khách.
-      expect(nay.tien).toEqual(g.tien);
+      expect(nay.tien).toEqual({ ...g.tien, giamTien: 0 });
       expect(nay.cacBan.at(-1).dong).toMatchObject(g.dong);
       // Phiếu cũ ở trạng thái Đang làm thì hiện là Khách đã duyệt.
       expect(nay.trangThai).toBe(g.trangThai === 'dang_lam' ? 'da_duyet' : g.trangThai);

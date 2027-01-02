@@ -8,6 +8,7 @@ import { duongAi } from './duong/ai.ts';
 import { duongChup } from './duong/chup.ts';
 import { duongCongKhai } from './duong/congKhai.ts';
 import { duongDuLieu } from './duong/duLieu.ts';
+import { docExcel } from './khung/excel.ts';
 import type { CongHttps } from './khung/https.ts';
 import type { HopThu } from './khung/thu.ts';
 import { dangKyDuong, traLoi } from './khung/viec.ts';
@@ -54,6 +55,11 @@ export async function taoApp(ht: HeThong): Promise<FastifyInstance> {
   app.post('/api/tep', async (req) => {
     const { nguoi } = nguoiTuYeuCau(ht, req);
     return luuTep(ht, nguoi, decodeURIComponent(String(req.headers['x-ten-tep'] ?? 'tep')), req.body as Buffer);
+  });
+  /** File Excel tồn kho hoặc số đếm: đọc ra bảng rồi bỏ. Người dùng xem lại trên màn hình rồi mới ghi vào kho. */
+  app.post('/api/kho/doc-excel', async (req) => {
+    nguoiTuYeuCau(ht, req);
+    return docExcel(req.body);
   });
   app.get<{ Params: { id: string } }>('/api/tep/:id', async (req, tra) => {
     nguoiTuYeuCau(ht, req);

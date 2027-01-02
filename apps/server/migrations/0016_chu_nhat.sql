@@ -1,0 +1,1 @@
+ALTER TABLE `cham_cong` ADD `cong_them` integer DEFAULT 0 NOT NULL;

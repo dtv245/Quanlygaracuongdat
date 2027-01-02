@@ -1,10 +1,10 @@
 import { z } from 'zod';
-import { chamSoLe, chiaBaoHiem, type DongBan, type LoaiDong } from '../banHang.ts';
+import { chamSoLe, chiaBaoHiem, type DongBan, ganGiamTien, type LoaiDong, tongBan } from '../banHang.ts';
 import type { MucDonVi } from '../danhMuc.ts';
-import { dinhDangNgay, dinhDangNgayNgan } from '../ngay.ts';
+import { dinhDangNgay, dinhDangNgayNgan, lucTu, ngayGioCua } from '../ngay.ts';
 import { dinhDangSo, dinhDangTien } from '../tien.ts';
-import { chu, chuTuyChon, dienThoai, dienThoaiDem, KIEM_LUON, ma, maTuyChon, ngay, tien, tienDuong } from './chung.ts';
-import { bienSo, cotXe, laSoTron } from './danhMuc.ts';
+import { chu, chuTuyChon, dienThoai, dienThoaiDem, KIEM_LUON, ma, matKhauDoiNgay, maTuyChon, ngay, tien, tienDuong } from './chung.ts';
+import { bienSo, cotXe, laSoTron, soKmTuyChon } from './danhMuc.ts';
 import { maGiaoDich, ngayTuyChon, tepIds } from './muaKho.ts';
 
 export const CAU_BAN = {
@@ -17,6 +17,8 @@ export const CAU_BAN = {
   thieuViec: 'Nhập tên việc, hoặc xóa dòng này',
   hoSoTrung: (xe: string) => `Số hồ sơ này đã dùng cho xe ${xe}`,
   vuotTong: (tong: number) => `Lớn hơn tổng báo giá ${dinhDangTien(tong)}`,
+  vuotDon: (tong: number) => `Lớn hơn tổng đơn ${dinhDangTien(tong)}`,
+  giamDonBaoHiem: 'Xe bảo hiểm thì số tiền đã chốt ở báo giá. Muốn bớt cho khách thì bấm Giảm nợ ở màn Công nợ.',
   chiDuyet: (sl: string, dvt: string) => `Khách chỉ duyệt ${sl} ${dvt.toLowerCase()}. Cần thêm thì báo phát sinh.`,
   duyetNhieuHon: (sl: string, dvt: string) => `Khách đã duyệt ${sl} ${dvt.toLowerCase()}. Tổng đơn phải bằng tổng khách duyệt.`,
   quaHan: (tien: number, don: string) => `còn ${dinhDangTien(tien)} quá hạn ở đơn ${don}, vẫn ghi nợ được.`,
@@ -28,10 +30,12 @@ export const CAU_BAN = {
   cocThieu: (con: number, can: number) => `Cọc còn ${dinhDangTien(con)}, không trừ được ${dinhDangTien(can)}`,
   cocKhac: (bg: string, don: string) => `Cọc này của báo giá ${bg}, đơn đang mở là ${don}`,
   noKhongSdt: 'Khách lẻ chưa có điện thoại thì không cho nợ',
+  vangLaiKhongNo: 'Khách vãng lai không ghi nợ được. Muốn cho nợ thì chọn khách có tên và số điện thoại.',
+  vangLaiTraDu: (tong: number) => `Khách vãng lai trả đủ ngay ${dinhDangTien(tong)}`,
   cocLon: (n: number) => `Lớn hơn giá trị báo giá ${dinhDangTien(n)}`,
   khauTruLon: (n: number) => `Lớn hơn số đã nhận ${dinhDangTien(n)}`,
   kmGiao: (km: string) => `Nhỏ hơn lúc nhận ${km} km`,
-  truocGioThu: (gio: string) => `Trước giờ thu tiền ${gio}`,
+  truocGioThu: (luc: string) => `Trước giờ thu tiền ${luc}`,
   chuaToiGio: 'Giờ này chưa tới',
   khachKhac: 'Khác chủ xe thì phải có điện thoại người nhận',
   xeCuaAi: (ten: string) => `Xe này của ${ten}. Đổi chủ thì bấm Đổi chủ xe ở màn Khách và xe.`,
@@ -57,14 +61,21 @@ const cotXeKhach = {
   tenKhach: chu('Nhập tên chủ xe', 2, 120),
   dienThoai: dienThoaiDem,
   dongXe: chuTuyChon(60),
-  soKm,
+  soKm: soKmTuyChon,
   /** Xe đã thay đồng hồ nên số km nhỏ hơn lần trước. */
   thayDongHo: dungSai,
 };
 
 // ---------- Tiếp nhận xe
+const gioVao = ngayGio('Nhập giờ xe vào').refine((s) => { const l = lucTu(s); return !Number.isNaN(l) && ngayGioCua(l) === s; }, 'Không có ngày này');
 /** Chỉ hỏi thông tin xe. Loại khách, công ty bảo hiểm và việc cần sửa nhập ở báo giá. */
-export const QtTiepNhan = z.object({ nhapId: maTuyChon, ...cotXe, tenKhach: chu('Nhập tên chủ xe', 2, 120), dienThoai, thayDongHo: dungSai });
+export const QtTiepNhan = z.object({
+  nhapId: maTuyChon, ...cotXe, tenKhach: chu('Nhập tên chủ xe', 2, 120), dienThoai, thayDongHo: dungSai,
+  /** Giờ xe vào khi khác lúc bấm Nhận xe. Để trống là vào lúc này. */
+  luc: gioVao.nullish().transform((v) => v ?? null),
+  matKhau: matKhauDoiNgay,
+});
+export const QtSuaGioVao = z.object({ id: ma('Chọn phiếu tiếp nhận'), luc: gioVao, matKhau: matKhauDoiNgay });
 
 export const AI_CHIU = { gara: 'Gara', ncc: 'Nhà cung cấp', khach: 'Khách' } as const;
 export const QtNhanBaoHanh = z.object({
@@ -114,6 +125,16 @@ function kiemSoLuong(d: { loai?: unknown; dvt?: unknown; soLuong?: unknown }, nc
   if (cau) nc.addIssue({ code: 'custom', path: ['soLuong'], message: cau });
 }
 const chietKhau = z.number({ error: 'Chỉ từ 0 đến 100%' }).int('Chỉ từ 0 đến 100%').min(0, 'Chỉ từ 0 đến 100%').max(10_000, 'Chỉ từ 0 đến 100%').nullish().transform((v) => v ?? 0);
+/** Số tiền giảm trên tổng, tính bằng đồng. Làm tròn cho khách cũng là giảm tiền. */
+const giamTien = tien('Nhập 0 nếu không giảm', 'Không nhập số âm').nullish().transform((v) => v ?? 0);
+/** Các dòng đã đủ số để tính tổng chưa. Quy tắc này chạy cả khi form còn ô sai. */
+const duTinh = (dong: unknown): dong is DongBan[] => Array.isArray(dong) && dong.every((x) => Number.isSafeInteger(x?.soLuong) && Number.isSafeInteger(x?.donGia) && x.soLuong >= 0 && x.donGia >= 0);
+function kiemGiamTien(d: { dong?: unknown; chietKhau?: unknown; giamTien?: unknown }, nc: z.RefinementCtx, cau: (tong: number) => string) {
+  const ck = d.chietKhau ?? 0;
+  if (typeof d.giamTien !== 'number' || d.giamTien <= 0 || !duTinh(d.dong) || typeof ck !== 'number' || ck < 0 || ck > 10_000) return;
+  const { tong } = tongBan(d.dong, ck);
+  if (d.giamTien > tong) nc.addIssue({ code: 'custom', path: ['giamTien'], message: cau(tong) });
+}
 
 /** Phần chỉ có ở khách bảo hiểm: mức tự trả, người duyệt giá, giấy bảo lãnh. */
 const ChiaTien = z.object({ mucTuTra: tien('Nhập 0 nếu không có', 'Không nhập số âm'), giamDinh: chuTuyChon(80), dienThoaiGiamDinh: z.string().nullish().transform((s) => s?.trim() || null).pipe(z.union([z.null(), dienThoaiDem])), tepIds });
@@ -130,6 +151,7 @@ export const taoQtBaoGia = (donVi?: readonly MucDonVi[]) =>
       soHoSo: chuTuyChon(60),
       dong: z.array(taoDongBaoGia(donVi)).min(1, 'Báo giá chưa có hạng mục nào').max(200),
       chietKhau,
+      giamTien,
       /** Báo giá có hiệu lực mấy ngày, tính từ ngày lập. */
       hieuLucNgay: z.number({ error: 'Từ 1 ngày trở lên' }).int('Từ 1 ngày trở lên').min(1, 'Từ 1 ngày trở lên').max(365, 'Nhập từ 1 đến 365 ngày'),
       /** Hai ô này chỉ in trên báo giá, không ghi vào hồ sơ xe. */
@@ -143,13 +165,14 @@ export const taoQtBaoGia = (donVi?: readonly MucDonVi[]) =>
       tepIds,
     })
     .superRefine((d, nc) => {
+      kiemGiamTien(d, nc, CAU_BAN.vuotTong);
       if (d.loaiKhach !== 'bao_hiem') return;
       if (!d.congTyBhId) nc.addIssue({ code: 'custom', path: ['congTyBhId'], message: 'Chọn công ty bảo hiểm' });
       if (!d.soHoSo) nc.addIssue({ code: 'custom', path: ['soHoSo'], message: 'Khách bảo hiểm phải có số hồ sơ' });
       if (!Array.isArray(d.dong)) return;
       d.dong.forEach((x, i) => !x?.aiTra && nc.addIssue({ code: 'custom', path: ['dong', i, 'aiTra'], message: 'Chọn ai trả' }));
-      if (d.dong.every((x) => Number.isSafeInteger(x?.soLuong) && Number.isSafeInteger(x?.donGia) && x.soLuong >= 0 && x.donGia >= 0) && typeof d.chia?.mucTuTra === 'number') {
-        const { phanBaoHiem, tong } = chiaBaoHiem(d.dong as DongBan[], d.chietKhau ?? 0, 0);
+      if (duTinh(d.dong) && typeof d.chia?.mucTuTra === 'number') {
+        const { phanBaoHiem, tong } = chiaBaoHiem(ganGiamTien(d.dong as DongBan[], d.chietKhau ?? 0, d.giamTien ?? 0), d.chietKhau ?? 0, 0);
         if (d.chia.mucTuTra > phanBaoHiem) nc.addIssue({ code: 'custom', path: ['chia', 'mucTuTra'], message: d.chia.mucTuTra > tong ? CAU_BAN.vuotTong(tong) : `Lớn hơn phần bảo hiểm ${dinhDangTien(phanBaoHiem)}` });
       }
     }, KIEM_LUON);
@@ -187,9 +210,10 @@ export const taoQtBanMoi = (donVi?: readonly MucDonVi[]) =>
     id: ma('Chọn báo giá'),
     dong: z.array(taoDongBaoGia(donVi)).min(1, 'Báo giá chưa có hạng mục nào').max(200),
     chietKhau,
+    giamTien,
     lyDo: chu('Chọn lý do. Lý do này lưu vào nhật ký.', 3, 200),
     ghiChuKhach: chuTuyChon(500),
-  });
+  }).superRefine((d, nc) => kiemGiamTien(d, nc, CAU_BAN.vuotTong), KIEM_LUON);
 export const QtBanMoi = taoQtBanMoi();
 
 export const QtGuiBaoGia = z.object({ id: ma('Chọn báo giá'), banId: maTuyChon, nguoiNhan: z.array(z.string().max(120)).default([]) });
@@ -242,6 +266,7 @@ export const QtDatCoc = z.object({
   quyId: ma('Chọn quỹ nhận tiền'),
   maGiaoDich,
   ngay: ngay(),
+  matKhau: matKhauDoiNgay,
   khiBo: z.enum(['tra_het', 'tru_phu_tung', 'khong_tra'], { error: 'Chọn trước để tránh cãi nhau' }),
 });
 export const QtHoanCoc = z.object({
@@ -262,21 +287,29 @@ export const QtDonTuBaoGia = z.object({
   baoGiaId: ma('Chọn báo giá'),
   ngay: ngay(),
   dong: z.array(z.object({ id: ma('Chọn hạng mục'), soLuong: z.number({ error: 'Nhập số lượng' }).int('Nhập số lượng').min(0, 'Không nhập số âm').max(1e10, 'Số lượng quá lớn') })).default([]),
+  /** Bớt thêm lúc lập đơn, ngoài phần đã giảm ở báo giá. */
+  giamTien,
   ghiChu: chuTuyChon(500),
 });
+
+/** Mọi lần bán cho khách vãng lai ghi vào một hồ sơ chung, không có số điện thoại. */
+export const TEN_VANG_LAI = 'Khách vãng lai';
+export const laVangLai = (k: { ten: string; dienThoai: string | null } | null | undefined): boolean => k?.ten === TEN_VANG_LAI && !k.dienThoai;
 
 export const taoQtDonLe = (donVi?: readonly MucDonVi[]) =>
   z
     .object({
       nhapId: maTuyChon,
-      khachId: ma('Chọn khách, hoặc thêm khách mới'),
+      /** Khách mua rồi đi, không lấy tên, số điện thoại và biển số. */
+      vangLai: dungSai,
+      khachId: maTuyChon,
       xeId: maTuyChon,
       loaiKhach: z.enum(['le', 'cong_ty'], { error: 'Chọn loại khách' }),
       ngay: ngay(),
       dong: z
         .array(
           z
-            .object({ loai: z.enum(['dich_vu', 'hang_hoa']), congThoId: maTuyChon, matHangId: maTuyChon, ten: z.string().trim().max(200).nullish().transform((v) => v ?? ''), dvt: chu('Chọn đơn vị', 1, 20), soLuong: z.number({ error: 'Nhập số lượng' }).int('Nhập số lượng').max(1e10, 'Số lượng quá lớn'), donGia: tienDuong('Phải lớn hơn 0') })
+            .object({ loai: z.enum(['dich_vu', 'hang_hoa']), congThoId: maTuyChon, matHangId: maTuyChon, ten: z.string().trim().max(200).nullish().transform((v) => v ?? ''), dvt: chu('Chọn đơn vị', 1, 20), soLuong: z.number({ error: 'Nhập số lượng' }).int('Nhập số lượng').max(1e10, 'Số lượng quá lớn'), donGia: tienDuong('Phải lớn hơn 0'), baoHanhThang: thang })
             .superRefine((d, nc) => {
               if (d.loai === 'hang_hoa' && !d.matHangId) nc.addIssue({ code: 'custom', path: ['matHangId'], message: 'Chọn mã hàng' });
               if (d.loai === 'dich_vu' && (typeof d.ten !== 'string' || d.ten.trim().length < 2)) nc.addIssue({ code: 'custom', path: ['ten'], message: 'Nhập tên công việc' });
@@ -285,6 +318,7 @@ export const taoQtDonLe = (donVi?: readonly MucDonVi[]) =>
         )
         .min(1, 'Thêm ít nhất 1 dòng')
         .max(200),
+      giamTien,
       thuNgay: tien('Nhập 0 nếu chưa thu', 'Không nhập số âm').nullish().transform((v) => v ?? 0),
       quyId: maTuyChon,
       maGiaoDich,
@@ -293,6 +327,9 @@ export const taoQtDonLe = (donVi?: readonly MucDonVi[]) =>
       ghiChu: chuTuyChon(500),
     })
     .superRefine((d, nc) => {
+      kiemGiamTien(d, nc, CAU_BAN.vuotDon);
+      if (!d.vangLai && !d.khachId) nc.addIssue({ code: 'custom', path: ['khachId'], message: 'Chọn khách, hoặc thêm khách mới' });
+      if (d.vangLai && typeof d.ghiNo === 'number' && d.ghiNo > 0) nc.addIssue({ code: 'custom', path: ['ghiNo'], message: CAU_BAN.vangLaiKhongNo });
       if (typeof d.thuNgay === 'number' && d.thuNgay > 0 && !d.quyId) nc.addIssue({ code: 'custom', path: ['quyId'], message: 'Chọn quỹ nhận tiền' });
       if (typeof d.ghiNo === 'number' && d.ghiNo > 0) {
         if (!d.hanTra) nc.addIssue({ code: 'custom', path: ['hanTra'], message: 'Có ghi nợ thì phải có hạn trả' });
@@ -303,6 +340,9 @@ export const QtDonLe = taoQtDonLe();
 
 export const QtThuDon = z.object({
   donBanId: ma('Chọn đơn bán'),
+  /** Để trống là thu hôm nay. */
+  ngay: ngayTuyChon,
+  matKhau: matKhauDoiNgay,
   dong: z
     .array(
       z.object({ khoanId: ma('Chọn người trả'), cach: cachThu, soTien: tienDuong('Phải lớn hơn 0'), maGiaoDich, khachDua: z.number().int().min(0, 'Không nhập số âm').nullish().transform((v) => v ?? null), hanTra: ngayTuyChon }).superRefine((d, nc) => {

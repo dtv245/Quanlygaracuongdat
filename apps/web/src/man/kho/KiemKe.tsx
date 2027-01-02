@@ -1,4 +1,4 @@
-import { CAU_MUA, choSoLe, cong, dinhDangNgay, dinhDangSo, dinhDangSoLuong, dinhDangTien, type Kho, laSoTron, QtDem, TEN_KHO, thanhTien, thuongDau } from '@garapro/core';
+import { CAU_EXCEL, CAU_MUA, choSoLe, cong, dinhDangNgay, dinhDangSo, dinhDangSoLuong, dinhDangTien, docBangDem, type Kho, laSoTron, QtDem, TEN_KHO, thanhTien, thuongDau } from '@garapro/core';
 import { PlusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { App, Button, Card, Flex, Modal, Result, Tag, Typography } from 'antd';
@@ -6,6 +6,7 @@ import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { guiTho, lay, LoiApi } from '../../chung/api.ts';
 import { BangNhap } from '../../chung/bangNhap.tsx';
+import { type BangExcel, NutExcel } from '../../chung/chonExcel.tsx';
 import { KhungLoi, O, useBieuMau } from '../../chung/bieuMau.tsx';
 import { useDanhMuc } from '../../chung/danhMuc.ts';
 import { useGui } from '../../chung/gui.tsx';
@@ -114,6 +115,34 @@ function Form({ d }: { d: ChiTietKK }) {
     const kq = await gui('/kiem-ke/dem', { id: k.id, dong: ds.filter((x) => (x.demDuoc ?? 0) >= 0) });
     if (kq) notification.success({ title: 'Đã lưu tạm', description: 'Kho chưa thay đổi.' });
   };
+  /** Điền số đếm trong file vào đúng món của đợt, rồi lưu tạm. Món nào không khớp thì kể ra, không tự thêm vào đợt. */
+  const tuExcel = async ({ bang }: BangExcel, ten: string) => {
+    const doc = docBangDem(bang);
+    const coSo = doc.filter((x) => x.demDuoc !== null);
+    if (!coSo.length) return void notification.error({ title: `Chưa đọc được ${ten}`, description: CAU_EXCEL.khongCoDem });
+    const moi = ds.map((x) => ({ ...x }));
+    const sai = doc.filter((x) => x.saiSo).map((x) => `${x.ma} số lượng không đúng`);
+    let dien = 0;
+    for (const x of coSo) {
+      const hop = dong.flatMap((g, i) => (g.ma.toUpperCase() === x.ma && (x.kho === null || g.kho === x.kho) ? [i] : []));
+      const i = hop[0];
+      const g = i === undefined ? undefined : dong[i];
+      if (i === undefined || !g) sai.push(`${x.ma} không có trong đợt này`);
+      else if (hop.length > 1) sai.push(`${x.ma} nằm ở cả hai kho, file cần có cột Kho`);
+      else if (!choSoLe(g.dvt, dm?.donVi) && !laSoTron(x.demDuoc ?? 0)) sai.push(`${x.ma}: ${CAU_MUA.soTron(g.dvt).toLowerCase()}`);
+      else {
+        moi[i] = { ...(moi[i] as (typeof moi)[number]), demDuoc: x.demDuoc, lyDo: x.lyDo ?? moi[i]?.lyDo ?? '' };
+        dien++;
+      }
+    }
+    if (dien) {
+      f.dat({ dong: moi });
+      if (!(await gui('/kiem-ke/dem', { id: k.id, dong: moi.filter((x) => (x.demDuoc ?? 0) >= 0) }))) return;
+      await refetch();
+    }
+    const ke = sai.length ? `${sai.length} dòng chưa điền được: ${sai.slice(0, 8).join('; ')}${sai.length > 8 ? '...' : ''}` : undefined;
+    notification[sai.length ? 'warning' : 'success']({ duration: sai.length ? 0 : 6, title: `Đã điền số đếm của ${dien} món từ ${ten}`, description: ke ?? 'Kho chưa thay đổi. Món nào lệch thì ghi lý do rồi gửi duyệt.' });
+  };
   const xem = dong.map((g, i) => {
     const n = ds[i]?.demDuoc ?? null;
     const lech = moSua ? (n === null || n < 0 || g.trenSo === null ? null : n - g.trenSo) : g.lech;
@@ -137,6 +166,8 @@ function Form({ d }: { d: ChiTietKK }) {
           <TheTT t={k.trangThai} />
           {moSua && <Button onClick={() => datHoi('huy')}>Hủy đợt</Button>}
           <Button href={`/in/phieu-dem/${k.id}`} target="_blank">In phiếu đếm</Button>
+          {moSua && <Button href={`/api/kiem-ke/mau-dem?id=${k.id}`}>Tải file đếm Excel</Button>}
+          {moSua && <NutExcel nhan="Nhập số đếm từ Excel" xong={(b, ten) => void tuExcel(b, ten)} />}
           {moSua && <Button onClick={() => void luuTam()}>Lưu tạm</Button>}
           {moSua && <Button type="primary" loading={f.dangGui} onClick={() => void f.gui()}>{laChu ? 'Duyệt và chỉnh kho' : 'Gửi chủ gara duyệt'}</Button>}
           {k.trangThai === 'cho_duyet' && laChu && <Button onClick={() => void lamViec('/kiem-ke/tra-lai', () => notification.success({ title: 'Đã trả lại để đếm lại' }))}>Trả lại để đếm lại</Button>}

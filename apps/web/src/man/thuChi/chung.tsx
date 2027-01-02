@@ -1,4 +1,4 @@
-import { dinhDangNgayNgan, gioCua, type LoaiChi, ngayCua, NHOM_CO_SAN } from '@garapro/core';
+import { dinhDangNgayNgan, gioCua, type LoaiChi, lucCua, ngayCua, NHOM_CO_SAN } from '@garapro/core';
 import { useQuery } from '@tanstack/react-query';
 import { hoi, lay, type Tep } from '../../chung/api.ts';
 import type { LuaChon } from '../../chung/bieuMau.tsx';
@@ -24,8 +24,8 @@ export const usePhieu = (id: number | null) => useQuery({ queryKey: ['thu-chi', 
 export const useDinhKy = () => useQuery({ queryKey: ['dinh-ky'], queryFn: () => lay<DinhKyDs[]>('/dinh-ky') });
 export const useGoiY = () => useQuery({ queryKey: ['thu-chi', 'goi-y'], queryFn: () => lay<GoiY>('/thu-chi/goi-y') });
 
-/** Phiếu ghi lùi ngày thì giờ bấm lưu không có nghĩa, chỉ hiện ngày. */
-export const lucPhieu = (d: { ngay: string; luc: number }) => (ngayCua(d.luc) === d.ngay ? `${dinhDangNgayNgan(d.ngay)}, ${gioCua(d.luc)}` : dinhDangNgayNgan(d.ngay));
+/** Phiếu ghi lùi ngày thì giờ bấm lưu không có nghĩa, chỉ hiện ngày. Đơn thu lùi ngày lưu đầu ngày đó cũng vậy. */
+export const lucPhieu = (d: { ngay: string; luc: number }) => (ngayCua(d.luc) === d.ngay && d.luc !== lucCua(d.ngay) ? `${dinhDangNgayNgan(d.ngay)}, ${gioCua(d.luc)}` : dinhDangNgayNgan(d.ngay));
 
 /** Nhóm người dùng tự chọn được. Nhóm gắn với đơn, công nợ, lương thì phần mềm tự ghi. */
 export const chonNhomTay = (dm: DanhMuc, chieu: 'thu' | 'chi', chiPhi = false): LuaChon[] =>

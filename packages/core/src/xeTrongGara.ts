@@ -1,3 +1,4 @@
+import { bienGanGiong } from './danhMuc.ts';
 import { dinhDangNgayNgan } from './ngay.ts';
 import { CAU_BAN } from './quyTac/banHang.ts';
 
@@ -18,7 +19,12 @@ export const KHOA_XE = {
   daXuat: 'Chỉ chọn được khi khách chưa duyệt báo giá và chưa xuất phụ tùng.',
   daKiem: 'Lần kiểm đã lưu. Kiểm lại thì tạo lần mới.',
 } as const;
-export const CAU_XE = { chonXe: 'Chọn xe đang ở gara', nguoiLai: 'Nhập tên người lái', gioQua: CAU_BAN.gioQua } as const;
+/** Chỗ lệch của xe được ghi là đã ra ngay lúc lưu lần kiểm. Chỉ chỗ lệch mang câu này mới mở lại phiếu được. */
+export const XU_LY_DA_RA = 'đã ghi xe ra';
+export const LY_DO_KIEM_XE = 'Kiểm xe không còn ngoài bãi';
+/** Kiểm xe không thấy thì ghi là đã ra được không. Trả null là được, không thì trả câu nói còn vướng gì. Chưa tính tiền xong thì không được, như nút Cho xe ra. */
+export const viSaoChuaRa = (k: KhoaXe): string | null => (k.tinhTrang === 'chua_duyet' || k.tinhTrang === 'giao_duoc' || k.tinhTrang === 'bao_hanh' ? null : k.giao);
+export const CAU_XE = { chonXe: 'Chọn xe đang ở gara', nguoiLai: 'Nhập tên người lái', gioQua: CAU_BAN.gioQua, khongMoLai: 'Xe này đã có phiếu mới hoặc đã ghi giao xe, không mở lại phiếu cũ được.' } as const;
 
 export type ViecCuaXe = {
   dangRaTam: boolean;
@@ -64,6 +70,17 @@ export function demXe(ds: LanVao[], tu: number, den: number): { dau: number; vao
 // ---------- Kiểm xe
 export type KetQuaKiem = 'co_xe' | 'khong_thay' | 'ra_tam' | 'xe_la';
 export const LECH: Record<KetQuaKiem, boolean> = { co_xe: false, khong_thay: true, ra_tam: false, xe_la: true };
+/**
+ * Xe không thấy thì có chọn sẵn là đã ra không, và câu phải đọc trước khi chọn. Người kiểm luôn đổi được, trừ xe còn vướng tiền.
+ * Không chọn sẵn khi có khả năng là kiểm sót: chưa thấy xe nào, xe vừa vào lúc đang kiểm, hoặc có xe lạ mang biển gần giống nên có thể đọc nhầm một số.
+ */
+export function goiYRa(x: { bienSo: string; luc: number; vuong: string | null }, lan: { batDau: number; daThay: number; xeLa: readonly string[] }): { duoc: boolean; chon: boolean; cau: string | null } {
+  if (x.vuong) return { duoc: false, chon: false, cau: `Chưa tính tiền xong. ${x.vuong}` };
+  const gan = bienGanGiong(x.bienSo, lan.xeLa.map((bienSo) => ({ bienSo })));
+  if (gan) return { duoc: true, chon: false, cau: `Ngoài bãi có xe ${gan.bienSo}, biển gần giống. Xem lại có đọc nhầm không.` };
+  if (x.luc > lan.batDau) return { duoc: true, chon: false, cau: 'Xe vừa nhận lúc đang kiểm. Xem lại ngoài bãi.' };
+  return { duoc: true, chon: lan.daThay > 0, cau: null };
+}
 /** "3 xe khớp, 1 xe ra tạm, 2 chỗ lệch" */
 export function tomTatKiem(ketQua: KetQuaKiem[]) {
   const dem = (k: KetQuaKiem) => ketQua.filter((x) => x === k).length;

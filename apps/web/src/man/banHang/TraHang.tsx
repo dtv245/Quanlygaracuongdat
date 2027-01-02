@@ -60,7 +60,7 @@ function Form({ d, dm }: { d: ChiTietDon; dm: DanhMuc }) {
   const conSau = (c: (typeof chon)[number]) => { const m = hangCua(c.x); return m ? Math.max(0, m.ton - m.giu + (c.tt === 'dung_duoc' ? c.n : 0) - (doi ? c.n : 0)) : 0; };
   const quy = dm.quy.find((q) => q.id === gt.quyId);
   const ncc = dm.ncc.find((n) => n.id === gt.nccId);
-  const conHan = chon.some((c) => c.x.baoHanhThang > 0 && (!d.baoHanh.length || d.baoHanh.some((b) => b.ten === c.x.ten && b.denNgay >= homNay)));
+  const conHan = chon.some((c) => c.x.baoHanhThang > 0 && (!d.baoHanh.length || d.baoHanh.some((b) => b.donBanDongId === c.x.id && b.denNgay >= homNay)));
   const xem = f.xem as { soTien: number; traMat: number } | null;
   const hetHang = doi ? chon.filter((c) => c.x.matHangId && conSau(c) === 0) : [];
   return (

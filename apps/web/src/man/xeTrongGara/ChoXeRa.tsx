@@ -134,7 +134,7 @@ function FormGiaoBaoHanh({ d, dong }: { d: ChoRa; dong: () => void }) {
     duong: '/xe-trong-gara/giao-bao-hanh',
     kiemThem: (gt) => ({
       dienThoaiNhan: Boolean(gt.nguoiNhan?.trim()) && !dungChu(gt.nguoiNhan) && !gt.dienThoaiNhan?.trim() && CAU_BAN.khachKhac,
-      soKm: gt.soKm === null || gt.soKm === undefined ? 'Nhập số km trên đồng hồ' : gt.soKm < d.soKm && CAU_BAN.kmGiao(dinhDangSo(d.soKm)),
+      soKm: gt.soKm === null || gt.soKm === undefined ? 'Nhập số km trên đồng hồ' : d.soKm !== null && gt.soKm < d.soKm && CAU_BAN.kmGiao(dinhDangSo(d.soKm)),
       luc: Boolean(gt.luc) && lucTu(gt.luc) > bayGio() + 60_000 && CAU_BAN.chuaToiGio,
     }),
     xong: (kq) => { notification.success({ title: `Đã giao xe ${kq.bienSo}`, description: `Phiếu ${kq.so} đóng lại. Khách không phải trả tiền.` }); dong(); },
@@ -146,7 +146,7 @@ function FormGiaoBaoHanh({ d, dong }: { d: ChoRa; dong: () => void }) {
         <O f={f} o="nguoiNhan" nhan="Người nhận xe" batBuoc tot={chuXe && 'Đúng chủ xe'} goiY={`Chủ xe: ${d.khach}`}
           con={(p) => <AutoComplete id={p.id} style={{ width: '100%' }} status={p.status} value={p.value} options={[{ value: d.khach, label: `${d.khach}, chủ xe` }]} onChange={p.onChange} onBlur={p.onBlur} placeholder="Chưa nhập" />} />
         <O f={f} o="dienThoaiNhan" nhan="Điện thoại người nhận" batBuoc={Boolean(f.gt.nguoiNhan) && !chuXe} goiY={chuXe && dinhDangDienThoai(d.dienThoai)} />
-        <O f={f} o="soKm" nhan="Số km lúc giao" batBuoc kieu="tien" hauTo="km" goiY={`Lúc nhận ${dinhDangSo(d.soKm)} km`} />
+        <O f={f} o="soKm" nhan="Số km lúc giao" batBuoc kieu="tien" hauTo="km" goiY={d.soKm !== null && `Lúc nhận ${dinhDangSo(d.soKm)} km`} />
         <O f={f} o="luc" nhan="Thời điểm giao" batBuoc kieu="ngayGio" />
       </Luoi>
       <KhoiKq><Dong a="Khách phải trả" b="0 đ" /><Dong a="Kho, quỹ, công nợ" b="Không đổi" /></KhoiKq>

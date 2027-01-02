@@ -138,6 +138,36 @@ test('Tổng quan ngày 31/12 đúng bản vẽ, đếm két thiếu 200.000 đ,
   await chup(page, 'giai-doan-7/phieu-ngay-da-chot');
 });
 
+test('kiểm xe còn lệch 1 xe: hiện đúng câu, bấm vào xem được chỗ lệch, vẫn chốt sổ được', async ({ page, mayChu }) => {
+  await ngay31(page, mayChu);
+  const xe = [['29D-560.18', 'A. Quân', '0900000518'], ['99A-402.71', 'A. Tuấn', '0900000271'], ['89A-118.36', 'C. Thảo', '0900000836'], ['30G-771.08', 'Anh Phúc', '0900000108']] as const;
+  const phieu: number[] = [];
+  for (const [bienSo, tenKhach, dienThoai] of xe) phieu.push((await lamApi(page, '/tiep-nhan/nhan', { bienSo, tenKhach, dienThoai, dongXe: 'Toyota Vios', soKm: 41_200 })).id);
+  mayChu.datGio('2026-12-31', '17:35');
+  await lamApi(page, '/xe-trong-gara/kiem', { thay: phieu.slice(0, 3), xeLa: [] });
+  await page.goto('/chot-so');
+  const CAU = 'Kiểm xe còn lệch 1 xe, vẫn chốt được';
+  await expect(page.getByText(CAU, { exact: true })).toBeVisible();
+  const khop = page.getByRole('link', { name: '3 xe khớp', exact: true });
+  await expect(khop).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Chốt sổ', exact: true })).toBeEnabled();
+  await chup(page, 'khop-ban-ve/chot-so-kiem-xe-lech');
+  await khop.click();
+  await expect(page.locator('.cho-lech')).toHaveCount(1);
+  await expect(page.locator('.cho-lech')).toContainText('30G-771.08');
+
+  await page.goto('/chot-so');
+  await expect(page.getByText(CAU, { exact: true })).toBeVisible();
+  await bam(page, 'Chốt sổ');
+  await o(page, 'Tiền đếm trong két').fill('27850000');
+  await o(page, 'Mật khẩu chốt sổ').fill(MK);
+  await bam(page, 'Chốt và khóa sổ');
+  await expect(page.getByText('Đã chốt sổ ngày 31/12')).toBeVisible();
+  await expect(page.getByText('Sổ đã chốt lúc 17:35, 31/12/2026, người chốt Nguyễn Thị Hoa')).toBeVisible();
+  // Chốt sổ không tự xử lý chỗ lệch.
+  expect((await xem(page, '/xe-trong-gara/lan-kiem'))[0].chuaXuLy).toBe(1);
+});
+
 test('chủ gara chỉ xem sổ đã chốt, kế toán mở khóa ngày 30/12, thêm phiếu 300.000 đ rồi chốt lại', async ({ page, mayChu, context }) => {
   await ngay31(page, mayChu);
   mayChu.datGio('2026-12-31', '18:00');

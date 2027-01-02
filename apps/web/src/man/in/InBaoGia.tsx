@@ -21,9 +21,9 @@ const CAO_TRONG = 1122 - LE.tren - LE.duoi;
 const CAO_DONG = 22;
 
 type InBg = XeKhach & {
-  so: string; ngay: string; hieuLucNgay: number; soKm: number; diaChi: string | null; tinhTrang: string | null; soKhung: string | null; loai: 'chinh' | 'phat_sinh'; ban: number; trangThai: string; moTa: string | null; ghiChuKhach: string | null; chietKhau: number; baoHiem: string | null;
+  so: string; ngay: string; hieuLucNgay: number; soKm: number | null; diaChi: string | null; tinhTrang: string | null; soKhung: string | null; loai: 'chinh' | 'phat_sinh'; ban: number; trangThai: string; moTa: string | null; ghiChuKhach: string | null; chietKhau: number; baoHiem: string | null;
   dong: { ten: string; phuongAn: PhuongAn | null; xuatXu: string | null; dvt: string; soLuong: number; donGia: number; giam: number; mienPhi: boolean; thanhTien: number }[];
-  tien: { tienHang: number; chietKhau: number; tong: number }; chia: { baoHiem: number; khach: number } | null; tongMoi: number | null; soLan: number; banId: number;
+  tien: { tienHang: number; chietKhau: number; giamTien: number; tong: number }; chia: { baoHiem: number; khach: number } | null; tongMoi: number | null; soLan: number; banId: number;
 };
 
 const o = (them: CSSProperties = {}): CSSProperties => ({ border: VIEN, padding: '0 8px', height: 21, lineHeight: '20px', overflowWrap: 'anywhere', ...them });
@@ -69,7 +69,7 @@ function ToBaoGia({ d }: { d: InBg }) {
   const xe: [string, ReactNode, string, ReactNode][] = [
     ['Khách hàng:', `${d.khach?.ten ?? ''}${d.baoHiem ? ` (${d.baoHiem})` : ''}`, 'Biển kiểm soát:', <b key="b">{d.xe?.bienSo}</b>],
     ['Số điện thoại:', dinhDangDienThoai(d.khach?.dienThoai), 'Hãng / Dòng xe:', d.xe?.dongXe],
-    ['Địa chỉ:', d.diaChi, 'Số km:', `${dinhDangSo(d.soKm)} km`],
+    ['Địa chỉ:', d.diaChi, 'Số km:', d.soKm === null ? '' : `${dinhDangSo(d.soKm)} km`],
     ['Tình trạng:', d.tinhTrang, 'Số khung:', d.soKhung],
   ];
   const hang = (cacO: ReactNode[], khoa: string, lop?: string) => (
@@ -113,6 +113,7 @@ function ToBaoGia({ d }: { d: InBg }) {
             {Array.from({ length: trong }, (_, i) => hang(Array(8).fill(''), `t${i}`, 'dong-trong'))}
             <tr><td colSpan={7} style={o({ ...phai, fontWeight: 700 })}>Cộng tiền hàng</td><td style={o({ ...phai, fontWeight: 700 })}>{dinhDangSo(d.tien.tienHang)}</td></tr>
             <tr><td colSpan={6} style={o(phai)}>Giảm giá</td><td style={o({ textAlign: 'center' })}>{dinhDangPhanTram(d.chietKhau)}%</td><td style={o(phai)}>{d.tien.chietKhau ? `-${dinhDangSo(d.tien.chietKhau)}` : '-'}</td></tr>
+            {d.tien.giamTien > 0 && <tr><td colSpan={7} style={o(phai)}>Giảm tiền</td><td style={o(phai)}>-{dinhDangSo(d.tien.giamTien)}</td></tr>}
             <tr><td colSpan={7} style={tong}>TỔNG CỘNG THANH TOÁN</td><td style={tong}>{dinhDangSo(d.tien.tong)}</td></tr>
             {d.chia && <Fragment>{dongCuoi('Bảo hiểm trả', d.chia.baoHiem)}{dongCuoi('Khách trả', d.chia.khach)}</Fragment>}
             {d.tongMoi !== null && dongCuoi('Tổng mới, gồm phần đã duyệt', d.tongMoi)}

@@ -1,4 +1,4 @@
-import { dinhDangDienThoai, dinhDangLuc, dinhDangNgay, dinhDangSo, dinhDangSoLuong, dinhDangTien, gioCua, PHU_TUNG_CU, type PhuTungCu, thuongDau, tienBangChu } from '@garapro/core';
+import { dinhDangDienThoai, dinhDangLuc, dinhDangNgay, dinhDangSo, dinhDangSoLuong, dinhDangTien, gioCua, ngayCua, PHU_TUNG_CU, type PhuTungCu, thuongDau, tienBangChu } from '@garapro/core';
 import { useQuery } from '@tanstack/react-query';
 import { Typography } from 'antd';
 import { type ReactNode, useEffect, useRef } from 'react';
@@ -56,7 +56,7 @@ export function InPhieuThuChi() {
   const thu = d.chieu === 'thu';
   return (
     <BanIn kho={kho} ten={thu ? 'Phiếu thu' : 'Phiếu chi'} ky={thu ? ['Người nộp', 'Người thu', 'Chủ gara'] : ['Người nhận', 'Người chi', 'Chủ gara']} ngang={nhac}
-      phu={<DauPhieu soLan={d.soLan} huy={d.trangThai === 'da_huy'}><Bien so={d.bienSo ?? undefined} /><div>Số {d.so}, {gioCua(d.luc)} ngày {dinhDangNgay(d.ngay)}</div></DauPhieu>}>
+      phu={<DauPhieu soLan={d.soLan} huy={d.trangThai === 'da_huy'}><Bien so={d.bienSo ?? undefined} /><div>Số {d.so}, {ngayCua(d.luc) === d.ngay && `${gioCua(d.luc)} `}ngày {dinhDangNgay(d.ngay)}</div></DauPhieu>}>
       <HaiBen a={thu ? 'Người nộp' : 'Người nhận'} b={d.doiTuong ?? ''} />
       {d.choPhieu && <HaiBen a={thu ? 'Nộp cho phiếu' : 'Chi cho phiếu'} b={d.choPhieu} />}
       <HaiBen a="Lý do" b={d.dienGiai ?? d.nhom} />

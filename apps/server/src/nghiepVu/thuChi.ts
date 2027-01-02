@@ -1,5 +1,5 @@
 import {
-  CAU, CAU_MUA, CAU_THU, cong, dinhDangNgay, dinhDangNgayNgan, dinhDangTien, MUC_NHAC_ANH, NHOM_CO_SAN, QtHoanDon, QtHuy, QtPhieuChi, QtSuaPhieu, QtThemAnh, QtThuKhac, QtThuMotDon, thuongDau, vietKy,
+  CAU, CAU_DOI_NGAY, CAU_MUA, CAU_THU, cong, dinhDangNgay, dinhDangNgayNgan, dinhDangTien, MUC_NHAC_ANH, ngayCua, NHOM_CO_SAN, QtDoiNgayThu, QtHoanDon, QtHuy, QtPhieuChi, QtSuaPhieu, QtThemAnh, QtThuKhac, QtThuMotDon, thuongDau, vietKy,
 } from '@garapro/core';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { congNo, donBan, khach, khoanDinhKy, khoanNo, nhomThuChi, phieuThuChi, tepDinhKem, xe } from '../db/bang.ts';
@@ -9,9 +9,10 @@ import type { NguCanh } from '../khung/nguCanh.ts';
 import { viec } from '../khung/viec.ts';
 import { baoGiaDangLam } from './baoGia.ts';
 import { ctDon, khoanCuaDon, layDon } from './donBanChung.ts';
-import { conNo, type DongNo, type DongQuy, dongCuaPhieu, ghiSo, huySo, soDuQuy, suaDongPhieu } from './ghiSo.ts';
+import { conNo, doiNgayThu, type DongNo, type DongQuy, dongCuaPhieu, ghiSo, huySo, NO_CHUA_SUA, soDuQuy, suaDongPhieu } from './ghiSo.ts';
+import { kiemPin, kiemPinNgayThu, xetPin } from './matKhau6So.ts';
 import { kiemMaGiaoDich } from './muaHang.ts';
-import { daChot, kiemNgay } from './ngaySo.ts';
+import { daChot, kiemNgay, lucThu } from './ngaySo.ts';
 import { layQuy } from './quy.ts';
 import { ganTep } from './tep.ts';
 import { baoHanhDangLam, phieuDangMo } from './tiepNhan.ts';
@@ -121,8 +122,10 @@ viec({
   ten: 'Lập phiếu thu',
   quyen: 'ca_hai',
   schema: QtThuKhac,
+  truoc: kiemPinNgayThu,
   lam: (nc, dl) => {
     const { db } = nc;
+    xetPin(nc);
     const n = db.select().from(nhomThuChi).where(eq(nhomThuChi.id, dl.nhomId)).get();
     if (n?.ma === 'khach_tra' || n?.ma === 'thu_no') nc.loi('nhomId', CAU_THU.banHang);
     else if (!n || !nhomTuChon(n, 'thu')) nc.loi('nhomId', 'Chọn nhóm thu');
@@ -148,12 +151,12 @@ export function ghiThuNo(nc: NguCanh, d: { ngay: string; quyId: number; soTien: 
     quy: [{ quyId: d.quyId, soTien: d.soTien, nhom, doiTuong: d.doiTuong, maGiaoDich: d.maGiaoDich }, ...(d.quyThem ?? [])],
     no: [...d.cac.map((c) => ({ khoanId: c.k.id, soTien: -c.soTien, loai: 'thu' as const, o: c.o })), ...(d.noThem ?? [])],
   });
-  dongDonDaThu(nc, d.cac.map((c) => c.k));
+  dongDonDaThu(nc, d.cac.map((c) => c.k), d.ngay);
   return kq;
 }
 /** Đơn vừa trả đủ thì ghi giờ thu, để lúc giao xe biết khách đã trả xong. */
-function dongDonDaThu(nc: NguCanh, ds: Khoan[]) {
-  for (const id of new Set(ds.filter((k) => k.gocLoai === 'don_ban').map((k) => k.gocId))) if (khoanCuaDon(nc.db, id).every((k) => k.con <= 0)) nc.db.update(donBan).set({ thuLuc: nc.luc }).where(and(eq(donBan.id, id), sql`${donBan.thuLuc} IS NULL`)).run();
+function dongDonDaThu(nc: NguCanh, ds: Khoan[], ngay: string) {
+  for (const id of new Set(ds.filter((k) => k.gocLoai === 'don_ban').map((k) => k.gocId))) if (khoanCuaDon(nc.db, id).every((k) => k.con <= 0)) nc.db.update(donBan).set({ thuLuc: lucThu(nc, ngay) }).where(and(eq(donBan.id, id), sql`${donBan.thuLuc} IS NULL`)).run();
 }
 /** Hủy phiếu thu xong, đơn nào lại còn tiền chưa thu mà cũng chưa hẹn ngày trả thì trở lại Chưa thu tiền. */
 export function moLaiDonChuaThu(nc: NguCanh, donIds: Iterable<number>) {
@@ -171,8 +174,10 @@ viec({
   ten: 'Thu tiền đơn bán',
   quyen: 'ca_hai',
   schema: QtThuMotDon,
+  truoc: kiemPinNgayThu,
   lam: (nc, dl) => {
     const { db } = nc;
+    xetPin(nc);
     const k = layKhoanThu(db, dl.khoanId);
     const con = conNo(db, k.id);
     if (con <= 0) nc.loi('khoanId', CAU_THU.daTraDu);
@@ -227,6 +232,34 @@ viec({
   },
 });
 
+/** Đổi ngày của phiếu thu đã ghi, khi ghi sổ sau ngày khách trả. Số tiền, quỹ và số phiếu giữ nguyên. */
+viec({
+  duong: '/thu-chi/doi-ngay',
+  ten: 'Đổi ngày thu',
+  quyen: 'ca_hai',
+  schema: QtDoiNgayThu,
+  truoc: kiemPin,
+  lam: (nc, dl) => {
+    const { db } = nc;
+    const p = layPhieu(db, dl.id);
+    if (p.trangThai === 'da_huy') throw new LoiNghiepVu('DA_HUY', CAU_THU.daHuy);
+    if (p.chieu !== 'thu' || !['phieu', 'don_ban'].includes(p.nguonLoai)) throw new LoiNghiepVu('KHONG_DOI_NGAY', CAU_DOI_NGAY.chiPhieuThu);
+    if (daChot(db, p.ngay)) throw new LoiNghiepVu('DA_CHOT', CAU_THU.daChotSo);
+    xetPin(nc);
+    if (dl.ngay === p.ngay) nc.loi('ngay', CAU_DOI_NGAY.nhuCu);
+    nc.dungNeuLoi();
+    doiNgayThu(nc, { loai: p.nguonLoai, id: p.nguonId, so: p.nguonSo }, p.ngay, dl.ngay, 'ngay');
+    // Giờ thu của đơn đi theo, để ghi giao xe đúng ngày được.
+    const don = db.select({ id: khoanNo.gocId }).from(congNo).innerJoin(khoanNo, eq(khoanNo.id, congNo.khoanId)).where(and(eq(congNo.ctLoai, p.nguonLoai), eq(congNo.ctId, p.nguonId), eq(khoanNo.so, 'phai_thu'), eq(khoanNo.gocLoai, 'don_ban'), eq(congNo.loai, 'thu'))).all();
+    for (const id of new Set(don.map((d) => d.id))) {
+      const d = layDon(db, id);
+      if (d.thuLuc !== null && (p.nguonLoai === 'don_ban' || ngayCua(d.thuLuc) === p.ngay)) db.update(donBan).set({ thuLuc: lucThu(nc, dl.ngay) }).where(eq(donBan.id, id)).run();
+    }
+    nc.ghi('Đổi ngày thu', { loai: 'phieu', id: p.id, truocSau: `${p.so}: từ ${dinhDangNgay(p.ngay)} thành ${dinhDangNgay(dl.ngay)}` });
+    return { id: p.id, so: p.so, ngay: dl.ngay };
+  },
+});
+
 viec({
   duong: '/thu-chi/them-anh',
   ten: 'Thêm ảnh chứng từ',
@@ -255,14 +288,14 @@ viec({
     if (p.nguonLoai !== 'phieu') throw new LoiNghiepVu('TU_TAO', CAU_THU.huyGoc);
     if (daChot(db, p.ngay)) nc.loi('id', CAU_THU.daChotHuy(p.ngay));
     // Phiếu nhận cọc mà cọc đã trừ vào đơn hoặc đã hoàn: phải gỡ chỗ dùng cọc trước, không thì tiền cọc bị âm.
-    const nhanCoc = db.select().from(congNo).where(and(eq(congNo.ctLoai, 'phieu'), eq(congNo.ctId, p.nguonId), eq(congNo.loai, 'nhan_coc'), sql`${congNo.soTien} > 0`)).all();
+    const nhanCoc = db.select().from(congNo).where(and(eq(congNo.ctLoai, 'phieu'), eq(congNo.ctId, p.nguonId), eq(congNo.loai, 'nhan_coc'), sql`${congNo.soTien} > 0`, NO_CHUA_SUA)).all();
     for (const c of nhanCoc) {
       if (conNo(db, c.khoanId) >= c.soTien) continue;
       const noi = db.select({ so: congNo.ctSo }).from(congNo).where(and(eq(congNo.khoanId, c.khoanId), sql`${congNo.soTien} < 0`, isNull(congNo.daoCua), sql`NOT EXISTS (SELECT 1 FROM cong_no d WHERE d.dao_cua = ${congNo.id})`)).all();
       nc.loi('id', CAU_THU.cocDaDung([...new Set(noi.map((x) => x.so))].join(', ')));
     }
     nc.dungNeuLoi();
-    const don = db.select({ gocId: khoanNo.gocId, gocSo: khoanNo.gocSo, gocLoai: khoanNo.gocLoai, soTien: congNo.soTien }).from(congNo).innerJoin(khoanNo, eq(khoanNo.id, congNo.khoanId)).where(and(eq(congNo.ctLoai, 'phieu'), eq(congNo.ctId, p.nguonId), eq(khoanNo.so, 'phai_thu'))).all();
+    const don = db.select({ gocId: khoanNo.gocId, gocSo: khoanNo.gocSo, gocLoai: khoanNo.gocLoai, soTien: congNo.soTien }).from(congNo).innerJoin(khoanNo, eq(khoanNo.id, congNo.khoanId)).where(and(eq(congNo.ctLoai, 'phieu'), eq(congNo.ctId, p.nguonId), eq(khoanNo.so, 'phai_thu'), NO_CHUA_SUA)).all();
     huySo(nc, { loai: 'phieu', id: p.nguonId, so: p.nguonSo }, { lyDo, o: 'id' });
     moLaiDonChuaThu(nc, don.filter((d) => d.gocLoai === 'don_ban').map((d) => d.gocId));
     const q = layQuy(db, p.quyId)?.ten ?? '';

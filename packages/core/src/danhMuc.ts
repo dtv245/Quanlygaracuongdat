@@ -1,5 +1,5 @@
 import { boDau } from './chu.ts';
-import { docSoLuong, docTien } from './tien.ts';
+import { docSoLuong, docTien, HE_SO_SL } from './tien.ts';
 
 export const TEN_KHO = { phu_tung: 'Kho Phụ Tùng', son_go: 'Kho Sơn Gò' } as const;
 export type Kho = keyof typeof TEN_KHO;
@@ -86,23 +86,90 @@ export const NHOM_CO_SAN = ['tra_ncc', 'luong', 'hoan_tien', 'khach_tra', 'thu_n
 export const COT_TON_DAU = ['Mã hàng', 'Tên hàng', 'Kho', 'Đơn vị tính', 'Số lượng', 'Giá vốn'];
 export type DongTonDau = { ma: string; ten: string; kho: Kho | null; dvt: string | null; soLuong: number | null; giaVon: number | null };
 
-/** Đọc các dòng chép từ Excel, đúng thứ tự cột của file mẫu. Dòng tiêu đề và dòng trống thì bỏ qua. */
-export function docDanTonDau(chuDan: string, dsDonVi?: readonly MucDonVi[]): DongTonDau[] {
+/** Một ô đọc từ file Excel: số giữ nguyên là số, còn lại là chữ. */
+export type OExcel = string | number | null;
+type CotBang<K extends string> = Record<K, readonly string[]>;
+const chuCua = (o: OExcel | undefined): string => String(o ?? '').trim();
+/** Tên cột hay gặp trong file của gara, viết không dấu. Cột đứng trước trong danh sách được chọn trước. */
+const COT_MA = ['ma hang', 'ma', 'ma sp', 'ma san pham', 'ma phu tung', 'ma vat tu', 'ma hang hoa', 'ma hh', 'ma vt', 'ma pt'];
+const COT_KHO = ['kho', 'ten kho', 'loai kho', 'nhom kho'];
+const COT_TON: CotBang<keyof DongTonDau> = {
+  ma: COT_MA,
+  ten: ['ten hang', 'ten', 'ten san pham', 'ten phu tung', 'ten vat tu', 'ten hang hoa', 'ten sp', 'mat hang'],
+  kho: COT_KHO,
+  dvt: ['don vi tinh', 'dvt', 'don vi'],
+  soLuong: ['so luong', 'sl', 'so luong ton', 'ton kho', 'ton', 'sl ton', 'ton cuoi'],
+  giaVon: ['gia von', 'gia nhap', 'don gia nhap', 'gia mua', 'don gia'],
+};
+const COT_DEM: CotBang<'ma' | 'kho' | 'dem' | 'lyDo'> = {
+  ma: COT_MA,
+  kho: COT_KHO,
+  dem: ['so dem duoc', 'dem duoc', 'so dem', 'thuc te', 'so luong thuc te', 'so luong dem', 'kiem ke', 'so luong', 'sl', 'ton', 'ton kho'],
+  lyDo: ['ly do lech', 'ly do', 'ghi chu'],
+};
+
+/** Tìm dòng tiêu đề trong 20 dòng đầu, vì file hay có tên gara và ngày ở trên. Không thấy thì trả null. */
+function timTieuDe<K extends string>(bang: readonly (readonly OExcel[])[], ten: CotBang<K>, can: readonly NoInfer<K>[]): { dau: number; cot: Partial<Record<K, number>> } | null {
+  for (const [dau, dong] of bang.slice(0, 20).entries()) {
+    const o = dong.map((x) => boDau(chuCua(x)).replace(/[^a-z0-9]+/g, ' ').trim());
+    const cot: Partial<Record<K, number>> = {};
+    for (const k of Object.keys(ten) as K[]) {
+      const viTri = ten[k].map((t) => o.indexOf(t)).find((v) => v >= 0);
+      if (viTri !== undefined) cot[k] = viTri;
+    }
+    if (can.every((k) => cot[k] !== undefined)) return { dau, cot };
+  }
+  return null;
+}
+const khoCua = (o: OExcel | undefined): Kho | null => {
+  const k = boDau(chuCua(o));
+  return k.includes('son') ? 'son_go' : k.includes('phu') ? 'phu_tung' : null;
+};
+const soLuongCua = (o: OExcel | undefined): number | null => (typeof o === 'number' ? Math.round(o * HE_SO_SL) : docSoLuong(chuCua(o)));
+function tienCua(o: OExcel | undefined): number | null {
+  if (typeof o === 'number') return Math.round(o);
+  const gia = chuCua(o);
+  // Excel tiếng Anh ngăn hàng nghìn bằng dấu phẩy.
+  return docTien(/^\d{1,3}(,\d{3})+$/.test(gia) ? gia.replaceAll(',', '') : gia);
+}
+const laDongTong = (dong: readonly OExcel[]): boolean => /^(tong|cong)\b/.test(boDau(chuCua(dong.find((o) => chuCua(o)))));
+
+/** Bảng tồn kho đọc từ file Excel. Có dòng tiêu đề thì nhận cột theo tên, không có thì theo thứ tự cột của file mẫu. */
+export function docBangTonDau(bang: readonly (readonly OExcel[])[], dsDonVi?: readonly MucDonVi[]): DongTonDau[] {
   const ds = donViHang(dsDonVi);
-  return chuDan
-    .split(/\r?\n/)
-    .map((d) => d.split('\t').map((o) => o.trim()))
-    .filter((o) => o.some(Boolean) && boDau(o[0] ?? '') !== 'ma hang')
-    .map(([ma = '', ten = '', kho = '', dvt = '', sl = '', gia = '']) => {
-      const k = boDau(kho);
+  const td = timTieuDe(bang, COT_TON, ['ma', 'ten']);
+  const cot: Partial<Record<keyof DongTonDau, number>> = td?.cot ?? { ma: 0, ten: 1, kho: 2, dvt: 3, soLuong: 4, giaVon: 5 };
+  return bang
+    .slice(td ? td.dau + 1 : 0)
+    .filter((d) => d.some((o) => chuCua(o)) && !laDongTong(d))
+    .map((d) => {
+      const o = (k: keyof DongTonDau): OExcel | undefined => d[cot[k] ?? -1];
+      const dvt = chuCua(o('dvt'));
       return {
-        ma: ma.toUpperCase(),
-        ten,
-        kho: k.includes('son') ? 'son_go' : k.includes('phu') ? 'phu_tung' : null,
-        dvt: ds.find((d) => boDau(d) === boDau(dvt)) ?? (dvt || null),
-        soLuong: docSoLuong(sl),
-        // Excel tiếng Anh ngăn hàng nghìn bằng dấu phẩy.
-        giaVon: docTien(/^\d{1,3}(,\d{3})+$/.test(gia) ? gia.replaceAll(',', '') : gia),
+        ma: chuCua(o('ma')).toUpperCase(), ten: chuCua(o('ten')), kho: khoCua(o('kho')),
+        dvt: ds.find((x) => boDau(x) === boDau(dvt)) ?? (dvt || null),
+        soLuong: soLuongCua(o('soLuong')), giaVon: tienCua(o('giaVon')),
       };
-    });
+    })
+    // Dòng kẻ trống hoặc dòng ghi chú cuối file: không mã, không tên.
+    .filter((d) => d.ma || d.ten);
+}
+
+/** Đọc các dòng chép từ Excel. Dòng tiêu đề và dòng trống thì bỏ qua. */
+export const docDanTonDau = (chuDan: string, dsDonVi?: readonly MucDonVi[]): DongTonDau[] => docBangTonDau(chuDan.split(/\r?\n/).map((d) => d.split('\t')), dsDonVi);
+
+export const COT_PHIEU_DEM = ['Mã hàng', 'Tên hàng', 'Kho', 'Đơn vị tính', 'Số đếm được', 'Lý do lệch'];
+export type DongDem = { ma: string; kho: Kho | null; demDuoc: number | null; lyDo: string | null; /** Ô số lượng có chữ nhưng không phải số, hoặc là số âm. */ saiSo: boolean };
+/** Số đếm kiểm kê đọc từ file Excel. Cần cột mã hàng và cột số lượng, thiếu một trong hai thì không đọc được dòng nào. */
+export function docBangDem(bang: readonly (readonly OExcel[])[]): DongDem[] {
+  const td = timTieuDe(bang, COT_DEM, ['ma', 'dem']);
+  if (!td) return [];
+  const { ma, kho, dem, lyDo } = td.cot;
+  return bang.slice(td.dau + 1).flatMap((d) => {
+    const maHang = chuCua(d[ma as number]).toUpperCase();
+    if (!maHang || laDongTong(d)) return [];
+    const so = soLuongCua(d[dem as number]);
+    const dung = so !== null && so >= 0;
+    return [{ ma: maHang, kho: kho === undefined ? null : khoCua(d[kho]), demDuoc: dung ? so : null, lyDo: (lyDo === undefined ? '' : chuCua(d[lyDo])).slice(0, 200) || null, saiSo: !dung && chuCua(d[dem as number]) !== '' }];
+  });
 }

@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import * as b from '../../apps/server/src/db/bang.ts';
 import { type Ban, cong, hang, taoBan } from './ban.ts';
@@ -77,6 +78,34 @@ describe('Cho xe ra: máy chủ chặn khi chưa tính tiền', () => {
     await m.lam('/bao-gia/huy', { id: bg, lyDo: 'Khách không làm nữa' });
     await ra(tn);
     expect(await so()).toMatchObject({ con: 0, ra: 1 });
+  });
+
+  it('khách từ chối báo giá: xe còn trong gara thì báo giá biết phiếu đang mở, cho ra rồi thì hết. Kho, quỹ, công nợ không đổi', async () => {
+    const xe = { bienSo: '89C-112.99', dongXe: 'Toyota Vios', tenKhach: 'A. Dũng', dienThoai: '0900000112', soKm: 42_850 };
+    const phieuMo = async (id: number) => (await m.xem(`/bao-gia/chi-tiet?id=${id}`)).phieuMo;
+    // Báo giá lập qua điện thoại, xe vào sau.
+    const g = await m.lap([cong('Sơn tai xe trước', 1_200_000), hang(m.s.h.den, 950_000)]);
+    await m.lam('/bao-gia/gui', { id: g.id });
+    expect(await phieuMo(g.id)).toBeNull();
+    const cu = (await m.lam('/tiep-nhan/nhan', xe)).id;
+    expect(await phieuMo(g.id)).toBe(cu);
+    const truoc = m.s.chup();
+    await m.lam('/bao-gia/tu-choi', { id: g.id, lyDo: 'Giá cao' });
+    expect(await choRa(cu)).toMatchObject({ khongSua: null });
+    await ra(cu);
+    expect(m.s.chup()).toEqual(truoc);
+    expect(await phieuMo(g.id)).toBeNull();
+    // Báo giá của lần vào đã xong thì không nhận nhầm phiếu của lần vào sau.
+    await m.quaNgay('2026-12-31');
+    const sau = (await m.lam('/tiep-nhan/nhan', xe)).id;
+    const g2 = await m.lap([cong('Sơn tai xe trước', 1_100_000)]);
+    await m.lam('/bao-gia/gui', { id: g2.id });
+    await m.lam('/bao-gia/tu-choi', { id: g2.id, lyDo: 'Giá cao' });
+    expect(await phieuMo(g2.id)).toBe(sau);
+    await ra(sau);
+    await m.quaNgay('2027-01-02');
+    await m.lam('/tiep-nhan/nhan', xe);
+    expect(await phieuMo(g2.id)).toBeNull();
   });
 
   it('đã xuất phụ tùng cho xe mà chưa có đơn: phải trả lại kho mới cho ra', async () => {
@@ -309,6 +338,77 @@ describe('Kiểm xe', () => {
   });
 });
 
+describe('Kiểm xe rồi cho sổ khớp với bãi', () => {
+  const kiem = (dl: object) => m.lam('/xe-trong-gara/kiem', { thay: [], xeLa: [], ...dl });
+  const lanDau = async () => (await m.xem('/xe-trong-gara/lan-kiem'))[0];
+
+  it('xe không thấy, xác nhận đã ra: phiếu đóng, đếm là xe ra trong ngày, không đổi tiền, kho, công nợ', async () => {
+    const [a, c] = [await nhan('A. Tuấn'), await nhan('A. Quân')];
+    const truoc = m.s.chup();
+    expect(await kiem({ thay: [a.id], ra: [c.id] })).toMatchObject({ khop: 1, khongThay: 1, lech: 0, daRa: [c.bienSo], chuaRa: [] });
+    expect(m.s.chup()).toEqual(truoc);
+    expect(await so()).toMatchObject({ con: 1, vao: 2, ra: 1 });
+    expect((await m.xem('/xe-trong-gara/ngay?ngay=2026-12-30')).xeRa).toMatchObject([{ bienSo: c.bienSo, lyDo: 'Kiểm xe không còn ngoài bãi', don: null, conNo: 0 }]);
+    expect(await lanDau()).toMatchObject({ viec: [], chuaXuLy: 0, xuLy: [`${c.bienSo} đã ghi xe ra`], moLai: [{ bienSo: c.bienSo }] });
+  });
+
+  it('chỉ ghi ra xe được xác nhận. Xe đã thấy hay xe không chọn thì vẫn ở trong gara', async () => {
+    const [a, c] = [await nhan(), await nhan()];
+    expect(await kiem({ thay: [a.id], ra: [a.id] })).toMatchObject({ daRa: [], lech: 1 });
+    expect(await so()).toMatchObject({ con: 2, ra: 0 });
+    expect((await lanDau()).viec).toMatchObject([{ bienSo: c.bienSo, loai: 'khong_thay' }]);
+  });
+
+  it('khách đã duyệt mà chưa lập đơn, có đơn mà chưa thu: không ghi ra, báo còn vướng gì', async () => {
+    const { tn, bg } = await dungDaDuyet();
+    const viSao = 'Lập đơn bán trước. Khách đổi ý thì hủy báo giá.';
+    expect((await m.xem('/xe-trong-gara'))[0]).toMatchObject({ vuong: viSao });
+    expect(await kiem({ ra: [tn] })).toMatchObject({ daRa: [], chuaRa: [{ bienSo: '89C-112.99', viSao }], lech: 1 });
+    expect((await lanDau()).viec[0].ke).toBe(`Xe không còn ngoài bãi mà chưa tính tiền xong. ${viSao}`);
+    const d = await m.taoDon(bg);
+    expect((await kiem({ ra: [tn] })).chuaRa[0].viSao).toBe('Thu tiền, hoặc ghi nợ có hạn trả rồi mới giao xe.');
+    expect(await so()).toMatchObject({ con: 1, ra: 0 });
+
+    // Đã ghi nợ có hạn trả thì ghi ra được. Nợ vào Đã ra, chưa trả tiền. Đơn vẫn chờ ghi người nhận, số km.
+    await thu(d.id, 'ghi_no', 1_200_000, '2027-01-15');
+    const truoc = m.s.chup();
+    expect(await kiem({ ra: [tn] })).toMatchObject({ daRa: ['89C-112.99'], chuaRa: [], lech: 0 });
+    expect(m.s.chup()).toEqual(truoc);
+    expect((await m.xem('/xe-trong-gara/chua-tra'))).toMatchObject({ tong: 1_200_000, chuaGiao: 0, ds: [{ bienSo: '89C-112.99' }] });
+    expect((await m.xem('/xe-trong-gara/ngay?ngay=2026-12-30')).xeRa[0]).toMatchObject({ lyDo: 'Kiểm xe không còn ngoài bãi', don: { id: d.id }, conNo: 1_200_000 });
+    const phieu = (await lanDau()).moLai[0].dongId;
+    await m.lam('/don-ban/giao-xe', giao(d.id, { luc: `${m.homNay()}T09:00` }));
+    expect((await m.don(d.id)).giao).toMatchObject({ nguoiNhan: 'A. Dũng' });
+    expect(await so()).toMatchObject({ con: 0, ra: 1 });
+    // Đã ghi giao xe thật thì không mở lại phiếu được nữa.
+    expect((await lanDau()).moLai).toEqual([]);
+    expect(await loiRa('/xe-trong-gara/mo-lai', { dongId: phieu })).toBe('Xe này đã có phiếu mới hoặc đã ghi giao xe, không mở lại phiếu cũ được.');
+  });
+
+  it('ghi nhầm là đã ra thì mở lại đúng phiếu cũ, một lần thôi. Đã có phiếu mới thì không', async () => {
+    const x = await nhan();
+    await kiem({ ra: [x.id] });
+    const { dongId } = (await lanDau()).moLai[0];
+    await m.lam('/xe-trong-gara/mo-lai', { dongId });
+    expect(await m.xem('/xe-trong-gara')).toMatchObject([{ tiepNhanId: x.id }]);
+    expect(await so()).toMatchObject({ con: 1, vao: 1, ra: 0 });
+    expect((await lanDau()).xuLy).toEqual([`${x.bienSo} ghi nhầm là đã ra, đã mở lại phiếu`]);
+    expect((await m.t.goi('ke_toan', '/xe-trong-gara/mo-lai', { dongId })).ma).not.toBe(200);
+    await kiem({ ra: [x.id] });
+    const lan2 = (await lanDau()).moLai[0].dongId;
+    await m.lam('/tiep-nhan/nhan', { bienSo: x.bienSo, dongXe: x.dongXe, tenKhach: x.tenKhach, dienThoai: x.dienThoai, soKm: x.soKm });
+    expect(await loiRa('/xe-trong-gara/mo-lai', { dongId: lan2 })).toContain('đã có phiếu mới');
+    expect(await so()).toMatchObject({ con: 1 });
+  });
+
+  it('xe ra tạm mà thấy ngoài bãi thì ghi là đã về', async () => {
+    const x = await nhan();
+    await m.lam('/xe-trong-gara/ra-tam', { tiepNhanId: x.id, nguoiLai: 'Lê Hữu Nam', henVe: '2026-12-30T17:00' });
+    expect(await kiem({ xeLa: [x.bienSo] })).toMatchObject({ khop: 1, raTam: 0, xeLa: 0, lech: 0, daVe: [x.bienSo] });
+    expect(await so()).toMatchObject({ con: 1, raTam: 0, ngoaiBai: 1 });
+  });
+});
+
 describe('Kiểm xe bằng điện thoại', () => {
   const may = (duong: string, tc: { ck?: string; than?: object } = {}) =>
     m.t.app.inject({ method: tc.than ? 'POST' : 'GET', url: `/api${duong}`, remoteAddress: '192.168.1.23', headers: { ...(tc.ck ? { cookie: tc.ck } : {}), 'user-agent': 'iPhone' }, ...(tc.than ? { payload: tc.than } : {}) });
@@ -323,7 +423,7 @@ describe('Kiểm xe bằng điện thoại', () => {
     const [kiem, hoaDon] = [await noi('kiem_xe'), await noi()];
     expect((await may('/chup/toi', { ck: kiem })).json()).toMatchObject({ viec: 'kiem_xe', nguoi: 'Nguyễn Thị Hoa' });
     expect((await may('/chup/toi', { ck: hoaDon })).json()).toMatchObject({ viec: 'hoa_don' });
-    expect((await may('/chup/kiem-xe', { ck: kiem })).json()).toEqual([{ tiepNhanId: x.id, bienSo: x.bienSo, khach: x.tenKhach, dongXe: x.dongXe, raTam: false }]);
+    expect((await may('/chup/kiem-xe', { ck: kiem })).json()).toEqual([{ tiepNhanId: x.id, bienSo: x.bienSo, khach: x.tenKhach, dongXe: x.dongXe, raTam: false, luc: expect.any(Number), vuong: null }]);
     for (const d of ['/xe-trong-gara', '/xe-trong-gara/chua-tra', '/cong-no', '/danh-muc', '/chup/hoa-don/1']) expect((await may(d, { ck: kiem })).statusCode, d).toBe(401);
     expect((await may('/chup/hoa-don', { ck: kiem, than: { tepIds: [1] } })).statusCode).toBe(401);
     for (const d of ['/chup/kiem-xe', '/chup/doi-bien?bien=89A-477.20']) expect((await may(d, { ck: hoaDon })).statusCode, d).toBe(401);
@@ -336,14 +436,25 @@ describe('Kiểm xe bằng điện thoại', () => {
     const cu = await nhan('A. Bình');
     await ra(cu.id);
     const ck = await noi('kiem_xe');
-    expect((await may(`/chup/doi-bien?bien=${encodeURIComponent(cu.bienSo)}`, { ck })).json()).toEqual({ bienSo: cu.bienSo, trongSo: null, lanTruoc: 'tháng 12' });
-    expect((await may('/chup/doi-bien?bien=89a47720', { ck })).json()).toEqual({ bienSo: '89A-477.20', trongSo: null, lanTruoc: null });
+    expect((await may(`/chup/doi-bien?bien=${encodeURIComponent(cu.bienSo)}`, { ck })).json()).toEqual({ bienSo: cu.bienSo, trongSo: null, lanTruoc: 'tháng 12', moLai: null });
+    expect((await may('/chup/doi-bien?bien=89a47720', { ck })).json()).toEqual({ bienSo: '89A-477.20', trongSo: null, lanTruoc: null, moLai: null });
     expect((await may(`/chup/doi-bien?bien=${encodeURIComponent(a.bienSo)}`, { ck })).json()).toMatchObject({ trongSo: { tiepNhanId: a.id, raTam: false } });
     expect((await may('/chup/doi-bien?bien=89A', { ck })).statusCode).toBe(422);
     const truoc = m.s.chup();
     expect((await may('/chup/kiem-xe', { ck, than: { thay: [a.id], xeLa: [cu.bienSo] } })).json()).toMatchObject({ khop: 1, lech: 1, xeLa: 1, nguoi: 'Nguyễn Thị Hoa' });
     expect(m.s.chup()).toEqual(truoc);
     expect((await m.xem('/xe-trong-gara/lan-kiem'))[0].viec).toMatchObject([{ bienSo: cu.bienSo, loai: 'xe_la', khach: cu.tenKhach }]);
+  });
+
+  it('thấy lại xe mà lần kiểm trước ghi nhầm là đã ra thì mở lại phiếu cũ ngay trên điện thoại', async () => {
+    const x = await nhan('A. Tuấn');
+    const [ck, hoaDon] = [await noi('kiem_xe'), await noi()];
+    expect((await may('/chup/kiem-xe', { ck, than: { thay: [], xeLa: [], ra: [x.id] } })).json()).toMatchObject({ daRa: [x.bienSo], lech: 0 });
+    const { moLai } = (await may(`/chup/doi-bien?bien=${encodeURIComponent(x.bienSo)}`, { ck })).json();
+    expect(moLai).toEqual(expect.any(Number));
+    expect((await may('/chup/mo-lai', { ck: hoaDon, than: { dongId: moLai } })).statusCode).toBe(401);
+    expect((await may('/chup/mo-lai', { ck, than: { dongId: moLai } })).json()).toMatchObject({ id: x.id, bienSo: x.bienSo });
+    expect((await may('/chup/kiem-xe', { ck })).json()).toMatchObject([{ tiepNhanId: x.id }]);
   });
 
   it('xe chưa có trong sổ khi kiểm trên điện thoại thì đưa thẳng vào tiếp nhận xe được, mã hóa đơn bị chặn', async () => {
@@ -358,9 +469,11 @@ describe('Kiểm xe bằng điện thoại', () => {
     expect((await may('/chup/tra-bien?bien=89a47720', { ck })).json()).toMatchObject({ bienSo: '89A-477.20', dangOXuong: null, xe: null, khach: null });
 
     // Tiếp nhận xe mới ngay từ màn kiểm xe trên điện thoại.
-    const r = await may('/chup/tiep-nhan', { ck, than: { bienSo: '89a47720', dongXe: 'Kia Morning', tenKhach: 'A. Sơn', dienThoai: '0900000720', soKm: 12_000 } });
+    // Điện thoại không có mật khẩu 6 số nên có gửi kèm giờ vào thì cũng bỏ qua.
+    const r = await may('/chup/tiep-nhan', { ck, than: { bienSo: '89a47720', dongXe: 'Kia Morning', tenKhach: 'A. Sơn', dienThoai: '0900000720', soKm: 12_000, luc: '2026-12-01T08:00' } });
     expect(r.statusCode).toBe(200);
     const kq = r.json();
+    expect(m.t.db.select().from(b.tiepNhan).where(eq(b.tiepNhan.id, kq.id)).get()?.ngay).toBe(m.homNay());
     expect(kq).toMatchObject({ bienSo: '89A-477.20', so: expect.stringMatching(/^TN-/) });
     expect((await may('/chup/kiem-xe', { ck })).json()).toEqual(expect.arrayContaining([expect.objectContaining({ tiepNhanId: kq.id, bienSo: '89A-477.20', khach: 'A. Sơn' })]));
 

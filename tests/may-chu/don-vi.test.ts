@@ -52,6 +52,6 @@ describe('cài đặt đơn vị tính', () => {
     await m.lam('chu_gara', '/cai-dat/don-vi/luu', { tenCu: 'Bình', ten: 'Bình', choSoLe: true, dungCho: 'hang' });
     const ds = (await m.xem('chu_gara', '/danh-muc')).donVi;
     expect(choSoLe('Bình', ds)).toBe(true);
-    await m.lam('ke_toan', '/kho/ton-dau', { dong: [{ ma: 'PT-89', ten: 'Bình xịt tẩy keo', kho: 'phu_tung', dvt: 'Bình', soLuong: 1500, giaVon: 50_000 }] });
+    await m.nhapTon('ke_toan', [{ ma: 'PT-89', ten: 'Bình xịt tẩy keo', kho: 'phu_tung', dvt: 'Bình', soLuong: 1500, giaVon: 50_000 }]);
   });
 });

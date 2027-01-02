@@ -276,7 +276,7 @@ describe('quên mật khẩu chốt sổ', () => {
 describe('các màn cộng ra cùng một số', () => {
   it('tổng các ngày bằng tháng và năm, dịch vụ cộng phụ tùng bằng doanh thu', async () => {
     await ngay31();
-    await t.lam('chu_gara', '/kho/ton-dau', { dong: [{ ma: 'PT-02', ten: 'Đèn pha', kho: 'phu_tung', dvt: 'Cái', soLuong: 5000, giaVon: 700_000 }] });
+    await t.nhapTon('chu_gara', [{ ma: 'PT-02', ten: 'Đèn pha', kho: 'phu_tung', dvt: 'Cái', soLuong: 5000, giaVon: 700_000 }]);
     const hang = t.db.select().from(b.matHang).get()?.id;
     await quaNgay('2027-01-04');
     // BG-001 của bản vẽ: 870.000 đ phụ tùng, 750.000 đ công, chiết khấu 5% còn 1.539.000 đ. Phụ tùng sau chiết khấu là 826.500 đ.
@@ -367,7 +367,7 @@ describe('nhắc việc', () => {
     t.datGio('2026-12-31', '17:29');
     expect(await cau()).toEqual([]);
 
-    await t.lam('chu_gara', '/kho/ton-dau', { dong: [{ ma: 'PT-01', ten: 'Cản trước Toyota Vios', kho: 'phu_tung', dvt: 'Cái', soLuong: 1000, giaVon: 1_250_000 }] });
+    await t.nhapTon('chu_gara', [{ ma: 'PT-01', ten: 'Cản trước Toyota Vios', kho: 'phu_tung', dvt: 'Cái', soLuong: 1000, giaVon: 1_250_000 }]);
     t.db.update(b.matHang).set({ tonToiThieu: 2000 }).run();
     t.db.insert(b.mucLuong).values([{ nhanVienId: 1, tuThang: '2026-12', soTien: 7_800_000 }, { nhanVienId: 2, tuThang: '2026-12', soTien: 9_360_000 }]).run();
     await lam('/cham-cong/luu', { ngay: '2026-12-31', dong: [{ nhanVienId: 1, loai: 'ca_ngay' }, { nhanVienId: 2, loai: 'ca_ngay' }] });

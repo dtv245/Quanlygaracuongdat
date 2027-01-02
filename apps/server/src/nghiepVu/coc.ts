@@ -7,6 +7,7 @@ import type { NguCanh } from '../khung/nguCanh.ts';
 import { viec } from '../khung/viec.ts';
 import { donCuaBaoGia, layBaoGia, tongDaDuyet } from './baoGia.ts';
 import { conNo, ghiSo, moKhoan, soDuQuy } from './ghiSo.ts';
+import { kiemPinNgayThu, xetPin } from './matKhau6So.ts';
 import { kiemMaGiaoDich } from './muaHang.ts';
 import { kiemNgay } from './ngaySo.ts';
 import { layQuy } from './quy.ts';
@@ -54,7 +55,9 @@ viec({
   ten: 'Nhận tiền đặt cọc',
   quyen: 'ca_hai',
   schema: QtDatCoc,
+  truoc: kiemPinNgayThu,
   lam: (nc, dl) => {
+    xetPin(nc);
     const b = layBaoGia(nc.db, dl.baoGiaId);
     if (b.trangThai !== 'da_duyet') nc.loi('baoGiaId', 'Khách chưa duyệt báo giá này');
     const don = donCuaBaoGia(nc.db, b.id);

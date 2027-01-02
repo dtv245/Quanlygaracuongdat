@@ -72,7 +72,7 @@ function Trong() {
           { title: 'Loại xe', render: (_, x) => x.dongXe },
           { title: 'Tên chủ xe', render: (_, x) => x.khach },
           { title: 'Số điện thoại', render: (_, x) => dinhDangDienThoai(x.dienThoai) },
-          { title: 'Số km', align: 'right', render: (_, x) => dinhDangSo(x.soKm) },
+          { title: 'Số km', align: 'right', render: (_, x) => (x.soKm === null ? 'Chưa ghi' : dinhDangSo(x.soKm)) },
           { title: 'Số khung', render: (_, x) => x.soKhung || <Text type="secondary">Không có</Text> },
           { title: 'Vào lúc', render: (_, x) => (
             <Flex vertical>

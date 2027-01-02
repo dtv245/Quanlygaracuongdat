@@ -8,10 +8,11 @@ import { XemTep } from '../../chung/TaiTep.tsx';
 import { Trang } from '../../khung/Trang.tsx';
 import { NutKhoa } from '../muaHang/chung.tsx';
 import { HopHuy } from '../quy/form.tsx';
+import { ChoXeRa } from '../xeTrongGara/ChoXeRa.tsx';
 import { type BanBg, banChinh, banCho, type ChiTietBg, cotPhuongAn, type DongBg, dongDuyet, GiamCu, type NhatKyDong, TheBg, useBaoGia, vietTienDong } from './chung.tsx';
 import { HopDoiHang, HopDongY, HopHoanCoc, HopNhanCoc, HopTuChoi, NganGui } from './hopKhach.tsx';
 
-type Mo = { k: 'gui' | 'dong-y' | 'tu-choi'; ban: BanBg } | { k: 'coc' | 'hoan-coc' | 'doi-hang' | 'huy' } | null;
+type Mo = { k: 'gui' | 'dong-y' | 'tu-choi'; ban: BanBg } | { k: 'cho-ra'; phieuId: number } | { k: 'coc' | 'hoan-coc' | 'doi-hang' | 'huy' } | null;
 
 export const NhatKyXem = ({ ds }: { ds: NhatKyDong[] }) => (
   <Timeline items={ds.map((n) => ({ key: n.id, children: <Flex vertical><span><b>{n.viec}</b>, {n.nguoi}, {dinhDangLuc(n.luc)}</span>{n.truocSau && <Typography.Text type="secondary">{n.truocSau}</Typography.Text>}{n.lyDo && <Typography.Text type="secondary">Lý do: {n.lyDo}</Typography.Text>}</Flex> }))} />
@@ -83,6 +84,7 @@ export function BaoGiaChiTiet() {
           {t === 'tu_choi' && (
             <>
               <Button danger onClick={() => datMo({ k: 'huy' })}>Hủy báo giá</Button>
+              {d.phieuMo !== null && <Button onClick={() => datMo({ k: 'cho-ra', phieuId: d.phieuMo as number })}>Cho xe ra</Button>}
               <Button type="primary" onClick={() => void di(`/bao-gia/${d.id}/ban-moi`)}>Sửa thành bản mới</Button>
             </>
           )}
@@ -119,6 +121,7 @@ export function BaoGiaChiTiet() {
                 {chinh.dong.some((x) => x.dongY === false) && <Dong a="Khách đồng ý" b={`${chinh.dong.filter((x) => x.dongY).length} trên ${chinh.dong.length} hạng mục`} />}
                 <Dong a="Cộng tiền hàng" tien={d.tien.tienHang} />
                 <Dong a={`Giảm giá ${dinhDangPhanTram(chinh.chietKhau)}%`} tien={-d.tien.chietKhau} />
+                {d.tien.giamTien > 0 && <Dong a="Giảm tiền" tien={-d.tien.giamTien} />}
                 <Dong a={d.cacBan.some((b) => b.loai === 'phat_sinh' && b.trangThai === 'da_duyet') ? 'Tổng cả phát sinh' : 'Tổng báo giá'} tien={d.tien.tong} dam mau={MAU.lam} />
                 {d.tien.chia && <><Dong a="Bảo hiểm trả" tien={d.tien.chia.baoHiem} /><Dong a="Khách trả" tien={d.tien.chia.khach} /></>}
               </div>
@@ -148,7 +151,7 @@ export function BaoGiaChiTiet() {
               <Descriptions column={1} size="small" style={{ marginTop: 12 }} items={[
                 { key: 'loai', label: 'Loại khách', children: LOAI_KHACH[d.loaiKhach] },
                 ...(d.hoSo ? [{ key: 'hs', label: 'Số hồ sơ', children: d.hoSo.soHoSo }, { key: 'gd', label: 'Giám định viên', children: d.hoSo.giamDinh ? `${d.hoSo.giamDinh}, ${dinhDangDienThoai(d.hoSo.dienThoaiGiamDinh)}` : 'Chưa ghi' }] : []),
-                { key: 'km', label: 'Số km', children: `${dinhDangSo(d.baoGia.soKm)} km` },
+                { key: 'km', label: 'Số km', children: d.baoGia.soKm === null ? 'Chưa ghi' : `${dinhDangSo(d.baoGia.soKm)} km` },
                 { key: 'tn', label: 'Phiếu tiếp nhận', children: d.tiepNhan?.so ?? 'Khách chỉ hỏi giá' },
                 { key: 'hl', label: 'Hiệu lực', children: <span style={{ color: d.hetHan ? MAU.do : undefined }}>{cachNgay(d.ngay, d.hieuLuc)} ngày, đến hết {dinhDangNgay(d.hieuLuc)}</span> },
                 ...(d.baoGia.diaChi ? [{ key: 'dc', label: 'Địa chỉ', children: d.baoGia.diaChi }] : []),
@@ -177,6 +180,7 @@ export function BaoGiaChiTiet() {
       {mo?.k === 'gui' && <NganGui d={d} ban={mo.ban} dong={dong} />}
       {mo?.k === 'dong-y' && <HopDongY d={d} dm={dm} ban={mo.ban} dong={dong} />}
       {mo?.k === 'tu-choi' && <HopTuChoi d={d} ban={mo.ban} dong={dong} />}
+      {mo?.k === 'cho-ra' && <ChoXeRa id={mo.phieuId} dong={dong} />}
       {mo?.k === 'coc' && <HopNhanCoc d={d} dm={dm} dong={dong} />}
       {mo?.k === 'hoan-coc' && <HopHoanCoc coc={d.cacCoc} ten={d.khach} dm={dm} dong={dong} />}
       {mo?.k === 'doi-hang' && <HopDoiHang d={d} dm={dm} dong={dong} />}

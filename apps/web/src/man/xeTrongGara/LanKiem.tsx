@@ -39,6 +39,7 @@ export function CacLanKiem() {
         <Flex gap={8}><Button size="small" icon={<PrinterOutlined aria-hidden />} href={`/in/kiem-xe/${dau.id}`} target="_blank">In</Button><NutKhoa nho khoa={KHOA_XE.daKiem} onClick={() => undefined}>Sửa kết quả</NutKhoa></Flex>
       </Flex>
       <Text type="secondary">{dau.nguoi} kiểm. {dau.trongSo} xe trong sổ, {dau.khop} xe khớp{dau.raTam ? `, ${dau.raTam} xe ra tạm` : ''}.{dau.xuLy.length ? ` Đã xử lý: ${dau.xuLy.join(', ')}.` : ''}</Text>
+      {dau.moLai.map((x) => <Flex key={x.dongId} gap={12} align="center" wrap><Text>Xe {x.bienSo} đã ghi là ra. Nếu xe vẫn ở gara thì</Text><Button size="small" aria-label={`Mở lại phiếu xe ${x.bienSo}`} onClick={() => void gui('/xe-trong-gara/mo-lai', { dongId: x.dongId })}>Mở lại phiếu</Button></Flex>)}
       {dau.viec.length > 0 && (
         <Flex vertical gap={12}>
           {dau.viec.map((v) => (

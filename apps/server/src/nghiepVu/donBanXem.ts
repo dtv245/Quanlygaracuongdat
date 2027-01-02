@@ -1,4 +1,4 @@
-import { cong, giaSauGiam, KIEM_KHI_GIAO, QtIdHoi, tienDongBan, tongNhieuBan } from '@garapro/core';
+import { cong, giaThat, KIEM_KHI_GIAO, QtIdHoi, tienDongBan, tongNhieuBan } from '@garapro/core';
 import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { baoGia, baoHanh, congNo, donBan, giaoXe, hangLoi, hoanCoc, khach, khoanNo, matHang, nguoiDung, nhaCungCap, nhanVien, nhatKy, phieuThuChi, quy, traHang, traHangDong, xe } from '../db/bang.ts';
@@ -11,6 +11,7 @@ import { quyTac } from './caiDat.ts';
 import { cocCuaKhach } from './coc.ts';
 import { doiLaiKhiHuy, dongCuaDon } from './donBan.ts';
 import { type DonBan, khoanCuaDon, layDon, noQuaHan, trangThaiDon } from './donBanChung.ts';
+import { NO_CHUA_SUA } from './ghiSo.ts';
 import { laiCuaXe } from './laiLo.ts';
 import { daTraCuaDon } from './traHang.ts';
 import { tepCua } from './tep.ts';
@@ -58,7 +59,7 @@ xem({
     const da = daTraCuaDon(db, id);
     const nv = (nid: number | null) => (nid ? (db.select().from(nhanVien).where(eq(nhanVien.id, nid)).get()?.ten ?? null) : null);
     const hang = new Map(db.select().from(matHang).all().map((m) => [m.id, m]));
-    const dong = dongCuaDon(db, id).map((x) => ({ ...x, ma: x.matHangId ? (hang.get(x.matHangId)?.ma ?? null) : null, thanhTien: tienDongBan(x), tho: nv(x.thoId), daTra: da.get(x.id)?.soLuong ?? 0, giaTra: x.mienPhi ? 0 : giaSauGiam(x.donGia, x.giam, x.chietKhau) }));
+    const dong = dongCuaDon(db, id).map((x) => ({ ...x, ma: x.matHangId ? (hang.get(x.matHangId)?.ma ?? null) : null, thanhTien: tienDongBan(x), tho: nv(x.thoId), daTra: da.get(x.id)?.soLuong ?? 0, giaTra: x.mienPhi ? 0 : giaThat(x, x.chietKhau) }));
     const phieu = db
       .select({ p: phieuThuChi, quy: quy.ten, loaiQuy: quy.loai })
       .from(phieuThuChi)
@@ -67,8 +68,8 @@ xem({
       .orderBy(asc(phieuThuChi.id))
       .all()
       // Một phiếu thu nợ có thể trả cho nhiều đơn, ở đơn này chỉ tính phần chia vào đơn.
-      .map(({ p, ...q }) => ({ ...p, ...q, tongPhieu: p.soTien, soTien: p.nguonLoai === 'phieu' ? Math.abs(cong(db.select({ s: congNo.soTien }).from(congNo).innerJoin(khoanNo, eq(khoanNo.id, congNo.khoanId)).where(and(eq(congNo.ctLoai, 'phieu'), eq(congNo.ctId, p.nguonId), isNull(congNo.daoCua), inArray(congNo.loai, ['thu', 'hoan_tien']), eq(khoanNo.gocLoai, 'don_ban'), eq(khoanNo.gocId, id), eq(khoanNo.so, 'phai_thu'))).all(), (x) => x.s)) : p.soTien }));
-    const truCoc = db.select({ soTien: congNo.soTien, dienGiai: congNo.dienGiai, luc: congNo.luc, ten: khach.ten }).from(congNo).innerJoin(khoanNo, eq(khoanNo.id, congNo.khoanId)).leftJoin(khach, eq(khach.id, khoanNo.khachId)).where(and(eq(khoanNo.gocLoai, 'don_ban'), eq(khoanNo.gocId, id), eq(khoanNo.so, 'phai_thu'), eq(congNo.loai, 'tru_coc'), isNull(congNo.daoCua), sql`NOT EXISTS (SELECT 1 FROM cong_no d WHERE d.dao_cua = ${congNo.id})`)).all().map((x) => ({ ...x, soTien: -x.soTien }));
+      .map(({ p, ...q }) => ({ ...p, ...q, tongPhieu: p.soTien, soTien: p.nguonLoai === 'phieu' ? Math.abs(cong(db.select({ s: congNo.soTien }).from(congNo).innerJoin(khoanNo, eq(khoanNo.id, congNo.khoanId)).where(and(eq(congNo.ctLoai, 'phieu'), eq(congNo.ctId, p.nguonId), NO_CHUA_SUA, inArray(congNo.loai, ['thu', 'hoan_tien']), eq(khoanNo.gocLoai, 'don_ban'), eq(khoanNo.gocId, id), eq(khoanNo.so, 'phai_thu'))).all(), (x) => x.s)) : p.soTien }));
+    const truCoc = db.select({ soTien: congNo.soTien, dienGiai: congNo.dienGiai, ngay: congNo.ngay, luc: congNo.luc, ten: khach.ten }).from(congNo).innerJoin(khoanNo, eq(khoanNo.id, congNo.khoanId)).leftJoin(khach, eq(khach.id, khoanNo.khachId)).where(and(eq(khoanNo.gocLoai, 'don_ban'), eq(khoanNo.gocId, id), eq(khoanNo.so, 'phai_thu'), eq(congNo.loai, 'tru_coc'), isNull(congNo.daoCua), sql`NOT EXISTS (SELECT 1 FROM cong_no d WHERE d.dao_cua = ${congNo.id})`)).all().map((x) => ({ ...x, soTien: -x.soTien }));
     const giao = db.select().from(giaoXe).where(eq(giaoXe.donBanId, id)).get();
     const b = d.baoGiaId ? layBaoGia(db, d.baoGiaId) : undefined;
     const khachIds = khoan.flatMap((k) => (k.khachId ? [k.khachId] : []));
@@ -116,7 +117,7 @@ xem({
     const dong = duyet.flatMap((x) =>
       x.dong.map((d) => {
         const m = d.matHangId ? hang.get(d.matHangId) : undefined;
-        return { id: d.id, loai: d.loai, ten: d.ten, ma: m?.ma ?? null, dvt: d.dvt, soLuong: d.soLuong, donGia: d.donGia, giam: d.giam, phuongAn: d.phuongAn, xuatXu: d.xuatXu, mienPhi: d.mienPhi, aiTra: d.aiTra, phatSinh: x.ban.loai === 'phat_sinh', thanhTien: tienDongBan(d), matHangId: d.matHangId, giaVon: m?.giaVon ?? null, hang: d.matHangId ? tinhHang(db, d.matHangId, b.id) : null, baoHanhThang: d.baoHanhThang };
+        return { id: d.id, loai: d.loai, ten: d.ten, ma: m?.ma ?? null, dvt: d.dvt, soLuong: d.soLuong, donGia: d.donGia, giam: d.giam, giamTien: d.giamTien, phuongAn: d.phuongAn, xuatXu: d.xuatXu, mienPhi: d.mienPhi, aiTra: d.aiTra, phatSinh: x.ban.loai === 'phat_sinh', thanhTien: tienDongBan(d), matHangId: d.matHangId, giaVon: m?.giaVon ?? null, hang: d.matHangId ? tinhHang(db, d.matHangId, b.id) : null, baoHanhThang: d.baoHanhThang };
       }),
     );
     // Món nằm ở hai dòng thì dòng sau chỉ còn phần dòng trước chưa lấy.
@@ -132,7 +133,9 @@ xem({
     const x = db.select().from(xe).where(eq(xe.id, b.xeId)).get();
     return {
       baoGia: { id: b.id, so: b.so, ngay: b.ngay, loaiKhach: b.loaiKhach }, xe: x, chuXe: db.select().from(khach).where(eq(khach.id, b.khachId)).get(), congTy: hs ? (db.select().from(khach).where(eq(khach.id, hs.congTyId)).get()?.ten ?? null) : null,
-      dong: coThieu, tien: t, chia: tienBaoGia(db, b).chia, laiTruocCong: t.tong - cong(coThieu, (d) => Math.round(((d.giaVon ?? 0) * d.soLuong) / 1000)),
+      dong: coThieu, tien: t, chia: tienBaoGia(db, b).chia,
+      // Vật tư lấy đúng hàm của phần Lãi của xe này ở chi tiết đơn, nên hai màn luôn ra một số.
+      laiTruocCong: t.tong - cong(coThieu, (d) => Math.round(((d.giaVon ?? 0) * d.soLuong) / 1000)) - laiCuaXe(db, b.id).vatTu,
       phatSinhCho: Boolean(choTraLoi(db, b.id)), don: donCuaBaoGia(db, b.id) ?? null,
       thieu: coThieu.filter((d) => d.thieu > 0).map((d) => ({ dongId: d.id, matHangId: d.matHangId as number, ma: d.ma ?? '', ten: d.ten, dvt: d.dvt, ton: d.hang?.ton ?? 0, dungDuoc: d.hang?.dungDuoc ?? 0, can: d.soLuong, thieu: d.thieu, ncc: nccTungMua(db, d.matHangId as number) })),
     };

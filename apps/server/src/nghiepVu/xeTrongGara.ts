@@ -1,12 +1,13 @@
-import { boDau, cong, congNgay, demXe, gioCua, lucCua, lucTu, ngay } from '@garapro/core';
+import { boDau, cong, congNgay, demXe, gioCua, LY_DO_KIEM_XE, lucCua, lucTu, ngay } from '@garapro/core';
 import { and, desc, eq, gte, inArray, lt, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { baoGia, donBan, giaoXe, khach, tiepNhan, xe, xeRaTam } from '../db/bang.ts';
 import type { Db } from '../db/mo.ts';
 import { KHONG_CO_DL, xem } from '../khung/viec.ts';
-import { donChuaGiao, type TiepNhan } from './choXeRa.ts';
+import { donChuaGiao, type TiepNhan, vuongKhiRa } from './choXeRa.ts';
 import { khoanCuaDon } from './donBanChung.ts';
 import { khoanPhaiThu } from './khachXe.ts';
+import { layTiepNhan } from './tiepNhan.ts';
 import { xeTrongGara } from './xeChung.ts';
 
 /** Phiếu đã đóng mà dữ liệu cũ không có giờ thì coi như ra ngay lúc vào, để không đếm nhầm là còn trong gara. */
@@ -67,12 +68,12 @@ xem({
   hoi: KHONG_CO_DL,
   lam: ({ db, homNay, luc }) => {
     const no = Map.groupBy(xeChuaTra(db, homNay).ds, (k) => k.xeId);
-    return xeTrongGara(db).map((x) => ({ ...x, raTam: x.raTam && { nguoiLai: x.raTam.nguoiLai, raLuc: x.raTam.raLuc, henVe: x.raTam.henVe, tre: lucTu(x.raTam.henVe) <= luc }, noCu: cong(no.get(x.xeId) ?? [], (k) => k.con) }));
+    return xeTrongGara(db).map((x) => ({ ...x, vuong: x.raTam ? null : vuongKhiRa(db, layTiepNhan(db, x.tiepNhanId)), raTam: x.raTam && { nguoiLai: x.raTam.nguoiLai, raLuc: x.raTam.raLuc, henVe: x.raTam.henVe, tre: lucTu(x.raTam.henVe) <= luc }, noCu: cong(no.get(x.xeId) ?? [], (k) => k.con) }));
   },
 });
 
 // ---------- Xe vào, xe ra
-type DongRa = { khoa: string; luc: number; bienSo: string; khach: string; dongXe: string; tiepNhanId: number; lyDo: 'Giao xe' | 'Ra tạm' | 'Khách không sửa nữa'; nguoiLay: string; don: { id: number; so: string } | null; daTra: number; conNo: number; /** Ra tạm mà đã về. */ veLuc: number | null; dangRaTam: boolean };
+type DongRa = { khoa: string; luc: number; bienSo: string; khach: string; dongXe: string; tiepNhanId: number; lyDo: 'Giao xe' | 'Ra tạm' | 'Khách không sửa nữa' | typeof LY_DO_KIEM_XE; nguoiLay: string; don: { id: number; so: string } | null; daTra: number; conNo: number; /** Ra tạm mà đã về. */ veLuc: number | null; dangRaTam: boolean };
 function vaoRa(db: Db, noi: ReturnType<typeof and>, noiRaTam: ReturnType<typeof and>, loc: (luc: number) => boolean) {
   const cot = { t: tiepNhan, bienSo: xe.bienSo, dongXe: xe.dongXe, khach: khach.ten };
   const phieu = db.select(cot).from(tiepNhan).innerJoin(xe, eq(xe.id, tiepNhan.xeId)).innerJoin(khach, eq(khach.id, tiepNhan.khachId)).where(noi).orderBy(desc(tiepNhan.luc)).limit(500).all();
@@ -80,15 +81,15 @@ function vaoRa(db: Db, noi: ReturnType<typeof and>, noiRaTam: ReturnType<typeof 
   const dangNgoai = new Set(db.select({ id: xeRaTam.tiepNhanId }).from(xeRaTam).where(sql`${xeRaTam.veLuc} IS NULL`).all().map((x) => x.id));
   /** Đơn được giao đúng lần xe ra đó. */
   const donCua = (t: TiepNhan) => {
-    const ds = db.select({ d: donBan, luc: giaoXe.giaoLuc, nguoi: giaoXe.nguoiNhan, tn: baoGia.tiepNhanId }).from(donBan).innerJoin(giaoXe, eq(giaoXe.donBanId, donBan.id)).leftJoin(baoGia, eq(baoGia.id, donBan.baoGiaId)).where(and(eq(donBan.xeId, t.xeId), eq(donBan.trangThai, 'da_ghi'))).orderBy(desc(donBan.id)).all();
-    return ds.find((x) => x.luc === t.dongLuc) ?? ds.find((x) => x.tn === t.id);
+    const ds = db.select({ d: donBan, luc: giaoXe.giaoLuc, nguoi: giaoXe.nguoiNhan, tn: baoGia.tiepNhanId }).from(donBan).leftJoin(giaoXe, eq(giaoXe.donBanId, donBan.id)).leftJoin(baoGia, eq(baoGia.id, donBan.baoGiaId)).where(and(eq(donBan.xeId, t.xeId), eq(donBan.trangThai, 'da_ghi'))).orderBy(desc(donBan.id)).all();
+    return ds.find((x) => x.luc === t.dongLuc) ?? ds.find((x) => x.tn === t.id && (x.luc !== null || t.lyDoTra === LY_DO_KIEM_XE));
   };
   const xeRa: DongRa[] = [
     ...phieu.filter(({ t }) => { const r = raLuc(t); return r !== null && loc(r); }).map(({ t, ...x }): DongRa => {
       const d = t.trangThai === 'da_giao' ? donCua(t) : undefined;
       const khoan = d ? khoanCuaDon(db, d.d.id) : [];
       const conNo = cong(khoan, (k) => k.con);
-      return { khoa: `p${t.id}`, luc: raLuc(t) as number, ...x, tiepNhanId: t.id, lyDo: t.trangThai === 'da_giao' ? 'Giao xe' : 'Khách không sửa nữa', nguoiLay: d?.nguoi ?? t.nguoiLay ?? x.khach, don: d ? { id: d.d.id, so: d.d.so } : null, daTra: cong(khoan, (k) => k.phaiTra) - conNo, conNo, veLuc: null, dangRaTam: false };
+      return { khoa: `p${t.id}`, luc: raLuc(t) as number, ...x, tiepNhanId: t.id, lyDo: t.lyDoTra === LY_DO_KIEM_XE ? LY_DO_KIEM_XE : t.trangThai === 'da_giao' ? 'Giao xe' : 'Khách không sửa nữa', nguoiLay: d?.nguoi ?? t.nguoiLay ?? x.khach, don: d ? { id: d.d.id, so: d.d.so } : null, daTra: cong(khoan, (k) => k.phaiTra) - conNo, conNo, veLuc: null, dangRaTam: false };
     }),
     ...raTam.map(({ t, r, ...x }): DongRa => ({ khoa: `r${r.id}`, luc: r.raLuc, ...x, tiepNhanId: t.id, lyDo: 'Ra tạm', nguoiLay: r.nguoiLai, don: null, daTra: 0, conNo: 0, veLuc: r.veLuc, dangRaTam: r.veLuc === null })),
   ].toSorted((a, b) => b.luc - a.luc);

@@ -24,7 +24,9 @@ const trongThang = (thang: string) => between(chamCong.ngay, dauThang(thang), cu
 /** Đọc một lần mọi thứ của một tháng rồi tính cho từng người. */
 export function thangLuong(db: Db, thang: string) {
   const congDu = quyTac(db).congDuThang;
-  const cham = new Map(db.select({ id: chamCong.nhanVienId, s: sql<number>`sum(${chamCong.soCong})` }).from(chamCong).where(trongThang(thang)).groupBy(chamCong.nhanVienId).all().map((x) => [x.id, x.s]));
+  const tongCong = db.select({ id: chamCong.nhanVienId, s: sql<number>`sum(${chamCong.soCong})`, them: sql<number>`sum(${chamCong.congThem})` }).from(chamCong).where(trongThang(thang)).groupBy(chamCong.nhanVienId).all();
+  const cham = new Map(tongCong.map((x) => [x.id, x.s]));
+  const congThem = new Map(tongCong.map((x) => [x.id, x.them]));
   const muc = db.select({ khoanId: khoanLuong.id, ten: khoanLuong.ten, dau: khoanLuong.dau, nv: khoanLuongNguoi.nhanVienId, theo: khoanLuongNguoi.theo, muc: khoanLuongNguoi.soTien, den: khoanLuongNguoi.denThang })
     .from(khoanLuongNguoi).innerJoin(khoanLuong, eq(khoanLuong.id, khoanLuongNguoi.khoanId)).where(and(lte(khoanLuongNguoi.tuThang, thang), or(isNull(khoanLuongNguoi.denThang), gte(khoanLuongNguoi.denThang, thang)))).orderBy(asc(khoanLuong.id)).all();
   const tay = db.select({ nv: luongSuaTay.nhanVienId, khoanId: luongSuaTay.khoanId, giaTri: luongSuaTay.giaTri, ten: khoanLuong.ten, dau: khoanLuong.dau }).from(luongSuaTay).leftJoin(khoanLuong, eq(khoanLuong.id, luongSuaTay.khoanId)).where(eq(luongSuaTay.thang, thang)).all();
@@ -34,10 +36,12 @@ export function thangLuong(db: Db, thang: string) {
     const congCham = cham.get(nv) ?? 0;
     const cuaTay = new Map(tay.filter((x) => x.nv === nv).map((x) => [x.khoanId, x]));
     const soCong = cuaTay.get(0)?.giaTri ?? congCham;
+    // Chủ nhật tính 1,5 công nhưng vẫn là một ngày đi làm, nên ăn trưa và khoản theo ngày không nhân 1,5.
+    const soNgay = Math.max(soCong - (congThem.get(nv) ?? 0), 0);
     const khoan: LuongMotNguoi['khoan'] = [];
     for (const k of muc.filter((x) => x.nv === nv)) {
       // Phụ cấp cả tháng của mọi tháng chỉ tính khi có đi làm, để người chưa đi làm ngày nào không tự có lương.
-      const tien = soCong === 0 && k.theo === 'thang' && k.den === null ? 0 : tienKhoan({ theo: k.theo, soTien: k.muc }, soCong);
+      const tien = soCong === 0 && k.theo === 'thang' && k.den === null ? 0 : tienKhoan({ theo: k.theo, soTien: k.muc }, soNgay);
       const cu = khoan.find((x) => x.khoanId === k.khoanId);
       if (cu) cu.soTien += tien;
       else khoan.push({ khoanId: k.khoanId, ten: k.ten, dau: k.dau, theo: k.theo, muc: k.muc, soTien: tien, moiThang: k.den === null, tay: false });
@@ -50,7 +54,7 @@ export function thangLuong(db: Db, thang: string) {
     }
     const luong = luongThang(db, nv, thang);
     const { theoCong, tongCong, tongTru, chiPhi } = tinhLuong({ luongThang: luong, soCong, congDuThang: congDu, cong: khoan.filter((k) => k.dau === 'cong').map((k) => k.soTien), tru: khoan.filter((k) => k.dau === 'tru').map((k) => k.soTien) });
-    return { soCong, congCham, luongThang: luong, congDuThang: congDu, khoan, theoCong, tongCong, tongTru, chiPhi };
+    return { soCong, congCham, soNgay, luongThang: luong, congDuThang: congDu, khoan, theoCong, tongCong, tongTru, chiPhi };
   };
   return { cham, muc, tay, tra, tinh };
 }

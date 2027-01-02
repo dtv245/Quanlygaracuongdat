@@ -62,3 +62,16 @@ it('chỉ gửi ảnh và lời dặn, không gửi tên khách hay biển đã 
   expect((await doc()).nd.thongBao).toBe(CAU_AI.tat);
   expect(ai.yeuCau).toHaveLength(1);
 });
+
+it('quét ở bãi: đọc xong so luôn với sổ, biển gần giống xe đang ở gara thì hỏi lại, kể cả khi biển đọc nhầm trùng một xe cũ', async () => {
+  const r = await t.tho('POST', '/chup/tao-ma', { viec: 'kiem_xe' }, t.cookie.ke_toan);
+  const than = { ma: (r.nd.diaChi[0] as string).split('/chup/')[1] };
+  const noi = await t.app.inject({ method: 'POST', url: '/api/chup/noi', remoteAddress: '192.168.1.23', payload: than });
+  const cookie = String(noi.headers['set-cookie']).split(';')[0] as string;
+  const quet = async (bienSo: string) => { doiBien(bienSo); return (await t.app.inject({ method: 'POST', url: '/api/chup/bien-so', remoteAddress: '192.168.1.23', headers: { cookie, 'content-type': 'application/octet-stream' }, payload: ANH })).json(); };
+  const { id } = await t.lam('ke_toan', '/tiep-nhan/nhan', { bienSo: '89C-112.99', dongXe: 'Toyota Vios', tenKhach: 'A. Dũng', dienThoai: '0900000112', soKm: 42_850 });
+  t.db.insert(b.xe).values({ bienSo: '89C-112.69', dongXe: 'Kia Morning', khachId: s.k.dung, taoLuc: 0 } as typeof b.xe.$inferInsert).run();
+  expect(await quet('89C-112.99')).toEqual({ bienSo: '89C-112.99', gan: null, trongSo: { tiepNhanId: id, raTam: false }, lanTruoc: null, moLai: null });
+  expect(await quet('89C-112.69')).toMatchObject({ trongSo: null, gan: { bienSo: '89C-112.99' } });
+  expect(await quet('30G-771.08')).toMatchObject({ trongSo: null, gan: null });
+});

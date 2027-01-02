@@ -10,6 +10,7 @@ import { O, useBieuMau } from '../../chung/bieuMau.tsx';
 import { chonQuySoDu, type DanhMuc, tuDs } from '../../chung/danhMuc.ts';
 import { Cau, Dong, KhoiKq, Luoi, MAU } from '../../chung/hienThi.tsx';
 import { HopForm } from '../../chung/hopForm.tsx';
+import { loiPin, OMatKhauDoiNgay } from '../../chung/matKhau6So.tsx';
 import { useAi, useTinhTrangAi } from '../../chung/oAi.tsx';
 import { usePhien } from '../../chung/phien.tsx';
 import { TaiTep } from '../../chung/TaiTep.tsx';
@@ -34,7 +35,7 @@ export function FormThuNo({ d, dm, dong, dau }: Chung & { dm: DanhMuc; dau?: Kho
   };
   const f = useBieuMau<typeof QtThuNo, { id: number; so: string; phieu: { id: number; so: string }[]; conNo: number; quy: { ten: string; con: number }; choDuyet?: number }>({
     schema: QtThuNo,
-    dau: { khachId: d.khach.id, soTien: dau?.con ?? (null as never), quyId: null as never, ngay: homNay, maGiaoDich: '', noiDung: '', chia: dau ? ds.map((k) => ({ khoanId: k.id, soTien: k.id === dau.id ? k.con : 0 })) : chiaTheo(0), xuLyThua: null, tepIds: [] },
+    dau: { khachId: d.khach.id, soTien: dau?.con ?? (null as never), quyId: null as never, ngay: homNay, matKhau: '', maGiaoDich: '', noiDung: '', chia: dau ? ds.map((k) => ({ khoanId: k.id, soTien: k.id === dau.id ? k.con : 0 })) : chiaTheo(0), xuLyThua: null, tepIds: [] },
     duong: '/cong-no/thu',
     hoiMayChu: true,
     kiemThem: (gt) => {
@@ -46,6 +47,7 @@ export function FormThuNo({ d, dm, dong, dau }: Chung & { dm: DanhMuc; dau?: Kho
         soTien: soTien > tongNo && !gt.xuLyThua && CAU_THU.nhieuHonNo(soTien - tongNo),
         maGiaoDich: dm.quy.find((q) => q.id === gt.quyId)?.loai === 'ngan_hang' && !gt.maGiaoDich?.trim() && 'Nhập mã giao dịch sau khi thấy tiền về tài khoản',
         ngay: gt.ngay > homNay ? CAU.chuaToi : truoc && CAU_THU.truocBan(truoc.so, truoc.ngay),
+        matKhau: loiPin(gt, Boolean(gt.ngay) && gt.ngay < homNay),
         ...Object.fromEntries(gt.chia.map((c, i) => [`chia.${i}.soTien`, (c.soTien ?? 0) > (ds[i]?.con ?? 0) ? CAU_THU.hetNoDon(ds[i]?.con ?? 0) : undefined])),
         chia: soTien > 0 && (chia > can ? CAU_THU.chiaThua(chia - can) : chia < can && CAU_THU.chuaChia(can - chia)),
       };
@@ -67,6 +69,7 @@ export function FormThuNo({ d, dm, dong, dau }: Chung & { dm: DanhMuc; dau?: Kho
         <O f={f} o="soTien" nhan="Số tiền nhận" batBuoc kieu="tien" goiY={`Đang nợ ${dinhDangTien(tongNo)}, ${ds.length} đơn`} khiDoi={(v) => f.dat({ chia: chiaTheo(v ?? 0), xuLyThua: null })} />
         <O f={f} o="quyId" nhan="Nhận vào quỹ" batBuoc kieu="chon" luaChon={chonQuySoDu(quyThu(dm))} />
         <O f={f} o="ngay" nhan="Ngày nhận" batBuoc kieu="ngay" />
+        <OMatKhauDoiNgay f={f} hien={Boolean(f.gt.ngay) && f.gt.ngay < homNay} />
         <O f={f} o="maGiaoDich" nhan="Mã giao dịch" batBuoc={q?.loai === 'ngan_hang'} chuan={(s) => s.toUpperCase().replace(/\s/g, '')} tot={Boolean(f.gt.maGiaoDich) && f.xem !== null && !f.moiLoi.maGiaoDich && 'Chưa dùng lần nào'} />
         <O f={f} o="noiDung" nhan="Nội dung chuyển khoản" rong={2} />
       </Luoi>

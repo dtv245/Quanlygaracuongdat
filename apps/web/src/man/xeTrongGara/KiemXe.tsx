@@ -1,6 +1,6 @@
 import { CAU, dinhDangNgay, gioCua } from '@garapro/core';
 import { MobileOutlined, PlusOutlined } from '@ant-design/icons';
-import { App, Button, Card, Flex, Input, Segmented, Typography } from 'antd';
+import { App, Button, Card, Flex, Input, Modal, Segmented, Typography } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
@@ -10,19 +10,20 @@ import { bayGio, usePhien } from '../../chung/phien.tsx';
 import { Trang } from '../../khung/Trang.tsx';
 import { HopMaQr } from '../chup/HopMaQr.tsx';
 import { NutChupBien } from '../chup/docBien.tsx';
-import { bienDung, cauRaLuc, O_NHO_KIEM, OXe, useDauKiem, useLanKiem, useXeTrong, type XeTrong } from './chung.tsx';
+import { bienDung, cauRaLuc, O_NHO_KIEM, OChonRa, OXe, useChonRa, useDauKiem, useLanKiem, useXeTrong, type XeTrong } from './chung.tsx';
 
 const { Text } = Typography;
-/** Đi một vòng bãi, đánh dấu từng xe. Chưa bấm Xong thì chưa ghi gì vào sổ. */
+/** Đi một vòng bãi, đánh dấu từng xe. Bấm Xong thì xem lại xe nào đã ra rồi mới lưu, chưa lưu thì chưa ghi gì vào sổ. */
 export function KiemXe() {
   const { homNay } = usePhien();
-  const { data } = useXeTrong();
+  const { data, refetch } = useXeTrong();
+  const [luc] = useState(bayGio);
   const queryClient = useQueryClient();
-  const dau = useDauKiem(homNay);
+  const dau = useDauKiem(homNay, luc);
+  const [xem, datXem] = useState(false);
   const di = useNavigate();
   const gui = useGui();
-  const { modal, notification } = App.useApp();
-  const [luc] = useState(bayGio);
+  const { notification } = App.useApp();
   const [go, datGo] = useState('');
   const [loi, datLoi] = useState<string | null>(null);
   const [baoCo, datBaoCo] = useState<string | null>(null);
@@ -41,8 +42,11 @@ export function KiemXe() {
       void di('/xe-trong-gara?muc=kiem');
     }
   }, [di, lanKiem.data, notification, qr, queryClient]);
+  const chuaThay = (data ?? []).filter((x) => !x.raTam && !dau.thay.includes(x.tiepNhanId));
+  // Chỉ xe đã bấm Không thấy mới chọn sẵn là đã ra. Xe chưa đánh dấu thì có thể là chưa đi tới.
+  const chonRa = useChonRa(chuaThay, { batDau: dau.batDau ?? luc, daThay: dau.thay.length, xeLa: dau.xeLa }, (x) => dau.khongThay.includes(x.tiepNhanId));
   if (!data) return null;
-  const canTim = data.filter((x) => !x.raTam);
+  const canTim = data.filter((x) => !x.raTam || dau.thay.includes(x.tiepNhanId));
   const daThay = canTim.filter((x) => dau.thay.includes(x.tiepNhanId));
   const khongThay = canTim.filter((x) => dau.khongThay.includes(x.tiepNhanId));
   const chuaDanh = canTim.length - daThay.length - khongThay.length;
@@ -57,20 +61,21 @@ export function KiemXe() {
     datGo('');
     const co = data.find((x) => x.bienSo === b);
     if (!co) return dau.themLa(b);
-    if (!co.raTam) dau.danh(co.tiepNhanId, true);
-    datBaoCo(co.raTam ? `Xe ${b} có trong sổ, đang ghi là ra tạm. Bấm Xe đã về ở danh sách Trong gara.` : `Xe ${b} có trong sổ, đã đánh dấu Có xe.`);
+    dau.danh(co.tiepNhanId, true);
+    datBaoCo(co.raTam ? `Xe ${b} đang ghi là ra tạm. Lưu lần kiểm thì ghi là đã về.` : `Xe ${b} có trong sổ, đã đánh dấu Có xe.`);
   };
   const tiepNhan = (bienSo: string) => void di(`/tiep-nhan/nhan?bien=${encodeURIComponent(bienSo)}&ve=kiem-xe`);
   const luu = async () => {
     datDang(true);
-    const kq = await gui<{ lech: number; khop: number }>('/xe-trong-gara/kiem', { thay: daThay.map((x) => x.tiepNhanId), xeLa });
+    const kq = await gui<{ lech: number; khop: number; daRa: string[] }>('/xe-trong-gara/kiem', { thay: daThay.map((x) => x.tiepNhanId), xeLa, ra: chonRa.ra });
     datDang(false);
+    datXem(false);
     if (!kq) return;
     dau.xoa();
-    notification.success({ title: 'Đã lưu lần kiểm xe', description: kq.lech ? `${kq.khop} xe khớp, ${kq.lech} chỗ lệch cần xử lý.` : `${kq.khop} xe khớp với sổ.` });
+    notification.success({ title: 'Đã lưu lần kiểm xe', description: `${kq.khop} xe khớp${kq.daRa.length ? `, ${kq.daRa.length} xe đã ra` : ''}${kq.lech ? `, ${kq.lech} chỗ lệch cần xử lý` : ''}.` });
     void di('/xe-trong-gara?muc=kiem');
   };
-  const xong = () => (chuaDanh ? modal.confirm({ title: `Còn ${chuaDanh} xe chưa đánh dấu`, content: 'Lưu bây giờ thì các xe này ghi là Không thấy.', okText: 'Lưu lần kiểm', cancelText: 'Kiểm tiếp', onOk: luu }) : void luu());
+  const xong = () => { if (!chuaThay.length) return void luu(); void refetch(); datXem(true); };
   return (
     <Trang duong={[<Link key="x" to="/xe-trong-gara">Xe trong gara</Link>]} ten="Kiểm xe cuối ngày" phu={`${dinhDangNgay(homNay)}, ${gioCua(luc)}. Đi một vòng xưởng, đánh dấu từng xe. Kiểm nhiều lần trong ngày đều được`}
       nut={<><Button icon={<MobileOutlined aria-hidden />} onClick={() => { void lanKiem.refetch().then((kq) => { lanMoQr.current = kq.data ? kq.data[0]?.id ?? 0 : null; daNhan.current = null; datQr(true); }); }}>Kiểm bằng điện thoại</Button><Button type="primary" loading={dang} onClick={xong}>Xong, xem chỗ lệch</Button></>}>
@@ -84,10 +89,10 @@ export function KiemXe() {
         <Bang<XeTrong> dataSource={data} rowKey="tiepNhanId" locale={{ emptyText: 'Không có xe nào trong gara' }}
           columns={[
             { title: 'Xe', render: (_, x) => <OXe x={x} /> },
-            { title: 'Ngoài bãi', render: (_, x) => (x.raTam ? <Text type="secondary">Không cần tìm</Text> : (
+            { title: 'Ngoài bãi', render: (_, x) => (x.raTam && !dau.thay.includes(x.tiepNhanId) ? <Text type="secondary">Không cần tìm</Text> : (
               <Segmented<'co' | 'khong'> aria-label={`Xe ${x.bienSo} ngoài bãi`} value={(dau.thay.includes(x.tiepNhanId) ? 'co' : dau.khongThay.includes(x.tiepNhanId) ? 'khong' : null) as never} onChange={(v) => dau.danh(x.tiepNhanId, v === 'co')} options={[{ value: 'co', label: 'Có xe' }, { value: 'khong', label: 'Không thấy' }]} />
             )) },
-            { title: 'Ghi chú', render: (_, x) => (x.raTam ? <span style={{ color: MAU.cam }}>{cauRaLuc(x.raTam, homNay)}</span> : dau.thay.includes(x.tiepNhanId) ? <span style={{ color: MAU.xanh }}>Khớp</span> : dau.khongThay.includes(x.tiepNhanId) ? <span style={{ color: MAU.do }}>Có trong sổ mà không thấy xe</span> : <Text type="secondary">Chưa đánh dấu</Text>) },
+            { title: 'Ghi chú', render: (_, x) => (x.raTam && dau.thay.includes(x.tiepNhanId) ? <span style={{ color: MAU.xanh }}>Xe ra tạm đã về</span> : x.raTam ? <span style={{ color: MAU.cam }}>{cauRaLuc(x.raTam, homNay)}</span> : dau.thay.includes(x.tiepNhanId) ? <span style={{ color: MAU.xanh }}>Khớp</span> : dau.khongThay.includes(x.tiepNhanId) ? <span style={{ color: MAU.do }}>Có trong sổ mà không thấy xe</span> : <Text type="secondary">Chưa đánh dấu</Text>) },
           ]} />
       </Card>
       <Card title="Xe thấy ngoài bãi mà không có trong danh sách trên">
@@ -110,7 +115,14 @@ export function KiemXe() {
           ))}
         </Flex>
       </Card>
-      {qr && <HopMaQr viec="kiem_xe" ten="Kiểm xe bằng điện thoại" buoc={['Nối điện thoại vào Wi-Fi của gara.', 'Mở máy ảnh, quét mã này.', 'Đi quanh bãi, bấm Có xe cho từng xe rồi lưu.']} dong={() => datQr(false)} />}
+      <Modal open={xem} title={`${chuaThay.length} xe không thấy ngoài bãi`} okText="Lưu lần kiểm" cancelText="Kiểm tiếp" confirmLoading={dang} onOk={() => void luu()} onCancel={() => datXem(false)}>
+        <Flex vertical gap={12}>
+          {chuaDanh > 0 && <Text>Còn {chuaDanh} xe chưa đánh dấu. Lưu bây giờ thì các xe này ghi là Không thấy.</Text>}
+          {chonRa.ds.map((d) => <OChonRa key={d.x.tiepNhanId} d={d} doi={(c) => chonRa.doi(d.x.tiepNhanId, c)} xe={<OXe x={d.x} />} />)}
+          <Text type="secondary">Xe đánh dấu đã ra thì không còn tính trong gara. Xe không đánh dấu thì vẫn ở trong sổ, thành chỗ lệch chờ xử lý.</Text>
+        </Flex>
+      </Modal>
+      {qr && <HopMaQr viec="kiem_xe" ten="Kiểm xe bằng điện thoại" buoc={['Nối điện thoại vào Wi-Fi của gara.', 'Mở máy ảnh, quét mã này.', 'Đi quanh bãi, quét biển số hoặc bấm Có xe cho từng xe rồi lưu.']} dong={() => datQr(false)} />}
     </Trang>
   );
 }

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { chon, chup, dienNgay, expect, lamApi, type MayChu, moDienThoai, taoTaiKhoan, test, vaiTro } from './nen.ts';
+import { chon, chup, dienNgay, expect, lamApi, type MayChu, moDienThoai, nhapTon, taoTaiKhoan, test, vaiTro } from './nen.ts';
 
 const hop = (page: Page) => page.getByRole('dialog');
 const bam = (page: Page, ten: string) => page.getByRole('button', { name: ten, exact: true }).click();
@@ -223,6 +223,74 @@ test('hôm qua còn 6 xe, hôm nay vào 2, ra 3 thì còn 5. Đã ra chưa trả
   }
 });
 
+test('khách từ chối báo giá: bấm Cho xe ra ngay ở báo giá, xe rời danh sách Trong gara, kho và quỹ không đổi', async ({ page, mayChu }) => {
+  mayChu.datGio('2026-12-20', '09:00');
+  await vaiTro(page, 'chu');
+  await nhapTon(page, [{ ma: 'PT-01', ten: 'Cản trước Toyota Vios', kho: 'phu_tung', dvt: 'Cái', soLuong: 2000, giaVon: 1_250_000 }]);
+  await vaiTro(page, 'keToan');
+  const soSach = async () => {
+    const { matHang, quy } = await xem(page, '/danh-muc');
+    return { kho: matHang.map((h: { ma: string; ton: number; giu: number; giaTri: number }) => [h.ma, h.ton, h.giu, h.giaTri]), quy: quy.map((q: { ten: string; soDu: number }) => [q.ten, q.soDu]), phaiThu: (await xem(page, '/xe-trong-gara/so')).chuaTra.tien, phieu: (await xem(page, '/kho/phieu-xuat')).length };
+  };
+  const CAU = 'Kho và quỹ không đổi. Xe còn ở gara thì mở Xe trong gara, bấm Cho xe ra.';
+  const nutRa = page.getByRole('button', { name: 'Cho xe ra', exact: true });
+  await nhan(page, XE.dung);
+  await nhan(page, XE.lan);
+  const can = (await xem(page, '/danh-muc')).matHang[0].id;
+  const { id } = await lamApi(page, '/bao-gia/luu', { ...XE.dung, loaiKhach: 'le', dong: [{ loai: 'dich_vu', phuongAn: 'son_go', ten: 'Sơn cản trước', dvt: 'Lần', soLuong: 1000, donGia: 1_200_000, baoHanhThang: 12 }, { loai: 'hang_hoa', phuongAn: 'thay_the', matHangId: can, dvt: 'Cái', soLuong: 1000, donGia: 1_800_000, baoHanhThang: 6 }], chietKhau: 0, hieuLucNgay: 15, henXong: '2027-01-05T17:00', tepIds: [] });
+  await lamApi(page, '/bao-gia/gui', { id });
+  const truoc = await soSach();
+  expect(truoc.kho).toEqual([['PT-01', 2000, 0, 2_500_000]]);
+
+  await page.goto(`/bao-gia/${id}`);
+  await expect(nutRa).toHaveCount(0);
+  await bam(page, 'Khách từ chối');
+  await expect(hop(page).getByText(CAU, { exact: true })).toBeVisible();
+  await chon(page, 'Vì sao khách từ chối', 'Giá cao');
+  await chup(page, 'khop-ban-ve/khach-tu-choi');
+  await bam(page, 'Ghi khách từ chối');
+  await expect(page.getByText('Khách từ chối. Lý do: Giá cao')).toBeVisible();
+  await expect(hop(page)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Sửa thành bản mới' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sao chép thành phiếu mới' })).toBeVisible();
+  await chup(page, 'khop-ban-ve/bao-gia-tu-choi');
+
+  // Đúng hộp Cho xe ra đang có ở màn Xe trong gara.
+  await nutRa.click();
+  await expect(hop(page).getByText('Cho xe 89C-112.99 ra khỏi gara')).toBeVisible();
+  await expect(hop(page).getByRole('radio', { name: /Giao xe cho khách/ })).toBeDisabled();
+  await hop(page).getByRole('radio', { name: /^Khách không sửa nữa/ }).check();
+  await chup(page, 'khop-ban-ve/bao-gia-cho-xe-ra');
+  await hop(page).getByRole('button', { name: 'Cho xe ra', exact: true }).click();
+  await expect(page.getByText('Xe 89C-112.99 đã ra khỏi gara')).toBeVisible();
+  await expect(hop(page)).toHaveCount(0);
+  await expect(nutRa).toHaveCount(0);
+  await expect(page.getByText('Khách từ chối. Lý do: Giá cao')).toBeVisible();
+  await page.goto('/xe-trong-gara');
+  await expect(hang(page, '89A-204.55')).toBeVisible();
+  await expect(hang(page, '89C-112.99')).toHaveCount(0);
+  await expect(oSo(page, 'Còn trong gara')).toContainText('1 xe');
+  expect(await soSach()).toEqual(truoc);
+
+  // ---------- Từ chối phần phát sinh: không có câu kia, báo giá vẫn đã duyệt, xe vẫn trong gara
+  const bg = await duyet(page, XE.lan, 2_600_000);
+  const thoId = (await xem(page, '/danh-muc')).nhanVien[0].id;
+  await lamApi(page, '/bao-gia/phat-sinh', { id: bg, dong: [{ loai: 'dich_vu', phuongAn: 'sua_chua', ten: 'Thay giá đỡ cản trước', dvt: 'Lần', soLuong: 1000, donGia: 450_000 }], nguoiPhatHienId: thoId, henXong: '2027-01-05T17:00', moTa: 'Tháo cản ra thấy giá đỡ bên trong đã gãy', tepIds: [] });
+  const ps = (await xem(page, `/bao-gia/chi-tiet?id=${bg}`)).cacBan.at(-1).id;
+  await lamApi(page, '/bao-gia/gui', { id: bg, banId: ps });
+  await page.goto(`/bao-gia/${bg}`);
+  await bam(page, 'Khách từ chối');
+  await expect(hop(page).getByText('Khách từ chối phần phát sinh')).toBeVisible();
+  await expect(hop(page).getByText(CAU)).toHaveCount(0);
+  await chon(page, 'Vì sao khách từ chối', 'Khách chưa muốn sửa');
+  await bam(page, 'Ghi khách từ chối');
+  await expect(page.getByText('Phát sinh lần 1, khách từ chối')).toBeVisible();
+  await expect(nutRa).toHaveCount(0);
+  expect((await xem(page, `/bao-gia/chi-tiet?id=${bg}`)).trangThai).toBe('da_duyet');
+  await page.goto('/xe-trong-gara');
+  await expect(hang(page, '89A-204.55')).toBeVisible();
+});
+
 test('kiểm xe trên máy tính: đánh dấu, xe lạ, chỗ lệch xử lý xong, màn Chốt sổ hiện kết quả', async ({ page, mayChu }) => {
   mayChu.datGio('2026-12-20', '09:00');
   for (const x of [XE.quan, XE.tuan, XE.thao]) await nhan(page, x);
@@ -254,11 +322,17 @@ test('kiểm xe trên máy tính: đánh dấu, xe lạ, chỗ lệch xử lý x
   await expect(oSo(page, 'Ngoài bãi, chưa có trong sổ')).toContainText('1 xe');
   await chup(page, 'giai-doan-10/kiem-xe');
   await bam(page, 'Xong, xem chỗ lệch');
+  // Xe đã bấm Không thấy thì chọn sẵn là đã ra. Bỏ chọn để xử lý sau như một chỗ lệch.
+  const oRa = hop(page).getByRole('checkbox', { name: 'Xe 29D-560.18 đã ra' });
+  await expect(oRa).toBeChecked();
+  await chup(page, 'kiem-xe-camera/may-tinh-xe-da-ra');
+  await oRa.uncheck();
+  await bam(page, 'Lưu lần kiểm');
   await expect(page.getByText('Lần kiểm 20/12, 17:40, còn 3 việc cần xử lý')).toBeVisible();
   const veKiem = page.url();
   await page.goto('/chot-so');
-  await expect(page.getByText('Kiểm xe còn lệch')).toBeVisible();
-  await expect(page.getByText('17:40, 2 xe khớp, lệch 2 xe')).toBeVisible();
+  await expect(page.getByText('Kiểm xe còn lệch 2 xe, vẫn chốt được', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: '2 xe khớp', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Chốt sổ', exact: true })).toBeEnabled();
   await chup(page, 'giai-doan-10/chot-so');
   await page.goto(veKiem);
@@ -317,6 +391,7 @@ test('kiểm xe trên điện thoại: quét mã, bấm Có xe, chụp biển xe
   await bam(dt, 'Thêm vào lần kiểm');
   await bam(dt, 'Xong, còn 1 xe chưa thấy');
   await expect(dt.getByRole('heading', { name: 'Có 2 chỗ lệch' })).toBeVisible();
+  await expect(dt.getByRole('checkbox', { name: 'Xe 29D-560.18 đã ra' })).toBeChecked();
   await chup(dt, 'giai-doan-10/kiem-xe-dt-3');
   // Mất Wi-Fi lúc lưu thì dấu vẫn còn, có mạng lại bấm Lưu tiếp.
   await nc.setOffline(true);
@@ -324,12 +399,50 @@ test('kiểm xe trên điện thoại: quét mã, bấm Có xe, chụp biển xe
   await expect(dt.getByText('Các dấu đã đánh vẫn giữ trên điện thoại.', { exact: false })).toBeVisible();
   await nc.setOffline(false);
   await bam(dt, 'Lưu lần kiểm');
-  await expect(dt.getByText('3 xe khớp, 1 xe ra tạm, 2 chỗ lệch chờ xử lý trên máy tính.')).toBeVisible();
+  await expect(dt.getByText('3 xe khớp, 1 xe đã ra, 1 xe ra tạm, 1 chỗ lệch chờ xử lý trên máy tính.')).toBeVisible();
   await chup(dt, 'giai-doan-10/kiem-xe-dt-4');
   await bam(dt, 'Xong');
   await nc.close();
   await page.goto('/xe-trong-gara?muc=kiem');
-  await expect(page.locator('.cho-lech')).toHaveCount(3);
+  await expect(page.locator('.cho-lech')).toHaveCount(2);
+  // Xe đã ra không còn trong gara. Lỡ ghi nhầm thì mở lại phiếu.
+  await expect(oSo(page, 'Còn trong gara')).toContainText('4 xe');
+  await chup(page, 'kiem-xe-camera/mo-lai-phieu');
+  await bam(page, 'Mở lại phiếu xe 29D-560.18');
+  await expect(oSo(page, 'Còn trong gara')).toContainText('5 xe');
+});
+
+test('quét biển số bằng máy ảnh của điện thoại: biển gần giống thì hỏi lại, chưa chọn xong thì chưa cho lưu, xe ghi nhầm là đã ra thì mở lại phiếu', async ({ page, browser, mayChu }) => {
+  mayChu.datGio('2026-12-20', '09:00');
+  for (const x of [XE.tuan, XE.quan]) await nhan(page, x);
+  mayChu.datGio('2026-12-20', '17:41');
+  await page.goto('/xe-trong-gara/kiem-xe');
+  const { dt, nc } = await moDienThoai(page, browser, () => bam(page, 'Kiểm bằng điện thoại'));
+  const quet = async (bienSo: string | null) => { mayChu.ai.dan(() => ({ json: { bienSo } })); await dt.getByLabel('Quét biển số').and(dt.locator('input')).setInputFiles(await anhBien(page, bienSo ?? '...')); };
+  await quet('99A-402.77');
+  await expect(dt.getByText('Đọc được 99A-402.77. Trong sổ có 99A-402.71', { exact: false })).toBeVisible();
+  await expect(dt.getByRole('button', { name: 'Xong, còn 2 xe chưa thấy' })).toBeDisabled();
+  await chup(dt, 'kiem-xe-camera/bien-gan-giong', false);
+  await bam(dt, 'Là xe 99A-402.71');
+  await expect(dt.getByRole('heading', { name: 'Kiểm xe, 1 trên 2' })).toBeVisible();
+  await quet(null);
+  await bam(dt, 'Bỏ ảnh này');
+  await quet('89A-477.20');
+  await expect(dt.getByText('Xe mới vào, chưa nhận (1)')).toBeVisible();
+  await bam(dt, 'Xong, còn 1 xe chưa thấy');
+  await expect(dt.getByText('Bấm Lưu thì 1 xe được ghi là đã ra lúc này.', { exact: false })).toBeVisible();
+  await chup(dt, 'kiem-xe-camera/xem-lai-truoc-khi-luu', false);
+  await bam(dt, 'Lưu lần kiểm');
+  await expect(dt.getByText('1 xe khớp, 1 xe đã ra, 1 chỗ lệch chờ xử lý trên máy tính.')).toBeVisible();
+
+  // Kiểm lại, thấy xe vừa ghi là đã ra: mở lại phiếu cũ chứ không nhận xe mới.
+  await bam(dt, 'Xong');
+  await bam(dt, 'Kiểm lại');
+  await quet('29D-560.18');
+  await bam(dt, 'Lần trước ghi nhầm, mở lại phiếu');
+  await expect(dt.getByText('của xe 29D-560.18. Đã đánh dấu Có xe.', { exact: false })).toBeVisible();
+  await expect(dt.getByRole('heading', { name: 'Kiểm xe, 1 trên 2' })).toBeVisible();
+  await nc.close();
 });
 
 /** Ảnh biển số vẽ bằng trình duyệt, để không phải để ảnh xe thật trong kho mã. */

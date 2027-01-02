@@ -11,7 +11,7 @@ import { Bang, BienSo, cotTien, Dong, HaiCot, Luoi, MAU, Vung } from '../../chun
 import { usePhien } from '../../chung/phien.tsx';
 import { DA_LUU, RoiTrang } from '../../chung/roiTrang.tsx';
 import { Trang } from '../../khung/Trang.tsx';
-import { cotPhuongAn, GiamCu, vietTienDong } from '../baoGia/chung.tsx';
+import { cotPhuongAn, GiamCu, OGiamTien, vietTienDong } from '../baoGia/chung.tsx';
 import { TheNhac } from '../tiepNhan/chung.tsx';
 import type { DongXem, MonThieu, XemTruoc } from './chung.tsx';
 
@@ -39,10 +39,11 @@ function Form({ x, soTiep, nhap }: { x: XemTruoc; soTiep: string; nhap?: BanNhap
   const cong = x.dong.filter((d) => d.loai === 'dich_vu');
   const f = useBieuMau<typeof QtDonTuBaoGia, { id: number; so: string; tong: number }>({
     schema: QtDonTuBaoGia,
-    dau: { baoGiaId: x.baoGia.id, ngay: homNay, ghiChu: '', dong: hang.map((d) => ({ id: d.id, soLuong: d.soLuong })), ...nhap?.duLieu, nhapId: nhap?.id ?? null },
+    dau: { baoGiaId: x.baoGia.id, ngay: homNay, ghiChu: '', dong: hang.map((d) => ({ id: d.id, soLuong: d.soLuong })), giamTien: 0, ...nhap?.duLieu, nhapId: nhap?.id ?? null },
     duong: '/don-ban/tu-bao-gia',
     kiemThem: (gt) => ({
       ngay: gt.ngay > homNay && 'Ngày này chưa tới',
+      giamTien: (gt.giamTien ?? 0) > x.tien.tong && CAU_BAN.vuotDon(x.tien.tong),
       ...Object.fromEntries(hang.map((d, i) => {
         const n = gt.dong?.[i]?.soLuong;
         const cau = typeof n !== 'number' ? undefined : n < 0 ? undefined : !chamSoLe('hang_hoa', d.dvt, dm?.donVi) && !laSoTron(n) ? `Tính theo ${d.dvt.toLowerCase()}, nhập số tròn` : n > d.soLuong ? CAU_BAN.chiDuyet(dinhDangSoLuong(d.soLuong), d.dvt) : n < d.soLuong ? CAU_BAN.duyetNhieuHon(dinhDangSoLuong(d.soLuong), d.dvt) : undefined;
@@ -55,10 +56,12 @@ function Form({ x, soTiep, nhap }: { x: XemTruoc; soTiep: string; nhap?: BanNhap
       void di(`/ban-hang/${kq.id}?thu=1`, { replace: true, state: DA_LUU });
     },
   });
-  const luuNhap = useLuuNhap({ f, loai: 'don_ban', xong, ten: `Đơn bán từ ${x.baoGia.so}, xe ${x.xe.bienSo}`, duLieu: { baoGiaId: x.baoGia.id, ngay: f.gt.ngay, ghiChu: f.gt.ghiChu, dong: f.gt.dong } });
+  const luuNhap = useLuuNhap({ f, loai: 'don_ban', xong, ten: `Đơn bán từ ${x.baoGia.so}, xe ${x.xe.bienSo}`, duLieu: { baoGiaId: x.baoGia.id, ngay: f.gt.ngay, ghiChu: f.gt.ghiChu, giamTien: f.gt.giamTien, dong: f.gt.dong } });
   const xuat = (d: DongXem) => f.gt.dong?.[hang.indexOf(d)]?.soLuong ?? 0;
   const tienXuat = (d: DongXem) => tienDongBan({ ...d, soLuong: Math.max(0, xuat(d)) });
   const chenh = hang.reduce((t, d) => t + tienXuat(d) - d.thanhTien, 0);
+  const botThem = Math.min(Math.max(f.gt.giamTien ?? 0, 0), x.tien.tong);
+  const tong = x.tien.tong - botThem;
   const lech = hang.filter((d) => xuat(d) !== d.soLuong);
   const luu = () => {
     if (!Object.keys(f.moiLoi).length && x.thieu.length) datThieu(true);
@@ -119,7 +122,7 @@ function Form({ x, soTiep, nhap }: { x: XemTruoc; soTiep: string; nhap?: BanNhap
                 {lech.length ? lech.map((d) => { const n = tienXuat(d) - d.thanhTien; return <span key={d.id}>Phụ tùng {n > 0 ? 'nhiều hơn' : 'ít hơn'} báo giá {dinhDangTien(Math.abs(n))} vì {thuongDau(d.ten)} xuất {dinhDangSoLuong(xuat(d))} {d.dvt.toLowerCase()}.</span>; }) : <span>Giá từng dòng khớp với báo giá khách đã duyệt.</span>}
                 {hang.length > 0 && !x.thieu.length && <span>Phụ tùng đều đủ hàng.</span>}
                 {x.thieu.map((t) => <span key={t.dongId} style={{ color: MAU.do }}>{t.ten} {t.dungDuoc <= 0 ? 'chưa có trong kho' : `chỉ còn ${dinhDangSoLuong(t.dungDuoc)}`}.</span>)}
-                <span>Lãi trước tiền công thợ: <b>{dinhDangTien(x.laiTruocCong)}</b>, sau khi trừ giá vốn phụ tùng.</span>
+                <span>Lãi trước tiền công thợ: <b>{dinhDangTien(x.laiTruocCong - botThem)}</b>, sau khi trừ giá vốn phụ tùng và vật tư sơn.</span>
               </Flex>
             </TheNhac>
             <Vung ten="Tổng đơn">
@@ -129,7 +132,9 @@ function Form({ x, soTiep, nhap }: { x: XemTruoc; soTiep: string; nhap?: BanNhap
                   <Dong a="Công thợ" tien={x.tien.congTho} />
                   <Dong a="Phụ tùng" tien={x.tien.phuTung} />
                   {x.tien.chietKhau > 0 && <Dong a="Giảm giá" tien={-x.tien.chietKhau} />}
-                  <Dong a="Tổng đơn" tien={x.tien.tong} dam mau={MAU.lam} />
+                  {x.tien.giamTien > 0 && <Dong a="Giảm tiền" tien={-x.tien.giamTien} />}
+                  {!x.chia && <OGiamTien f={f} tong={tong} nhan="Bớt thêm" />}
+                  <Dong a="Tổng đơn" tien={tong} dam mau={MAU.lam} />
                   {x.chia && <><Dong a="Bảo hiểm trả" tien={x.chia.baoHiem} /><Dong a="Khách trả" tien={x.chia.khach} /></>}
                 </>
               )}

@@ -103,6 +103,9 @@ export function dinhDangLuc(luc: number): string {
   return `${dinhDangNgayNgan(ngayCua(luc))}, ${gioCua(luc)}`;
 }
 
+/** Giờ thu tiền trong câu báo ở form giao xe: cùng ngày thì chỉ ghi giờ, khác ngày thì ghi cả ngày. */
+export const gioThu = (thuLuc: number, giao: string): string => (ngayCua(thuLuc) === giao.slice(0, 10) ? gioCua(thuLuc) : dinhDangLuc(thuLuc));
+
 /** "31/12/2026" → "2026-12-31". Không phải ngày có thật thì trả null. */
 export function docNgay(chu: string): string | null {
   const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(chu.trim());

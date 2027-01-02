@@ -1,16 +1,14 @@
 import { CAU_TRO_LY } from '@garapro/core';
-import { anhMau, chup, expect, lamApi, nhanXe, taoTaiKhoan, test, vaiTro } from './nen.ts';
+import { anhMau, chup, expect, lamApi, nhanXe, nhapTon, taoTaiKhoan, test, vaiTro } from './nen.ts';
 
 async function chuanBiDuLieu(page: Parameters<typeof taoTaiKhoan>[0]) {
   await taoTaiKhoan(page);
   await vaiTro(page, 'chu');
   const quy = (await lamApi(page, '/quy/them', { loai: 'tien_mat', ten: 'Tiền mặt', soDuDau: 27_850_000, tuNgay: '2026-12-01' })).id as number;
-  await lamApi(page, '/kho/ton-dau', {
-    dong: [
+  await nhapTon(page, [
       { ma: 'SN-01', ten: 'Sơn lót 2K Sikkens', kho: 'son_go', dvt: 'Lít', soLuong: 5000, giaVon: 280_000 },
       { ma: 'PT-01', ten: 'Cản trước Toyota Vios', kho: 'phu_tung', dvt: 'Cái', soLuong: 1000, giaVon: 1_250_000 },
-    ],
-  });
+    ]);
   await lamApi(page, '/cong-tho/luu', { ten: 'Sơn cản trước', nhom: 'son', donGia: 850_000, baoHanhThang: 12 });
   await nhanXe(page);
   const kh = (await (await page.request.get('/api/khach')).json())[0].id as number;
