@@ -11,6 +11,7 @@ import { quyTac } from './caiDat.ts';
 import { cocCuaKhach } from './coc.ts';
 import { doiLaiKhiHuy, dongCuaDon } from './donBan.ts';
 import { type DonBan, khoanCuaDon, layDon, noQuaHan, trangThaiDon } from './donBanChung.ts';
+import { NO_CHUA_SUA } from './ghiSo.ts';
 import { laiCuaXe } from './laiLo.ts';
 import { daTraCuaDon } from './traHang.ts';
 import { tepCua } from './tep.ts';
@@ -67,8 +68,8 @@ xem({
       .orderBy(asc(phieuThuChi.id))
       .all()
       // Một phiếu thu nợ có thể trả cho nhiều đơn, ở đơn này chỉ tính phần chia vào đơn.
-      .map(({ p, ...q }) => ({ ...p, ...q, tongPhieu: p.soTien, soTien: p.nguonLoai === 'phieu' ? Math.abs(cong(db.select({ s: congNo.soTien }).from(congNo).innerJoin(khoanNo, eq(khoanNo.id, congNo.khoanId)).where(and(eq(congNo.ctLoai, 'phieu'), eq(congNo.ctId, p.nguonId), isNull(congNo.daoCua), inArray(congNo.loai, ['thu', 'hoan_tien']), eq(khoanNo.gocLoai, 'don_ban'), eq(khoanNo.gocId, id), eq(khoanNo.so, 'phai_thu'))).all(), (x) => x.s)) : p.soTien }));
-    const truCoc = db.select({ soTien: congNo.soTien, dienGiai: congNo.dienGiai, luc: congNo.luc, ten: khach.ten }).from(congNo).innerJoin(khoanNo, eq(khoanNo.id, congNo.khoanId)).leftJoin(khach, eq(khach.id, khoanNo.khachId)).where(and(eq(khoanNo.gocLoai, 'don_ban'), eq(khoanNo.gocId, id), eq(khoanNo.so, 'phai_thu'), eq(congNo.loai, 'tru_coc'), isNull(congNo.daoCua), sql`NOT EXISTS (SELECT 1 FROM cong_no d WHERE d.dao_cua = ${congNo.id})`)).all().map((x) => ({ ...x, soTien: -x.soTien }));
+      .map(({ p, ...q }) => ({ ...p, ...q, tongPhieu: p.soTien, soTien: p.nguonLoai === 'phieu' ? Math.abs(cong(db.select({ s: congNo.soTien }).from(congNo).innerJoin(khoanNo, eq(khoanNo.id, congNo.khoanId)).where(and(eq(congNo.ctLoai, 'phieu'), eq(congNo.ctId, p.nguonId), NO_CHUA_SUA, inArray(congNo.loai, ['thu', 'hoan_tien']), eq(khoanNo.gocLoai, 'don_ban'), eq(khoanNo.gocId, id), eq(khoanNo.so, 'phai_thu'))).all(), (x) => x.s)) : p.soTien }));
+    const truCoc = db.select({ soTien: congNo.soTien, dienGiai: congNo.dienGiai, ngay: congNo.ngay, luc: congNo.luc, ten: khach.ten }).from(congNo).innerJoin(khoanNo, eq(khoanNo.id, congNo.khoanId)).leftJoin(khach, eq(khach.id, khoanNo.khachId)).where(and(eq(khoanNo.gocLoai, 'don_ban'), eq(khoanNo.gocId, id), eq(khoanNo.so, 'phai_thu'), eq(congNo.loai, 'tru_coc'), isNull(congNo.daoCua), sql`NOT EXISTS (SELECT 1 FROM cong_no d WHERE d.dao_cua = ${congNo.id})`)).all().map((x) => ({ ...x, soTien: -x.soTien }));
     const giao = db.select().from(giaoXe).where(eq(giaoXe.donBanId, id)).get();
     const b = d.baoGiaId ? layBaoGia(db, d.baoGiaId) : undefined;
     const khachIds = khoan.flatMap((k) => (k.khachId ? [k.khachId] : []));

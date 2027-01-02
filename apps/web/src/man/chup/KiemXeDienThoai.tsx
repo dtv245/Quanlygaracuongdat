@@ -252,7 +252,7 @@ function NhanXeDt({ khung, bienSo, xong, ve }: { khung: { ten: string | undefine
       dongXe: dongXe.trim(),
       tenKhach: tenKhach.trim(),
       dienThoai: dienThoai.trim(),
-      soKm: kmSo as number,
+      soKm: kmSo,
       soKhung: soKhung.trim() || null,
       thayDongHo,
       nhapId: null,
@@ -315,7 +315,7 @@ function NhanXeDt({ khung, bienSo, xong, ve }: { khung: { ten: string | undefine
           {loiO.dienThoai && <Cau>{loiO.dienThoai}</Cau>}
         </div>
         <div>
-          <label htmlFor="dt-km">Số km <span aria-hidden style={{ color: '#cf1322' }}>*</span></label>
+          <label htmlFor="dt-km">Số km (không bắt buộc)</label>
           <Input id="dt-km" size="large" inputMode="numeric" value={soKm} status={loiO.soKm ? 'error' : ''} placeholder={kmTruoc !== null ? `Lần trước ${dinhDangSo(kmTruoc)}` : '12000'} style={{ marginTop: 4 }} onChange={(e) => { datSoKm(e.target.value); datLoiO((cu) => ({ ...cu, soKm: '' })); }} />
           {loiO.soKm && <Cau>{loiO.soKm}</Cau>}
           {kmThap && <Checkbox checked={thayDongHo} onChange={(e) => datThayDongHo(e.target.checked)} style={{ marginTop: 6 }}>Đã thay đồng hồ km</Checkbox>}

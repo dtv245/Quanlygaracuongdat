@@ -42,6 +42,9 @@ export const maSoThue = z
     nc.addIssue({ code: 'custom', message: /^\d+$/.test(s) ? `Mới có ${s.length} số. Cần 10, 12 hoặc 13 số.` : 'Chỉ gồm chữ số' });
   });
 
+/** Mật khẩu 6 số đi kèm việc đổi ngày giờ. Để nguyên ngày giờ thì không cần, nên máy chủ mới xét đúng sai. */
+export const matKhauDoiNgay = z.string().trim().nullish().transform((v) => v || null);
+
 export const ngay = (thongBao = 'Không có ngày này') => z.string({ error: thongBao }).refine(laNgay, thongBao);
 
 /** Số tiền từ 0 trở lên. */

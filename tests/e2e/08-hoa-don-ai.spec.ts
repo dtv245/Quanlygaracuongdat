@@ -1,7 +1,7 @@
 import { CAU_AI, CAU_THIEU_KHOA, DIA_CHI_AI, MO_HINH_AI, MO_HINH_GEMINI, NGUON_AI } from '@garapro/core';
 import type { Browser, Page } from '@playwright/test';
 import { CHUA_TAI, HOA_DON_PPG, HOA_DON_PPG_SAI, LOI_KHOA_GEMINI, xmlHoaDon } from '../aiGia.ts';
-import { anhMau, chon, chup, expect, lamApi, moDienThoai, nhanXe, taoTaiKhoan, test, vaiTro } from './nen.ts';
+import { anhMau, chon, chup, expect, lamApi, moDienThoai, nhanXe, nhapTon, taoTaiKhoan, test, vaiTro } from './nen.ts';
 
 const hop = (page: Page) => page.getByRole('dialog');
 const bam = (page: Page, ten: string) => page.getByRole('button', { name: ten, exact: true }).click();
@@ -12,13 +12,11 @@ type Nen = { ppg: number; hungPhat: number; tienMat: number; hang: Record<string
 let n: Nen;
 async function nen(page: Page): Promise<Nen> {
   const id = async (duong: string, dl: object): Promise<number> => (await lamApi(page, duong, dl)).id;
-  await lamApi(page, '/kho/ton-dau', {
-    dong: [
+  await nhapTon(page, [
       { ma: 'SN-01', ten: 'Sơn lót 2K Sikkens', kho: 'son_go', dvt: 'Cái', soLuong: 5000, giaVon: 280_000 }, { ma: 'SN-02', ten: 'Bả Matit trét Autowave', kho: 'son_go', dvt: 'Cái', soLuong: 6000, giaVon: 150_000 },
       { ma: 'SN-05', ten: 'Giấy ráp P400', kho: 'son_go', dvt: 'Tờ', soLuong: 50_000, giaVon: 1500 }, { ma: 'SN-06', ten: 'Dầu bóng 2K', kho: 'son_go', dvt: 'Lít', soLuong: 12_000, giaVon: 340_000 },
       { ma: 'PT-01', ten: 'Cản trước Toyota Vios', kho: 'phu_tung', dvt: 'Cái', soLuong: 1000, giaVon: 1_250_000 },
-    ],
-  });
+    ]);
   const tienMat = await id('/quy/them', { loai: 'tien_mat', ten: 'Tiền mặt', soDuDau: 27_850_000, tuNgay: '2026-12-01' });
   const ppg = await id('/ncc/luu', { ten: 'NPP Sơn PPG Chính Hãng', maSoThue: '0900000009', dienThoai: '0900000322', nhomHang: ['Sơn'], soNgayNo: 30 });
   const hungPhat = await id('/ncc/luu', { ten: 'Phụ Tùng Hùng Phát', dienThoai: '0900000321', nhomHang: ['Phụ tùng'], soNgayNo: 30 });

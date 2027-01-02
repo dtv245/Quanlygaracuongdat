@@ -1,4 +1,4 @@
-import { CAU_THU, dinhDangLuc, dinhDangNgay, dinhDangNgayNgan, dinhDangTien, gioCua, LY_DO_HUY_THU, ngayCua, QtSuaPhieu, thuongDau } from '@garapro/core';
+import { CAU, CAU_DOI_NGAY, CAU_THU, dinhDangLuc, dinhDangNgay, dinhDangNgayNgan, dinhDangTien, gioCua, LY_DO_HUY_THU, ngayCua, QtDoiNgayThu, QtSuaPhieu, thuongDau } from '@garapro/core';
 import { Alert, App, Button, Drawer, Flex, Tag, Typography } from 'antd';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -8,6 +8,8 @@ import { type DanhMuc, useDanhMuc } from '../../chung/danhMuc.ts';
 import { useGui } from '../../chung/gui.tsx';
 import { Bang, cotTien, Dong, Luoi, MAU } from '../../chung/hienThi.tsx';
 import { HopForm } from '../../chung/hopForm.tsx';
+import { loiPin, OMatKhauDoiNgay } from '../../chung/matKhau6So.tsx';
+import { usePhien } from '../../chung/phien.tsx';
 import { TaiTep } from '../../chung/TaiTep.tsx';
 import { NutKhoa } from '../muaHang/chung.tsx';
 import { HopHuy } from '../quy/form.tsx';
@@ -18,7 +20,7 @@ export function NganPhieu({ id, dong }: { id: number; dong: () => void }) {
   const { data: p, error } = usePhieu(id);
   const { data: dm } = useDanhMuc();
   const { notification } = App.useApp();
-  const [mo, datMo] = useState<'huy' | 'sua' | null>(null);
+  const [mo, datMo] = useState<'huy' | 'sua' | 'ngay' | null>(null);
   const di = useNavigate();
   const gui = useGui();
   if (!p || !dm) return <Drawer open size={520} title={error?.message ?? 'Phiếu thu chi'} onClose={dong} loading={!error} />;
@@ -38,6 +40,7 @@ export function NganPhieu({ id, dong }: { id: number; dong: () => void }) {
           <NutKhoa nguyHiem khoa={viSaoHuy} onClick={() => datMo('huy')}>Hủy phiếu</NutKhoa>
           {tuTao && p.goc && <Button onClick={() => void di(p.goc as string)}>Mở chứng từ gốc</Button>}
           <NutKhoa khoa={huy ? CAU_THU.daHuy : CAU_THU.saiTien} onClick={() => undefined}>Sửa số tiền</NutKhoa>
+          {thu && ['phieu', 'don_ban'].includes(p.nguonLoai) && <NutKhoa khoa={huy ? CAU_THU.daHuy : p.daChot && CAU_THU.daChotSo} onClick={() => datMo('ngay')}>Đổi ngày thu</NutKhoa>}
           <NutKhoa khoa={viSaoSua} onClick={() => datMo('sua')}>Sửa nội dung</NutKhoa>
           <NutKhoa chinh khoa={huy && CAU_THU.daHuy} onClick={() => window.open(`/in/phieu/${p.id}`, '_blank')}>{thu ? 'In phiếu thu' : 'In phiếu chi'}</NutKhoa>
         </Flex>
@@ -89,6 +92,7 @@ export function NganPhieu({ id, dong }: { id: number; dong: () => void }) {
           </Flex>
         </HopHuy>
       )}
+      {mo === 'ngay' && <FormDoiNgayThu p={p} dong={() => datMo(null)} />}
       {mo === 'sua' && <FormSuaPhieu p={p} dm={dm} dong={() => datMo(null)} />}
     </Drawer>
   );
@@ -101,6 +105,31 @@ function TaiTepMoi({ tep, them }: { tep: ChiTietPhieu['tep']; them: (ids: number
       {tep.length > 0 && <TaiTep ds={tep} doi={() => undefined} khoa />}
       <TaiTep ds={[]} doi={(ds) => { if (ds.length) void them(ds.map((t) => t.id)); }} />
     </Flex>
+  );
+}
+
+/** Ghi sổ sau ngày khách trả thì đổi lại cho đúng ngày. Phải có mật khẩu 6 số. */
+function FormDoiNgayThu({ p, dong }: { p: ChiTietPhieu; dong: () => void }) {
+  const { homNay } = usePhien();
+  const { notification } = App.useApp();
+  const f = useBieuMau<typeof QtDoiNgayThu, { so: string; ngay: string }>({
+    schema: QtDoiNgayThu,
+    dau: { id: p.id, ngay: p.ngay, matKhau: '' },
+    duong: '/thu-chi/doi-ngay',
+    kiemThem: (gt) => ({ ngay: gt.ngay === p.ngay ? CAU_DOI_NGAY.nhuCu : gt.ngay > homNay && CAU.chuaToi, matKhau: loiPin(gt, true) }),
+    xong: (kq) => {
+      notification.success({ title: `Đã đổi ngày thu ${kq.so}`, description: `Ngày thu ${dinhDangNgay(kq.ngay)}. Số tiền và quỹ giữ nguyên.` });
+      dong();
+    },
+  });
+  return (
+    <HopForm f={f} ten={`Đổi ngày thu ${p.so}`} nut="Lưu ngày thu" dong={dong} rong={560}>
+      <Luoi>
+        <O f={f} o="ngay" nhan="Ngày thu" batBuoc kieu="ngay" goiY={`Đang ghi ${dinhDangNgay(p.ngay)}`} />
+        <OMatKhauDoiNgay f={f} />
+      </Luoi>
+      <Typography.Text type="secondary">Số tiền {dinhDangTien(p.soTien)} và quỹ {thuongDau(p.quy)} giữ nguyên. Sổ quỹ và báo cáo của hai ngày tính lại theo ngày mới.</Typography.Text>
+    </HopForm>
   );
 }
 

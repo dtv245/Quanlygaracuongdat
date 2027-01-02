@@ -463,3 +463,28 @@ Nhánh `khop-ban-ve`, gộp sẵn nhánh của PR 18 và PR 19. Đề bài ở `
 | 4. Chốt sổ khi kiểm xe còn lệch | `tests/e2e/07-chot-so.spec.ts`: kiểm xe còn lệch 1 xe; `tests/e2e/10-xe-trong-gara.spec.ts`: kiểm xe trên máy tính |
 
 Kết quả mong đợi cũ đã đổi theo bản vẽ mới: lãi ở màn Tạo đơn bán của xe 89C-112.99 từ 2.980.000 đ thành 2.510.000 đ; hạn bảo hành sơn từ 30/06/2027 thành 31/12/2027, đèn từ 31/03/2027 thành 30/06/2027; câu kiểm xe ở màn Chốt sổ.
+
+## Đổi ngày nhận xe, ngày thu tiền — theo yêu cầu của chủ gara ngày 02/01/2027
+
+Nhánh `sua-ngay-nhan-xe-thu-tien`, nối tiếp nhánh `khop-ban-ve`. Quyết định 243 đến 248, việc chủ gara 50. Ảnh ở `docs/anh/doi-ngay/`.
+
+| Việc | Kiểm thử |
+| --- | --- |
+| Nhận xe không bắt buộc số km, số khung | `tests/may-chu/doi-ngay.test.ts` mục số km và số khung không bắt buộc; `tests/e2e/15-doi-ngay.spec.ts`: nhận xe |
+| Chọn giờ xe vào lúc nhận, sửa giờ vào của phiếu đã nhận, phải có mật khẩu 6 số | `tests/may-chu/doi-ngay.test.ts` mục giờ xe vào; `tests/e2e/15-doi-ngay.spec.ts`: nhận xe |
+| Chọn ngày thu tiền khác hôm nay, phải có mật khẩu 6 số | `tests/may-chu/doi-ngay.test.ts` mục ngày thu tiền; `tests/e2e/15-doi-ngay.spec.ts`: thu tiền đơn bán, lập phiếu thu |
+| Đổi ngày của phiếu thu đã ghi | `tests/may-chu/doi-ngay.test.ts` mục đổi ngày thu của phiếu đã ghi; `tests/e2e/15-doi-ngay.spec.ts`: thu tiền đơn bán |
+
+Kết quả mong đợi cũ đã đổi theo yêu cầu: không còn câu Nhập số km ở nhận xe và thêm khách; ba kiểm thử thu tiền lùi ngày gửi kèm mật khẩu 6 số; tên mật khẩu ở Cài đặt đổi thành Mật khẩu 6 số.
+
+## Nhập kho, kiểm kê từ Excel và khách vãng lai — theo yêu cầu của chủ gara ngày 02/01/2027
+
+Cùng nhánh `sua-ngay-nhan-xe-thu-tien`. Quyết định 249 đến 252. Ảnh ở `docs/anh/nhap-excel/`.
+
+| Việc | Kiểm thử |
+| --- | --- |
+| Nhập tồn kho từ file Excel, chọn được ngày cũ, phải có mật khẩu 6 số | `tests/may-chu/nhap-excel.test.ts` mục đọc file Excel, nhập thẳng vào kho; `tests/e2e/16-nhap-excel.spec.ts`: gara mới dùng phần mềm |
+| Kiểm kê bằng file Excel: tải file đếm, điền, nhập lại | `tests/may-chu/nhap-excel.test.ts` mục kiểm kê bằng file Excel; `tests/e2e/16-nhap-excel.spec.ts`: kiểm kê |
+| Bán cho khách vãng lai | `tests/may-chu/nhap-excel.test.ts` mục khách vãng lai; `tests/e2e/16-nhap-excel.spec.ts`: bán cho khách vãng lai |
+
+Kiểm thử cũ đã đổi: chỗ nào nhập tồn ban đầu thì gửi kèm mật khẩu 6 số, kết quả mong đợi giữ nguyên.

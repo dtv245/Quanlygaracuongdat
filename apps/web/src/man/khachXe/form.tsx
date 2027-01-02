@@ -51,7 +51,7 @@ export function FormKhachXe({ dm, dong, xong, dau, chonSan }: Dong1<{ khachId: n
   const tuKhach = (k: Khach) => ({ khachId: k.id, ten: k.ten, dienThoai: dinhDangDienThoai(k.dienThoai) });
   const f = useBieuMau<typeof QtKhachXe, { khachId: number; xeId: number }>({
     schema: QtKhachXe,
-    dau: { khachId: null, bienSo: dau?.bienSo ?? '', dongXe: '', ten: '', dienThoai: '', soKm: null as never, soKhung: '', ...(chonSan ? tuKhach(chonSan) : {}) },
+    dau: { khachId: null, bienSo: dau?.bienSo ?? '', dongXe: '', ten: '', dienThoai: '', soKm: null, soKhung: '', ...(chonSan ? tuKhach(chonSan) : {}) },
     duong: '/khach-xe/them',
     kiemThem: (gt) => {
       const [k, x] = [trungSo(dm, gt.dienThoai, gt.khachId), xeTheoBien(dm, gt.bienSo)];
@@ -75,7 +75,7 @@ export function FormKhachXe({ dm, dong, xong, dau, chonSan }: Dong1<{ khachId: n
             <Button size="small" onClick={() => f.dat(tuKhach(k))}>Dùng hồ sơ {k.ten}, thêm xe này</Button>
           </div>
         )}
-        <O f={f} o="soKm" nhan="Số km" batBuoc kieu="tien" hauTo="km" />
+        <O f={f} o="soKm" nhan="Số km" kieu="tien" hauTo="km" />
         <OSoKhung f={f} />
       </Luoi>
     </HopForm>
@@ -139,7 +139,7 @@ export function FormXe({ dm, xe, dong }: { dm: DanhMuc; xe: Xe; dong: () => void
   const { notification } = App.useApp();
   const f = useBieuMau({
     schema: QtXe,
-    dau: { id: xe.id, bienSo: xe.bienSo, dongXe: xe.dongXe, soKm: xe.soKm as never, soKhung: xe.soKhung ?? '' },
+    dau: { id: xe.id, bienSo: xe.bienSo, dongXe: xe.dongXe, soKm: xe.soKm, soKhung: xe.soKhung ?? '' },
     duong: '/xe/luu',
     kiemThem: (gt) => {
       const x = xeTheoBien(dm, gt.bienSo);
@@ -155,7 +155,7 @@ export function FormXe({ dm, xe, dong }: { dm: DanhMuc; xe: Xe; dong: () => void
       <Luoi>
         <O f={f} o="bienSo" nhan="Biển số" batBuoc chuan={vietBien} />
         <OLoaiXe f={f} dm={dm} />
-        <O f={f} o="soKm" nhan="Số km" batBuoc kieu="tien" hauTo="km" />
+        <O f={f} o="soKm" nhan="Số km" kieu="tien" hauTo="km" />
         <OSoKhung f={f} />
       </Luoi>
     </HopForm>

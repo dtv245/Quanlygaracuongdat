@@ -1,10 +1,11 @@
-import { CAU_MUA, choSoLe, cong, dinhDangNgayNgan, dinhDangSoLuong, dinhDangTien, type Kho, laSoTron, QtDem, QtId, QtIdHoi, QtKiemKe, thanhTien } from '@garapro/core';
+import { CAU_MUA, choSoLe, cong, COT_PHIEU_DEM, dinhDangNgayNgan, dinhDangSoLuong, dinhDangTien, type Kho, laSoTron, QtDem, QtId, QtIdHoi, QtKiemKe, TEN_KHO, thanhTien } from '@garapro/core';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { kiemKe, kiemKeDong, matHang, nhanVien, theKho } from '../db/bang.ts';
 import type { Db } from '../db/mo.ts';
 import { khongCo, LoiNghiepVu } from '../khung/loi.ts';
 import type { NguCanh } from '../khung/nguCanh.ts';
-import { KHONG_CO_DL, viec, xem } from '../khung/viec.ts';
+import { taoExcel } from '../khung/excel.ts';
+import { KHONG_CO_DL, taiVe, viec, xem } from '../khung/viec.ts';
 import { dsDonVi } from './caiDat.ts';
 import { timQuenGhi } from './duBao.ts';
 import { ghiSo, tonKho } from './ghiSo.ts';
@@ -184,5 +185,20 @@ xem({
     const dong = dongCua(db, k);
     const quenGhi = ['dang_dem', 'cho_duyet'].includes(k.trangThai) ? timQuenGhi(db, dong.flatMap((d) => (d.lech ? [{ ...d, lech: d.lech }] : []))) : [];
     return { dot: k, quenGhi, nguoiDem: db.select().from(nhanVien).where(eq(nhanVien.id, k.nguoiDemId)).get()?.ten ?? '', dong };
+  },
+});
+
+/** File để đếm trên Excel: có sẵn các món của đợt, cột số đếm để trống. Không in số trên sổ, để người đếm không chép theo. */
+taiVe({
+  duong: '/kiem-ke/mau-dem',
+  quyen: 'ca_hai',
+  hoi: QtIdHoi,
+  lam: ({ db }, { id }) => {
+    const k = layDot(db, id);
+    return taoExcel(`Phieu dem ${k.so}.xlsx`, [{
+      ten: `Kiểm kê ${k.so}`,
+      cot: COT_PHIEU_DEM.map((ten, i) => ({ ten, rong: [12, 36, 16, 12, 14, 32][i] ?? 14 })),
+      dong: dongCua(db, k).map((d) => [d.ma, d.ten, TEN_KHO[d.kho], d.dvt, d.demDuoc === null ? null : d.demDuoc / 1000, d.lyDo]),
+    }]);
   },
 });

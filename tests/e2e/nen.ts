@@ -83,6 +83,14 @@ export async function lamApi(page: Page, duong: string, dl: unknown) {
   return r.json();
 }
 
+/** Mật khẩu 6 số dùng trong các kịch bản. */
+export const PIN = '246810';
+/** Nhập thẳng vào kho phải có mật khẩu 6 số, nên đặt mật khẩu trước. Gọi lúc đang đăng nhập chủ gara. */
+export async function nhapTon(page: Page, dong: unknown[]) {
+  await lamApi(page, '/cai-dat/mat-khau-so-du', { matKhauMoi: PIN, nhapLai: PIN });
+  await lamApi(page, '/kho/ton-dau', { dong, matKhau: PIN });
+}
+
 export async function vaiTro(page: Page, vai: 'chu' | 'keToan') {
   const r = await page.request.post('/api/dang-nhap', { data: { tenDangNhap: vai === 'chu' ? 'chugara' : 'hoakt', matKhau: MAT_KHAU[vai] } });
   if (!r.ok()) throw new Error(await r.text());

@@ -3,7 +3,7 @@ import {
   QtTuChoi, taoQtBanMoi, taoQtBaoGia, taoQtPhatSinh, tienDongBan, tongBan, tongNhieuBan, thuongDau, type TrangThaiBg,
 } from '@garapro/core';
 import { and, asc, desc, eq, inArray, max, ne } from 'drizzle-orm';
-import { baoGia, baoGiaBan, baoGiaDong, congTho, donBan, hoSoBaoHiem, khach, matHang, nhanVien, xe } from '../db/bang.ts';
+import { baoGia, baoGiaBan, baoGiaDong, congTho, donBan, hoSoBaoHiem, khach, matHang, nhanVien, tiepNhan, xe } from '../db/bang.ts';
 import type { Db } from '../db/mo.ts';
 import { khongCo, LoiNghiepVu } from '../khung/loi.ts';
 import type { NguCanh } from '../khung/nguCanh.ts';
@@ -145,6 +145,8 @@ viec({
       const hs = { congTyId: dl.congTyBhId as number, xeId: x.id, soHoSo: dl.soHoSo as string, mucTuTra: dl.chia.mucTuTra, giamDinh: dl.chia.giamDinh, dienThoaiGiamDinh: dl.chia.dienThoaiGiamDinh };
       db.insert(hoSoBaoHiem).values({ ...hs, baoGiaId: b.id, luc: nc.luc, nguoiId: nc.nguoi.id }).onConflictDoUpdate({ target: hoSoBaoHiem.baoGiaId, set: hs }).run();
     } else db.delete(hoSoBaoHiem).where(eq(hoSoBaoHiem.baoGiaId, b.id)).run();
+    // Lúc nhận xe chưa đọc đồng hồ thì số km ghi ở báo giá là số km của lần vào này.
+    if (tn && tn.soKm === null && dl.soKm !== null) db.update(tiepNhan).set({ soKm: dl.soKm }).where(eq(tiepNhan.id, tn.id)).run();
     ganTep(nc, dl.tepIds, 'bao_gia', b.id, 'hong');
     ganTep(nc, dl.chia.tepIds, 'bao_gia', b.id, 'bao_lanh');
     nc.dungNeuLoi();

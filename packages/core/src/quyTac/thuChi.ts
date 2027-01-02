@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { dinhDangNgay, dinhDangNgayNgan } from '../ngay.ts';
 import { cong, dinhDangTien } from '../tien.ts';
 import { GIAY_TO_BH, thuaSo0 } from '../thuChi.ts';
-import { chiSo, chu, chuTuyChon, KIEM_LUON, ma, maTuyChon, ngay, tien, tienDuong } from './chung.ts';
+import { chiSo, chu, chuTuyChon, KIEM_LUON, ma, matKhauDoiNgay, maTuyChon, ngay, tien, tienDuong } from './chung.ts';
 import { maGiaoDich, ngayTuyChon, tepIds } from './muaKho.ts';
 
 /** Câu báo của trang 5, trang 11 và form 1, 8 trang 8. */
@@ -116,6 +116,7 @@ export const QtHoanDon = z.object({
 export const QtThuKhac = z.object({
   nhomId: ma('Chọn nhóm thu'),
   ngay: ngay(),
+  matKhau: matKhauDoiNgay,
   soTien: tienDuong('Nhập số lớn hơn 0'),
   quyId: ma(CAU_THU.chonQuyNhan),
   maGiaoDich,
@@ -128,6 +129,7 @@ export const QtThuMotDon = z.object({
   soTien: tienDuong(),
   quyId: ma(CAU_THU.chonQuyNhan),
   ngay: ngay(),
+  matKhau: matKhauDoiNgay,
   maGiaoDich,
   nguoiNop: chuTuyChon(120),
   lyDo: lyDoThu,
@@ -142,6 +144,9 @@ export const QtSuaPhieu = z.object({
   dong: z.array(z.object({ id: ma('Chọn dòng'), nhomId: ma(CAU_THU.chonNhom), noiDung: chuTuyChon(200) })).min(1),
 });
 export const QtThemAnh = z.object({ id: ma('Chọn phiếu'), tepIds: z.array(z.number().int().positive()).min(1, 'Chọn ảnh').max(20, 'Tối đa 20 ảnh') });
+
+/** Đổi ngày của phiếu thu đã ghi. Số tiền và quỹ giữ nguyên. */
+export const QtDoiNgayThu = z.object({ id: ma('Chọn phiếu'), ngay: ngay(), matKhau: matKhauDoiNgay });
 
 // ---------- Khoản định kỳ
 export const QtDinhKy = z.object({
@@ -167,6 +172,7 @@ export const QtThuNo = z.object({
   soTien: tienDuong(),
   quyId: ma(CAU_THU.chonQuyNhan),
   ngay: ngay(),
+  matKhau: matKhauDoiNgay,
   maGiaoDich,
   noiDung: chuTuyChon(120),
   chia: dongChia,

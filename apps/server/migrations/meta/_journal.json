@@ -99,6 +99,13 @@
       "when": 1798565636901,
       "tag": "0013_bao_gia_theo_mau",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1798855475360,
+      "tag": "0014_so_km_tuy_chon",
+      "breakpoints": true
     }
   ]
 }

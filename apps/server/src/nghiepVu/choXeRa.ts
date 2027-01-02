@@ -201,7 +201,7 @@ viec({
     const chuXe = db.select().from(khach).where(eq(khach.id, tn.khachId)).get();
     if (boDau(dl.nguoiNhan) !== boDau(chuXe?.ten ?? '') && !dl.dienThoaiNhan) nc.loi('dienThoaiNhan', CAU_BAN.khachKhac);
     if (dl.soKm === null) nc.loi('soKm', 'Nhập số km trên đồng hồ');
-    else if (dl.soKm < tn.soKm) nc.loi('soKm', CAU_BAN.kmGiao(dinhDangSo(tn.soKm)));
+    else if (tn.soKm !== null && dl.soKm < tn.soKm) nc.loi('soKm', CAU_BAN.kmGiao(dinhDangSo(tn.soKm)));
     const luc = lucTu(dl.luc);
     if (luc > nc.luc) nc.loi('luc', CAU_BAN.chuaToiGio);
     nc.dungNeuLoi();

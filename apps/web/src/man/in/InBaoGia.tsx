@@ -21,7 +21,7 @@ const CAO_TRONG = 1122 - LE.tren - LE.duoi;
 const CAO_DONG = 22;
 
 type InBg = XeKhach & {
-  so: string; ngay: string; hieuLucNgay: number; soKm: number; diaChi: string | null; tinhTrang: string | null; soKhung: string | null; loai: 'chinh' | 'phat_sinh'; ban: number; trangThai: string; moTa: string | null; ghiChuKhach: string | null; chietKhau: number; baoHiem: string | null;
+  so: string; ngay: string; hieuLucNgay: number; soKm: number | null; diaChi: string | null; tinhTrang: string | null; soKhung: string | null; loai: 'chinh' | 'phat_sinh'; ban: number; trangThai: string; moTa: string | null; ghiChuKhach: string | null; chietKhau: number; baoHiem: string | null;
   dong: { ten: string; phuongAn: PhuongAn | null; xuatXu: string | null; dvt: string; soLuong: number; donGia: number; giam: number; mienPhi: boolean; thanhTien: number }[];
   tien: { tienHang: number; chietKhau: number; tong: number }; chia: { baoHiem: number; khach: number } | null; tongMoi: number | null; soLan: number; banId: number;
 };
@@ -69,7 +69,7 @@ function ToBaoGia({ d }: { d: InBg }) {
   const xe: [string, ReactNode, string, ReactNode][] = [
     ['Khách hàng:', `${d.khach?.ten ?? ''}${d.baoHiem ? ` (${d.baoHiem})` : ''}`, 'Biển kiểm soát:', <b key="b">{d.xe?.bienSo}</b>],
     ['Số điện thoại:', dinhDangDienThoai(d.khach?.dienThoai), 'Hãng / Dòng xe:', d.xe?.dongXe],
-    ['Địa chỉ:', d.diaChi, 'Số km:', `${dinhDangSo(d.soKm)} km`],
+    ['Địa chỉ:', d.diaChi, 'Số km:', d.soKm === null ? '' : `${dinhDangSo(d.soKm)} km`],
     ['Tình trạng:', d.tinhTrang, 'Số khung:', d.soKhung],
   ];
   const hang = (cacO: ReactNode[], khoa: string, lop?: string) => (

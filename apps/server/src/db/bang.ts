@@ -652,6 +652,8 @@ export const congNo = sqliteTable(
     khoanId: integer('khoan_id').notNull().references(() => khoanNo.id),
     soTien: integer('so_tien').notNull(),
     loai: text().$type<LoaiNo>().notNull(),
+    /** Dòng ngược sinh ra do đổi ngày thu, không phải do hủy phiếu. */
+    doSua: integer('do_sua', { mode: 'boolean' }).notNull().default(false),
   },
   (t) => [index('cong_no_khoan').on(t.khoanId), index('cong_no_ct').on(t.ctLoai, t.ctId), index('cong_no_ngay').on(t.ngay)],
 );
@@ -677,7 +679,8 @@ export const tiepNhan = sqliteTable(
     ngay: text().notNull(),
     xeId: integer('xe_id').notNull().references(() => xe.id),
     khachId: integer('khach_id').notNull().references(() => khach.id),
-    soKm: integer('so_km').notNull(),
+    /** Để trống khi lúc đó chưa đọc được đồng hồ. */
+    soKm: integer('so_km'),
     mucXang: text('muc_xang').$type<'het' | 'mot_phan_tu' | 'nua' | 'ba_phan_tu' | 'day'>(),
     /** Ngày và giờ hẹn: "2026-12-31T17:00" */
     henTra: text('hen_tra'),
@@ -748,7 +751,8 @@ export const baoGia = sqliteTable(
     xeId: integer('xe_id').notNull().references(() => xe.id),
     khachId: integer('khach_id').notNull().references(() => khach.id),
     loaiKhach: text('loai_khach', { enum: ['le', 'cong_ty', 'bao_hiem'] }).notNull(),
-    soKm: integer('so_km').notNull(),
+    /** Để trống khi lúc đó chưa đọc được đồng hồ. */
+    soKm: integer('so_km'),
     hieuLuc: text('hieu_luc').notNull(),
     henXong: text('hen_xong').notNull(),
     ghiChuNoiBo: text('ghi_chu_noi_bo'),

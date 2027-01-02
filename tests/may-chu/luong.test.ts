@@ -379,7 +379,7 @@ describe('nhân viên và chấm công', () => {
   });
   it('người đang nghỉ phép thì không nhận hàng xuất kho được', async () => {
     const n = await thang12();
-    await t.lam('chu_gara', '/kho/ton-dau', { dong: [{ ma: 'SN-02', ten: 'Bả Matit', kho: 'son_go', dvt: 'Hộp', soLuong: 5000, giaVon: 150_000 }] });
+    await t.nhapTon('chu_gara', [{ ma: 'SN-02', ten: 'Bả Matit', kho: 'son_go', dvt: 'Hộp', soLuong: 5000, giaVon: 150_000 }]);
     const [m] = (await t.xem('ke_toan', '/danh-muc')).matHang;
     const xuat = (ten: string) => t.goi('ke_toan', '/kho/xuat', { nguoiNhanId: n.id[ten], dungCho: 'chung', ngay: '2026-12-31', dong: [{ matHangId: m.id, soLuong: 1000 }] });
     expect((await xuat('Hải')).nd.loi).toEqual({ nguoiNhanId: 'Hải đang nghỉ phép ngày 31/12' });

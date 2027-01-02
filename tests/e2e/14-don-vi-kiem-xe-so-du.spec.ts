@@ -131,7 +131,7 @@ test('muốn sửa số dư quỹ phải nhập đúng mật khẩu 6 số', asy
   await hop(page).getByLabel('Mật khẩu 6 số mới').fill('246810');
   await hop(page).getByLabel('Nhập lại mật khẩu 6 số').fill('246810');
   await hop(page).getByRole('button', { name: 'Lưu mật khẩu 6 số' }).click();
-  await expect(page.getByText('Đã đặt mật khẩu 6 số sửa số dư')).toBeVisible();
+  await expect(page.getByText('Đã đặt mật khẩu 6 số')).toBeVisible();
 
   // Nhập sai mật khẩu 6 số thì bị chặn, số dư không đổi.
   await hop(page).getByLabel('Số dư mới').fill('12500000');
@@ -150,13 +150,13 @@ test('muốn sửa số dư quỹ phải nhập đúng mật khẩu 6 số', asy
 
   // Chủ gara đổi mật khẩu 6 số trong Cài đặt; kế toán chỉ xem tình trạng, không đổi được, nhưng sửa số dư được nếu có PIN mới.
   await page.goto('/cai-dat/quy-tac');
-  await expect(page.getByText('Mật khẩu sửa số dư (6 số)')).toBeVisible();
+  await expect(page.getByText('Mật khẩu 6 số', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Đổi mật khẩu 6 số' }).click();
   await hop(page).getByLabel('Mật khẩu 6 số cũ').fill('246810');
   await hop(page).getByLabel('Mật khẩu 6 số mới').fill('654321');
   await hop(page).getByLabel('Nhập lại mật khẩu 6 số').fill('654321');
   await hop(page).getByRole('button', { name: 'Lưu mật khẩu 6 số' }).click();
-  await expect(page.getByText('Đã đổi mật khẩu 6 số sửa số dư')).toBeVisible();
+  await expect(page.getByText('Đã đổi mật khẩu 6 số')).toBeVisible();
 
   await vaiTro(page, 'keToan');
   await page.goto('/cai-dat/quy-tac');

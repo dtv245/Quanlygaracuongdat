@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { chon, chup, dienNgay, expect, lamApi, nhanXe, taoTaiKhoan, test, vaiTro, viecKhac } from './nen.ts';
+import { chon, chup, dienNgay, expect, lamApi, nhanXe, nhapTon, taoTaiKhoan, test, vaiTro, viecKhac } from './nen.ts';
 
 const hop = (page: Page) => page.getByRole('dialog');
 const bam = (page: Page, ten: string) => page.getByRole('button', { name: ten, exact: true }).click();
@@ -24,7 +24,7 @@ const HANG = [
 type Nen = { hungPhat: number; ppg: number; vcb: number; tienMat: number; nam: number; hang: Record<string, number> };
 /** Kho, hai nhà cung cấp, hai quỹ và ba nhân viên, đủ để làm việc như một ngày bình thường. */
 async function nenKho(page: Page): Promise<Nen> {
-  await lamApi(page, '/kho/ton-dau', { dong: HANG.map(({ ma, ten, kho, dvt, soLuong, giaVon }) => ({ ma, ten, kho, dvt, soLuong, giaVon })) });
+  await nhapTon(page, HANG.map(({ ma, ten, kho, dvt, soLuong, giaVon }) => ({ ma, ten, kho, dvt, soLuong, giaVon })));
   const hang = Object.fromEntries((await xem(page, '/danh-muc')).matHang.map((m: { id: number; ma: string }) => [m.ma, m.id]));
   for (const { soLuong: _s, ...m } of HANG) await lamApi(page, '/mat-hang/luu', { ...m, id: hang[m.ma] });
   const id = async (duong: string, dl: object): Promise<number> => (await lamApi(page, duong, dl)).id;

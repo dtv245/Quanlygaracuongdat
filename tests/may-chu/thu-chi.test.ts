@@ -16,6 +16,9 @@ beforeEach(async () => {
 });
 afterEach(() => t.dong());
 
+/** Phiếu thu ghi lùi ngày phải kèm mật khẩu 6 số. */
+const PIN = '246810';
+const datPin = () => t.lam('chu_gara', '/cai-dat/mat-khau-so-du', { matKhauMoi: PIN, nhapLai: PIN });
 const DUYET = { duyet: { matKhau: MAT_KHAU.chu_gara } };
 async function quaNgay(ngay: string, gio = '09:00') {
   t.datGio(ngay, gio);
@@ -78,14 +81,15 @@ describe('thu nợ từng phần', () => {
   });
 
   it('báo đúng câu khi chia thiếu, chia thừa, quá số nợ của đơn, trùng mã, sai ngày', async () => {
+    await datPin();
     const { k1, k2 } = await hoSoBaoViet();
     const chia = (a: number, c: number) => [{ khoanId: k1, soTien: a }, { khoanId: k2, soTien: c }];
     expect(await loi('/cong-no/thu', thuNo({ soTien: 4_000_000, chia: chia(2_000_000, 1_500_000) }))).toEqual({ 'chia.0.soTien': 'Đơn này chỉ còn nợ 1.800.000 đ', chia: 'Còn 500.000 đ chưa chia' });
     expect(await loi('/cong-no/thu', thuNo({ soTien: 4_000_000, chia: chia(1_800_000, 2_600_000) }))).toEqual({ chia: 'Chia thừa 400.000 đ' });
     expect(await loi('/cong-no/thu', thuNo({ soTien: 0, quyId: null, chia: chia(0, 0) }))).toEqual({ soTien: 'Số tiền phải lớn hơn 0', quyId: 'Chọn quỹ nhận tiền' });
-    expect(await loi('/cong-no/thu', thuNo({ soTien: 4_000_000, ngay: '2026-12-02', chia: chia(1_800_000, 2_200_000) }))).toEqual({ ngay: 'Trước ngày bán của đơn BH-001 (04/12)' });
+    expect(await loi('/cong-no/thu', thuNo({ soTien: 4_000_000, ngay: '2026-12-02', matKhau: PIN, chia: chia(1_800_000, 2_200_000) }))).toEqual({ ngay: 'Trước ngày bán của đơn BH-001 (04/12)' });
     s.chot('2026-12-30');
-    expect(await loi('/cong-no/thu', thuNo({ soTien: 1_800_000, ngay: '2026-12-30', chia: chia(1_800_000, 0) }))).toEqual({ ngay: 'Ngày 30/12 đã chốt sổ' });
+    expect(await loi('/cong-no/thu', thuNo({ soTien: 1_800_000, ngay: '2026-12-30', matKhau: PIN, chia: chia(1_800_000, 0) }))).toEqual({ ngay: 'Ngày 30/12 đã chốt sổ' });
     await lam('/cong-no/thu', thuNo({ soTien: 1_800_000, chia: chia(1_800_000, 0) }));
     expect(await loi('/cong-no/thu', thuNo({ soTien: 100_000, chia: chia(0, 100_000) }))).toEqual({ maGiaoDich: 'Mã này đã ghi ở phiếu PT-002' });
   });
@@ -375,11 +379,12 @@ describe('phiếu thu', () => {
   });
 
   it('phiếu cọc đã trừ vào đơn thì không hủy được, tiền trong quỹ và số nợ giữ nguyên', async () => {
+    await datPin();
     const g = await lam('/bao-gia/luu', { ...XE, loaiKhach: 'le', congTyBhId: null, soHoSo: null, dong: [{ loai: 'dich_vu', phuongAn: 'sua_chua', ten: 'Sơn cả xe', dvt: 'Lần', soLuong: 1000, donGia: 6_400_000 }], chietKhau: 0, hieuLucNgay: 15, henXong: '2027-01-02T17:00', tepIds: [], chia: null });
     await lam('/bao-gia/gui', { id: g.id });
     const ban = (await xem(`/bao-gia/chi-tiet?id=${g.id}`)).cacBan.at(-1);
     await lam('/bao-gia/duyet', { id: g.id, banId: ban.id, dong: ban.dong.map((d: { id: number }) => ({ id: d.id, dongY: true })), cach: 'dien_thoai', nguoi: 'A. Dũng', luc: '2026-12-04T08:50', henXong: '2027-01-02T17:00', tepIds: [] });
-    const c = await lam('/coc/nhan', { baoGiaId: g.id, soTien: 1_920_000, quyId: s.q.tienMat, maGiaoDich: null, ngay: '2026-12-04', khiBo: 'tru_phu_tung' });
+    const c = await lam('/coc/nhan', { baoGiaId: g.id, soTien: 1_920_000, quyId: s.q.tienMat, maGiaoDich: null, ngay: '2026-12-04', khiBo: 'tru_phu_tung', matKhau: PIN });
     // Cọc còn giữ thì hoàn được, nên có trong gợi ý khi lập phiếu chi. Xe có báo giá đang làm cũng được gợi ý.
     expect(await xem('/thu-chi/goi-y')).toMatchObject({ coc: [{ khoanId: c.khoanId, con: 1_920_000 }], don: [], xe: [expect.any(Number)] });
     const d = await lam('/don-ban/tu-bao-gia', { baoGiaId: g.id, ngay: '2026-12-04' });

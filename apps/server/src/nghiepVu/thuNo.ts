@@ -9,6 +9,7 @@ import type { NguCanh } from '../khung/nguCanh.ts';
 import { viec } from '../khung/viec.ts';
 import { layDon } from './donBanChung.ts';
 import { conNo, type DongNo, type DongQuy, ghiSo, huySo, moKhoan, soDuQuy } from './ghiSo.ts';
+import { kiemPinNgayThu, xetPin } from './matKhau6So.ts';
 import { daChot, kiemNgay } from './ngaySo.ts';
 import { ganTep } from './tep.ts';
 import { ghiThuNo, kiemAnh, kiemQuyNhan, layKhoanThu } from './thuChi.ts';
@@ -29,8 +30,10 @@ viec({
   ten: 'Thu nợ khách',
   quyen: 'ca_hai',
   schema: QtThuNo,
+  truoc: kiemPinNgayThu,
   lam: (nc, dl) => {
     const { db } = nc;
+    xetPin(nc);
     const ai = layKhach(db, dl.khachId);
     const ds = khoanConNo(db, ai.id);
     const tongNo = cong(ds, (k) => k.con);

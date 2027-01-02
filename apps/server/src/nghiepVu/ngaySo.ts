@@ -1,4 +1,4 @@
-import { CAU, dinhDangNgayNgan, dinhDangTien } from '@garapro/core';
+import { CAU, dinhDangNgayNgan, dinhDangTien, lucCua } from '@garapro/core';
 import { eq } from 'drizzle-orm';
 import { soNgay } from '../db/bang.ts';
 import type { Db } from '../db/mo.ts';
@@ -12,6 +12,9 @@ export function kiemNgay(nc: NguCanh, ngay: string, o = 'ngay'): void {
   if (ngay > nc.homNay) nc.loi(o, CAU.chuaToi);
   else if (daChot(nc.db, ngay)) nc.loi(o, `Ngày ${dinhDangNgayNgan(ngay)} đã chốt sổ`);
 }
+
+/** Giờ thu của đơn. Ghi lùi ngày thì không biết giờ nào, lấy đầu ngày đó để ghi giao xe trong cùng ngày được. */
+export const lucThu = (nc: NguCanh, ngay: string): number => (ngay === nc.homNay ? nc.luc : lucCua(ngay));
 
 /** Số ngày trong nhật ký: 30/12/2026 là 20261230. */
 export const maNgay = (ngay: string) => Number(ngay.replaceAll('-', ''));

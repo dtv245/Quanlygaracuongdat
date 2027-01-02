@@ -150,7 +150,7 @@ export function BaoGiaChiTiet() {
               <Descriptions column={1} size="small" style={{ marginTop: 12 }} items={[
                 { key: 'loai', label: 'Loại khách', children: LOAI_KHACH[d.loaiKhach] },
                 ...(d.hoSo ? [{ key: 'hs', label: 'Số hồ sơ', children: d.hoSo.soHoSo }, { key: 'gd', label: 'Giám định viên', children: d.hoSo.giamDinh ? `${d.hoSo.giamDinh}, ${dinhDangDienThoai(d.hoSo.dienThoaiGiamDinh)}` : 'Chưa ghi' }] : []),
-                { key: 'km', label: 'Số km', children: `${dinhDangSo(d.baoGia.soKm)} km` },
+                { key: 'km', label: 'Số km', children: d.baoGia.soKm === null ? 'Chưa ghi' : `${dinhDangSo(d.baoGia.soKm)} km` },
                 { key: 'tn', label: 'Phiếu tiếp nhận', children: d.tiepNhan?.so ?? 'Khách chỉ hỏi giá' },
                 { key: 'hl', label: 'Hiệu lực', children: <span style={{ color: d.hetHan ? MAU.do : undefined }}>{cachNgay(d.ngay, d.hieuLuc)} ngày, đến hết {dinhDangNgay(d.hieuLuc)}</span> },
                 ...(d.baoGia.diaChi ? [{ key: 'dc', label: 'Địa chỉ', children: d.baoGia.diaChi }] : []),

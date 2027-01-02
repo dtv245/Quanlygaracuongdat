@@ -7,6 +7,7 @@ import { type BieuMau, O, useBieuMau } from '../../chung/bieuMau.tsx';
 import { chonQuySoDu, type DanhMuc, tuBang } from '../../chung/danhMuc.ts';
 import { Dong, KhoiKq, Luoi } from '../../chung/hienThi.tsx';
 import { HopForm } from '../../chung/hopForm.tsx';
+import { loiPin, OMatKhauDoiNgay } from '../../chung/matKhau6So.tsx';
 import { usePhien } from '../../chung/phien.tsx';
 import { TaiTep } from '../../chung/TaiTep.tsx';
 import { quyThu } from '../banHang/chung.tsx';
@@ -34,17 +35,20 @@ export function FormThu({ dm, dong, dau = 'don', ngay, dien }: { dm: DanhMuc; do
 
 /** Các ô giống nhau của mọi phiếu thu: quỹ, ngày, mã giao dịch. */
 function OQuyThu({ f, dm }: { f: BieuMau; dm: DanhMuc }) {
+  const { homNay } = usePhien();
   const q = dm.quy.find((x) => x.id === f.gt.quyId);
   return (
     <>
       <O f={f} o="quyId" nhan="Thu vào quỹ" batBuoc kieu="chon" luaChon={chonQuySoDu(quyThu(dm))} />
       <O f={f} o="ngay" nhan="Ngày thu" batBuoc kieu="ngay" />
+      <OMatKhauDoiNgay f={f} hien={Boolean(f.gt.ngay) && f.gt.ngay < homNay} />
       {q?.loai === 'ngan_hang' && <O f={f} o="maGiaoDich" nhan="Mã giao dịch" batBuoc chuan={(s) => s.toUpperCase().replace(/\s/g, '')} tot={Boolean(f.gt.maGiaoDich) && f.xem !== null && !f.moiLoi.maGiaoDich && 'Chưa dùng lần nào'} />}
     </>
   );
 }
-const loiQuyThu = (dm: DanhMuc, homNay: string) => (gt: { ngay: string; quyId: number; maGiaoDich?: string | null | undefined }) => ({
+const loiQuyThu = (dm: DanhMuc, homNay: string) => (gt: { ngay: string; quyId: number; maGiaoDich?: string | null | undefined; matKhau?: string | null | undefined }) => ({
   ngay: gt.ngay > homNay && CAU.chuaToi,
+  matKhau: loiPin(gt, Boolean(gt.ngay) && gt.ngay < homNay),
   maGiaoDich: dm.quy.find((q) => q.id === gt.quyId)?.loai === 'ngan_hang' && !gt.maGiaoDich?.trim() && 'Nhập mã giao dịch sau khi thấy tiền về tài khoản',
 });
 const OAnh = ({ f, tep, datTep }: { f: BieuMau; tep: Tep[]; datTep: (ds: Tep[]) => void }) => (
@@ -66,7 +70,7 @@ function ThuDon({ dm, dong, chonLoai, ngay }: Chung) {
   const loiQuy = loiQuyThu(dm, homNay);
   const f = useBieuMau<typeof QtThuMotDon, { id: number; so: string; don: string; conNo: number }>({
     schema: QtThuMotDon,
-    dau: { khoanId: null as never, soTien: null as never, quyId: null as never, ngay: ngay ?? homNay, maGiaoDich: '', nguoiNop: '', lyDo: '', tepIds: [] },
+    dau: { khoanId: null as never, soTien: null as never, quyId: null as never, ngay: ngay ?? homNay, matKhau: '', maGiaoDich: '', nguoiNop: '', lyDo: '', tepIds: [] },
     duong: '/thu-chi/thu-don',
     hoiMayChu: true,
     kiemThem: (gt) => {
@@ -110,7 +114,7 @@ function ThuKhac({ dm, dong, chonLoai, ngay, dien }: Chung) {
   const [tep, datTep] = useState<Tep[]>([]);
   const f = useBieuMau<typeof QtThuKhac, { id: number; so: string; quy: { ten: string; con: number } }>({
     schema: QtThuKhac,
-    dau: { nhomId: (dien?.nhomId ?? null) as never, ngay: ngay ?? homNay, soTien: (dien?.soTien ?? null) as never, quyId: (dien?.quyId ?? null) as never, maGiaoDich: '', nguoiNop: dien?.nguoiNhan ?? '', lyDo: dien?.lyDo ?? '', tepIds: [] },
+    dau: { nhomId: (dien?.nhomId ?? null) as never, ngay: ngay ?? homNay, matKhau: '', soTien: (dien?.soTien ?? null) as never, quyId: (dien?.quyId ?? null) as never, maGiaoDich: '', nguoiNop: dien?.nguoiNhan ?? '', lyDo: dien?.lyDo ?? '', tepIds: [] },
     duong: '/thu-chi/thu',
     hoiMayChu: true,
     kiemThem: loiQuyThu(dm, homNay),

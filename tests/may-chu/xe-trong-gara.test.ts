@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import * as b from '../../apps/server/src/db/bang.ts';
 import { type Ban, cong, hang, taoBan } from './ban.ts';
@@ -468,9 +469,11 @@ describe('Kiểm xe bằng điện thoại', () => {
     expect((await may('/chup/tra-bien?bien=89a47720', { ck })).json()).toMatchObject({ bienSo: '89A-477.20', dangOXuong: null, xe: null, khach: null });
 
     // Tiếp nhận xe mới ngay từ màn kiểm xe trên điện thoại.
-    const r = await may('/chup/tiep-nhan', { ck, than: { bienSo: '89a47720', dongXe: 'Kia Morning', tenKhach: 'A. Sơn', dienThoai: '0900000720', soKm: 12_000 } });
+    // Điện thoại không có mật khẩu 6 số nên có gửi kèm giờ vào thì cũng bỏ qua.
+    const r = await may('/chup/tiep-nhan', { ck, than: { bienSo: '89a47720', dongXe: 'Kia Morning', tenKhach: 'A. Sơn', dienThoai: '0900000720', soKm: 12_000, luc: '2026-12-01T08:00' } });
     expect(r.statusCode).toBe(200);
     const kq = r.json();
+    expect(m.t.db.select().from(b.tiepNhan).where(eq(b.tiepNhan.id, kq.id)).get()?.ngay).toBe(m.homNay());
     expect(kq).toMatchObject({ bienSo: '89A-477.20', so: expect.stringMatching(/^TN-/) });
     expect((await may('/chup/kiem-xe', { ck })).json()).toEqual(expect.arrayContaining([expect.objectContaining({ tiepNhanId: kq.id, bienSo: '89A-477.20', khach: 'A. Sơn' })]));
 

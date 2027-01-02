@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { anhMau, chon, chup, dienNgay, expect, lamApi, taiAnh, taoTaiKhoan, test, vaiTro } from './nen.ts';
+import { anhMau, chon, chup, dienNgay, expect, lamApi, nhapTon, taiAnh, taoTaiKhoan, test, vaiTro } from './nen.ts';
 
 const hop = (page: Page) => page.getByRole('dialog');
 const bam = (page: Page, ten: string) => page.getByRole('button', { name: ten, exact: true }).click();
@@ -25,7 +25,7 @@ type Nen = { hungPhat: number; baoViet: number; tienMat: number; vcb: number; da
 /** Một ngày bình thường của gara: kho có hàng, hai quỹ, thợ, danh mục công và xe của A. Dũng. */
 async function nenBan(page: Page): Promise<Nen> {
   const id = async (duong: string, dl: object): Promise<number> => (await lamApi(page, duong, dl)).id;
-  await lamApi(page, '/kho/ton-dau', { dong: HANG.filter((h) => h.soLuong).map(({ giaBan: _g, ...h }) => h) });
+  await nhapTon(page, HANG.filter((h) => h.soLuong).map(({ giaBan: _g, ...h }) => h));
   const co = Object.fromEntries((await xem(page, '/danh-muc')).matHang.map((m: { id: number; ma: string }) => [m.ma, m.id]));
   const hang: Record<string, number> = {};
   for (const { soLuong: _s, giaVon, ...m } of HANG) hang[m.ma] = await id('/mat-hang/luu', { ...m, giaVon, tonToiThieu: 0, viTri: null, id: co[m.ma] ?? null });
@@ -67,7 +67,7 @@ test('trọn xe 89C-112.99: nhận xe, báo giá, khách duyệt, mua đèn, là
   await bam(page, 'Nhận xe');
   await expect(page.getByRole('heading', { name: 'Tiếp nhận xe' })).toBeVisible();
   await bam(page, 'Nhận xe');
-  await cacLoi(page, ['Thiếu số. Ví dụ đúng: 89C-112.99', 'Chọn loại xe', 'Nhập tên chủ xe', 'Số điện thoại cần đủ 10 số', 'Nhập số km']);
+  await cacLoi(page, ['Thiếu số. Ví dụ đúng: 89C-112.99', 'Chọn loại xe', 'Nhập tên chủ xe', 'Số điện thoại cần đủ 10 số']);
   await chup(page, 'giai-doan-10/nhan-xe-loi');
   // Xe cũ chỉ cần gõ biển số và số km, các ô khác tự điền.
   await o(page, 'Biển số').fill('89c11299');

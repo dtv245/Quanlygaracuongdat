@@ -12,12 +12,12 @@ import { OLoaiXe, vietBien } from '../khachXe/form.tsx';
 
 export type LichSuSua = { id: number; so: string; ngay: string; tong: number; giao: { luc: number; soKm: number | null } | null; dong: { id: number; ten: string; loai: 'dich_vu' | 'hang_hoa'; baoHanhThang: number; denNgay: string | null }[] };
 export type XeTra = {
-  xe: Xe; khach: Khach | null; soLanVao: number; phieu: { id: number; so: string; ngay: string; soKm: number; tep: Tep[] } | null; lichSu: LichSuSua[];
+  xe: Xe; khach: Khach | null; soLanVao: number; phieu: { id: number; so: string; ngay: string; soKm: number | null; tep: Tep[] } | null; lichSu: LichSuSua[];
   no: { khoanId: number; so: string; ngay: string; con: number }[]; dangNo: number; loaiKhach: 'le' | 'cong_ty' | 'bao_hiem'; congTyBhId: number | null;
 };
 export type TraBien = XeTra | { xe: null };
 export type TiepNhanXem = {
-  id: number; so: string; ngay: string; xeId: number; khachId: number; soKm: number; trangThai: 'dang_o_xuong' | 'da_giao' | 'da_tra'; luc: number; dongLuc: number | null; lyDoTra: string | null;
+  id: number; so: string; ngay: string; xeId: number; khachId: number; soKm: number | null; trangThai: 'dang_o_xuong' | 'da_giao' | 'da_tra'; luc: number; dongLuc: number | null; lyDoTra: string | null;
   bienSo: string; dongXe: string; soKhung: string | null; khach: string; dienThoai: string | null; henXong: string | null; viec: string[];
   baoHanh: { aiChiu: 'gara' | 'ncc' | 'khach'; donBanId: number; loiGi: string } | null; baoGia: { id: number; so: string; trangThai: string }[];
 };
@@ -33,7 +33,7 @@ export function useTraBien(bienSo: string | null | undefined) {
   return b ? data : undefined;
 }
 /** Lỗi số km so với lần trước, dùng cho phiếu nhận xe và báo giá. */
-export const loiKm = (tra: TraBien | undefined, gt: { soKm: unknown; thayDongHo?: boolean | undefined }) =>
+export const loiKm = (tra: TraBien | undefined, gt: { soKm?: unknown; thayDongHo?: boolean | undefined }) =>
   tra?.xe && tra.xe.soKm !== null && typeof gt.soKm === 'number' && gt.soKm < tra.xe.soKm && !gt.thayDongHo ? CAU_BAN.lanTruocKm(dinhDangSo(tra.xe.soKm)) : undefined;
 
 /** Xe đã có hồ sơ thì tự điền chủ xe, điện thoại, loại xe. Đổi sang biển lạ thì bỏ những gì đã tự điền. */
@@ -94,7 +94,7 @@ export function OSoKm({ f, tra }: { f: BieuMau; tra: TraBien | undefined }) {
   const truoc = tra?.xe?.soKm ?? null;
   const nhoHon = truoc !== null && typeof f.gt.soKm === 'number' && f.gt.soKm < truoc;
   return (
-    <O f={f} o="soKm" nhan="Số km" batBuoc kieu="tien" hauTo="km" goiY={truoc !== null && `Lần trước ${dinhDangSo(truoc)} km`}
+    <O f={f} o="soKm" nhan="Số km" kieu="tien" hauTo="km" goiY={truoc !== null && `Lần trước ${dinhDangSo(truoc)} km`}
       phai={(nhoHon || f.gt.thayDongHo) && <Checkbox checked={Boolean(f.gt.thayDongHo)} onChange={(e) => f.dat({ thayDongHo: e.target.checked })}>Xe đã thay đồng hồ</Checkbox>} />
   );
 }

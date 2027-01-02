@@ -10,6 +10,7 @@ import { KHONG_CO_DL, viec, xem } from '../khung/viec.ts';
 import { docCaiDat, ghiCaiDat } from './caiDat.ts';
 import { doiThanh } from './chung.ts';
 import { ghiSo, huySo, soDuQuy } from './ghiSo.ts';
+import { kiemPin, type KiemPin, xetPin } from './matKhau6So.ts';
 import { kiemNgay } from './ngaySo.ts';
 import { thuMatKhau } from './phien.ts';
 import { capSo } from './soChungTu.ts';
@@ -55,24 +56,6 @@ viec({
 });
 
 // ---------- Mật khẩu 6 số sửa số dư quỹ
-type KiemPin = { ok: true } | { o: string; loi: string };
-
-/** Chạy trước giao dịch, để sai 5 lần thì khóa 5 phút dù việc sửa số dư bị trả lại. */
-function kiemPinSoDu(ht: HeThong, dl: unknown): KiemPin {
-  const mk = docCaiDat(ht.duLieu.db, 'mat_khau_so_du');
-  if (!mk?.bam) return { o: 'matKhau', loi: CAU_SO_DU.chuaDat };
-  const nhap = (dl as { matKhau?: unknown } | null)?.matKhau;
-  if (typeof nhap !== 'string' || !/^\d{6}$/.test(nhap.trim())) return { o: 'matKhau', loi: CAU_SO_DU.dinhDang };
-  try {
-    let dung = false;
-    thuMatKhau(ht, 'so_du', () => (dung = dungMatKhau(nhap.trim(), mk.bam)));
-    return dung ? { ok: true } : { o: 'matKhau', loi: CAU_SO_DU.saiMatKhau };
-  } catch (e) {
-    if (e instanceof LoiNghiepVu) return { o: 'matKhau', loi: e.message };
-    throw e;
-  }
-}
-
 /** Đổi mật khẩu 6 số đã đặt: cần mật khẩu 6 số cũ, hoặc mật khẩu đăng nhập chủ gara nếu quên. */
 function kiemDoiPinSoDu(ht: HeThong, dl: unknown): KiemPin {
   const mk = docCaiDat(ht.duLieu.db, 'mat_khau_so_du');
@@ -121,8 +104,7 @@ viec({
   schema: QtDatMatKhauSoDu,
   truoc: kiemDoiPinSoDu,
   lam: (nc, dl) => {
-    const k = nc.truoc as KiemPin | undefined;
-    if (k && 'loi' in k) nc.loi(k.o, k.loi);
+    xetPin(nc);
     nc.dungNeuLoi();
     const daCo = Boolean(docCaiDat(nc.db, 'mat_khau_so_du')?.bam);
     ghiCaiDat(nc.db, 'mat_khau_so_du', { bam: bamMatKhau(dl.matKhauMoi), luc: nc.luc, nguoiId: nc.nguoi.id }, nc.luc);
@@ -136,10 +118,9 @@ viec({
   ten: 'Sửa số dư quỹ',
   quyen: 'ca_hai',
   schema: QtSuaSoDu,
-  truoc: kiemPinSoDu,
+  truoc: kiemPin,
   lam: (nc, dl) => {
-    const k = nc.truoc as KiemPin | undefined;
-    if (k && 'loi' in k) nc.loi(k.o, k.loi);
+    xetPin(nc);
     const cu = layQuy(nc.db, dl.id);
     if (!cu) throw khongCo('quỹ này');
     const soCu = soDuQuy(nc.db, cu.id);

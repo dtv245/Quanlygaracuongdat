@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { chon, chup, dienNgay, expect, lamApi, MAT_KHAU, taoTaiKhoan, test, vaiTro } from './nen.ts';
+import { chon, chup, dienNgay, expect, lamApi, MAT_KHAU, nhapTon, taoTaiKhoan, test, vaiTro } from './nen.ts';
 
 const hop = (page: Page) => page.getByRole('dialog').last();
 const bam = (page: Page, ten: string) => page.getByRole('button', { name: ten, exact: true }).last().click();
@@ -355,7 +355,7 @@ test('tháng cũ đã trả lương: sửa ngày công thì mở form ghi vào t
 test('người nghỉ phép: chặn khi xuất kho, form Thêm công thợ không còn hỏi thợ nào làm', async ({ page }) => {
   const n = await thang12(page, 31, false, false);
   await vaiTro(page, 'chu');
-  await lamApi(page, '/kho/ton-dau', { dong: [{ ma: 'SN-02', ten: 'Bả Matit', kho: 'son_go', dvt: 'Hộp', soLuong: 5000, giaVon: 150_000 }] });
+  await nhapTon(page, [{ ma: 'SN-02', ten: 'Bả Matit', kho: 'son_go', dvt: 'Hộp', soLuong: 5000, giaVon: 150_000 }]);
   await vaiTro(page, 'keToan');
   await page.goto('/kho');
   await bam(page, 'Xuất kho nội bộ');

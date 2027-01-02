@@ -192,7 +192,8 @@ export function duongChup(app: FastifyInstance, ht: HeThong): void {
     if (!kq.success) throw new LoiO(loiTheoO(kq.error));
     return sqlite.transaction(() => {
       const nc = new NguCanh({ ht, nguoi });
-      const ra = taoTiepNhan(nc, kq.data);
+      // Điện thoại không có ô mật khẩu 6 số nên xe luôn vào lúc bấm nút.
+      const ra = taoTiepNhan(nc, { ...kq.data, luc: null });
       nc.dungNeuLoi();
       return ra;
     }).immediate();

@@ -1,14 +1,15 @@
 import {
-  boDau, CAU_BAN, chuanBienSo, cong, dinhDangNgay, dinhDangSo, QtIdHoi, QtNhanBaoHanh, QtTiepNhan,
+  boDau, CAU_BAN, CAU_DOI_NGAY, chuanBienSo, cong, dinhDangLuc, dinhDangLucDu, dinhDangNgay, dinhDangSo, lucTu, ngayCua, ngayGioCua, QtIdHoi, QtNhanBaoHanh, QtSuaGioVao, QtTiepNhan,
 } from '@garapro/core';
-import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { baoGia, baoGiaBan, baoGiaDong, baoHanh, donBan, donBanDong, giaoXe, hoSoBaoHiem, khach, nhanBaoHanh, tepDinhKem, tiepNhan, xe } from '../db/bang.ts';
+import { baoGia, baoGiaBan, baoGiaDong, baoHanh, donBan, donBanDong, giaoXe, hoSoBaoHiem, khach, nhanBaoHanh, tepDinhKem, tiepNhan, xe, xeRaTam } from '../db/bang.ts';
 import type { Db } from '../db/mo.ts';
 import { khongCo } from '../khung/loi.ts';
 import type { NguCanh } from '../khung/nguCanh.ts';
 import { viec, xem } from '../khung/viec.ts';
 import { khoanPhaiThu, xeVaKhach } from './khachXe.ts';
+import { kiemPin, kiemPinGioVao, xetPin } from './matKhau6So.ts';
 import { xoaNhap } from './nhap.ts';
 import { capSo } from './soChungTu.ts';
 import { ganTep, tepCua } from './tep.ts';
@@ -28,17 +29,30 @@ export const baoHanhDangLam = (db: Db, xeId: number) => {
   return b && b.aiChiu !== 'khach' ? b : undefined;
 };
 
+/** Giờ vào không được sau lúc này, và một xe không thể đang ở gara hai lần cùng lúc. */
+function kiemGioVao(nc: NguCanh, xeId: number | undefined, luc: number, phieu?: typeof tiepNhan.$inferSelect): void {
+  const { db } = nc;
+  if (luc > nc.luc) return nc.loi('luc', CAU_BAN.chuaToiGio);
+  const raTam = phieu && db.select().from(xeRaTam).where(eq(xeRaTam.tiepNhanId, phieu.id)).orderBy(asc(xeRaTam.raLuc)).get()?.raLuc;
+  const ra = raTam ?? phieu?.dongLuc;
+  if (ra && luc > ra) return nc.loi('luc', CAU_DOI_NGAY.sauGioRa(dinhDangLuc(ra)));
+  const trung = xeId && db.select().from(tiepNhan).where(and(eq(tiepNhan.xeId, xeId), ne(tiepNhan.trangThai, 'dang_o_xuong'), ne(tiepNhan.id, phieu?.id ?? 0))).all().find((t) => luc < (t.dongLuc ?? t.luc) && (phieu?.dongLuc ?? nc.luc) > t.luc);
+  if (trung) nc.loi('luc', CAU_DOI_NGAY.dangOGara(trung.so));
+}
+
 export function taoTiepNhan(nc: NguCanh, dl: z.output<typeof QtTiepNhan>): { id: number; so: string; bienSo: string } {
   const { db } = nc;
   const cu = db.select().from(xe).where(eq(xe.bienSo, dl.bienSo)).get();
   const mo = cu && phieuDangMo(db, cu.id);
   if (mo) nc.loi('bienSo', CAU_BAN.dangOXuong(mo.so));
+  const luc = dl.luc ? lucTu(dl.luc) : nc.luc;
+  if (dl.luc) kiemGioVao(nc, cu?.id, luc);
   const { xe: x, khach: k } = xeVaKhach(nc, dl);
   const so = capSo(db, 'TN');
-  const t = db.insert(tiepNhan).values({ so, ngay: nc.homNay, xeId: x.id, khachId: k.id, soKm: dl.soKm, yeuCau: '', kiemTra: [], luc: nc.luc, nguoiId: nc.nguoi.id }).returning().get();
+  const t = db.insert(tiepNhan).values({ so, ngay: ngayCua(luc), xeId: x.id, khachId: k.id, soKm: dl.soKm, yeuCau: '', kiemTra: [], luc, nguoiId: nc.nguoi.id }).returning().get();
   if (dl.nhapId) xoaNhap(nc, dl.nhapId);
   xuLyLech(nc, { bienSo: x.bienSo }, 'đã nhận xe');
-  nc.ghi('Nhận xe', { loai: 'tiep_nhan', id: t.id, truocSau: `${so}, xe ${x.bienSo}, ${k.ten}, ${dinhDangSo(dl.soKm)} km` });
+  nc.ghi('Nhận xe', { loai: 'tiep_nhan', id: t.id, truocSau: `${so}, xe ${x.bienSo}, ${k.ten}, ${dl.soKm === null ? 'chưa ghi số km' : `${dinhDangSo(dl.soKm)} km`}${dl.luc ? `. Xe vào lúc ${dinhDangLucDu(luc)}` : ''}` });
   return { id: t.id, so, bienSo: x.bienSo };
 }
 
@@ -47,9 +61,44 @@ viec({
   ten: 'Nhận xe',
   quyen: 'ca_hai',
   schema: QtTiepNhan,
+  truoc: kiemPinGioVao,
   lam: (nc, dl) => {
+    xetPin(nc);
     const { id, so } = taoTiepNhan(nc, dl);
     return { id, so };
+  },
+});
+
+/**
+ * Giờ xe rời gara thật. Nhập phiếu muộn hơn giờ giao xe thì lúc giao, giờ ra bị kéo về bằng giờ vào để số xe không âm,
+ * nên khi sửa giờ vào phải lấy lại giờ đã ghi ở lần giao xe.
+ */
+function gioRaThat(db: Db, t: typeof tiepNhan.$inferSelect): number | null {
+  if (t.trangThai !== 'da_giao' || t.dongLuc !== t.luc) return t.dongLuc;
+  const giao = db.select({ luc: giaoXe.giaoLuc }).from(giaoXe).innerJoin(donBan, eq(donBan.id, giaoXe.donBanId)).innerJoin(baoGia, eq(baoGia.id, donBan.baoGiaId)).where(and(eq(baoGia.tiepNhanId, t.id), eq(donBan.trangThai, 'da_ghi'))).orderBy(desc(giaoXe.id)).get();
+  return giao ? Math.min(giao.luc, t.dongLuc) : t.dongLuc;
+}
+
+/** Nhập phiếu sau khi xe đã vào thì sửa lại cho đúng giờ. Số xe từng ngày tính lại theo giờ mới, tiền và kho không đổi. */
+viec({
+  duong: '/tiep-nhan/sua-gio-vao',
+  ten: 'Sửa giờ vào',
+  quyen: 'ca_hai',
+  schema: QtSuaGioVao,
+  truoc: kiemPin,
+  lam: (nc, dl) => {
+    const { db } = nc;
+    xetPin(nc);
+    const cu = layTiepNhan(db, dl.id);
+    const t = { ...cu, dongLuc: gioRaThat(db, cu) };
+    const luc = lucTu(dl.luc);
+    if (dl.luc === ngayGioCua(t.luc)) nc.loi('luc', CAU_DOI_NGAY.nhuCu);
+    else kiemGioVao(nc, t.xeId, luc, t);
+    nc.dungNeuLoi();
+    db.update(tiepNhan).set({ luc, ngay: ngayCua(luc), dongLuc: t.dongLuc }).where(eq(tiepNhan.id, t.id)).run();
+    const x = db.select().from(xe).where(eq(xe.id, t.xeId)).get();
+    nc.ghi('Sửa giờ vào', { loai: 'tiep_nhan', id: t.id, truocSau: `${t.so}, xe ${x?.bienSo}: vào lúc ${dinhDangLucDu(t.luc)} thành ${dinhDangLucDu(luc)}` });
+    return { id: t.id, so: t.so };
   },
 });
 
@@ -76,7 +125,7 @@ viec({
       nc.canhBao({ ma: 'HET_BAO_HANH', o: 'donBanDongId', tieuDe: cau, ngan: `${cau}. Vẫn nhận được, khách trả tiền.`, noiDung: `${d.ten}: ${cau.toLowerCase()}. Vẫn nhận xe và làm lại mà không thu tiền khách?`, nutTiep: 'Vẫn không thu tiền', nutLui: 'Chọn lại' });
     }
     const so = capSo(db, 'TN');
-    const t = db.insert(tiepNhan).values({ so, ngay: nc.homNay, xeId: x.id, khachId: x.khachId, soKm: x.soKm ?? 0, yeuCau: `Bảo hành ${d.ten}: ${dl.loiGi}`, kiemTra: [], luc: nc.luc, nguoiId: nc.nguoi.id }).returning().get();
+    const t = db.insert(tiepNhan).values({ so, ngay: nc.homNay, xeId: x.id, khachId: x.khachId, soKm: x.soKm, yeuCau: `Bảo hành ${d.ten}: ${dl.loiGi}`, kiemTra: [], luc: nc.luc, nguoiId: nc.nguoi.id }).returning().get();
     db.insert(nhanBaoHanh).values({ tiepNhanId: t.id, donBanId: don.id, donBanDongId: d.id, loiGi: dl.loiGi, aiChiu: dl.aiChiu }).run();
     ganTep(nc, dl.tepIds, 'tiep_nhan', t.id, 'hong');
     xuLyLech(nc, { bienSo: x.bienSo }, 'đã nhận xe');

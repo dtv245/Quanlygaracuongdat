@@ -23,7 +23,7 @@ function InTrong() {
     <BanIn kho="A4" ten="Xe đang ở trong gara" phu={`Lúc ${gioCua(bayGio())} ngày ${dinhDangNgay(homNay)}. ${data.length} xe${raTam ? `, trong đó ${raTam} xe đang ra tạm` : ''}`}>
       <BangIn<XeTrong> ds={data} cot={[
         { ten: 'STT', o: (_, i) => i + 1 }, { ten: 'Biển số', o: (x) => x.bienSo }, { ten: 'Loại xe', o: (x) => x.dongXe }, { ten: 'Tên chủ xe', o: (x) => x.khach }, { ten: 'Số điện thoại', o: (x) => dinhDangDienThoai(x.dienThoai) },
-        { ten: 'Số km', phai: true, o: (x) => dinhDangSo(x.soKm) }, { ten: 'Vào lúc', o: (x) => dinhDangLuc(x.luc) },
+        { ten: 'Số km', phai: true, o: (x) => (x.soKm === null ? '' : dinhDangSo(x.soKm)) }, { ten: 'Vào lúc', o: (x) => dinhDangLuc(x.luc) },
         { ten: 'Ghi chú', o: (x) => [x.raTam && `Đang ra tạm, ${cauHen(x.raTam, homNay)}`, x.noCu > 0 && `Còn nợ cũ ${dinhDangTien(x.noCu)}`].filter(Boolean).join('. ') },
       ]} />
     </BanIn>

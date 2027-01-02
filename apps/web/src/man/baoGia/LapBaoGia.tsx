@@ -75,7 +75,7 @@ function Form({ dm, cu, sua, nhap, soTiep, bien: bienDau, tuTroLy }: { dm: DanhM
   const f = useBieuMau<typeof QtBaoGia, { id: number; so: string; tong: number }>({
     schema,
     dau: {
-      tiepNhanId: sua ? (b?.tiepNhanId ?? null) : null, bienSo: cu?.bienSo ?? bienDau, tenKhach: cu?.chuXe.ten ?? '', dienThoai: dinhDangDienThoai(cu?.chuXe.dienThoai), dongXe: '', soKm: b?.soKm ?? (null as never), thayDongHo: false,
+      tiepNhanId: sua ? (b?.tiepNhanId ?? null) : null, bienSo: cu?.bienSo ?? bienDau, tenKhach: cu?.chuXe.ten ?? '', dienThoai: dinhDangDienThoai(cu?.chuXe.dienThoai), dongXe: '', soKm: b?.soKm ?? null, thayDongHo: false,
       loaiKhach: b?.loaiKhach ?? 'le', congTyBhId: cu?.hoSo?.congTyId ?? null, soHoSo: sua ? (cu?.hoSo?.soHoSo ?? '') : '',
       dong: (banCu?.dong.map((d) => ({ ...dongCu(d), ...(sua ? { gocId: d.gocId } : { gocId: null, giam: 0 }) })) ?? []) as never, chietKhau: banCu?.chietKhau ?? 0,
       diaChi: b?.diaChi ?? '', tinhTrang: b?.tinhTrang ?? '', hieuLucNgay: sua && b ? cachNgay(b.ngay, b.hieuLuc) : 15, henXong: sua && b ? b.henXong : `${congNgay(homNay, 1)}T17:00`, ghiChuNoiBo: b?.ghiChuNoiBo ?? '', ghiChuKhach: banCu?.ghiChuKhach ?? '', nhacKm: b?.nhacKm ?? null,

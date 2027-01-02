@@ -12,7 +12,7 @@ const KHUNG = 'RL0AAAAAAAAAAA271';
 const xe = (bienSo: string) => m.t.db.select().from(b.xe).where(eq(b.xe.bienSo, bienSo)).get();
 const tra = (bienSo: string) => m.xem(`/xe/tra-bien?bienSo=${encodeURIComponent(bienSo)}`);
 
-it('nhận xe mới chỉ cần biển số, loại xe, tên chủ xe, số điện thoại, số km. Số khung để trống vẫn lưu', async () => {
+it('nhận xe mới có ghi số km. Số khung để trống vẫn lưu', async () => {
   expect(await m.lam('/tiep-nhan/nhan', MOI)).toMatchObject({ so: 'TN-001' });
   expect(xe('99A-402.71')).toMatchObject({ dongXe: 'Ford Ranger', soKm: 88_150, soKhung: null });
   const [t] = await m.xem('/tiep-nhan');
@@ -21,7 +21,7 @@ it('nhận xe mới chỉ cần biển số, loại xe, tên chủ xe, số đi�
 
 it('báo đủ lỗi như bản vẽ', async () => {
   expect(await m.loi('/tiep-nhan/nhan', { bienSo: '89C-112.99', dongXe: '', tenKhach: '', dienThoai: '0988111', soKhung: 'RL4BT9F3' })).toEqual({
-    dongXe: 'Chọn loại xe', tenKhach: 'Nhập tên chủ xe', dienThoai: 'Số điện thoại cần đủ 10 số', soKm: 'Nhập số km', soKhung: 'Số khung có 17 ký tự, mới nhập 8',
+    dongXe: 'Chọn loại xe', tenKhach: 'Nhập tên chủ xe', dienThoai: 'Số điện thoại cần đủ 10 số', soKhung: 'Số khung có 17 ký tự, mới nhập 8',
   });
   expect(await m.loi('/tiep-nhan/nhan', { ...MOI, soKhung: 'RL4XXXXXXXXXXXO01' })).toEqual({ soKhung: 'Số khung không có chữ I, O, Q' });
 });

@@ -1,32 +1,12 @@
-import { boDau, CAU, CAU_SO_DU, dinhDangTien, LOAI_QUY_TIEN, LY_DO_HUY, NGAN_HANG, QtChuyenQuy, QtDatMatKhauSoDu, QtHuy, QtNhom, QtQuy, QtSuaQuy, QtSuaSoDu } from '@garapro/core';
-import { useQuery } from '@tanstack/react-query';
-import { Alert, App, Button, Flex, Input, Switch, Typography } from 'antd';
+import { boDau, CAU, CAU_SO_DU, dinhDangTien, LOAI_QUY_TIEN, LY_DO_HUY, NGAN_HANG, QtChuyenQuy, QtHuy, QtNhom, QtQuy, QtSuaQuy, QtSuaSoDu } from '@garapro/core';
+import { Alert, App, Button, Flex, Switch, Typography } from 'antd';
 import { type ReactNode, useState } from 'react';
-import { lay } from '../../chung/api.ts';
 import { type BieuMau, O, useBieuMau } from '../../chung/bieuMau.tsx';
 import { chonQuy, type DanhMuc, type NhomThuChi, type Quy, tuBang, tuDs } from '../../chung/danhMuc.ts';
 import { Dong, KhoiKq, Luoi, MAU } from '../../chung/hienThi.tsx';
 import { HopForm } from '../../chung/hopForm.tsx';
+import { HopMatKhauSoDu, OPin6, useMatKhauSoDu } from '../../chung/matKhau6So.tsx';
 import { usePhien } from '../../chung/phien.tsx';
-
-export type MatKhauSoDu = { daDat: boolean; luc: number | null };
-export const useMatKhauSoDu = () => useQuery({ queryKey: ['quy', 'mat-khau-so-du'], queryFn: () => lay<MatKhauSoDu>('/quy/mat-khau-so-du') });
-
-/** Ô nhập mật khẩu đúng 6 chữ số, tự lọc ký tự không phải số. */
-const OPin6 = ({ id, value, onChange, onBlur, status, placeholder = 'Nhập 6 chữ số', disabled }: { id: string; value?: string; onChange: (v: string) => void; onBlur?: () => void; status?: 'error' | 'warning' | ''; placeholder?: string; disabled?: boolean }) => (
-  <Input.Password
-    id={id}
-    value={value ?? ''}
-    inputMode="numeric"
-    maxLength={6}
-    autoComplete="off"
-    placeholder={placeholder}
-    status={status ?? ''}
-    disabled={disabled}
-    onBlur={onBlur}
-    onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 6))}
-  />
-);
 
 const inHoa = (s: string) => boDau(s).toUpperCase();
 const taiKhoan = (f: BieuMau) =>
@@ -91,44 +71,6 @@ export function FormSuaQuy({ dm, cu, dong, suaSoDu }: { dm: DanhMuc; cu: Quy; do
         <Dong a="Số dư hiện tại" tien={cu.soDu} />
         {suaSoDu && <Button size="small" onClick={suaSoDu}>Sửa số dư</Button>}
       </Flex>
-    </HopForm>
-  );
-}
-
-/** Chủ gara đặt hoặc đổi mật khẩu 6 số dùng để sửa số dư quỹ. */
-export function HopMatKhauSoDu({ daDat, dong, xong }: { daDat: boolean; dong: () => void; xong?: () => void }) {
-  const { notification } = App.useApp();
-  const [quen, datQuen] = useState(false);
-  const f = useBieuMau({
-    schema: QtDatMatKhauSoDu,
-    dau: { matKhauCu: '', matKhauDangNhap: '', matKhauMoi: '', nhapLai: '' },
-    duong: '/cai-dat/mat-khau-so-du',
-    doi: (gt) => ({ ...gt, matKhauCu: daDat && !quen ? gt.matKhauCu : null, matKhauDangNhap: daDat && quen ? gt.matKhauDangNhap : null }),
-    kiemThem: (gt) => ({
-      matKhauCu: daDat && !quen && !gt.matKhauCu && 'Nhập mật khẩu 6 số cũ',
-      matKhauDangNhap: daDat && quen && !gt.matKhauDangNhap && 'Nhập mật khẩu đăng nhập chủ gara',
-    }),
-    xong: () => {
-      notification.success({ title: daDat ? 'Đã đổi mật khẩu 6 số sửa số dư' : 'Đã đặt mật khẩu 6 số sửa số dư' });
-      (xong ?? dong)();
-    },
-  });
-  return (
-    <HopForm f={f} ten={daDat ? 'Đổi mật khẩu 6 số sửa số dư' : 'Đặt mật khẩu 6 số sửa số dư'} nut="Lưu mật khẩu 6 số" dong={dong} rong={520}>
-      <Typography.Text type="secondary">Mật khẩu gồm đúng 6 chữ số, dùng để xác nhận mỗi khi sửa số dư quỹ tiền.</Typography.Text>
-      <Luoi>
-        {daDat && !quen && (
-          <O f={f} o="matKhauCu" nhan="Mật khẩu 6 số cũ" batBuoc rong={2}
-            phai={<Button type="link" style={{ padding: 0, height: 20 }} onClick={() => { datQuen(true); f.dat({ matKhauCu: '' }); }}>Quên mật khẩu 6 số?</Button>}
-            con={(p) => <OPin6 id={p.id} value={p.value} onChange={p.onChange} onBlur={p.onBlur} status={p.status} />} />
-        )}
-        {daDat && quen && (
-          <O f={f} o="matKhauDangNhap" nhan="Mật khẩu đăng nhập chủ gara" batBuoc rong={2} kieu="matKhau" tuDien="current-password"
-            phai={<Button type="link" style={{ padding: 0, height: 20 }} onClick={() => { datQuen(false); f.dat({ matKhauDangNhap: '' }); }}>Nhập mật khẩu 6 số cũ</Button>} />
-        )}
-        <O f={f} o="matKhauMoi" nhan="Mật khẩu 6 số mới" batBuoc con={(p) => <OPin6 id={p.id} value={p.value} onChange={p.onChange} onBlur={p.onBlur} status={p.status} />} />
-        <O f={f} o="nhapLai" nhan="Nhập lại mật khẩu 6 số" batBuoc con={(p) => <OPin6 id={p.id} value={p.value} onChange={p.onChange} onBlur={p.onBlur} status={p.status} />} />
-      </Luoi>
     </HopForm>
   );
 }

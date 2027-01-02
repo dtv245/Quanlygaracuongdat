@@ -12,6 +12,7 @@ import { chonQuySoDu, type DanhMuc, tuBang, tuDs } from '../../chung/danhMuc.ts'
 import { useGui } from '../../chung/gui.tsx';
 import { Bang, Cau, Dong, KhoiKq, Luoi, MAU } from '../../chung/hienThi.tsx';
 import { HopForm } from '../../chung/hopForm.tsx';
+import { loiPin, OMatKhauDoiNgay } from '../../chung/matKhau6So.tsx';
 import { bayGio, usePhien } from '../../chung/phien.tsx';
 import { TaiTep } from '../../chung/TaiTep.tsx';
 import { type BanBg, type ChiTietBg, type Coc, dongDuyet, vietTienDong } from './chung.tsx';
@@ -227,13 +228,14 @@ export function HopNhanCoc({ d, dm, dong }: { d: ChiTietBg; dm: DanhMuc; dong: (
   const daCoc = cong(d.cacCoc, (c) => c.con);
   const f = useBieuMau<typeof QtDatCoc, { phieuId: number; so: string }>({
     schema: QtDatCoc,
-    dau: { baoGiaId: d.id, soTien: null as never, quyId: null as never, maGiaoDich: '', ngay: homNay, khiBo: null as never },
+    dau: { baoGiaId: d.id, soTien: null as never, quyId: null as never, maGiaoDich: '', ngay: homNay, matKhau: '', khiBo: null as never },
     duong: '/coc/nhan',
     hoiMayChu: true,
     kiemThem: (gt) => ({
       soTien: (gt.soTien ?? 0) + daCoc > d.tong && (daCoc ? `${CAU_BAN.cocLon(d.tong)}, đã cọc ${dinhDangTien(daCoc)}` : CAU_BAN.cocLon(d.tong)),
       maGiaoDich: dm.quy.find((q) => q.id === gt.quyId)?.loai === 'ngan_hang' && !gt.maGiaoDich?.trim() && 'Nhập mã giao dịch sau khi thấy tiền về tài khoản',
       ngay: gt.ngay > homNay && 'Ngày này chưa tới',
+      matKhau: loiPin(gt, Boolean(gt.ngay) && gt.ngay < homNay),
     }),
     xong: (kq, dl) => {
       notification.success({ title: `Đã nhận cọc ${dinhDangTien(dl.soTien)}`, description: `Phiếu thu ${kq.so}. Tiền cọc trừ vào đơn khi thu tiền.`, btn: <Button size="small" href={`/in/phieu/${kq.phieuId}`} target="_blank">In phiếu thu</Button> });
@@ -251,6 +253,7 @@ export function HopNhanCoc({ d, dm, dong }: { d: ChiTietBg; dm: DanhMuc; dong: (
         <O f={f} o="quyId" nhan="Vào quỹ" batBuoc kieu="chon" luaChon={chonQuySoDu(dm.quy)} />
         {q?.loai === 'ngan_hang' && <O f={f} o="maGiaoDich" nhan="Mã giao dịch" batBuoc tot={Boolean(f.gt.maGiaoDich) && f.xem !== null && !f.moiLoi.maGiaoDich && 'Chưa dùng lần nào'} />}
         <O f={f} o="ngay" nhan="Ngày nhận" batBuoc kieu="ngay" />
+        <OMatKhauDoiNgay f={f} hien={Boolean(f.gt.ngay) && f.gt.ngay < homNay} />
         <O f={f} o="khiBo" nhan="Khi khách bỏ không làm" batBuoc kieu="chon" luaChon={tuBang(KHI_BO)} rong={2} />
       </Luoi>
       {nhan > 0 && q && (

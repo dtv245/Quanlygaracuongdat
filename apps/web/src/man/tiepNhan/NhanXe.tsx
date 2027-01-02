@@ -1,4 +1,4 @@
-import { CAU_BAN, dinhDangLuc, dinhDangNgay, dinhDangTien, QtTiepNhan, thuongDau } from '@garapro/core';
+import { CAU_BAN, dinhDangLuc, dinhDangNgay, dinhDangTien, lucTu, ngayGioCua, QtTiepNhan, thuongDau } from '@garapro/core';
 import { useQuery } from '@tanstack/react-query';
 import { App, Button } from 'antd';
 import { useState } from 'react';
@@ -8,6 +8,7 @@ import { type BanNhap, useBanNhap } from '../../chung/banNhap.tsx';
 import { KhungLoi, O, useBieuMau } from '../../chung/bieuMau.tsx';
 import { type DanhMuc, useDanhMuc } from '../../chung/danhMuc.ts';
 import { Luoi, Vung } from '../../chung/hienThi.tsx';
+import { loiPin, OMatKhauDoiNgay } from '../../chung/matKhau6So.tsx';
 import { bayGio, usePhien } from '../../chung/phien.tsx';
 import { DA_LUU, RoiTrang } from '../../chung/roiTrang.tsx';
 import { Trang } from '../../khung/Trang.tsx';
@@ -37,17 +38,25 @@ function Form({ dm, nhap, soTiep, bien: bienDau, ve }: { dm: DanhMuc; nhap?: Ban
     : ve === 'lan-kiem'
       ? [<Link key="x" to="/xe-trong-gara?muc=kiem">Xe trong gara</Link>]
       : [<Link key="t" to="/tiep-nhan">Tiếp nhận xe</Link>];
-  const cu = nhap?.duLieu.form as { bienSo?: string; tenKhach?: string; dienThoai?: string; dongXe?: string; soKm?: number } | undefined;
+  const cu = nhap?.duLieu.form as { bienSo?: string; tenKhach?: string; dienThoai?: string; dongXe?: string; soKm?: number | null } | undefined;
   const [bien, datBien] = useState(cu?.bienSo ?? bienDau);
   const [xong, datXong] = useState(false);
   const [moLuc] = useState(bayGio);
+  const moGio = ngayGioCua(moLuc);
+  const doiGio = (luc: string | null | undefined) => Boolean(luc) && luc !== moGio;
   const tra = useTraBien(bien);
   const xe = tra?.xe ? tra : null;
   const f = useBieuMau<typeof QtTiepNhan, { id: number; so: string }>({
     schema: QtTiepNhan,
-    dau: { bienSo: cu?.bienSo ?? bienDau, dongXe: cu?.dongXe ?? '', tenKhach: cu?.tenKhach ?? '', dienThoai: cu?.dienThoai ?? '', soKm: cu?.soKm ?? (null as never), soKhung: '', thayDongHo: false, nhapId: nhap?.id ?? null },
+    dau: { bienSo: cu?.bienSo ?? bienDau, dongXe: cu?.dongXe ?? '', tenKhach: cu?.tenKhach ?? '', dienThoai: cu?.dienThoai ?? '', soKm: cu?.soKm ?? null, soKhung: '', thayDongHo: false, nhapId: nhap?.id ?? null, luc: moGio, matKhau: '' },
     duong: '/tiep-nhan/nhan',
-    kiemThem: (gt) => ({ bienSo: Boolean(xe?.phieu) && CAU_BAN.dangOXuong(xe?.phieu?.so ?? ''), soKm: loiKm(tra, gt) }),
+    // Không đổi giờ thì để máy chủ lấy đúng lúc bấm Nhận xe.
+    doi: (gt) => (doiGio(gt.luc) ? gt : { ...gt, luc: null, matKhau: null }),
+    kiemThem: (gt) => ({
+      bienSo: Boolean(xe?.phieu) && CAU_BAN.dangOXuong(xe?.phieu?.so ?? ''), soKm: loiKm(tra, gt),
+      luc: gt.luc ? doiGio(gt.luc) && lucTu(gt.luc) > bayGio() && CAU_BAN.chuaToiGio : 'Nhập giờ xe vào',
+      matKhau: loiPin(gt, doiGio(gt.luc)),
+    }),
     xong: (kq, dl) => {
       if (ve === 'kiem-xe') ghiNhanXeVaoKiem(homNay, kq.id, dl.bienSo);
       notification.success({ title: `Đã nhận xe ${dl.bienSo}, phiếu ${kq.so}`, btn: <Button size="small" onClick={() => void di(`/bao-gia/lap?bien=${dl.bienSo}`)}>Lập báo giá</Button> });
@@ -69,6 +78,8 @@ function Form({ dm, nhap, soTiep, bien: bienDau, ve }: { dm: DanhMuc; nhap?: Ban
           <O f={f} o="dienThoai" nhan="Số điện thoại" batBuoc />
           <OSoKm f={f} tra={tra} />
           <OSoKhung f={f} />
+          <O f={f} o="luc" nhan="Vào lúc" batBuoc kieu="ngayGio" goiY="Nhập sau khi xe đã vào thì chọn lại ngày giờ" />
+          <OMatKhauDoiNgay f={f} hien={doiGio(f.gt.luc)} />
         </Luoi>
         {xe && xe.dangNo > 0 && (
           <div role="status" style={{ marginTop: 20, background: '#fffbe6', border: '1px solid #ffe58f', borderRadius: 8, padding: '10px 16px' }}>

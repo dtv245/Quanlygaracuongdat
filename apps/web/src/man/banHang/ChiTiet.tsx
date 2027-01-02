@@ -1,4 +1,4 @@
-import { CACH_TRA_HANG, congThangNgay, dinhDangDienThoai, dinhDangLuc, dinhDangNgay, dinhDangSo, dinhDangSoLuong, dinhDangTien, LOAI_KHACH, LY_DO_HUY_DON, LY_DO_HUY_THU, PHU_TUNG_CU, TEN_AI_TRA, thuongDau, TINH_TRANG_HANG_TRA, TRANG_THAI_DON, VI_SAO_KHOA } from '@garapro/core';
+import { CACH_TRA_HANG, congThangNgay, dinhDangDienThoai, dinhDangLuc, dinhDangNgay, dinhDangSo, dinhDangSoLuong, dinhDangTien, LOAI_KHACH, LY_DO_HUY_DON, LY_DO_HUY_THU, ngayCua, PHU_TUNG_CU, TEN_AI_TRA, thuongDau, TINH_TRANG_HANG_TRA, TRANG_THAI_DON, VI_SAO_KHOA } from '@garapro/core';
 import { Alert, Button, Checkbox, Dropdown, Flex, Result, Steps, Table, Typography } from 'antd';
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -12,11 +12,12 @@ import { cotPhuongAn, GiamCu, TheDon, useBaoGia, vietTienDong } from '../baoGia/
 import { HanTra } from '../congNo/CongNo.tsx';
 import { NutKhoa } from '../muaHang/chung.tsx';
 import { HopHuy } from '../quy/form.tsx';
+import { lucPhieu } from '../thuChi/chung.tsx';
 import { type ChiTietDon, type DongDon, type PhieuTra, useDon } from './chung.tsx';
 import { cauThanhToan, GiaoXe } from './GiaoXe.tsx';
 import { ThuTien } from './ThuTien.tsx';
 
-type ThanhToan = { khoa: string; luc: number; phieu: string; idPhieu: number | null; ten: string; nguon: string; soTien: number; huy: boolean };
+type ThanhToan = { khoa: string; ngay: string; luc: number; phieu: string; idPhieu: number | null; ten: string; nguon: string; soTien: number; huy: boolean };
 
 export function DonBanChiTiet() {
   const { id } = useParams();
@@ -41,10 +42,10 @@ export function DonBanChiTiet() {
   const buoc = t === 'cho_thu' ? 3 : d.giao ? 5 : 4;
   const buocLe = t === 'cho_thu' ? 1 : d.giao || !coXe ? 3 : 2;
   const thanhToan: ThanhToan[] = [
-    ...d.phieu.map((p) => ({ khoa: `p${p.id}`, luc: p.luc, phieu: p.so, idPhieu: p.id, ten: p.doiTuong ?? p.dienGiai ?? '', nguon: `${p.quy}${p.maGiaoDich ? `, mã ${p.maGiaoDich}` : ''}`, soTien: p.chieu === 'thu' ? p.soTien : -p.soTien, huy: p.trangThai !== 'da_ghi' })),
-    ...d.truCoc.map((c, i) => ({ khoa: `c${i}`, luc: c.luc, phieu: '', idPhieu: null, ten: c.ten ?? '', nguon: 'Trừ tiền đặt cọc', soTien: c.soTien, huy: false })),
-    ...d.khoan.filter((k) => k.con > 0 && k.hanTra).map((k) => ({ khoa: `n${k.id}`, luc: d.don.thuLuc ?? d.luc, phieu: '', idPhieu: null, ten: k.ten, nguon: 'Ghi nợ', soTien: k.con, huy: false })),
-  ].toSorted((a, b) => a.luc - b.luc);
+    ...d.phieu.map((p) => ({ khoa: `p${p.id}`, ngay: p.ngay, luc: p.luc, phieu: p.so, idPhieu: p.id, ten: p.doiTuong ?? p.dienGiai ?? '', nguon: `${p.quy}${p.maGiaoDich ? `, mã ${p.maGiaoDich}` : ''}`, soTien: p.chieu === 'thu' ? p.soTien : -p.soTien, huy: p.trangThai !== 'da_ghi' })),
+    ...d.truCoc.map((c, i) => ({ khoa: `c${i}`, ngay: c.ngay, luc: c.luc, phieu: '', idPhieu: null, ten: c.ten ?? '', nguon: 'Trừ tiền đặt cọc', soTien: c.soTien, huy: false })),
+    ...d.khoan.filter((k) => k.con > 0 && k.hanTra).map((k) => ({ khoa: `n${k.id}`, ngay: ngayCua(d.don.thuLuc ?? d.luc), luc: d.don.thuLuc ?? d.luc, phieu: '', idPhieu: null, ten: k.ten, nguon: 'Ghi nợ', soTien: k.con, huy: false })),
+  ].toSorted((a, b) => a.ngay.localeCompare(b.ngay) || a.luc - b.luc);
   return (
     <Trang duong={[<Link key="b" to="/ban-hang">Bán hàng</Link>]} ten={`Đơn bán ${d.so}`} phu={`${dinhDangLuc(d.luc)}, ${d.nguoiLap} lập${d.ngay !== homNay ? `, ngày bán ${dinhDangNgay(d.ngay)}` : ''}`}
       nut={!huy ? (
@@ -94,7 +95,7 @@ export function DonBanChiTiet() {
             <Vung ten="Thanh toán">
               <Bang<ThanhToan> rowKey="khoa" dataSource={thanhToan} rowClassName={(x) => (x.huy ? 'da-huy' : '')} locale={{ emptyText: 'Chưa thu tiền' }}
                 columns={[
-                  { title: 'Thời gian', render: (_, x) => dinhDangLuc(x.luc) }, { title: 'Phiếu', render: (_, x) => (x.idPhieu ? <Link to={`/quy-tien/thu-chi?phieu=${x.idPhieu}`}>{x.phieu}</Link> : '') },
+                  { title: 'Thời gian', render: (_, x) => lucPhieu(x) }, { title: 'Phiếu', render: (_, x) => (x.idPhieu ? <Link to={`/quy-tien/thu-chi?phieu=${x.idPhieu}`}>{x.phieu}</Link> : '') },
                   { title: 'Người trả', dataIndex: 'ten' }, { title: 'Nguồn', dataIndex: 'nguon' }, cotTien('Số tiền', (x) => x.soTien),
                 ]} />
               {!huy && d.khoan.filter((k) => k.con > 0 && k.hanTra).map((k) => <Dong key={k.id} a={`${k.ten} còn nợ ${dinhDangTien(k.con)}, hạn trả`} b={<HanTra han={k.hanTra} homNay={homNay} />} />)}
@@ -119,7 +120,7 @@ export function DonBanChiTiet() {
               <Flex vertical gap={8}>
                 {d.bienSo && <Flex gap={10} align="center"><BienSo so={d.bienSo} /><span>{d.dongXe}</span></Flex>}
                 {d.congTy && <span>{d.congTy}</span>}
-                <span>{d.khach}, {dinhDangDienThoai(d.chuXe.dienThoai)}</span>
+                <span>{[d.khach, dinhDangDienThoai(d.chuXe.dienThoai)].filter(Boolean).join(', ')}</span>
                 <span>{LOAI_KHACH[d.loaiKhach]}</span>
                 {d.baoGia && <span>Từ báo giá <Link to={`/bao-gia/${d.baoGia.id}`}>{d.baoGia.so}</Link></span>}
                 {d.don.ghiChu && <Typography.Text type="secondary">{d.don.ghiChu}</Typography.Text>}

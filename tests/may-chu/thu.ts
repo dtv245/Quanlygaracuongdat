@@ -11,6 +11,8 @@ import type { Thu } from '../../apps/server/src/khung/thu.ts';
 import { kiemTraSo } from '../../apps/server/src/nghiepVu/kiemTraSo.ts';
 
 export const MAT_KHAU: Record<VaiTro, string> = { chu_gara: 'mat-khau-chu', ke_toan: 'mat-khau-ke-toan' };
+/** Mật khẩu 6 số dùng trong kiểm thử. */
+export const PIN = '246810';
 export type Tra = { ma: number; nd: any }; // oxlint-disable-line typescript/no-explicit-any -- nội dung JSON tùy đường gọi
 
 type TuyChon = { xacNhan?: Record<string, string | true>; duyet?: { matKhau?: string; cho?: boolean }; khoa?: string; kiemTra?: boolean };
@@ -75,7 +77,12 @@ export async function taoThu(dau = '2026-12-31T17:15:00+07:00', aiDiaChi = 'http
       if (r.ma !== 200) throw new Error(`${duong} → ${r.ma} ${JSON.stringify(r.nd)}`);
       return r.nd;
     },
-    xem: async (vai: VaiTro, duong: string) => {
+    /** Nhập thẳng vào kho, kèm mật khẩu 6 số. Chưa đặt mật khẩu thì đặt luôn. */
+    nhapTon: async (vai: VaiTro, dong: unknown[], them: object = {}) => {
+      if (!(await t.xem(vai, '/quy/mat-khau-so-du')).daDat) await t.lam('chu_gara', '/cai-dat/mat-khau-so-du', { matKhauMoi: PIN, nhapLai: PIN });
+      return t.lam(vai, '/kho/ton-dau', { dong, matKhau: PIN, ...them });
+    },
+    xem: async (vai: VaiTro, duong: string): Promise<any> => { // oxlint-disable-line typescript/no-explicit-any -- nội dung JSON tùy đường gọi
       const r = await tho('GET', duong, undefined, cookie[vai]);
       if (r.ma !== 200) throw new Error(`${duong} → ${r.ma} ${JSON.stringify(r.nd)}`);
       return r.nd;

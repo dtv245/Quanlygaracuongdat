@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { boDau } from '../chu.ts';
 import { choSoLe, chuanBienSo, type MucDonVi, thuongDau } from '../danhMuc.ts';
+import { dinhDangNgayNgan } from '../ngay.ts';
 import { dinhDangTien, HE_SO_SL } from '../tien.ts';
-import { chu, chuTuyChon, dienThoai, email, KIEM_LUON, ma, maSoThue, maTuyChon, ngay, tien, tienDuong } from './chung.ts';
+import { chu, chuTuyChon, dienThoai, email, KIEM_LUON, ma, maSoThue, matKhauDoiNgay, maTuyChon, ngay, tien, tienDuong } from './chung.ts';
 
 export const CAU = {
   soLeSaiDvt: 'Cái, bộ, hộp là số tròn',
@@ -72,9 +73,10 @@ export const bienSo = z.string({ error: CAU.bienSo }).transform((s, nc) => {
   return z.NEVER;
 });
 
-const soKm = z.number({ error: 'Nhập số km' }).int('Nhập số km').min(0, 'Không nhập số âm').max(5_000_000, 'Số km quá lớn');
+/** Số km không bắt buộc: lúc nhận xe không có người ở xưởng thì chưa đọc được đồng hồ. */
+export const soKmTuyChon = z.number({ error: 'Nhập số km' }).int('Nhập số km').min(0, 'Không nhập số âm').max(5_000_000, 'Số km quá lớn').nullish().transform((v) => v ?? null);
 /** Một xe chỉ có biển số, loại xe, số km và số khung. Tên, số điện thoại là của chủ xe. */
-export const cotXe = { bienSo, dongXe: chu('Chọn loại xe', 2, 60), soKm, soKhung };
+export const cotXe = { bienSo, dongXe: chu('Chọn loại xe', 2, 60), soKm: soKmTuyChon, soKhung };
 
 /** Thêm khách kèm xe. Có khachId thì chỉ thêm xe cho khách đã có hồ sơ. */
 export const QtKhachXe = z.object({ khachId: maTuyChon, ...cotXe, ten: chu('Nhập tên chủ xe', 2, 120), dienThoai });
@@ -138,6 +140,9 @@ export const taoQtTonDau = (donVi?: readonly MucDonVi[]) =>
   z
     .object({
       nhapId: maTuyChon,
+      /** Ngày tính tồn. Để trống là hôm nay. */
+      ngay: ngay().nullish().transform((v) => v ?? null),
+      matKhau: matKhauDoiNgay,
       dong: z
         .array(
           z.object({
@@ -227,14 +232,37 @@ export const QtSuaQuy = z
   .superRefine((d, nc) => canTaiKhoan(d, nc), KIEM_LUON);
 
 export const CAU_SO_DU = {
-  dinhDang: 'Mật khẩu sửa số dư gồm đúng 6 chữ số',
+  dinhDang: 'Nhập mật khẩu đúng 6 chữ số',
   khongKhop: 'Hai lần nhập mật khẩu 6 số không giống nhau',
-  chuaDat: 'Chưa đặt mật khẩu 6 số để sửa số dư. Chủ gara đặt ở Cài đặt.',
+  chuaDat: 'Chưa đặt mật khẩu 6 số. Chủ gara đặt ở Cài đặt.',
   saiMatKhau: 'Mật khẩu 6 số chưa đúng',
   saiMatKhauCu: 'Mật khẩu 6 số cũ chưa đúng',
   saiMatKhauDangNhap: 'Mật khẩu đăng nhập chủ gara chưa đúng',
   khongDoi: 'Số dư mới đang bằng số dư hiện tại',
 } as const;
+
+/** Câu báo khi chọn file Excel. */
+export const CAU_EXCEL = {
+  saiLoai: 'Chỉ nhận file Excel có đuôi .xlsx',
+  xlsCu: 'File .xls đời cũ. Mở bằng Excel, bấm Lưu thành, chọn loại .xlsx rồi chọn lại.',
+  hong: 'Không mở được file này. File bị hỏng hoặc có đặt mật khẩu.',
+  trong: 'File không có dòng dữ liệu nào',
+  nhieuDong: 'File có hơn 5.000 dòng. Chia nhỏ rồi nhập từng phần.',
+  khongCoHang: 'Không thấy dòng hàng nào. File cần có cột Mã hàng và Tên hàng.',
+  khongCoDem: 'Không thấy số đếm. File cần có cột Mã hàng và cột Số đếm được.',
+  nhapThang: 'Nhập thẳng vào kho thì phải có mật khẩu này',
+};
+
+/** Câu báo khi đổi giờ xe vào và ngày thu tiền. */
+export const CAU_DOI_NGAY = {
+  nhuCu: 'Đang bằng ngày giờ cũ',
+  dangOGara: (so: string) => `Lúc đó xe đang ở gara theo phiếu ${so}`,
+  sauGioRa: (luc: string) => `Xe ra lúc ${luc}, giờ vào phải trước đó`,
+  truocNhanCoc: (n: string) => `Tiền cọc nhận ngày ${dinhDangNgayNgan(n)}, ngày thu phải từ hôm đó trở đi`,
+  sauKhiDung: (n: string) => `Tiền này đã dùng hoặc hoàn lại ngày ${dinhDangNgayNgan(n)}, ngày thu phải từ hôm đó trở về trước`,
+  chiPhieuThu: 'Chỉ đổi ngày của phiếu thu tiền khách và thu khác.',
+  nhapMatKhau: 'Đổi ngày giờ thì phải nhập mật khẩu này',
+};
 
 const matKhau6So = z
   .string({ error: CAU_SO_DU.dinhDang })

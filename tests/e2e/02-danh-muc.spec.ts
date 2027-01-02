@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { chon, chup, dienNgay, expect, lamApi, MAT_KHAU, taoTaiKhoan, test, vaiTro, viecKhac } from './nen.ts';
+import { chon, chup, dienNgay, expect, lamApi, MAT_KHAU, PIN, taoTaiKhoan, test, vaiTro, viecKhac } from './nen.ts';
 
 const hop = (page: Page) => page.getByRole('dialog');
 const bam = (page: Page, ten: string) => page.getByRole('button', { name: ten, exact: true }).click();
@@ -86,7 +86,7 @@ test('khách và xe: form báo đủ lỗi, lưu đúng, đổi chủ xe, gộp 
   await page.getByLabel('Biển số').fill('89a 34567');
   await page.getByLabel('Số khung').fill('RL4BT9F3');
   await bam(page, 'Lưu khách và xe');
-  await cacLoi(page, ['Biển này đang thuộc A. Thắng. Mở hồ sơ hoặc đổi chủ xe.', 'Chọn loại xe', 'Nhập tên chủ xe', 'Số điện thoại cần đủ 10 số', 'Nhập số km', 'Số khung có 17 ký tự, mới nhập 8']);
+  await cacLoi(page, ['Biển này đang thuộc A. Thắng. Mở hồ sơ hoặc đổi chủ xe.', 'Chọn loại xe', 'Nhập tên chủ xe', 'Số điện thoại cần đủ 10 số', 'Số khung có 17 ký tự, mới nhập 8']);
   await expect(page.getByLabel('Biển số')).toHaveValue('89A-345.67');
   await chup(page, 'giai-doan-2/khach-xe-loi');
   await page.getByLabel('Tên chủ xe').fill('A. Dũng');
@@ -184,12 +184,15 @@ test('nhà cung cấp: báo đủ 7 lỗi, lưu đúng, còn nợ thì không x�
 });
 
 test('kho: dán tồn ban đầu từ Excel, còn lỗi rồi đúng 2.690.000 đ, thêm mặt hàng, đổi đơn vị', async ({ page }) => {
+  await vaiTro(page, 'chu');
+  await lamApi(page, '/cai-dat/mat-khau-so-du', { matKhauMoi: PIN, nhapLai: PIN });
   await vaiTro(page, 'keToan');
   await page.goto('/kho');
   await bam(page, 'Nhập tồn ban đầu');
   await bam(page, 'Dán từ Excel');
   await page.locator('#dan-excel').fill('Mã hàng\tTên hàng\tKho\tĐơn vị tính\tSố lượng\tGiá vốn\nPT-02\tBugi Denso Iridium\tPhụ tùng\tCái\t-10\t150.000\nPT-02\tLọc dầu Toyota Vios\tPhụ tùng\tCái\t6\t85.000\nSN-04\tDầu bóng 2K\tSơn gò\tLít\t2\t');
   await bam(page, 'Đưa 3 dòng vào bảng');
+  await page.getByLabel('Mật khẩu 6 số', { exact: true }).fill(PIN);
   await bam(page, 'Ghi tồn ban đầu');
   await cacLoi(page, ['Không nhập số âm', 'Trùng dòng 1', 'Nhập giá vốn, không biết thì nhập 0']);
   await chup(page, 'giai-doan-2/ton-dau-loi');
@@ -202,6 +205,9 @@ test('kho: dán tồn ban đầu từ Excel, còn lỗi rồi đúng 2.690.000 �
   await page.reload();
   await expect(page.getByText('2.690.000 đ')).toBeVisible();
   await chup(page, 'giai-doan-2/ton-dau-dung');
+  // Bản nháp không giữ mật khẩu.
+  await expect(page.getByLabel('Mật khẩu 6 số', { exact: true })).toHaveValue('');
+  await page.getByLabel('Mật khẩu 6 số', { exact: true }).fill(PIN);
   await bam(page, 'Ghi tồn ban đầu');
   await expect(page.getByText('3 mặt hàng, 2.690.000 đ. Quỹ và công nợ không đổi.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Kho', exact: true })).toBeVisible();

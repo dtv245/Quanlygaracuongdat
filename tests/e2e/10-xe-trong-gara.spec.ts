@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { chon, chup, dienNgay, expect, lamApi, type MayChu, moDienThoai, taoTaiKhoan, test, vaiTro } from './nen.ts';
+import { chon, chup, dienNgay, expect, lamApi, type MayChu, moDienThoai, nhapTon, taoTaiKhoan, test, vaiTro } from './nen.ts';
 
 const hop = (page: Page) => page.getByRole('dialog');
 const bam = (page: Page, ten: string) => page.getByRole('button', { name: ten, exact: true }).click();
@@ -226,7 +226,7 @@ test('hôm qua còn 6 xe, hôm nay vào 2, ra 3 thì còn 5. Đã ra chưa trả
 test('khách từ chối báo giá: bấm Cho xe ra ngay ở báo giá, xe rời danh sách Trong gara, kho và quỹ không đổi', async ({ page, mayChu }) => {
   mayChu.datGio('2026-12-20', '09:00');
   await vaiTro(page, 'chu');
-  await lamApi(page, '/kho/ton-dau', { dong: [{ ma: 'PT-01', ten: 'Cản trước Toyota Vios', kho: 'phu_tung', dvt: 'Cái', soLuong: 2000, giaVon: 1_250_000 }] });
+  await nhapTon(page, [{ ma: 'PT-01', ten: 'Cản trước Toyota Vios', kho: 'phu_tung', dvt: 'Cái', soLuong: 2000, giaVon: 1_250_000 }]);
   await vaiTro(page, 'keToan');
   const soSach = async () => {
     const { matHang, quy } = await xem(page, '/danh-muc');

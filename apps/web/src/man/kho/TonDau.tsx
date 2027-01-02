@@ -1,14 +1,17 @@
-import { cong, COT_TON_DAU, dinhDangSo, dinhDangTien, docDanTonDau, type QtTonDau, taoQtTonDau, thanhTien } from '@garapro/core';
+import { CAU, CAU_EXCEL, cong, COT_TON_DAU, dinhDangSo, dinhDangTien, docBangTonDau, docDanTonDau, type DongTonDau, type QtTonDau, taoQtTonDau, thanhTien } from '@garapro/core';
 import { useQuery } from '@tanstack/react-query';
 import { App, Button, Flex, Input, Modal, Typography } from 'antd';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { lay } from '../../chung/api.ts';
 import { BangNhap } from '../../chung/bangNhap.tsx';
+import { NutExcel } from '../../chung/chonExcel.tsx';
 import { KhungLoi, O, useBieuMau } from '../../chung/bieuMau.tsx';
 import { CHON_KHO, chonDonViHang, useDanhMuc } from '../../chung/danhMuc.ts';
 import { useGui } from '../../chung/gui.tsx';
-import { Dong, Vung } from '../../chung/hienThi.tsx';
+import { Dong, Luoi, Vung } from '../../chung/hienThi.tsx';
+import { loiPin, OMatKhauDoiNgay } from '../../chung/matKhau6So.tsx';
+import { usePhien } from '../../chung/phien.tsx';
 import { Trang } from '../../khung/Trang.tsx';
 
 type BanNhap = { id: number; ten: string; duLieu: { dong: unknown[] } };
@@ -22,6 +25,7 @@ export function TonDau() {
 
 function FormTonDau({ nhap }: { nhap?: BanNhap }) {
   const { data: dm } = useDanhMuc();
+  const { homNay } = usePhien();
   const di = useNavigate();
   const gui = useGui();
   const { notification } = App.useApp();
@@ -29,8 +33,9 @@ function FormTonDau({ nhap }: { nhap?: BanNhap }) {
   const schema = useMemo(() => taoQtTonDau(dm?.donVi), [dm?.donVi]);
   const f = useBieuMau<typeof QtTonDau, { soMatHang: number; giaTri: number }>({
     schema,
-    dau: { nhapId: nhap?.id ?? null, dong: (nhap?.duLieu.dong as never) ?? [TRONG as never] },
+    dau: { nhapId: nhap?.id ?? null, ngay: homNay, matKhau: '', dong: (nhap?.duLieu.dong as never) ?? [TRONG as never] },
     duong: '/kho/ton-dau',
+    kiemThem: (gt) => ({ ngay: gt.ngay ? gt.ngay > homNay && CAU.chuaToi : 'Nhập ngày tính tồn', matKhau: loiPin(gt, true) }),
     xong: (kq) => {
       notification.success({ title: 'Đã ghi tồn ban đầu', description: `${kq.soMatHang} mặt hàng, ${dinhDangTien(kq.giaTri)}. Quỹ và công nợ không đổi.` });
       void di('/kho');
@@ -46,12 +51,24 @@ function FormTonDau({ nhap }: { nhap?: BanNhap }) {
     if (kq) notification.success({ title: 'Đã lưu nháp', description: 'Mở lại màn này là thấy. Kho chưa thay đổi.' });
   };
   const doc = dan ? docDanTonDau(dan, dm?.donVi) : [];
+  /** Nối các dòng đọc được vào sau những dòng đã gõ. */
+  const them = (moi: DongTonDau[]) => f.dat({ dong: [...(f.gt.dong as DongTonDau[]).filter((d) => d.ma || d.ten), ...moi] as never });
   const o = (cot: string, i: number) => ({ f, o: `dong.${i}.${cot}`, anNhan: true });
   return (
-    <Trang duong={[<Link key="k" to="/kho">Kho</Link>]} ten="Nhập tồn kho ban đầu" phu="Làm một lần khi bắt đầu dùng phần mềm. Có thể dán từ Excel"
-      nut={<><Button href="/api/kho/mau-ton-dau">Tải file mẫu Excel</Button><Button onClick={() => datDan('')}>Dán từ Excel</Button></>}>
+    <Trang duong={[<Link key="k" to="/kho">Kho</Link>]} ten="Nhập tồn kho ban đầu" phu="Dùng khi mới chạy phần mềm, hàng đã có sẵn trên kệ mà không có phiếu mua"
+      nut={<><Button href="/api/kho/mau-ton-dau">Tải file mẫu Excel</Button><Button onClick={() => datDan('')}>Dán từ Excel</Button>
+        <NutExcel nhan="Chọn file Excel" xong={({ bang }, ten) => {
+          const moi = docBangTonDau(bang, dm?.donVi);
+          if (!moi.length) return void notification.error({ title: `Chưa đọc được ${ten}`, description: CAU_EXCEL.khongCoHang });
+          them(moi);
+          notification.success({ title: `Đọc được ${moi.length} dòng từ ${ten}`, description: 'Kho chưa thay đổi. Xem lại bảng, sửa dòng thiếu rồi bấm Ghi tồn ban đầu.' });
+        }} /></>}>
       <KhungLoi f={f} />
       <Vung>
+        <Luoi cot={3} style={{ marginBottom: 20 }}>
+          <O f={f} o="ngay" nhan="Tính tồn từ ngày" batBuoc kieu="ngay" goiY="Nhập bù cho hàng có từ trước thì chọn lại ngày" />
+          <OMatKhauDoiNgay f={f} lam="nhập thẳng vào kho" goiY={CAU_EXCEL.nhapThang} />
+        </Luoi>
         <BangNhap f={f} dongMoi={() => ({ ...TRONG })} nutThem="Thêm mặt hàng"
           cot={[
             { ten: 'Mã hàng', rong: 120, o: (i) => <O {...o('ma', i)} nhan={`Dòng ${i + 1}, mã hàng`} chuan={(s) => s.trim().toUpperCase()} /> },
@@ -76,7 +93,7 @@ function FormTonDau({ nhap }: { nhap?: BanNhap }) {
       </Flex>
       {dan !== null && (
         <Modal open width={720} title="Dán từ Excel" onCancel={() => datDan(null)} okText={doc.length ? `Đưa ${doc.length} dòng vào bảng` : 'Đưa vào bảng'} cancelText="Hủy" okButtonProps={{ disabled: !doc.length }}
-          onOk={() => { f.dat({ dong: [...(f.gt.dong as { ma: string; ten: string }[]).filter((d) => d.ma || d.ten), ...doc] as never }); datDan(null); }}>
+          onOk={() => { them(doc); datDan(null); }}>
           <Flex vertical gap={8}>
             <label htmlFor="dan-excel">Trong Excel, bôi đen các dòng theo thứ tự cột {COT_TON_DAU.join(', ').toLowerCase()}, bấm Ctrl C, rồi bấm Ctrl V vào ô dưới đây.</label>
             <Input.TextArea id="dan-excel" rows={10} autoFocus value={dan} onChange={(e) => datDan(e.target.value)} />

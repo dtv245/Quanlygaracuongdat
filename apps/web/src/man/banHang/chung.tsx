@@ -14,9 +14,9 @@ export type PhieuTra = {
 };
 export type ChiTietDon = DonTom & {
   don: { id: number; khachId: number; xeId: number | null; tienHang: number; chietKhau: number; ghiChu: string | null; thuLuc: number | null; luc: number; huyLuc: number | null; huyNguoi: string | null; huyLyDo: string | null };
-  xe: Xe | null; chuXe: Khach; nguoiLap: string; baoGia: { id: number; so: string; soKm: number; tiepNhanId: number | null } | null; dong: DongDon[]; khoan: KhoanDon[];
+  xe: Xe | null; chuXe: Khach; nguoiLap: string; baoGia: { id: number; so: string; soKm: number | null; tiepNhanId: number | null } | null; dong: DongDon[]; khoan: KhoanDon[];
   phieu: { id: number; so: string; chieu: 'thu' | 'chi'; ngay: string; luc: number; soTien: number; doiTuong: string | null; dienGiai: string | null; maGiaoDich: string | null; trangThai: string; quy: string; loaiQuy: 'tien_mat' | 'ngan_hang'; nguonLoai: string; tongPhieu: number }[]; daTra: number;
-  truCoc: { soTien: number; dienGiai: string | null; luc: number; ten: string | null }[]; coc: CocKhach[]; phiThe: number; traHang: PhieuTra[];
+  truCoc: { soTien: number; dienGiai: string | null; ngay: string; luc: number; ten: string | null }[]; coc: CocKhach[]; phiThe: number; traHang: PhieuTra[];
   giao: { id: number; nguoiNhan: string; dienThoaiNhan: string | null; soKm: number | null; giaoLuc: number; phuTungCu: PhuTungCu; kiemTra: string[]; tep: Tep[] } | null;
   kiemGiao: string[]; baoHanh: { id: number; donBanDongId: number; ten: string; tuNgay: string; denNgay: string }[]; doiLai: { kho: string[]; quy: { ten: string; soTien: number }[]; no: { ten: string; soTien: number }[] }; nhatKy: NhatKyDong[];
   lai: { khachTra: number; phuTung: number; vatTu: number; chiRieng: number; thuKhac: number; haoHut: number; conLai: number } | null;

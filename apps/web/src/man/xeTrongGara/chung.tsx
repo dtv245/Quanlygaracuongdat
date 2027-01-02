@@ -7,7 +7,7 @@ import { BienSo, The, Luoi, MAU } from '../../chung/hienThi.tsx';
 import { bayGio } from '../../chung/phien.tsx';
 
 export type RaTam = { nguoiLai: string; raLuc: number; henVe: string; tre: boolean };
-export type XeTrong = { tiepNhanId: number; so: string; luc: number; soKm: number; xeId: number; bienSo: string; dongXe: string; soKhung: string | null; khachId: number; khach: string; dienThoai: string | null; raTam: RaTam | null; noCu: number; /** Còn vướng tiền gì mà chưa ghi là đã ra được. */ vuong: string | null };
+export type XeTrong = { tiepNhanId: number; so: string; luc: number; soKm: number | null; xeId: number; bienSo: string; dongXe: string; soKhung: string | null; khachId: number; khach: string; dienThoai: string | null; raTam: RaTam | null; noCu: number; /** Còn vướng tiền gì mà chưa ghi là đã ra được. */ vuong: string | null };
 export type SoXe = { con: number; raTam: number; ngoaiBai: number; vao: number; vaoLuc: string[]; ra: number; chuaTra: { tien: number; soDong: number; don: number; xe: number } };
 export type ChuaTra = {
   khoanId: number; donId: number | null; so: string; ngay: string; raLuc: number | null; xeId: number; bienSo: string; dongXe: string; chuXe: string; khachId: number | null; aiNo: string; dienThoai: string | null;
@@ -19,7 +19,7 @@ export type DongVao = { id: number; so: string; luc: number; raLuc: number | nul
 export type VaoRa = { xeRa: DongRa[]; xeVao: DongVao[] };
 export type NgayXe = VaoRa & { ngay: string; dau: number; vao: number; ra: number; con: number };
 export type ChoRa = KhoaXe & {
-  tinhTrang: TinhTrangXe; tiepNhanId: number; so: string; daRa: boolean; bienSo: string; dongXe: string; soKm: number; khach: string; dienThoai: string | null; soMon: number;
+  tinhTrang: TinhTrangXe; tiepNhanId: number; so: string; daRa: boolean; bienSo: string; dongXe: string; soKm: number | null; khach: string; dienThoai: string | null; soMon: number;
   don: { id: number; so: string; tong: number; daThu: number; no: { ten: string; con: number; hanTra: string | null }[] } | null; baoGia: { id: number; so: string; tong: number; daThu: number } | null;
 };
 export type ViecLech = { dongId: number; bienSo: string; tiepNhanId: number | null; khach: string | null; dongXe: string | null; loai: 'khong_thay' | 'xe_la' | 'tre_hen'; ke: string; raTam: { henVe: string; raLuc: number; nguoiLai: string } | null };
