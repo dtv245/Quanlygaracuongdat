@@ -1,4 +1,4 @@
-import { cong, congThang, cuoiThang, dauThang, dinhDangNgay, dinhDangThang, giaSauGiam, gioCua, LOAI_KHACH, ngayCua, type PhanExcel, QtXuatExcel, TEN_KHO, TEN_LOAI_DONG, thangCua, tienDongBan } from '@garapro/core';
+import { cong, congThang, cuoiThang, dauThang, dinhDangNgay, dinhDangThang, giaThat, gioCua, LOAI_KHACH, ngayCua, type PhanExcel, QtXuatExcel, TEN_KHO, TEN_LOAI_DONG, thangCua, tienDongBan } from '@garapro/core';
 import { z } from 'zod';
 import type { Db } from '../db/mo.ts';
 import { taoExcel, type TrangExcel } from '../khung/excel.ts';
@@ -32,11 +32,11 @@ const TRANG: Record<PhanExcel, (db: Db, k: Ky) => TrangExcel> = {
   ban: (db, k) => ({
     ten: 'Bán hàng',
     cot: [{ ten: 'Đơn', rong: 10 }, { ten: 'Ngày', rong: 12 }, { ten: 'Biển số', rong: 13 }, { ten: 'Khách', rong: 28 }, { ten: 'Loại khách', rong: 12 }, { ten: 'Loại dòng', rong: 11 }, { ten: 'Tên', rong: 36 }, { ten: 'Đơn vị', rong: 9 }, SL, ...cotTien('Đơn giá sau giảm', 'Thành tiền'), ...(k.giaVon ? cotTien('Giá vốn', 'Lãi trước lương') : [])],
-    dong: all<{ so: string; ngay: string; bien: string | null; khach: string; loaiKhach: keyof typeof LOAI_KHACH; loai: keyof typeof TEN_LOAI_DONG; ten: string; dvt: string; soLuong: number; donGia: number; giam: number; mienPhi: number; ck: number; von: number }>(db, `SELECT d.so, d.ngay, x.bien_so bien, h.ten khach, d.loai_khach loaiKhach, l.loai, l.ten, l.dvt, l.so_luong soLuong, l.don_gia donGia, l.giam, l.mien_phi mienPhi, l.chiet_khau ck, l.gia_von von
+    dong: all<{ so: string; ngay: string; bien: string | null; khach: string; loaiKhach: keyof typeof LOAI_KHACH; loai: keyof typeof TEN_LOAI_DONG; ten: string; dvt: string; soLuong: number; donGia: number; giam: number; giamTien: number; mienPhi: number; ck: number; von: number }>(db, `SELECT d.so, d.ngay, x.bien_so bien, h.ten khach, d.loai_khach loaiKhach, l.loai, l.ten, l.dvt, l.so_luong soLuong, l.don_gia donGia, l.giam, l.giam_tien giamTien, l.mien_phi mienPhi, l.chiet_khau ck, l.gia_von von
       FROM don_ban d JOIN don_ban_dong l ON l.don_ban_id = d.id JOIN khach h ON h.id = d.khach_id LEFT JOIN xe x ON x.id = d.xe_id WHERE d.trang_thai = 'da_ghi' AND d.ngay BETWEEN ? AND ? ORDER BY d.id, l.id`, k.tu, k.den).map((d) => {
-      const thanh = Math.round((tienDongBan({ ...d, mienPhi: Boolean(d.mienPhi) }) * (10_000 - d.ck)) / 10_000);
+      const thanh = Math.round((tienDongBan({ ...d, mienPhi: Boolean(d.mienPhi) }) * (10_000 - d.ck)) / 10_000) - d.giamTien;
       const von = Math.round((d.von * d.soLuong) / 1000);
-      return [d.so, n(d.ngay), d.bien ?? '', d.khach, LOAI_KHACH[d.loaiKhach], TEN_LOAI_DONG[d.loai], d.ten, d.dvt, d.soLuong / 1000, d.mienPhi ? 0 : giaSauGiam(d.donGia, d.giam, d.ck), thanh, ...(k.giaVon ? [von, thanh - von] : [])];
+      return [d.so, n(d.ngay), d.bien ?? '', d.khach, LOAI_KHACH[d.loaiKhach], TEN_LOAI_DONG[d.loai], d.ten, d.dvt, d.soLuong / 1000, d.mienPhi ? 0 : giaThat(d, d.ck), thanh, ...(k.giaVon ? [von, thanh - von] : [])];
     }),
   }),
   kho: (db, k) => ({

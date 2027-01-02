@@ -1,6 +1,6 @@
 import {
-  boDau, cachNgay, CAU_BAN, CAU_DOI_NGAY, CAU_MUA, CAU_THU, chiaNhieuBan, cong, congThangNgay, dinhDangNgay, dinhDangNgayNgan, dinhDangSo, dinhDangSoLuong, dinhDangTien, giaSauGiam, gioCua, gioThu, lucTu, ngayCua, ngayGioCua, phanTram,
-  QtDonTuBaoGia, QtGiaoXe, QtHuy, QtThuDon, taoQtDonLe, TEN_VANG_LAI, thanhTien, thuongDau, tongNhieuBan, VI_SAO_KHOA,
+  boDau, cachNgay, CAU_BAN, CAU_DOI_NGAY, CAU_MUA, CAU_THU, chiaNhieuBan, chiaTheoTiLe, cong, congThangNgay, dinhDangNgay, dinhDangNgayNgan, dinhDangSo, dinhDangSoLuong, dinhDangTien, giaThat, gioCua, gioThu, lucTu, ngayCua, ngayGioCua, phanTram,
+  QtDonTuBaoGia, QtGiaoXe, QtHuy, QtThuDon, taoQtDonLe, TEN_VANG_LAI, thuongDau, tienTungDongBan, tongBan, tongNhieuBan, VI_SAO_KHOA,
 } from '@garapro/core';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import { baoHanh, datCoc, donBan, donBanDong, giaoXe, khach, khoanNo, matHang, soNgay, soQuy, tiepNhan, traHang, xe } from '../db/bang.ts';
@@ -83,10 +83,16 @@ viec({
     if (co) throw new LoiNghiepVu('DA_CO_DON', `Báo giá này đã có đơn ${co.so}`);
     if (choTraLoi(db, b.id)) throw new LoiNghiepVu('CON_PHAT_SINH', CAU_BAN.phatSinhCho);
     kiemNgayBan(nc, dl.ngay);
-    const duyet = banDaDuyet(db, b.id);
+    const daDuyet = banDaDuyet(db, b.id);
+    const khachDuyet = tongNhieuBan(daDuyet).tong;
+    if (dl.giamTien && b.loaiKhach === 'bao_hiem') nc.loi('giamTien', CAU_BAN.giamDonBaoHiem);
+    else if (dl.giamTien > khachDuyet) nc.loi('giamTien', CAU_BAN.vuotDon(khachDuyet));
+    // Bớt thêm lúc lập đơn cũng chia vào từng dòng, cộng với phần đã giảm ở báo giá.
+    const themGiam = chiaTheoTiLe(dl.giamTien, daDuyet.flatMap((x) => tienTungDongBan(x.dong, x.chietKhau)));
+    const duyet = daDuyet.map((x) => ({ ...x, dong: x.dong.map((d) => { const them = themGiam.shift() ?? 0; return { ...d, giamTien: d.giamTien + them, them }; }) }));
     const dong = duyet.flatMap((x) =>
       x.dong.map((d) => {
-        const chung = { baoGiaDongId: d.id, loai: d.loai, congThoId: d.congThoId, matHangId: d.matHangId, ten: d.ten, dvt: d.dvt, soLuong: d.soLuong, donGia: d.donGia, giam: d.giam, phuongAn: d.phuongAn, xuatXu: d.xuatXu, mienPhi: d.mienPhi, chietKhau: x.chietKhau, aiTra: d.aiTra, baoHanhThang: d.baoHanhThang };
+        const chung = { baoGiaDongId: d.id, loai: d.loai, congThoId: d.congThoId, matHangId: d.matHangId, ten: d.ten, dvt: d.dvt, soLuong: d.soLuong, donGia: d.donGia, giam: d.giam, phuongAn: d.phuongAn, xuatXu: d.xuatXu, mienPhi: d.mienPhi, chietKhau: x.chietKhau, giamTien: d.giamTien, aiTra: d.aiTra, baoHanhThang: d.baoHanhThang };
         if (!d.matHangId) return { ...chung, giaVon: 0, kho: [], o: '' };
         const m = db.select().from(matHang).where(eq(matHang.id, d.matHangId)).get();
         if (!m) throw khongCo('mặt hàng này');
@@ -95,9 +101,9 @@ viec({
         const o = `dong.${Math.max(i, 0)}.soLuong`;
         if (xuat > d.soLuong) nc.loi(o, CAU_BAN.chiDuyet(sl(d.soLuong), d.dvt));
         else if (xuat < d.soLuong) nc.loi(o, CAU_BAN.duyetNhieuHon(sl(d.soLuong), d.dvt));
-        const that = giaSauGiam(d.donGia, d.giam, x.chietKhau);
-        if (that < m.giaVon && !d.choBanLo && !d.mienPhi) {
-          // Giá đã chốt với khách, nhưng giá nhập mới cao hơn nên bán ra bị lỗ.
+        const that = giaThat(d, x.chietKhau);
+        if (that < m.giaVon && (!d.choBanLo || d.them > 0) && !d.mienPhi) {
+          // Giá đã chốt với khách, nhưng giá nhập mới cao hơn hoặc vừa bớt thêm nên bán ra bị lỗ.
           nc.canhBao({ ma: `BAN_LO_${m.ma}`, o, ngan: CAU_BAN.duoiVon(m.giaVon), tieuDe: 'Giá bán thấp hơn giá vốn', noiDung: `${m.ten}: bán ${tien(that)}, vốn ${tien(m.giaVon)}, lỗ ${tien(m.giaVon - that)} mỗi ${m.dvt.toLowerCase()}.`, nutTiep: 'Vẫn bán giá này', nutLui: 'Quay lại', canLyDo: true });
           nc.canDuyet(`Bán dưới giá vốn: ${m.ten} ${tien(that)}, vốn ${tien(m.giaVon)}.`);
         }
@@ -113,7 +119,7 @@ viec({
     const { don, bienSo } = ghiDon(nc, { ngay: dl.ngay, baoGiaId: b.id, khachId: b.khachId, xeId: b.xeId, loaiKhach: b.loaiKhach, congTyBhId: hs?.congTyId ?? null, tienHang: t.tienHang, chietKhau: duyet[0]?.chietKhau ?? 0, tong: t.tong, ghiChu: dl.ghiChu }, dong, nguoiTra);
     boGiu(nc, b.id);
     if (dl.nhapId) xoaNhap(nc, dl.nhapId);
-    nc.ghi('Lưu đơn bán', { loai: 'don_ban', id: don.id, truocSau: `${don.so} từ ${b.so}, xe ${bienSo}, tổng ${tien(t.tong)}. ${xuatGi(dong)}` });
+    nc.ghi('Lưu đơn bán', { loai: 'don_ban', id: don.id, truocSau: `${don.so} từ ${b.so}, xe ${bienSo}, tổng ${tien(t.tong)}${dl.giamTien ? `, bớt thêm ${tien(dl.giamTien)}` : ''}. ${xuatGi(dong)}` });
     return { id: don.id, so: don.so, tong: t.tong };
   },
 });
@@ -158,10 +164,10 @@ viec({
     const x = dl.xeId && !dl.vangLai ? db.select().from(xe).where(eq(xe.id, dl.xeId)).get() : undefined;
     if (dl.xeId && !dl.vangLai && x?.khachId !== khachId) nc.loi('xeId', 'Xe này của khách khác');
     kiemNgayBan(nc, dl.ngay);
-    const day = kiemDongBan(nc, dl.dong, 0).map((d, i) => ({ d, o: `dong.${i}.soLuong`, kho: d.m ? lieuKho(nc, d.m, d.soLuong, `dong.${i}.soLuong`) : [] }));
-    const dong = day.map(({ d, o, kho }) => ({ loai: d.loai, congThoId: d.congThoId, matHangId: d.matHangId, ten: d.ten, dvt: d.dvt, soLuong: d.soLuong, donGia: d.donGia, aiTra: 'khach' as const, giaVon: d.m?.giaVon ?? 0, baoHanhThang: d.baoHanhThang, kho, o }));
+    const day = kiemDongBan(nc, dl.dong, 0, dl.giamTien).map((d, i) => ({ d, o: `dong.${i}.soLuong`, kho: d.m ? lieuKho(nc, d.m, d.soLuong, `dong.${i}.soLuong`) : [] }));
+    const dong = day.map(({ d, o, kho }) => ({ loai: d.loai, congThoId: d.congThoId, matHangId: d.matHangId, ten: d.ten, dvt: d.dvt, soLuong: d.soLuong, donGia: d.donGia, giamTien: d.giamTien, aiTra: 'khach' as const, giaVon: d.m?.giaVon ?? 0, baoHanhThang: d.baoHanhThang, kho, o }));
     kiemTonChung(nc, dong);
-    const tong = cong(dong, (d) => thanhTien(d.soLuong, d.donGia));
+    const { tienHang, tong } = tongBan(dong);
     if (dl.thuNgay + dl.ghiNo !== tong) nc.loi(dl.vangLai ? 'thuNgay' : 'ghiNo', dl.vangLai ? CAU_BAN.vangLaiTraDu(tong) : CAU_BAN.thieuDon(tong, dl.thuNgay + dl.ghiNo));
     let q: ReturnType<typeof layQuy>;
     if (dl.thuNgay > 0) {
@@ -173,14 +179,14 @@ viec({
     if (dl.ghiNo > 0 && k) kiemChoNo(nc, k, dl.ghiNo, 'ghiNo');
     nc.dungNeuLoi();
     const { don, phieu, ten } = ghiDon(
-      nc, { ngay: dl.ngay, khachId, xeId: x?.id ?? null, loaiKhach: dl.vangLai ? 'le' : dl.loaiKhach, tienHang: tong, tong, ghiChu: dl.ghiChu, thuLuc: nc.luc }, dong, [{ khachId, soTien: tong }],
+      nc, { ngay: dl.ngay, khachId, xeId: x?.id ?? null, loaiKhach: dl.vangLai ? 'le' : dl.loaiKhach, tienHang, tong, ghiChu: dl.ghiChu, thuLuc: nc.luc }, dong, [{ khachId, soTien: tong }],
       (d, [khoanId]) => (dl.thuNgay > 0 ? { quy: [{ quyId: dl.quyId as number, soTien: dl.thuNgay, nhom: 'khach_tra', doiTuong: k?.ten, maGiaoDich: dl.maGiaoDich, dienGiai: `${k?.ten} trả tiền đơn ${d.so}` }], no: [{ khoanId: khoanId as number, soTien: -dl.thuNgay, loai: 'thu' }] } : { quy: [], no: [] }),
     );
     if (dl.ghiNo > 0) db.update(khoanNo).set({ hanTra: dl.hanTra }).where(and(eq(khoanNo.gocLoai, 'don_ban'), eq(khoanNo.gocId, don.id))).run();
     // Bán hàng mang về thì không có lần giao xe nào, khách cầm hàng ngay ngày bán.
     if (!don.xeId) ghiHanBaoHanh(db, don, don.ngay);
     if (dl.nhapId) xoaNhap(nc, dl.nhapId);
-    nc.ghi('Lưu đơn bán', { loai: 'don_ban', id: don.id, truocSau: `${don.so}, ${ten}, tổng ${tien(tong)}. ${xuatGi(dong)}. ${dl.thuNgay ? `Thu ${tien(dl.thuNgay)} vào ${q?.ten}` : 'Chưa thu tiền'}${dl.ghiNo ? `, ghi nợ ${tien(dl.ghiNo)} đến ${dinhDangNgay(dl.hanTra as string)}` : ''}` });
+    nc.ghi('Lưu đơn bán', { loai: 'don_ban', id: don.id, truocSau: `${don.so}, ${ten}, tổng ${tien(tong)}${dl.giamTien ? `, đã giảm ${tien(dl.giamTien)}` : ''}. ${xuatGi(dong)}. ${dl.thuNgay ? `Thu ${tien(dl.thuNgay)} vào ${q?.ten}` : 'Chưa thu tiền'}${dl.ghiNo ? `, ghi nợ ${tien(dl.ghiNo)} đến ${dinhDangNgay(dl.hanTra as string)}` : ''}` });
     return { id: don.id, so: don.so, tong, phieu };
   },
 });

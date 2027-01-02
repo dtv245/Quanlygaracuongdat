@@ -55,7 +55,7 @@ function Form({ d, dm, xong }: { d: ChiTietBg; dm: DanhMuc; xong: () => void }) 
       ...loiGia(dm, gia, boDongTrong(gt.dong as DongForm[])),
       henXong: Boolean(gt.henXong && lucTu(gt.henXong) < bayGio() + 3_600_000) && CAU_BAN.phatSinhGio,
     }),
-    canhBaoThem: (gt) => canhBaoGiaBan(dm, gia, gt.dong as DongForm[], 0),
+    canhBaoThem: (gt) => canhBaoGiaBan(dm, gia, gt.dong as DongForm[], 0, 0),
     xong: (kq) => {
       notification.success({ title: `Đã lưu phát sinh ${dinhDangTien(kq.them)}`, description: 'Gửi khách, chờ đồng ý rồi mới làm.' });
       datRoi(true);

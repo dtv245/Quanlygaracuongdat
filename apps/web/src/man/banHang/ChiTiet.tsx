@@ -1,4 +1,4 @@
-import { CACH_TRA_HANG, congThangNgay, dinhDangDienThoai, dinhDangLuc, dinhDangNgay, dinhDangSo, dinhDangSoLuong, dinhDangTien, LOAI_KHACH, LY_DO_HUY_DON, LY_DO_HUY_THU, ngayCua, PHU_TUNG_CU, TEN_AI_TRA, thuongDau, TINH_TRANG_HANG_TRA, TRANG_THAI_DON, VI_SAO_KHOA } from '@garapro/core';
+import { CACH_TRA_HANG, cong, congThangNgay, dinhDangDienThoai, dinhDangLuc, dinhDangNgay, dinhDangSo, dinhDangSoLuong, dinhDangTien, LOAI_KHACH, LY_DO_HUY_DON, LY_DO_HUY_THU, ngayCua, PHU_TUNG_CU, TEN_AI_TRA, thuongDau, TINH_TRANG_HANG_TRA, TRANG_THAI_DON, VI_SAO_KHOA } from '@garapro/core';
 import { Alert, Button, Checkbox, Dropdown, Flex, Result, Steps, Table, Typography } from 'antd';
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -39,6 +39,8 @@ export function DonBanChiTiet() {
   const coXe = d.xe !== null;
   const conNo = d.khoan.filter((k) => k.con > 0 && k.hanTra);
   const soCot = 3 + (d.baoGia ? 2 : 0) + (d.loaiKhach === 'bao_hiem' ? 1 : 0);
+  const giamTien = cong(d.dong, (x) => x.giamTien);
+  const giamGia = d.don.tienHang - d.tong - giamTien;
   const buoc = t === 'cho_thu' ? 3 : d.giao ? 5 : 4;
   const buocLe = t === 'cho_thu' ? 1 : d.giao || !coXe ? 3 : 2;
   const thanhToan: ThanhToan[] = [
@@ -87,7 +89,7 @@ export function DonBanChiTiet() {
                 ]}
                 summary={() => (
                   <>
-                    {d.don.tienHang !== d.tong && <Table.Summary.Row><Table.Summary.Cell index={0} colSpan={soCot}>Giảm giá</Table.Summary.Cell><Table.Summary.Cell index={1} align="right">-{dinhDangSo(d.don.tienHang - d.tong)}</Table.Summary.Cell></Table.Summary.Row>}
+                    {([['Giảm giá', giamGia], ['Giảm tiền', giamTien]] as const).filter((x) => x[1]).map(([ten, so]) => <Table.Summary.Row key={ten}><Table.Summary.Cell index={0} colSpan={soCot}>{ten}</Table.Summary.Cell><Table.Summary.Cell index={1} align="right">-{dinhDangSo(so)}</Table.Summary.Cell></Table.Summary.Row>)}
                     <Table.Summary.Row><Table.Summary.Cell index={0} colSpan={soCot}><b>Tổng đơn</b></Table.Summary.Cell><Table.Summary.Cell index={1} align="right"><b style={{ whiteSpace: 'nowrap' }}>{dinhDangTien(d.tong)}</b></Table.Summary.Cell></Table.Summary.Row>
                   </>
                 )} />

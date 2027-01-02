@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { docCauChamCong, keCauChamCong } from './chamCong.ts';
-import { chiaLuongTheoNgay, tienKhoan, ungCuaThang } from './luong.ts';
+import { chiaLuongTheoNgay, congCuaNgay, luongTheoCong, tienKhoan, ungCuaThang } from './luong.ts';
+import { QtSuaOLuong } from './quyTac/luong.ts';
 
 const XUONG = ['Nguyễn Văn Cường', 'Trần Văn Đạt', 'Lê Hữu Nam', 'Phạm Văn Hải', 'Đỗ Quang Minh', 'Nguyễn Thị Hoa'].map((ten, i) => ({ id: i + 1, ten }));
 const doc = (cau: string, homNay = '2026-12-31', nguoi = XUONG) => docCauChamCong(cau, nguoi, homNay);
@@ -41,6 +42,29 @@ describe('chấm công bằng một câu', () => {
     const hai = [...XUONG, { id: 7, ten: 'Vũ Đình Hải' }];
     expect(doc('Hải nghỉ', '2026-12-31', hai).loi).toBe('Có 2 người tên Hải. Ghi rõ cả họ tên.');
     expect(doc('Phạm Văn Hải nghỉ', '2026-12-31', hai).dong).toEqual([{ nhanVienId: 4, loai: 'nghi' }]);
+  });
+});
+
+describe('công của một ngày', () => {
+  it('chủ nhật 27/12: cả ngày 1,5 công, nửa ngày 0,75 công, nghỉ 0 công', () => {
+    expect(congCuaNgay('2026-12-27', 'ca_ngay', 500)).toEqual({ soCong: 1500, congThem: 500 });
+    expect(congCuaNgay('2026-12-27', 'nua_ngay', 500)).toEqual({ soCong: 750, congThem: 250 });
+    expect(congCuaNgay('2026-12-27', 'nghi', 500)).toEqual({ soCong: 0, congThem: 0 });
+  });
+  it('thứ Hai đến thứ Bảy giữ như cũ: 1 công và 0,5 công', () => {
+    for (const d of [21, 22, 23, 24, 25, 26]) {
+      expect(congCuaNgay(`2026-12-${d}`, 'ca_ngay', 500)).toEqual({ soCong: 1000, congThem: 0 });
+      expect(congCuaNgay(`2026-12-${d}`, 'nua_ngay', 500)).toEqual({ soCong: 500, congThem: 0 });
+    }
+  });
+  it('lương 7.800.000 đ: một chủ nhật cả ngày được 450.000 đ, nửa ngày được 225.000 đ', () => {
+    expect(luongTheoCong(7_800_000, 1500)).toBe(450_000);
+    expect(luongTheoCong(7_800_000, 750)).toBe(225_000);
+  });
+  it('sửa tay ngày công: nhận số lẻ 0,25 của chủ nhật, tháng 31 ngày có 5 chủ nhật làm đủ là 33,5 công', () => {
+    const sua = (giaTri: number) => QtSuaOLuong.safeParse({ nhanVienId: 1, thang: '2026-12', o: 'cong', khoanId: null, giaTri }).success;
+    expect([26_750, 27_500, 33_500].map(sua)).toEqual([true, true, true]);
+    expect([26_200, 33_750].map(sua)).toEqual([false, false]);
   });
 });
 

@@ -95,9 +95,9 @@ describe('bảng lương tháng 12 mẫu', () => {
   it('đủ 26 công là đủ lương tháng, làm quá 26 công được cộng thêm', async () => {
     const n = await thang12();
     expect(cua('Hoa').theoCong).toBe(8_100_000);
-    // Hoa làm thêm chủ nhật 27/12: 28 công, cộng đúng một ngày lương và một bữa trưa.
+    // Hoa làm thêm chủ nhật 27/12: 27 thành 28,5 công, cộng 1,5 ngày lương và một bữa trưa.
     await ke('/cham-cong/luu', { ngay: '2026-12-27', dong: [{ nhanVienId: n.id.Hoa, loai: 'ca_ngay' }] });
-    expect(cua('Hoa')).toMatchObject({ soCong: 28_000, theoCong: 8_400_000, conNhan: 9_440_000 });
+    expect(cua('Hoa')).toMatchObject({ soCong: 28_500, theoCong: 8_550_000, conNhan: 9_590_000 });
   });
 
   it('ngày 28/12 lương tạm tính của Cường 9.270.000 đ, ứng 1.000.000 đ còn 8.270.000 đ', async () => {
@@ -113,6 +113,69 @@ describe('bảng lương tháng 12 mẫu', () => {
     const p = await t.xem('ke_toan', `/thu-chi/chi-tiet?id=${kq.phieu.id}`);
     expect(p).toMatchObject({ chieu: 'chi', soTien: 1_000_000, goc: '/ung-luong?thang=2026-12', doiTuong: 'Nguyễn Văn Cường' });
     expect(p.thayDoi).toContain('Lương tháng 12 của Cường bớt 1.000.000 đ.');
+  });
+});
+
+describe('làm chủ nhật', () => {
+  const CN = '2026-12-27';
+  const cham = (n: Nen, loai: string, ten = 'Hoa', ghiChu: string | null = null) => ke('/cham-cong/luu', { ngay: CN, dong: [{ nhanVienId: n.id[ten], loai, ghiChu }] });
+  const anTrua = (ten: string) => cua(ten).khoan.find((k) => k.ten === 'Ăn trưa')?.soTien;
+  const oCong = async (n: Nen, ten = 'Hoa') => (await t.xem('ke_toan', `/cham-cong?thang=${T12}`)).nguoi.find((x: { id: number }) => x.id === n.id[ten]);
+
+  it('cả ngày 1,5 công, nửa ngày 0,75 công, bỏ chấm thì về như cũ', async () => {
+    const n = await thang12();
+    await cham(n, 'ca_ngay');
+    expect(cua('Hoa').soCong).toBe(28_500);
+    expect(await oCong(n)).toMatchObject({ tong: 28_500, o: { [CN]: { loai: 'ca_ngay', soCong: 1500 } } });
+    await cham(n, 'nua_ngay');
+    expect(cua('Hoa')).toMatchObject({ soCong: 27_750, theoCong: 8_325_000, conNhan: 8_325_000 + 825_000 + 200_000 });
+    expect((await oCong(n)).o[CN]).toEqual({ loai: 'nua_ngay', ghiChu: null, soCong: 750 });
+    await cham(n, 'nghi');
+    expect(cua('Hoa').soCong).toBe(27_000);
+    await cham(n, 'bo');
+    expect(cua('Hoa')).toMatchObject({ soCong: 27_000, conNhan: 9_110_000 });
+    expect(t.nhatKy().filter((x) => x.viec === 'Chấm công ngày 27/12/2026').map((x) => x.truocSau)).toEqual([
+      'Nguyễn Thị Hoa cả ngày 1,5 công', 'Nguyễn Thị Hoa cả ngày 1,5 công thành nửa ngày 0,75 công', 'Nguyễn Thị Hoa nửa ngày 0,75 công thành nghỉ', 'Nguyễn Thị Hoa nghỉ thành để trống',
+    ]);
+  });
+  it('ăn trưa tính theo ngày đi làm thật, một chủ nhật vẫn là một bữa', async () => {
+    const n = await thang12();
+    expect(anTrua('Hoa')).toBe(27 * 30_000);
+    await cham(n, 'ca_ngay');
+    expect(anTrua('Hoa')).toBe(28 * 30_000);
+    expect(cua('Hoa').soNgay).toBe(28_000);
+    // Sửa tay ngày công thì ăn trưa đổi theo đúng phần sửa thêm.
+    await ke('/bang-luong/sua-o', { nhanVienId: n.id.Hoa, thang: T12, o: 'cong', giaTri: 27_500 });
+    expect(cua('Hoa')).toMatchObject({ soCong: 27_500, congCham: 28_500, soNgay: 27_000 });
+    expect(anTrua('Hoa')).toBe(27 * 30_000);
+    await ke('/bang-luong/sua-o', { nhanVienId: n.id.Hoa, thang: T12, o: 'cong', giaTri: 0 });
+    expect(cua('Hoa').soNgay).toBe(0);
+  });
+  it('chủ nhật đã chấm từ bản cũ giữ 1 công, mở ra bấm Lưu lại thì thành 1,5 công', async () => {
+    const n = await thang12();
+    await cham(n, 'ca_ngay');
+    t.sqlite.prepare('UPDATE cham_cong SET so_cong = 1000, cong_them = 0 WHERE ngay = ?').run(CN);
+    expect(cua('Hoa')).toMatchObject({ soCong: 28_000, soNgay: 28_000, conNhan: 9_440_000 });
+    await cham(n, 'ca_ngay');
+    expect(cua('Hoa')).toMatchObject({ soCong: 28_500, conNhan: 9_590_000 });
+  });
+  it('tháng đã trả lương thì không đổi, lưu lại chủ nhật cũ cũng không báo lỗi', async () => {
+    const n = await thang12();
+    await cham(n, 'ca_ngay');
+    t.sqlite.prepare('UPDATE cham_cong SET so_cong = 1000, cong_them = 0 WHERE ngay = ?').run(CN);
+    expect((await tra(n, { Hoa: n.mb })).ma).toBe(200);
+    await cham(n, 'ca_ngay');
+    expect(cua('Hoa')).toMatchObject({ soCong: 28_000, conNhan: 9_440_000 });
+    expect(t.sqlite.prepare('SELECT so_cong c FROM cham_cong WHERE ngay = ?').get(CN)).toEqual({ c: 1000 });
+  });
+  it('lãi từng ngày cộng lại vẫn đúng bằng cả tháng', async () => {
+    const n = await thang12();
+    await cham(n, 'ca_ngay');
+    await cham(n, 'nua_ngay', 'Nam');
+    let tong = 0;
+    for (let d = '2026-12-01'; d <= '2026-12-31'; d = congNgay(d, 1)) tong += chiPhiLuong(t.db, d, d);
+    expect(tong).toBe(bang().tong.chiPhi);
+    expect(tong).toBe(chiPhiLuong(t.db, dauThang(T12), cuoiThang(T12)));
   });
 });
 
@@ -323,7 +386,7 @@ describe('khoản tự thêm', () => {
     expect((await sua({ o: 'cong', giaTri: 26_000 })).nd.conNhan).toBe(9_940_000);
     expect(cua('Đạt')).toMatchObject({ soCong: 26_000, congCham: 25_000 });
     expect((await sua({ o: 'khoan', khoanId: n.khoan['Ăn trưa'], giaTri: 0 })).nd.conNhan).toBe(9_160_000);
-    expect((await sua({ o: 'cong', giaTri: 26_200 })).nd.loi.giaTri).toBe('Nhập từ 0 đến 31 công, chẵn nửa công');
+    expect((await sua({ o: 'cong', giaTri: 26_200 })).nd.loi.giaTri).toBe('Nhập từ 0 đến 33,5 công, lẻ thì 0,25, 0,5 hoặc 0,75');
     await sua({ o: 'khoan', khoanId: n.khoan['Ăn trưa'], giaTri: null });
     expect((await sua({ o: 'cong', giaTri: null })).nd.conNhan).toBe(9_550_000);
     expect(t.nhatKy().filter((x) => x.viec === 'Sửa bảng lương').at(-1)?.truocSau).toBe('Trần Văn Đạt, tháng 12: ngày công 26 thành 25');

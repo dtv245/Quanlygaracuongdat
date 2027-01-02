@@ -1,4 +1,4 @@
-import { cong, giaSauGiam, KIEM_KHI_GIAO, QtIdHoi, tienDongBan, tongNhieuBan } from '@garapro/core';
+import { cong, giaThat, KIEM_KHI_GIAO, QtIdHoi, tienDongBan, tongNhieuBan } from '@garapro/core';
 import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { baoGia, baoHanh, congNo, donBan, giaoXe, hangLoi, hoanCoc, khach, khoanNo, matHang, nguoiDung, nhaCungCap, nhanVien, nhatKy, phieuThuChi, quy, traHang, traHangDong, xe } from '../db/bang.ts';
@@ -59,7 +59,7 @@ xem({
     const da = daTraCuaDon(db, id);
     const nv = (nid: number | null) => (nid ? (db.select().from(nhanVien).where(eq(nhanVien.id, nid)).get()?.ten ?? null) : null);
     const hang = new Map(db.select().from(matHang).all().map((m) => [m.id, m]));
-    const dong = dongCuaDon(db, id).map((x) => ({ ...x, ma: x.matHangId ? (hang.get(x.matHangId)?.ma ?? null) : null, thanhTien: tienDongBan(x), tho: nv(x.thoId), daTra: da.get(x.id)?.soLuong ?? 0, giaTra: x.mienPhi ? 0 : giaSauGiam(x.donGia, x.giam, x.chietKhau) }));
+    const dong = dongCuaDon(db, id).map((x) => ({ ...x, ma: x.matHangId ? (hang.get(x.matHangId)?.ma ?? null) : null, thanhTien: tienDongBan(x), tho: nv(x.thoId), daTra: da.get(x.id)?.soLuong ?? 0, giaTra: x.mienPhi ? 0 : giaThat(x, x.chietKhau) }));
     const phieu = db
       .select({ p: phieuThuChi, quy: quy.ten, loaiQuy: quy.loai })
       .from(phieuThuChi)
@@ -117,7 +117,7 @@ xem({
     const dong = duyet.flatMap((x) =>
       x.dong.map((d) => {
         const m = d.matHangId ? hang.get(d.matHangId) : undefined;
-        return { id: d.id, loai: d.loai, ten: d.ten, ma: m?.ma ?? null, dvt: d.dvt, soLuong: d.soLuong, donGia: d.donGia, giam: d.giam, phuongAn: d.phuongAn, xuatXu: d.xuatXu, mienPhi: d.mienPhi, aiTra: d.aiTra, phatSinh: x.ban.loai === 'phat_sinh', thanhTien: tienDongBan(d), matHangId: d.matHangId, giaVon: m?.giaVon ?? null, hang: d.matHangId ? tinhHang(db, d.matHangId, b.id) : null, baoHanhThang: d.baoHanhThang };
+        return { id: d.id, loai: d.loai, ten: d.ten, ma: m?.ma ?? null, dvt: d.dvt, soLuong: d.soLuong, donGia: d.donGia, giam: d.giam, giamTien: d.giamTien, phuongAn: d.phuongAn, xuatXu: d.xuatXu, mienPhi: d.mienPhi, aiTra: d.aiTra, phatSinh: x.ban.loai === 'phat_sinh', thanhTien: tienDongBan(d), matHangId: d.matHangId, giaVon: m?.giaVon ?? null, hang: d.matHangId ? tinhHang(db, d.matHangId, b.id) : null, baoHanhThang: d.baoHanhThang };
       }),
     );
     // Món nằm ở hai dòng thì dòng sau chỉ còn phần dòng trước chưa lấy.

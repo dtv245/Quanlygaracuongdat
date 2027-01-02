@@ -808,6 +808,8 @@ export const baoGiaDong = sqliteTable(
     soLuong: integer('so_luong').notNull(),
     donGia: integer('don_gia').notNull(),
     giam: integer().notNull().default(0),
+    /** Phần của dòng này trong số tiền giảm trên tổng. Cộng cả bản là số đã nhập ở ô Giảm tiền. */
+    giamTien: integer('giam_tien').notNull().default(0),
     /** Phiếu lập trước Giai đoạn 10 không có phương án. */
     phuongAn: text('phuong_an').$type<PhuongAn>(),
     xuatXu: text('xuat_xu'),
@@ -923,6 +925,8 @@ export const donBanDong = sqliteTable(
     donGia: integer('don_gia').notNull(),
     giam: integer().notNull().default(0),
     chietKhau: integer('chiet_khau').notNull().default(0),
+    /** Phần của dòng này trong số tiền giảm ở báo giá và lúc lập đơn. */
+    giamTien: integer('giam_tien').notNull().default(0),
     phuongAn: text('phuong_an').$type<PhuongAn>(),
     xuatXu: text('xuat_xu'),
     /** Vẫn giữ đơn giá, không cộng vào tổng, đơn bán và công nợ. */
@@ -1154,6 +1158,8 @@ export const chamCong = sqliteTable(
     ngay: text().notNull(),
     loai: text({ enum: ['ca_ngay', 'nua_ngay', 'nghi'] }).notNull(),
     soCong: integer('so_cong').notNull(),
+    /** Phần trong soCong được cộng thêm vì làm chủ nhật. */
+    congThem: integer('cong_them').notNull().default(0),
     ghiChu: text('ghi_chu'),
     ...cotGhi(),
   },

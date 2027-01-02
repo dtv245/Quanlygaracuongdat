@@ -1,5 +1,5 @@
 import {
-  CACH_XAC_NHAN, cachNgay, CAU_BAN, chiSo, cong, dinhDangDienThoai, dinhDangSoLuong, dinhDangTien, KHI_BO, lucTu, LY_DO_BO, LY_DO_TU_CHOI, ngayGioCua, phanTram, QtDatCoc, QtDoiHang, QtDuyet, QtHoanCoc, QtTuChoi, thuongDau, tienDongBan, tinGuiBaoGia, tinPhatSinh,
+  CACH_XAC_NHAN, cachNgay, CAU_BAN, chiSo, cong, dinhDangDienThoai, dinhDangSoLuong, dinhDangTien, KHI_BO, lucTu, LY_DO_BO, LY_DO_TU_CHOI, ngayGioCua, QtDatCoc, QtDoiHang, QtDuyet, QtHoanCoc, QtTuChoi, thuongDau, tienDongBan, tinGuiBaoGia, tinPhatSinh, tongBan,
 } from '@garapro/core';
 import { PrinterOutlined, SendOutlined } from '@ant-design/icons';
 import { Alert, App, Button, Checkbox, Drawer, Flex, Input, Modal, Typography } from 'antd';
@@ -164,8 +164,7 @@ export function HopDongY({ d, dm, ban, dong }: { d: ChiTietBg; dm: DanhMuc; ban:
   const ds = f.gt.dong as { id: number; dongY: boolean; lyDoBo: string | null }[];
   function tongY(dongY: unknown) {
     const y = (dongY as typeof ds).filter((x) => x.dongY).map((x) => x.id);
-    const hang = cong(ban.dong.filter((x) => y.includes(x.id)), tienDongBan);
-    return hang - phanTram(hang, ban.chietKhau);
+    return tongBan(ban.dong.filter((x) => y.includes(x.id)), ban.chietKhau).tong;
   }
   const soY = ds.filter((x) => x.dongY).length;
   const tatCa = ds.length === soY;
@@ -201,7 +200,7 @@ export function HopDongY({ d, dm, ban, dong }: { d: ChiTietBg; dm: DanhMuc; ban:
         </table>
         {f.loi.dong && <Cau>{f.loi.dong}</Cau>}
       </div>
-      <Flex justify="space-between" align="center"><span>Khách đồng ý {soY} trên {ds.length} hạng mục{ban.chietKhau ? ', đã trừ chiết khấu' : ''}</span><b style={{ fontSize: 18, color: MAU.lam }}>{dinhDangTien(tongY(ds))}</b></Flex>
+      <Flex justify="space-between" align="center"><span>Khách đồng ý {soY} trên {ds.length} hạng mục{ban.chietKhau || ban.tien.giamTien ? ', đã trừ giảm giá' : ''}</span><b style={{ fontSize: 18, color: MAU.lam }}>{dinhDangTien(tongY(ds))}</b></Flex>
       <Luoi cot={3}>
         <O f={f} o="cach" nhan="Khách xác nhận bằng" batBuoc kieu="chon" luaChon={tuBang(CACH_XAC_NHAN)} />
         <O f={f} o="nguoi" nhan="Người xác nhận" batBuoc />

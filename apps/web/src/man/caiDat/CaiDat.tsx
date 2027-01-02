@@ -82,7 +82,7 @@ function FormQuyTac({ d }: { d: DuLieu }) {
             <Vung ten="Cách tính lương">
               <Luoi>
                 <O {...c} o="congDuThang" nhan="Đủ lương tháng khi đi làm đủ" batBuoc kieu="sl" hauTo="công" />
-                <O {...c} o="congNuaNgay" nhan="Nửa ngày tính là" batBuoc kieu="sl" hauTo="công" />
+                <O {...c} o="congNuaNgay" nhan="Nửa ngày tính là" batBuoc kieu="sl" hauTo="công" goiY="Làm chủ nhật thì nhân 1,5" />
               </Luoi>
             </Vung>
             <Vung ten="Ngưỡng cảnh báo">

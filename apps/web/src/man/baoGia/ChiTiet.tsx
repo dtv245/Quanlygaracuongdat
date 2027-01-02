@@ -121,6 +121,7 @@ export function BaoGiaChiTiet() {
                 {chinh.dong.some((x) => x.dongY === false) && <Dong a="Khách đồng ý" b={`${chinh.dong.filter((x) => x.dongY).length} trên ${chinh.dong.length} hạng mục`} />}
                 <Dong a="Cộng tiền hàng" tien={d.tien.tienHang} />
                 <Dong a={`Giảm giá ${dinhDangPhanTram(chinh.chietKhau)}%`} tien={-d.tien.chietKhau} />
+                {d.tien.giamTien > 0 && <Dong a="Giảm tiền" tien={-d.tien.giamTien} />}
                 <Dong a={d.cacBan.some((b) => b.loai === 'phat_sinh' && b.trangThai === 'da_duyet') ? 'Tổng cả phát sinh' : 'Tổng báo giá'} tien={d.tien.tong} dam mau={MAU.lam} />
                 {d.tien.chia && <><Dong a="Bảo hiểm trả" tien={d.tien.chia.baoHiem} /><Dong a="Khách trả" tien={d.tien.chia.khach} /></>}
               </div>

@@ -1,5 +1,5 @@
 import {
-  CAU, CAU_LUONG, congNgay, cuoiThang, dauThang, dinhDangNgayNgan, dinhDangSoLuong, dinhDangThang, docCauChamCong, keCauChamCong, KY_HIEU_CONG, LOAI_CONG, type LoaiCong, QtChamCong, tenGoi, tenThu, thangCua, thuCua, vietThang,
+  CAU, CAU_LUONG, congCuaNgay, congNgay, cuoiThang, dauThang, dinhDangNgayNgan, dinhDangSoLuong, dinhDangThang, docCauChamCong, keCauChamCong, KY_HIEU_CONG, LOAI_CONG, type LoaiCong, QtChamCong, tenGoi, tenThu, thangCua, thuCua, vietThang,
 } from '@garapro/core';
 import { useQuery } from '@tanstack/react-query';
 import { App, Button, Card, Flex, Input, Modal, Popover, Radio, Typography } from 'antd';
@@ -8,7 +8,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { hoi, lay, LoiApi } from '../../chung/api.ts';
 import { O, useBieuMau } from '../../chung/bieuMau.tsx';
 import { BangNhap } from '../../chung/bangNhap.tsx';
-import { tuBang } from '../../chung/danhMuc.ts';
+import { tuBang, useDanhMuc } from '../../chung/danhMuc.ts';
 import { useGui } from '../../chung/gui.tsx';
 import { Cau, Dong, KhoiKq } from '../../chung/hienThi.tsx';
 import { HopForm } from '../../chung/hopForm.tsx';
@@ -17,7 +17,8 @@ import { Trang } from '../../khung/Trang.tsx';
 import { ChonThang } from '../quy/QuyTien.tsx';
 
 const { Text } = Typography;
-type OCong = { loai: LoaiCong; ghiChu: string | null };
+/** soCong chỉ có ở ngày chủ nhật được nhân 1,5. */
+type OCong = { loai: LoaiCong; ghiChu: string | null; soCong?: number };
 type NguoiCong = { id: number; ten: string; viTri: string | null; hoatDong: boolean; daTra: boolean; thangSau: string; tong: number; tinhLuong: number; o: Record<string, OCong> };
 type BangCong = { thang: string; ngayNghi: number[]; nguoi: NguoiCong[] };
 /** Loại công chọn sẵn cho từng người khi mở form cả xưởng. null là chưa chọn. */
@@ -27,6 +28,12 @@ const useBangCong = (thang: string) => useQuery({ queryKey: ['cham-cong', thang]
 /** "T3", "CN" */
 const thuNgan = (ngay: string) => (thuCua(ngay) === 0 ? 'CN' : `T${thuCua(ngay) + 1}`);
 const thuThuong = (ngay: string) => `thứ ${tenThu(ngay).replace(/^Thứ /, '')}`.replace('thứ Chủ nhật', 'chủ nhật');
+/** "cả ngày 1,5 công, nửa ngày 0,75 công", tính theo số công nửa ngày trong Cài đặt. */
+function useCauChuNhat() {
+  const nua = useDanhMuc().data?.quyTac.congNuaNgay ?? 500;
+  const cong = (loai: LoaiCong) => `${LOAI_CONG[loai].toLowerCase()} ${dinhDangSoLuong(congCuaNgay('2026-12-27', loai, nua).soCong)} công`;
+  return `${cong('ca_ngay')}, ${cong('nua_ngay')}`;
+}
 const cacNgay = (thang: string) => {
   const ds: string[] = [];
   for (let d = dauThang(thang); d <= cuoiThang(thang); d = congNgay(d, 1)) ds.push(d);
@@ -41,6 +48,7 @@ export function ChamCong() {
   const [mo, datMo] = useState<string | null>(null);
   const [khoa, datKhoa] = useState<NguoiCong | null>(null);
   const [caXuong, datCaXuong] = useState<ChonSan | null>(null);
+  const cauChuNhat = useCauChuNhat();
   const ngay = cacNgay(thang);
   const nghi = (d: string) => Boolean(data?.ngayNghi.includes(thuCua(d)));
   return (
@@ -69,7 +77,7 @@ export function ChamCong() {
                     const o = n.o[d];
                     const ma = `${n.id}:${d}`;
                     const nut = (
-                      <button type="button" disabled={d > homNay} className={o && `o-${o.loai}`} title={o?.ghiChu ?? undefined} aria-label={`${n.ten}, ${dinhDangNgayNgan(d)}: ${o ? LOAI_CONG[o.loai] : 'chưa chấm'}`} onClick={() => (n.daTra ? datKhoa(n) : datMo(ma))}>{o ? KY_HIEU_CONG[o.loai] : ''}</button>
+                      <button type="button" disabled={d > homNay} className={o && `o-${o.loai}`} title={o?.ghiChu ?? undefined} aria-label={`${n.ten}, ${dinhDangNgayNgan(d)}: ${o ? LOAI_CONG[o.loai] : 'chưa chấm'}${o?.soCong ? `, ${dinhDangSoLuong(o.soCong)} công` : ''}`} onClick={() => (n.daTra ? datKhoa(n) : datMo(ma))}>{o?.soCong ? dinhDangSoLuong(o.soCong) : o ? KY_HIEU_CONG[o.loai] : ''}</button>
                     );
                     return (
                       <td key={d} className={d === homNay && !o ? 'hom-nay' : nghi(d) ? 'ngay-nghi' : undefined}>
@@ -87,7 +95,7 @@ export function ChamCong() {
       </Card>
       <Flex gap="8px 20px" wrap align="center">
         {(Object.keys(LOAI_CONG) as LoaiCong[]).map((l) => <Flex key={l} gap={8} align="center"><KyHieu loai={l} /><Text>{LOAI_CONG[l]}</Text></Flex>)}
-        <Flex gap={8} align="center"><span style={{ ...HOP, background: '#f5f5f5' }} /><Text>Chủ nhật, bấm vào nếu có đi làm</Text></Flex>
+        <Flex gap={8} align="center"><span style={{ ...HOP, background: '#f5f5f5' }} /><Text>Chủ nhật, bấm vào nếu có đi làm: {cauChuNhat}</Text></Flex>
       </Flex>
       {khoa && <HopKhoa n={khoa} thang={thang} dong={() => datKhoa(null)} />}
       {caXuong && <CaXuong chon={caXuong} dong={() => datCaXuong(null)} />}
@@ -101,6 +109,7 @@ const KyHieu = ({ loai }: { loai: LoaiCong }) => <span aria-hidden className={`o
 /** Đổi một ô của bảng công. */
 function SuaO({ n, ngay, dong }: { n: NguoiCong; ngay: string; dong: () => void }) {
   const gui = useGui();
+  const cauChuNhat = useCauChuNhat();
   const cu = n.o[ngay];
   const [loai, datLoai] = useState<LoaiCong | null>(cu?.loai ?? null);
   const [ghiChu, datGhiChu] = useState(cu?.ghiChu ?? '');
@@ -121,6 +130,7 @@ function SuaO({ n, ngay, dong }: { n: NguoiCong; ngay: string; dong: () => void 
   return (
     <Flex vertical gap={12} style={{ width: 250 }}>
       <Radio.Group value={loai} onChange={(e) => { datLoai(e.target.value); datLoi(''); }}><Flex vertical gap={8}>{(Object.keys(LOAI_CONG) as LoaiCong[]).map((l) => <Radio key={l} value={l}>{LOAI_CONG[l]}</Radio>)}</Flex></Radio.Group>
+      {thuCua(ngay) === 0 && <Text type="secondary">Chủ nhật: {cauChuNhat}</Text>}
       <Input value={ghiChu} maxLength={200} placeholder="Ghi chú, không bắt buộc" aria-label="Ghi chú" onChange={(e) => datGhiChu(e.target.value)} onPressEnter={() => void luu(loai)} />
       {loi && <Cau>{loi}</Cau>}
       <Flex gap={8} justify="flex-end">
@@ -202,6 +212,7 @@ function CaXuong({ chon, dong }: { chon: ChonSan; dong: () => void }) {
 function FormCaXuong({ chon: { ngay, loai }, nguoi, dong }: { chon: ChonSan; nguoi: NguoiCong[]; dong: () => void }) {
   const { homNay } = usePhien();
   const { notification } = App.useApp();
+  const cauChuNhat = useCauChuNhat();
   const f = useBieuMau<typeof QtChamCong, { soDoi: number }>({
     schema: QtChamCong,
     dau: { ngay, dong: nguoi.map((n) => ({ nhanVienId: n.id, loai: (loai ? (loai.get(n.id) ?? null) : (n.o[ngay]?.loai ?? 'ca_ngay')) as LoaiCong, ghiChu: n.o[ngay]?.ghiChu ?? '' })) },
@@ -229,7 +240,7 @@ function FormCaXuong({ chon: { ngay, loai }, nguoi, dong }: { chon: ChonSan; ngu
         { ten: 'Ghi chú', rong: 200, o: (i) => <O f={f} o={`dong.${i}.ghiChu`} nhan={`Ghi chú, ${nguoi[i]?.ten}`} anNhan cho="Chưa nhập" /> },
       ]} />
       {!nguoi.length && <Text type="secondary">Mọi người đã nhận lương {vietThang(thangCua(ngay))}, không chấm thêm được.</Text>}
-      {f.gt.dong.every((d) => d.loai) && nguoi.length > 0 && <KhoiKq><Dong a="Đi làm" b={`${dem('ca_ngay') + nua} người${nua ? `, trong đó ${nua} người nửa ngày` : ''}`} />{nghi > 0 && <Dong a="Nghỉ" b={`${nghi} người`} />}</KhoiKq>}
+      {f.gt.dong.every((d) => d.loai) && nguoi.length > 0 && <KhoiKq><Dong a="Đi làm" b={`${dem('ca_ngay') + nua} người${nua ? `, trong đó ${nua} người nửa ngày` : ''}`} />{nghi > 0 && <Dong a="Nghỉ" b={`${nghi} người`} />}{thuCua(ngay) === 0 && <Dong a="Chủ nhật tính" b={cauChuNhat} />}</KhoiKq>}
     </HopForm>
   );
 }

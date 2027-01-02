@@ -160,7 +160,7 @@ Ba sổ gốc quyết định mọi con số: sổ quỹ, thẻ kho và sổ cô
 | Giá vốn một mặt hàng | Giá nhập mới nhất, như file HTML cũ. Lúc bán hoặc xuất thì chép vào dòng và giữ nguyên từ đó |
 | Giá bán gợi ý | Giá vốn × 1,3, sửa được trong Cài đặt |
 | Lãi của một xe | Tiền đơn bán − giá vốn phụ tùng đã lắp − giá vốn vật tư đã xuất − chi riêng cho xe. Chưa trừ lương thợ |
-| Lương theo công | Lương tháng ÷ 26 × số công. Cả ngày 1 công, nửa ngày 0,5 công |
+| Lương theo công | Lương tháng ÷ 26 × số công. Cả ngày 1 công, nửa ngày 0,5 công. Chủ nhật cả ngày 1,5 công, nửa ngày 0,75 công |
 | Còn nhận | Lương theo công + các khoản cộng − các khoản trừ − đã ứng. Ứng quá thì phần thừa sang tháng sau |
 | Doanh thu | Tổng đơn bán đã lưu trong kỳ − hàng khách trả, kể cả khách còn nợ |
 | Lãi ròng | Doanh thu − giá vốn − chi phí vận hành − lương và phụ cấp + thu nhập khác − hao hụt, bảo hành, nợ đã giảm |

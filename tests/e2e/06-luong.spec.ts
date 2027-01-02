@@ -154,9 +154,34 @@ test('chấm công: một câu, sửa một ô, cả xưởng, ngày chưa tới
   await page.getByRole('button', { name: 'Nguyễn Thị Hoa, 27/12: chưa chấm' }).click();
   await bam(page, 'Lưu');
   await expect(page.getByText('Chọn cả ngày, nửa ngày hoặc nghỉ')).toBeVisible();
-  await page.getByRole('radio', { name: 'Cả ngày' }).check();
+  await expect(page.getByText('Chủ nhật: cả ngày 1,5 công, nửa ngày 0,75 công', { exact: true })).toBeVisible();
+  await page.getByRole('radio', { name: 'Nửa ngày' }).check();
   await bam(page, 'Lưu');
-  await expect(hangCong('Nguyễn Thị Hoa').getByRole('cell').last()).toHaveText('28');
+  await expect(hangCong('Nguyễn Thị Hoa').getByRole('cell').last()).toHaveText('27,75');
+  await page.getByRole('button', { name: 'Nguyễn Thị Hoa, 27/12: Nửa ngày, 0,75 công' }).click();
+  await page.getByRole('radio', { name: 'Cả ngày' }).check();
+  await chup(page, 'cham-cong-chu-nhat/sua-mot-o');
+  await bam(page, 'Lưu');
+  await expect(hangCong('Nguyễn Thị Hoa').getByRole('cell').last()).toHaveText('28,5');
+  await expect(page.getByRole('button', { name: 'Nguyễn Thị Hoa, 27/12: Cả ngày, 1,5 công' })).toHaveText('1,5');
+
+  // Chấm cả xưởng một chủ nhật: bấm vào đầu cột CN.
+  await bang.getByRole('columnheader').nth(20).getByRole('button').click();
+  await expect(hop(page)).toContainText('Chấm công cả xưởng, chủ nhật 20/12');
+  await expect(hop(page)).toContainText('Chủ nhật tínhcả ngày 1,5 công, nửa ngày 0,75 công');
+  await chon(page, '20/12, Lê Hữu Nam', 'Nửa ngày');
+  await chon(page, '20/12, Nguyễn Văn Cường', 'Nghỉ');
+  await chup(page, 'cham-cong-chu-nhat/ca-xuong');
+  await bam(page, 'Lưu chấm công');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  for (const [ten, so] of [['Nguyễn Văn Cường', '26'], ['Lê Hữu Nam', '26,75'], ['Nguyễn Thị Hoa', '30']]) await expect(hangCong(ten as string).getByRole('cell').last()).toHaveText(so as string);
+  await chup(page, 'cham-cong-chu-nhat/bang-cong');
+  // Bảng lương: công nhân 1,5, ăn trưa vẫn một bữa một ngày.
+  await page.goto('/bang-luong');
+  await expect(hangLuong(page, 'Nguyễn Thị Hoa')).toContainText('9.000.000');
+  await expect(hangLuong(page, 'Nguyễn Thị Hoa').getByLabel('Ăn trưa, Nguyễn Thị Hoa')).toHaveValue('870.000');
+  await chup(page, 'cham-cong-chu-nhat/bang-luong');
+  await page.goto('/cham-cong');
 
   // Câu chưa nhắc hết mọi người: bấm Sửa thì người còn thiếu phải chọn.
   await cau.fill('Hôm nay Cường, Đạt, Nam, Minh, Hoa đi đủ');
@@ -271,7 +296,7 @@ test('bảng lương tháng 12 đúng số mẫu, thêm khoản, trả lương, 
   const oCong = page.getByLabel('Ngày công, Trần Văn Đạt');
   await oCong.fill('26,2');
   await oCong.press('Enter');
-  await expect(page.getByText('Nhập từ 0 đến 31 công, chẵn nửa công')).toBeVisible();
+  await expect(page.getByText('Nhập từ 0 đến 33,5 công, lẻ thì 0,25, 0,5 hoặc 0,75')).toBeVisible();
   await oCong.fill('26');
   await oCong.press('Enter');
   await expect(hangLuong(page, 'Trần Văn Đạt')).toContainText('9.940.000');

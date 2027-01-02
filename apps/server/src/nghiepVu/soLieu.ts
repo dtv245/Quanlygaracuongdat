@@ -7,9 +7,9 @@ const all = <T>(db: Db, sql: string, ...ts: unknown[]) => db.$client.prepare(sql
 const mot = (db: Db, sql: string, ...ts: unknown[]) => (db.$client.prepare(sql).get(...ts) as { s: number | null }).s ?? 0;
 
 export type SoMotNgay = { ngay: string; soDon: number; doanhThu: number; dichVu: number; phuTung: number; thu: number; soPhieuThu: number; chi: number; soPhieuChi: number };
-type DongTien = { id: number; ngay: string; loai: LoaiDong; soLuong: number; donGia: number; giam: number; chietKhau: number; mienPhi: number };
+type DongTien = { id: number; ngay: string; loai: LoaiDong; soLuong: number; donGia: number; giam: number; giamTien: number; chietKhau: number; mienPhi: number };
 
-/** Tiền phụ tùng trong một đơn, sau giảm giá và chiết khấu. Phần còn lại của đơn là dịch vụ, nên hai phần cộng lại luôn bằng đơn. */
+/** Tiền phụ tùng trong một đơn, sau mọi khoản giảm. Phần còn lại của đơn là dịch vụ, nên hai phần cộng lại luôn bằng đơn. */
 function phuTungCua(dong: readonly DongTien[]): number {
   return cong([...Map.groupBy(dong.filter((d) => d.loai === 'hang_hoa'), (d) => d.chietKhau)], ([ck, g]) => tongBan(g.map((d) => ({ ...d, mienPhi: Boolean(d.mienPhi) })), ck).tong);
 }
@@ -36,7 +36,7 @@ export function tungNgay(db: Db, tu: string, den: string): SoMotNgay[] {
   return [...kq.values()].toSorted((a, b) => (a.ngay < b.ngay ? -1 : 1));
 }
 const dongCuaCacDon = (db: Db, tu: string, den: string) =>
-  all<DongTien>(db, "SELECT d.id, d.ngay, l.loai, l.so_luong soLuong, l.don_gia donGia, l.giam, l.chiet_khau chietKhau, l.mien_phi mienPhi FROM don_ban d JOIN don_ban_dong l ON l.don_ban_id = d.id WHERE d.trang_thai = 'da_ghi' AND d.ngay BETWEEN ? AND ?", tu, den);
+  all<DongTien>(db, "SELECT d.id, d.ngay, l.loai, l.so_luong soLuong, l.don_gia donGia, l.giam, l.giam_tien giamTien, l.chiet_khau chietKhau, l.mien_phi mienPhi FROM don_ban d JOIN don_ban_dong l ON l.don_ban_id = d.id WHERE d.trang_thai = 'da_ghi' AND d.ngay BETWEEN ? AND ?", tu, den);
 
 export const congNgayLai = (cacNgay: readonly SoMotNgay[]) => {
   const s = (lay: (x: SoMotNgay) => number) => cong(cacNgay, lay);

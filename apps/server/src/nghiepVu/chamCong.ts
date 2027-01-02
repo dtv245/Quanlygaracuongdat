@@ -1,4 +1,4 @@
-import { CAU, CAU_LUONG, cuoiThang, dauThang, dinhDangNgay, LOAI_CONG, QtChamCong, thang, thangCua } from '@garapro/core';
+import { CAU, CAU_LUONG, congCuaNgay, cuoiThang, dauThang, dinhDangNgay, dinhDangSoLuong, LOAI_CONG, type LoaiCong, QtChamCong, thang, thangCua } from '@garapro/core';
 import { and, asc, between, eq, inArray, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { chamCong, nhanVien } from '../db/bang.ts';
@@ -23,15 +23,15 @@ viec({
       if (!n) throw khongCo('nhân viên này');
       const o = and(eq(chamCong.nhanVienId, n.id), eq(chamCong.ngay, ng));
       const cu = db.select().from(chamCong).where(o).get();
-      if (cu ? cu.loai === d.loai && cu.ghiChu === d.ghiChu : d.loai === 'bo') return;
-      if (lanTra(db, n.id, thangCua(ng))) return nc.loi(`dong.${i}.loai`, CAU_LUONG.daNhan(n.ten, thangCua(ng)));
-      if (d.loai === 'bo') db.delete(chamCong).where(o).run();
-      else {
-        const moi = { loai: d.loai, soCong: d.loai === 'ca_ngay' ? 1000 : d.loai === 'nua_ngay' ? nuaNgay : 0, ghiChu: d.ghiChu, luc: nc.luc, nguoiId: nc.nguoi.id };
-        db.insert(chamCong).values({ nhanVienId: n.id, ngay: ng, ...moi }).onConflictDoUpdate({ target: [chamCong.nhanVienId, chamCong.ngay], set: moi }).run();
-      }
-      const viet = (l: string | undefined) => (l && l !== 'bo' ? LOAI_CONG[l as keyof typeof LOAI_CONG].toLowerCase() : 'để trống');
-      doi.push(`${n.ten} ${cu ? `${viet(cu.loai)} thành ` : ''}${viet(d.loai)}${d.ghiChu ? ` (${d.ghiChu})` : ''}`);
+      const moi = d.loai === 'bo' ? null : { loai: d.loai, ...congCuaNgay(ng, d.loai, nuaNgay), ghiChu: d.ghiChu, luc: nc.luc, nguoiId: nc.nguoi.id };
+      const daTra = lanTra(db, n.id, thangCua(ng));
+      // Chủ nhật chấm từ bản cũ mới có 1 công: lưu lại thì tính theo 1,5, trừ tháng đã trả lương.
+      if (cu && moi ? cu.loai === moi.loai && cu.ghiChu === moi.ghiChu && (daTra || cu.congThem === moi.congThem) : !cu && !moi) return;
+      if (daTra) return nc.loi(`dong.${i}.loai`, CAU_LUONG.daNhan(n.ten, thangCua(ng)));
+      if (moi) db.insert(chamCong).values({ nhanVienId: n.id, ngay: ng, ...moi }).onConflictDoUpdate({ target: [chamCong.nhanVienId, chamCong.ngay], set: moi }).run();
+      else db.delete(chamCong).where(o).run();
+      const viet = (c: { loai: LoaiCong; soCong: number; congThem: number } | null) => (c ? `${LOAI_CONG[c.loai].toLowerCase()}${c.congThem ? ` ${dinhDangSoLuong(c.soCong)} công` : ''}` : 'để trống');
+      doi.push(`${n.ten} ${cu ? `${viet(cu)} thành ` : ''}${viet(moi)}${d.ghiChu ? ` (${d.ghiChu})` : ''}`);
     });
     nc.dungNeuLoi();
     if (doi.length) nc.ghi(`Chấm công ngày ${dinhDangNgay(ng)}`, { loai: 'cham_cong', ...(dong.length === 1 && dong[0] ? { id: dong[0].nhanVienId } : {}), truocSau: doi.join(', ') });
@@ -50,7 +50,7 @@ xem({
       thang: h.thang, ngayNghi: quyTac(db).ngayNghi,
       nguoi: bangLuong(db, h.thang).dong.map((n) => ({
         id: n.id, ten: n.ten, viTri: n.viTri, hoatDong: n.hoatDong, daTra: Boolean(n.tra), thangSau: thangChuaTra(db, n.id, thangCua(homNay)), tong: n.congCham, tinhLuong: n.soCong,
-        o: Object.fromEntries(cham.filter((c) => c.nhanVienId === n.id).map((c) => [c.ngay, { loai: c.loai, ghiChu: c.ghiChu }])),
+        o: Object.fromEntries(cham.filter((c) => c.nhanVienId === n.id).map((c) => [c.ngay, { loai: c.loai, ghiChu: c.ghiChu, ...(c.congThem ? { soCong: c.soCong } : {}) }])),
       })),
     };
   },

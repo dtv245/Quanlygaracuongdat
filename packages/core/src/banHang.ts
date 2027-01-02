@@ -1,7 +1,7 @@
 import { congNgay, dinhDangNgayNgan, laNgay, ngayTrongThang } from './ngay.ts';
 import { boDau } from './chu.ts';
 import { choSoLe, type Kho, type MucDonVi, type NhomCong, timDonVi } from './danhMuc.ts';
-import { cong, dinhDangTien, phanTram, thanhTien } from './tien.ts';
+import { cong, dinhDangTien, nhanChia, phanTram, thanhTien } from './tien.ts';
 
 export type LoaiDong = 'dich_vu' | 'hang_hoa';
 export type AiTra = 'bao_hiem' | 'khach';
@@ -14,38 +14,82 @@ export type PhuongAn = keyof typeof PHUONG_AN;
 /** Việc gò, sơn trong bảng giá công thì là Sơn - Gò, việc khác là Sửa chữa. */
 export const phuongAnCuaNhom = (nhom: NhomCong): PhuongAn => (nhom === 'go' || nhom === 'son' ? 'son_go' : 'sua_chua');
 
-/** giam chỉ còn ở phiếu lập trước Giai đoạn 10, phiếu mới chỉ giảm trên tổng. */
-export type DongBan = { loai: LoaiDong; soLuong: number; donGia: number; giam?: number | null | undefined; mienPhi?: boolean | null | undefined; aiTra?: AiTra | null | undefined };
+/**
+ * giam chỉ còn ở phiếu lập trước Giai đoạn 10, phiếu mới chỉ giảm trên tổng.
+ * giamTien là phần của dòng này trong số tiền giảm trên tổng, tính bằng đồng, xem ganGiamTien.
+ */
+export type DongBan = { loai: LoaiDong; soLuong: number; donGia: number; giam?: number | null | undefined; giamTien?: number | null | undefined; mienPhi?: boolean | null | undefined; aiTra?: AiTra | null | undefined };
 /** Dòng miễn phí vẫn giữ đơn giá để khách thấy được tặng bao nhiêu, nhưng tiền luôn là 0. */
 export const tienDongBan = (d: Pick<DongBan, 'soLuong' | 'donGia' | 'giam' | 'mienPhi'>): number => (d.mienPhi ? 0 : thanhTien(d.soLuong, d.donGia, d.giam ?? 0));
 
-/** Tổng báo giá, đơn bán = cộng các dòng − giảm giá trên tổng. Không có thuế. */
+const giamTienCua = (dong: readonly Pick<DongBan, 'giamTien'>[]): number => cong(dong, (d) => d.giamTien ?? 0);
+
+/** Tổng báo giá, đơn bán = cộng các dòng − giảm giá theo phần trăm − giảm tiền. Không có thuế. */
 export function tongBan(dong: readonly DongBan[], chietKhau = 0) {
   const congTho = cong(dong.filter((d) => d.loai === 'dich_vu'), tienDongBan);
   const phuTung = cong(dong.filter((d) => d.loai === 'hang_hoa'), tienDongBan);
   const tienHang = congTho + phuTung;
   const giam = phanTram(tienHang, chietKhau);
-  return { congTho, phuTung, tienHang, chietKhau: giam, tong: tienHang - giam };
+  const giamTien = giamTienCua(dong);
+  return { congTho, phuTung, tienHang, chietKhau: giam, giamTien, tong: tienHang - giam - giamTien };
 }
+
+/** Tiền thật của từng dòng sau mọi khoản giảm. Chia theo số cộng dồn nên cộng lại đúng bằng tổng, không lệch vì làm tròn. */
+export function tienTungDongBan(dong: readonly DongBan[], chietKhau: number): number[] {
+  let [hang, truoc] = [0, 0];
+  return dong.map((d) => {
+    hang += tienDongBan(d);
+    const sau = hang - phanTram(hang, chietKhau);
+    const phan = sau - truoc;
+    truoc = sau;
+    return Math.max(0, phan - (d.giamTien ?? 0));
+  });
+}
+
+/** Chia một số tiền cho các phần theo tỉ lệ. Cộng lại đúng bằng số đem chia, không phần nào nhận quá số của mình. */
+export function chiaTheoTiLe(soTien: number, phan: readonly number[]): number[] {
+  const tong = cong(phan, (x) => x);
+  const chia = Math.min(Math.max(soTien, 0), tong);
+  let [den, da] = [0, 0];
+  return phan.map((x) => {
+    den += x;
+    const nay = (tong ? nhanChia(chia, den, tong) : 0) - da;
+    da += nay;
+    return nay;
+  });
+}
+
+/** Chia số tiền giảm trên tổng vào từng dòng, để khách bỏ bớt việc hay trả lại một món thì vẫn biết món đó giá thật bao nhiêu. */
+export function ganGiamTien<T extends DongBan>(dong: readonly T[], chietKhau: number, giamTien: number): (T & { giamTien: number })[] {
+  const chua = dong.map((d) => ({ ...d, giamTien: 0 }));
+  const phan = chiaTheoTiLe(giamTien, tienTungDongBan(chua, chietKhau));
+  return chua.map((d, i) => ({ ...d, giamTien: phan[i] ?? 0 }));
+}
+
+/** Các số tròn nghìn, chục nghìn, trăm nghìn ngay dưới tổng, để làm tròn bớt cho khách. */
+export const cacSoTron = (tong: number): number[] => [...new Set([1_000, 10_000, 100_000].map((m) => Math.floor(tong / m) * m))].filter((x) => x > 0 && x < tong);
 
 export type BanTien = { dong: readonly DongBan[]; chietKhau: number };
 
 /** Tổng của báo giá đã duyệt: bản chính và các phần phát sinh, mỗi phần có chiết khấu riêng. */
 export function tongNhieuBan(cacBan: readonly BanTien[]) {
   const t = cacBan.map((b) => tongBan(b.dong, b.chietKhau));
-  return { congTho: cong(t, (x) => x.congTho), phuTung: cong(t, (x) => x.phuTung), tienHang: cong(t, (x) => x.tienHang), chietKhau: cong(t, (x) => x.chietKhau), tong: cong(t, (x) => x.tong) };
+  return { congTho: cong(t, (x) => x.congTho), phuTung: cong(t, (x) => x.phuTung), tienHang: cong(t, (x) => x.tienHang), chietKhau: cong(t, (x) => x.chietKhau), giamTien: cong(t, (x) => x.giamTien), tong: cong(t, (x) => x.tong) };
 }
 
 /**
  * Chia tiền giữa bảo hiểm và khách. Khách trả các dòng ghi Khách trả, cộng mức tự trả theo hợp đồng.
- * Chiết khấu trừ đều vào cả hai phần, phần lẻ đồng nằm ở phía bảo hiểm.
+ * Giảm giá và giảm tiền trừ đều vào cả hai phần, phần lẻ đồng nằm ở phía bảo hiểm.
  */
 export function chiaNhieuBan(cacBan: readonly BanTien[], mucTuTra: number) {
   const { tong } = tongNhieuBan(cacBan);
-  const khongTra = cong(cacBan, (b) => {
-    const cuaKhach = cong(b.dong.filter((d) => d.aiTra !== 'bao_hiem'), tienDongBan);
-    return cuaKhach - phanTram(cuaKhach, b.chietKhau);
+  const phanKhach = cong(cacBan, (b) => {
+    const dong = b.dong.filter((d) => d.aiTra !== 'bao_hiem');
+    const cuaKhach = cong(dong, tienDongBan);
+    return cuaKhach - phanTram(cuaKhach, b.chietKhau) - giamTienCua(dong);
   });
+  // Giảm gần hết đơn thì phần lẻ đồng có thể làm số này lọt ra ngoài khoảng từ 0 đến tổng.
+  const khongTra = Math.min(Math.max(phanKhach, 0), tong);
   const phanBaoHiem = tong - khongTra;
   const tuTra = Math.min(Math.max(mucTuTra, 0), phanBaoHiem);
   return { tong, khongTra, phanBaoHiem, tuTra, baoHiem: phanBaoHiem - tuTra, khach: khongTra + tuTra };
@@ -57,16 +101,23 @@ export const giaSauGiam = (donGia: number, giam = 0, chietKhau = 0): number => {
   const sau = donGia - phanTram(donGia, giam);
   return sau - phanTram(sau, chietKhau);
 };
+/** Như trên, trừ thêm phần giảm tiền chia cho mỗi đơn vị của dòng. */
+export const giaThat = (d: Pick<DongBan, 'soLuong' | 'donGia' | 'giam' | 'giamTien'>, chietKhau = 0): number => {
+  const gia = giaSauGiam(d.donGia, d.giam ?? 0, chietKhau);
+  return d.giamTien && d.soLuong > 0 ? Math.max(0, gia - nhanChia(d.giamTien, 1000, d.soLuong)) : gia;
+};
 
 /**
  * Tiền trả lại khi khách trả một phần của dòng: lấy phần đã trả sau lần này trừ phần đã trả trước đó,
  * nên trả nhiều lần cộng lại vẫn đúng bằng tiền của cả dòng.
  */
-export function tienTraLai(d: Pick<DongBan, 'soLuong' | 'donGia' | 'giam' | 'mienPhi'>, chietKhau: number, daTra: number, traThem: number): number {
-  const gia = (sl: number) => {
+export function tienTraLai(d: Pick<DongBan, 'soLuong' | 'donGia' | 'giam' | 'giamTien' | 'mienPhi'>, chietKhau: number, daTra: number, traThem: number): number {
+  const sauGiam = (sl: number) => {
     const t = tienDongBan({ ...d, soLuong: sl });
     return t - phanTram(t, chietKhau);
   };
+  const caDong = d.giamTien ? Math.max(0, sauGiam(d.soLuong) - d.giamTien) : 0;
+  const gia = (sl: number) => (d.giamTien ? nhanChia(caDong, sl, d.soLuong) : sauGiam(sl));
   return gia(daTra + traThem) - gia(daTra);
 }
 

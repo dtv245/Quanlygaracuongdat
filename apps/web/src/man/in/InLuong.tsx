@@ -20,7 +20,7 @@ export function InPhieuLuong() {
         <ToGiay key={d.id} kho="A5" ten={ten} phu={<><b>{d.ten}</b>{d.viTri && `, ${d.viTri.toLowerCase()}`}</>} ky={['Người nhận', 'Đại diện gara']}>
           <HaiBen a={`Lương tháng ${dinhDangSo(d.luongThang)}, đi làm ${dinhDangSoLuong(d.soCong)} trên ${dinhDangSoLuong(d.congDuThang)} công`} b={dinhDangTien(d.theoCong)} />
           {d.khoan.filter((k) => k.soTien !== 0).map((k) => (
-            <HaiBen key={k.khoanId} a={`${k.ten}${k.theo === 'ngay' && k.muc !== null && !k.tay ? `: ${dinhDangSoLuong(d.soCong)} ngày x ${dinhDangSo(k.muc)}` : ''}`} b={dinhDangTien(k.dau === 'tru' ? -k.soTien : k.soTien)} />
+            <HaiBen key={k.khoanId} a={`${k.ten}${k.theo === 'ngay' && k.muc !== null && !k.tay ? `: ${dinhDangSoLuong(d.soNgay ?? d.soCong)} ngày x ${dinhDangSo(k.muc)}` : ''}`} b={dinhDangTien(k.dau === 'tru' ? -k.soTien : k.soTien)} />
           ))}
           {d.ung.map((u) => <HaiBen key={u.khoanId} a={`Đã ứng ngày ${dinhDangNgayNgan(u.ngay)}`} b={dinhDangTien(-u.soTien)} />)}
           {d.ungConLai > 0 && <HaiBen a="Ứng chưa trừ hết, chuyển sang tháng sau" b={dinhDangTien(d.ungConLai)} />}

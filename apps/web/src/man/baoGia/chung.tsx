@@ -1,8 +1,8 @@
 import {
-  type AiTra, baoHanhCong, baoHanhHang, type CachXacNhan, CAU_BAN, dinhDangSo, dinhDangSoLuong, dinhDangPhanTram, giaSauGiam, lechGia, type LoaiDong, PHUONG_AN, type PhuongAn, phuongAnCuaNhom, TEN_AI_TRA, TEN_LOAI_DONG, tienDongBan, TRANG_THAI_BG, type TrangThaiBg, type TrangThaiDon,
+  type AiTra, baoHanhCong, baoHanhHang, cacSoTron, type CachXacNhan, CAU_BAN, dinhDangSo, dinhDangSoLuong, dinhDangPhanTram, ganGiamTien, giaThat, lechGia, type LoaiDong, PHUONG_AN, type PhuongAn, phuongAnCuaNhom, TEN_AI_TRA, TEN_LOAI_DONG, tienDongBan, TRANG_THAI_BG, type TrangThaiBg, type TrangThaiDon,
 } from '@garapro/core';
 import { useQuery } from '@tanstack/react-query';
-import { AutoComplete, Checkbox, Tag, Typography } from 'antd';
+import { AutoComplete, Button, Checkbox, Flex, Tag, Typography } from 'antd';
 import { z } from 'zod';
 import { lay, type Tep } from '../../chung/api.ts';
 import { BangNhap } from '../../chung/bangNhap.tsx';
@@ -16,10 +16,10 @@ export type BaoGiaTom = {
   guiLuc: number | null; hieuLuc: string; henXong: string; hetHan: boolean; phatSinhCho: boolean; coc: number; thieu: number; don: { id: number; so: string } | null; tiepNhanId: number | null;
 };
 export type DongBg = {
-  id: number; banId: number; gocId: number | null; loai: LoaiDong; congThoId: number | null; matHangId: number | null; ten: string; dvt: string; soLuong: number; donGia: number; giam: number; phuongAn: PhuongAn | null; xuatXu: string | null; mienPhi: boolean; aiTra: AiTra; baoHanhThang: number;
+  id: number; banId: number; gocId: number | null; loai: LoaiDong; congThoId: number | null; matHangId: number | null; ten: string; dvt: string; soLuong: number; donGia: number; giam: number; giamTien: number; phuongAn: PhuongAn | null; xuatXu: string | null; mienPhi: boolean; aiTra: AiTra; baoHanhThang: number;
   dongY: boolean | null; lyDoBo: string | null; ma: string | null; giaVon: number | null; hang: { ton: number; giuXeKhac: number; dungDuoc: number } | null;
 };
-type TienBan = { congTho: number; phuTung: number; tienHang: number; chietKhau: number; tong: number };
+type TienBan = { congTho: number; phuTung: number; tienHang: number; chietKhau: number; giamTien: number; tong: number };
 export type BanBg = {
   id: number; loai: 'chinh' | 'phat_sinh'; ban: number; trangThai: 'nhap' | 'cho_duyet' | 'da_duyet' | 'tu_choi' | 'thay_the'; chietKhau: number; lyDo: string | null; ghiChuKhach: string | null; guiLuc: number | null; traLoiLuc: number | null; cach: CachXacNhan | null; nguoiDongY: string | null;
   moTa: string | null; henXong: string | null; luc: number; dong: DongBg[]; tien: TienBan; nguoiPhatHien: string | null; tep: Tep[];
@@ -95,13 +95,35 @@ export const loiGia = (dm: DanhMuc, gia: GiaTruoc, ds: DongForm[]): Record<strin
   Object.fromEntries(ds.map((d, i) => [`dong.${i}.donGia`, trong(d) || d.donGia ? undefined : CAU_BAN.thieuGia(giaTruoc(dm, gia, d))]));
 export const cauLech = (dm: DanhMuc, moi: number, truoc: number | null) => (truoc ? lechGia(moi, truoc, dm.quyTac.lechGiaNhap)?.cau.replace(/^(Lần trước [\d.]+)\./, '$1 đ.') : undefined);
 /** Bán dưới giá vốn, hoặc giá công lệch xa lần trước. */
-export const canhBaoGiaBan = (dm: DanhMuc, gia: GiaTruoc, ds: DongForm[], chietKhau: number): Record<string, string | undefined> =>
-  Object.fromEntries(ds.map((d, i) => {
+export const canhBaoGiaBan = (dm: DanhMuc, gia: GiaTruoc, ds: DongForm[], chietKhau: number, giamTien: number): Record<string, string | undefined> => {
+  const daGiam = ganGiamTien(ds.map((d) => ({ loai: d.loai, soLuong: duSo(d) ? d.soLuong : 0, donGia: d.donGia ?? 0, giam: d.giam ?? 0, mienPhi: d.mienPhi })), chietKhau, giamTien);
+  return Object.fromEntries(ds.map((d, i) => {
     const m = d.matHangId ? dm.matHang.find((x) => x.id === d.matHangId) : undefined;
     if (!d.donGia) return [`dong.${i}.donGia`, undefined];
-    if (m && !d.mienPhi && giaSauGiam(d.donGia, d.giam ?? 0, chietKhau) < m.giaVon) return [`dong.${i}.donGia`, CAU_BAN.duoiVon(m.giaVon)];
+    if (m && !d.mienPhi && giaThat(daGiam[i] ?? { soLuong: 0, donGia: d.donGia }, chietKhau) < m.giaVon) return [`dong.${i}.donGia`, CAU_BAN.duoiVon(m.giaVon)];
     return [`dong.${i}.donGia`, cauLech(dm, d.donGia, giaTruoc(dm, gia, d))];
   }));
+};
+
+/** Ô bớt một số tiền trên tổng, kèm nút làm tròn cho khách. tong là tổng đang hiện, đã trừ số trong ô. */
+export function OGiamTien({ f, tong, nhan = 'Giảm tiền' }: { f: BieuMau; tong: number; nhan?: string }) {
+  const tron = cacSoTron(tong);
+  const dangGiam = Math.max(0, f.gt.giamTien ?? 0);
+  return (
+    <div style={{ padding: '4px 0' }}>
+      <Flex gap={12} align="flex-start" justify="space-between">
+        <div style={{ width: 150 }}><O f={f} o="giamTien" nhan={nhan} kieu="tien" /></div>
+        <span style={{ paddingTop: 32, whiteSpace: 'nowrap' }}>{dangGiam ? '-' : ''}{dinhDangSo(dangGiam)} đ</span>
+      </Flex>
+      {tron.length > 0 && (
+        <Flex gap={6} wrap align="center" style={{ marginTop: 6 }}>
+          <Typography.Text type="secondary" style={{ fontSize: 13 }}>Làm tròn còn</Typography.Text>
+          {tron.map((x) => <Button key={x} size="small" onClick={() => f.dat({ giamTien: dangGiam + tong - x })}>{dinhDangSo(x)}</Button>)}
+        </Flex>
+      )}
+    </div>
+  );
+}
 /** Gõ tiếp tên việc thì số tháng điền sẵn đổi theo. Người dùng đã sửa, hoặc đã lấy từ bảng giá công, thì giữ nguyên. */
 export const baoHanhKhiGoTen = (cu: { ten: string; baoHanhThang: number | null }, ten: string): number | null => ((cu.baoHanhThang ?? 0) === baoHanhCong({ ten: cu.ten }) ? baoHanhCong({ ten }) : cu.baoHanhThang);
 /** Các dòng đang có lỗi, để nói vì sao tổng chưa đúng. Ai trả và bảo hành không đổi tổng. */

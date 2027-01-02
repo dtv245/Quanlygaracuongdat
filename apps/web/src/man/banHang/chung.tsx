@@ -5,7 +5,7 @@ import type { DanhMuc, Khach, Quy, Xe } from '../../chung/danhMuc.ts';
 import type { ChiaTien, LoaiKhachBan, NhatKyDong } from '../baoGia/chung.tsx';
 
 export type DonTom = { id: number; so: string; ngay: string; luc: number; bienSo: string | null; dongXe: string | null; khach: string; congTy: string | null; loaiKhach: LoaiKhachBan; tong: number; conNo: number; hanTra: string | null; trangThai: TrangThaiDon; daGiao: boolean; baoGiaId: number | null };
-export type DongDon = { id: number; loai: LoaiDong; matHangId: number | null; congThoId: number | null; ten: string; dvt: string; soLuong: number; donGia: number; giam: number; phuongAn: PhuongAn | null; xuatXu: string | null; mienPhi: boolean; aiTra: AiTra; giaVon: number; baoHanhThang: number; ma: string | null; thanhTien: number; tho: string | null; daTra: number; giaTra: number };
+export type DongDon = { id: number; loai: LoaiDong; matHangId: number | null; congThoId: number | null; ten: string; dvt: string; soLuong: number; donGia: number; giam: number; giamTien: number; phuongAn: PhuongAn | null; xuatXu: string | null; mienPhi: boolean; aiTra: AiTra; giaVon: number; baoHanhThang: number; ma: string | null; thanhTien: number; tho: string | null; daTra: number; giaTra: number };
 export type KhoanDon = { id: number; khachId: number | null; ten: string; loaiKhach: string | null; dienThoai: string | null; hanTra: string | null; con: number; phaiTra: number; noCu: { quaHan: { gocSo: string; hanTra: string; con: number }[]; tongNo: number } | null };
 export type CocKhach = { khoanId: number; khachId: number; baoGiaId: number | null; baoGia: string | null; so: string; khach: string; con: number };
 export type PhieuTra = {
@@ -29,7 +29,7 @@ export type DongXem = {
 };
 export type MonThieu = { dongId: number; matHangId: number; ma: string; ten: string; dvt: string; ton: number; dungDuoc: number; can: number; thieu: number; ncc: { nccId: number; ten: string; donGia: number; ngay: string; soNgay: number }[] };
 export type XemTruoc = {
-  baoGia: { id: number; so: string; ngay: string; loaiKhach: LoaiKhachBan }; xe: Xe; chuXe: Khach; congTy: string | null; dong: DongXem[]; tien: { congTho: number; phuTung: number; tienHang: number; chietKhau: number; tong: number }; chia: ChiaTien | null; laiTruocCong: number; phatSinhCho: boolean;
+  baoGia: { id: number; so: string; ngay: string; loaiKhach: LoaiKhachBan }; xe: Xe; chuXe: Khach; congTy: string | null; dong: DongXem[]; tien: { congTho: number; phuTung: number; tienHang: number; chietKhau: number; giamTien: number; tong: number }; chia: ChiaTien | null; laiTruocCong: number; phatSinhCho: boolean;
   don: { id: number; so: string } | null; thieu: MonThieu[];
 };
 

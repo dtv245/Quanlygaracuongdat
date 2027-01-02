@@ -24,7 +24,7 @@ export const CAU_LUONG = {
   dangNghiPhep: (ten: string, ng: string) => `${tenGoi(ten)} đang nghỉ phép ngày ${dinhDangNgayNgan(ng)}`,
   chonQuyTra: 'Chọn quỹ trả lương',
   bangDaDoi: 'Bảng lương vừa đổi. Xem lại số còn nhận rồi trả.',
-  soCong: 'Nhập từ 0 đến 31 công, chẵn nửa công',
+  soCong: 'Nhập từ 0 đến 33,5 công, lẻ thì 0,25, 0,5 hoặc 0,75',
 };
 
 export const thang = (thongBao = 'Chọn tháng') => z.string({ error: thongBao }).regex(/^\d{4}-(0[1-9]|1[0-2])$/, thongBao);
@@ -69,7 +69,7 @@ export const QtPhuCap = z.object({ ten: tenKhoan, theo: theoKhoan, soTien: soTie
 export const QtSuaOLuong = z
   .object({ nhanVienId: ma('Chọn nhân viên'), thang: thang(), o: z.enum(['cong', 'luong', 'khoan']), khoanId: maTuyChon, giaTri: z.number({ error: 'Chỉ nhập số' }).int('Chỉ nhập số').min(0, 'Không được âm').max(1e9, 'Số tiền quá lớn').nullable() })
   .superRefine((d, nc) => {
-    if (d.o === 'cong' && d.giaTri !== null && (d.giaTri > 31_000 || d.giaTri % 500 !== 0)) nc.addIssue({ code: 'custom', path: ['giaTri'], message: CAU_LUONG.soCong });
+    if (d.o === 'cong' && d.giaTri !== null && (d.giaTri > 33_500 || d.giaTri % 250 !== 0)) nc.addIssue({ code: 'custom', path: ['giaTri'], message: CAU_LUONG.soCong });
     if (d.o === 'luong' && d.giaTri === null) nc.addIssue({ code: 'custom', path: ['giaTri'], message: 'Nhập lương tháng' });
     if (d.o === 'khoan' && !d.khoanId) nc.addIssue({ code: 'custom', path: ['khoanId'], message: 'Chọn khoản' });
   }, KIEM_LUON);
